@@ -117,6 +117,11 @@ def node_html(n, skills, col):
          f'<div style="font-size:10px;color:#2D3748;text-align:center;margin:2px 0 3px">'
          f'ОЗ <b>{st["hp"]}</b> · Атк <b>{st["atk"]}</b> · Брн <b>{st["def"]}</b> · Иниц <b>{st["ini"]}</b><br>'
          f'Лвк <b>{st["agi"]}</b> · Ход <b>{st["move"]}</b> · Дальн. <b>{rng}</b></div>')
+    pw = n['over'].get('pw', 0)
+    if pw:
+        kh, ka = V.PW[pw]
+        h += (f'<div style="font-size:9.5px;color:#9B2C2C;text-align:center;margin:0 0 3px">Цена силы {"●" * pw}{"○" * (3 - pw)}: '
+              f'ОЗ −{round((1 - kh) * 100)}%, Атк −{round((1 - ka) * 100)}%</div>')
     if n['tag']:
         h += f'<div style="font-size:9.5px;color:#FFFFFF;background:#6B46C1;border-radius:3px;text-align:center;margin:0 0 3px">нужен {html.escape(n["tag"])} в отряде</div>'
     h += f'<div style="font-size:10.5px;text-align:left;border-top:1px solid {col};padding-top:3px;line-height:1.25">'
@@ -141,7 +146,7 @@ def node_html(n, skills, col):
     if n['sch']:
         h += f'<br><i style="color:#718096">Схема {n["sch"]}</i>'; nl += 1
     h += '</div>'
-    height = 58 + 13.5 * nl + (16 if n['tag'] else 0) + 14
+    height = 58 + 13.5 * nl + (16 if n['tag'] else 0) + (15 if pw else 0) + 14
     return h, math.ceil(height)
 
 STYLE = 'rounded=1;whiteSpace=wrap;html=1;align=center;verticalAlign=top;arcSize=6;spacingLeft=4;spacingRight=4;fontColor=#1A202C;' + F
@@ -478,17 +483,36 @@ tree_page('8. Убийца (новая ветка)', 'v2_assassin', 'Ветка 
 nets_page()
 zoc_page()
 
-# empty pages for manual sketches
-for i in range(1, 5):
-    Page('Пустая %d' % i, 'v7_blank%d' % i, WIDE).finish(960)
+# ---------- v7 pages 13-16: new branches with «цена силы» ----------
+def price_extra(text=''):
+    def f(p, y):
+        p.box(V.PRICE_NOTE + ('<br>' + text if text else ''), 30, y, WIDE - 60, 70 if text else 54, fill='#FFF5F5', stroke='#9B2C2C', fs=12)
+        return y + (82 if text else 66)
+    return f
+tree_page('13. Купец', 'v7_merchant', 'Ветка Купца', 'Торг, наём и снабжение. Сам почти не бьёт, зато даёт отряду золото, людей и припасы.',
+          V.MERCHANT, '#FFFFF0', '#975A16', price_extra())
+tree_page('14. Колдун', 'v7_sorcerer', 'Ветка Колдуна', 'Огонь и лёд, проклятия и духи, некромантия. Сильные чары, но мало ОЗ и слабый удар.',
+          V.SORCERER, '#F0FFF4', '#276749', price_extra('<b>Шаман</b> открывает ветки Духа, <b>Некромант</b> открывает ветки Скелета (страница 16).'))
+tree_page('15. Лучник', 'v7_archer', 'Ветка Лучника (замок)', 'Арбалеты, вольные стрелки, охотники. Лучники из резерва замка.',
+          V.ARCHER, '#EBF8FF', '#2C5282', price_extra())
+
+pu = Page('16. Дух и Скелет', 'v7_undead', WIDE)
+pu.title('Дух и Скелет', 'Призванные существа. Серые карточки растут без хозяина, фиолетовые только при Шамане или Некроманте в отряде.')
+y = price_extra()(pu, 84); legend_skills(pu, 30, y); y += 30
+tier_heads(pu, y, 0, 4); y += 30; used = []
+for t, fill, stroke in ((V.SPIRIT, '#EBF4FF', '#4C51BF'), (V.SKELETON, '#EDF2F7', '#4A5568')):
+    b = tree(pu, t, y, 0, fill, stroke, used)
+    pu.add('', 'line;strokeWidth=1;html=1;strokeColor=#CBD5E0;dashed=1;', 30, b + 10, X0 + 5 * COLW - 40, 4)
+    y = b + 26
+pu.finish(hex_cards(pu, used, y + 10))
 
 # order pages by their number
 # renumber nets/zoc after assassin
 names = ['1. Что я предлагаю', '2. Правила', '3. Кузнец и новые имена', '4. Крестьянин', '5. Ополченец (город)', '6. Церковь', '7. Пастух',
          '8. Приручённые звери', '9. Шут', '10. Убийца', '11. Сети и капканы', '12. Зона контроля',
-         '13. Пустая', '14. Пустая', '15. Пустая', '16. Пустая']
+         '13. Купец', '14. Колдун', '15. Лучник', '16. Дух и Скелет']
 order = {'v3_mine': 0, 'v2_rule': 1, 'v4_names': 2, 'v2_peasant': 3, 'v4_town': 4, 'v6_church': 5, 'v2_shepherd': 6, 'v2_beasts': 7, 'v2_jester_a': 8,
-         'v2_assassin': 9, 'v2_nets': 10, 'v2_zoc': 11, 'v7_blank1': 12, 'v7_blank2': 13, 'v7_blank3': 14, 'v7_blank4': 15}
+         'v2_assassin': 9, 'v2_nets': 10, 'v2_zoc': 11, 'v7_merchant': 12, 'v7_sorcerer': 13, 'v7_archer': 14, 'v7_undead': 15}
 ds = sorted(root.findall('diagram'), key=lambda d: order[d.get('id')])
 for d in ds: root.remove(d)
 for d in ds: d.set('name', names[order[d.get('id')]]); root.append(d)
