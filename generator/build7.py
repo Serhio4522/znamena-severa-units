@@ -478,12 +478,17 @@ tree_page('8. Убийца (новая ветка)', 'v2_assassin', 'Ветка 
 nets_page()
 zoc_page()
 
+# empty pages for manual sketches
+for i in range(1, 5):
+    Page('Пустая %d' % i, 'v7_blank%d' % i, WIDE).finish(960)
+
 # order pages by their number
 # renumber nets/zoc after assassin
 names = ['1. Что я предлагаю', '2. Правила', '3. Кузнец и новые имена', '4. Крестьянин', '5. Ополченец (город)', '6. Церковь', '7. Пастух',
-         '8. Приручённые звери', '9. Шут', '10. Убийца', '11. Сети и капканы', '12. Зона контроля']
+         '8. Приручённые звери', '9. Шут', '10. Убийца', '11. Сети и капканы', '12. Зона контроля',
+         '13. Пустая', '14. Пустая', '15. Пустая', '16. Пустая']
 order = {'v3_mine': 0, 'v2_rule': 1, 'v4_names': 2, 'v2_peasant': 3, 'v4_town': 4, 'v6_church': 5, 'v2_shepherd': 6, 'v2_beasts': 7, 'v2_jester_a': 8,
-         'v2_assassin': 9, 'v2_nets': 10, 'v2_zoc': 11}
+         'v2_assassin': 9, 'v2_nets': 10, 'v2_zoc': 11, 'v7_blank1': 12, 'v7_blank2': 13, 'v7_blank3': 14, 'v7_blank4': 15}
 ds = sorted(root.findall('diagram'), key=lambda d: order[d.get('id')])
 for d in ds: root.remove(d)
 for d in ds: d.set('name', names[order[d.get('id')]]); root.append(d)
