@@ -99,6 +99,9 @@ def resolve(chain):
     for i, n in enumerate(chain):
         last = i == len(chain) - 1
         for op, sid, name, text in n['delta']:
+            if op == '-':  # this line does not get the skill
+                if sid in sk: del sk[sid]; order.remove(sid)
+                continue
             if op == '+':
                 if sid in sk: ERR.append(f'{n["name"]}: skill {sid} already exists')
                 order.append(sid)
@@ -117,6 +120,10 @@ def node_html(n, skills, col):
          f'<div style="font-size:10px;color:#2D3748;text-align:center;margin:2px 0 3px">'
          f'ОЗ <b>{st["hp"]}</b> · Атк <b>{st["atk"]}</b> · Брн <b>{st["def"]}</b> · Иниц <b>{st["ini"]}</b><br>'
          f'Лвк <b>{st["agi"]}</b> · Ход <b>{st["move"]}</b> · Дальн. <b>{rng}</b></div>')
+    hire, upkeep, how = V.cost(n['role'], n['tier'], n['over'])
+    h += (f'<div style="font-size:10px;color:#744210;text-align:center;margin:0 0 3px">'
+          f'Найм <b>{hire if hire is not None else "—"}</b>{" (" + how + ")" if how else ""} · Содержание '
+          + (f'<b>0</b>, в лагере <b>{upkeep}</b>/день</div>' if n['over'].get('free_upkeep') else f'<b>{upkeep}</b>/день</div>'))
     pw = n['over'].get('pw', 0)
     if pw:
         kh, ka = V.PW[pw]
@@ -146,7 +153,7 @@ def node_html(n, skills, col):
     if n['sch']:
         h += f'<br><i style="color:#718096">Схема {n["sch"]}</i>'; nl += 1
     h += '</div>'
-    height = 58 + 13.5 * nl + (16 if n['tag'] else 0) + (15 if pw else 0) + 14
+    height = 58 + 13.5 * nl + (16 if n['tag'] else 0) + (15 if pw else 0) + 15 + 14
     return h, math.ceil(height)
 
 STYLE = 'rounded=1;whiteSpace=wrap;html=1;align=center;verticalAlign=top;arcSize=6;spacingLeft=4;spacingRight=4;fontColor=#1A202C;' + F
@@ -489,7 +496,7 @@ def price_extra(text=''):
         p.box(V.PRICE_NOTE + ('<br>' + text if text else ''), 30, y, WIDE - 60, 70 if text else 54, fill='#FFF5F5', stroke='#9B2C2C', fs=12)
         return y + (82 if text else 66)
     return f
-tree_page('13. Купец', 'v7_merchant', 'Ветка Купца', 'Торг, наём и снабжение. Сам почти не бьёт, зато даёт отряду золото, людей и припасы.',
+tree_page('13. Купец', 'v7_merchant', 'Ветка Купца', 'Торговля, удача и богатство. Сам почти не бьёт, зато приносит отряду деньги и превращает золото в силу.',
           V.MERCHANT, '#FFFFF0', '#975A16', price_extra())
 tree_page('14. Колдун', 'v7_sorcerer', 'Ветка Колдуна', 'Огонь и лёд, проклятия и духи, некромантия. Сильные чары, но мало ОЗ и слабый удар.',
           V.SORCERER, '#F0FFF4', '#276749', price_extra('<b>Шаман</b> открывает ветки Духа, <b>Некромант</b> открывает ветки Скелета (страница 16).'))
