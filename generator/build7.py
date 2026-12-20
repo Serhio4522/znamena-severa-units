@@ -19,7 +19,9 @@ MARK = {
  'B': ('#68D391', '#22543D', 'З'), 'X': ('#FAF089', '#975A16', '×'), 'R': ('#F6AD55', '#C05621', 'О'),
  'C': ('#B7791F', '#5F370E', 'К'), 'I': ('#D6BCFA', '#553C9A', 'И'), 'K': ('#FEB2B2', '#742A2A', '†'),
  'H': ('#4A5568', '#1A202C', '?'), 'Z': ('#FED7D7', '#E53E3E', '·'), 'G': ('#A0AEC0', '#4A5568', '●'),
+ 'W': ('#BEE3F8', '#2B6CB0', '❄'), 'P': ('#C3DAFE', '#4C51BF', '✦'), 'U': ('#E2E8F0', '#4A5568', '☠'),
 }
+LEGEND_EXTRA = [('W', 'лёд'), ('P', 'дух'), ('U', 'скелет')]  # shown only where a scheme uses them
 LEGEND = [('A', 'юнит со способностью'), ('E', 'враг'), ('F', 'союзник'), ('S', 'союзник со щитом'), ('X', 'клетка, куда встаёт'),
           ('T', 'ловушка'), ('N', 'сеть'), ('B', 'зверь'), ('R', 'огонь'), ('C', 'катапульта'), ('I', 'иллюзия'), ('K', 'убитый враг'),
           ('H', 'невидимый'), ('Z', 'зона контроля'), ('G', 'куда падает камень')]
@@ -27,6 +29,17 @@ LEGEND = [('A', 'юнит со способностью'), ('E', 'враг'), ('
 SCHEMES = dict(SCH0)
 SCHEMES.update({
  'S15': ('Бумеранг', {(0,1):'A',(2,1):'E',(3,1):'E',(4,0):'X'}, [((0,1),(4,0),'туда',-28),((4,0),(0,1),'обратно',44)], 'Бьёт каждого врага на пути туда и ещё раз обратно. Пойманный бумеранг усиливает следующий бросок.'),
+ # Колдун: сильнейшие чары
+ 'K1': ('Огненный дождь', {(0,1):'A',(4,1):'E',(3,1):'R',(5,1):'R',(4,0):'R',(5,0):'E',(4,2):'R',(5,2):'R',(3,0):'R',(3,2):'E'},
+        [((0,1),(4,1),'до 5 клеток',-26)], 'Огонь падает на выбранную клетку и всё вокруг в радиусе 2: 90% урона каждому врагу, клетки горят 2 хода. Своих не задевает. Перезарядка 2 хода.'),
+ 'K2': ('Ледяная стена', {(1,1):'A',(3,0):'W',(3,1):'W',(3,2):'W',(5,1):'E',(5,0):'E',(0,1):'F'},
+        [((5,1),(3,1),'не пройти',-26)], 'Стена льда из 3 клеток на 2 хода. Сквозь неё нельзя пройти и выстрелить: враг идёт в обход, стрелки за стеной в безопасности.'),
+ 'K3': ('Жатва душ', {(3,1):'A',(1,1):'K',(5,1):'K',(4,0):'E',(2,2):'F'},
+        [((1,1),(3,1),'+10% урона',-26),((5,1),(3,1),'+15% ОЗ',26)], 'Каждая смерть в радиусе 3, чужая или своя, даёт +10% урона и лечит 15% ОЗ. До 5 раз за бой.'),
+ 'K4': ('Круг духов', {(1,1):'A',(2,0):'P',(2,2):'P',(5,1):'E',(5,0):'E'},
+        [((2,0),(5,0),'+20% урона',-26)], 'Раз за бой рядом появляются 2 Огонька (или 1 Призрак) и сразу ходят. Пока заклинатель жив, все духи отряда +20% урона.'),
+ 'K5': ('Бессмертие лича', {(2,1):'K',(4,1):'U',(5,0):'U',(6,1):'E'},
+        [((4,1),(2,1),'жив скелет → встаёт',-26)], 'Лич погиб, но тело на клетке. Пока жив хоть один его Скелет, через 2 хода встаёт с 50% ОЗ. Убейте сначала скелетов.'),
  'S17': ('Крюк', {(0,1):'A',(3,1):'E',(4,0):'X'}, [((0,1),(4,0),'в обход щита',-28),((4,0),(3,1),'в спину',30)], 'Враг держит щит перед собой, а крюковой бумеранг огибает его и бьёт сзади. Мастер крюка подтягивает цель, срыватель уносит её щит.'),
  'S18': ('Ястреб', {(0,1):'A',(4,1):'X',(3,1):'E',(5,1):'E',(6,1):'T',(4,0):'E',(4,2):'R'}, [((5,1),(6,1),'в капкан',-28),((3,1),(2,1),'',)], 'Бумеранг кружит над точкой как ястреб. Враги рядом отскакивают прочь: в капкан, огонь или зону контроля.'),
  'S16': ('Вихрь', {(3,1):'A',(1,1):'E',(5,1):'E',(2,0):'E',(4,2):'F'}, [], 'Бумеранг облетает круг радиусом 2 и бьёт всех врагов на нём. Союзников не задевает.'),
@@ -126,9 +139,8 @@ def node_html(n, skills, col):
           + (f'<b>0</b>, в лагере <b>{upkeep}</b>/день</div>' if n['over'].get('free_upkeep') else f'<b>{upkeep}</b>/день</div>'))
     pw = n['over'].get('pw', 0)
     if pw:
-        kh, ka = V.PW[pw]
         h += (f'<div style="font-size:9.5px;color:#9B2C2C;text-align:center;margin:0 0 3px">Цена силы {"●" * pw}{"○" * (3 - pw)}: '
-              f'ОЗ −{round((1 - kh) * 100)}%, Атк −{round((1 - ka) * 100)}%</div>')
+              f'{V.price_text(n["over"])}</div>')
     if n['tag']:
         h += f'<div style="font-size:9.5px;color:#FFFFFF;background:#6B46C1;border-radius:3px;text-align:center;margin:0 0 3px">нужен {html.escape(n["tag"])} в отряде</div>'
     h += f'<div style="font-size:10.5px;text-align:left;border-top:1px solid {col};padding-top:3px;line-height:1.25">'
@@ -153,7 +165,7 @@ def node_html(n, skills, col):
     if n['sch']:
         h += f'<br><i style="color:#718096">Схема {n["sch"]}</i>'; nl += 1
     h += '</div>'
-    height = 58 + 13.5 * nl + (16 if n['tag'] else 0) + (15 if pw else 0) + 15 + 14
+    height = 58 + 13.5 * nl + (16 if n['tag'] else 0) + ((15 if len(V.price_text(n['over'])) <= 34 else 27) if pw else 0) + 15 + 14
     return h, math.ceil(height)
 
 STYLE = 'rounded=1;whiteSpace=wrap;html=1;align=center;verticalAlign=top;arcSize=6;spacingLeft=4;spacingRight=4;fontColor=#1A202C;' + F
@@ -215,9 +227,10 @@ def hex_cards(p, keys, top, title='Как работают способност�
     if not keys: return top
     p.add(html.escape(title), 'text;html=1;align=center;fontSize=20;fontStyle=1;fontColor=#1A202C;' + F, 30, top, p.w - 60, 32)
     y = top + 40; lx = 30
-    for k, label in LEGEND:
+    used_marks = {m for k in keys for m in SCHEMES[k][1].values()}
+    for k, label in LEGEND + [x for x in LEGEND_EXTRA if x[0] in used_marks]:
         f, st, l = MARK[k]
-        p.add(l, f'shape=hexagon;perimeter=hexagonPerimeter2;html=1;fillColor={f};strokeColor={st};fontColor=#FFFFFF;fontStyle=1;fontSize=10;size=0.25;', lx, y, 26, 22)
+        p.add(l, f'shape=hexagon;perimeter=hexagonPerimeter2;html=1;fillColor={f};strokeColor={st};fontColor={st if k in "WPU" else "#FFFFFF"};fontStyle=1;fontSize=10;size=0.25;', lx, y, 26, 22)
         p.add(label, 'text;html=1;align=left;verticalAlign=middle;fontSize=10;fontColor=#2D3748;', lx + 29, y, 115, 22)
         lx += 148
         if lx > p.w - 150: lx = 30; y += 28
@@ -234,7 +247,7 @@ def hex_cards(p, keys, top, title='Как работают способност�
                 x = gx0 + c * HW + (HW / 2 if r % 2 else 0); yy = gy0 + r * HH * 0.75
                 m = marks.get((c, r))
                 if m:
-                    f, st, l = MARK[m]; fc = '#9B2C2C' if m == 'Z' else '#FFFFFF'
+                    f, st, l = MARK[m]; fc = '#9B2C2C' if m == 'Z' else (st if m in 'WPU' else '#FFFFFF')
                     style = f'shape=hexagon;perimeter=hexagonPerimeter2;direction=south;html=1;fillColor={f};strokeColor={st};fontColor={fc};fontStyle=1;fontSize=12;size=0.25;'
                 else:
                     l = ''; style = 'shape=hexagon;perimeter=hexagonPerimeter2;direction=south;html=1;fillColor=#EDF2F7;strokeColor=#A0AEC0;size=0.25;'
