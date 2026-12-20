@@ -315,17 +315,24 @@ def rule_page():
              'Пример: «Оглушение» Стенолома срабатывает только по главной цели, а не по всем соседям его кругового удара.<br>'
              '<b>5.</b> Сети и капканы держат на месте не дольше 1 хода. Сильнее ловушка становится за счёт урона и замедления после, а не длительности (варианты на странице «Сети»).<br>'
              '<b>6.</b> Название навыка короткое и понятное. Остались: ' + ', '.join(V.KEPT) + '. Заменены только непонятные (список ниже).<br>'
-             '<b>7.</b> Из одного юнита можно вырасти не больше чем в 3 юнита. Генератор это тоже проверяет.')
-    p.box(rules, 30, 84, WIDE - 60, 160, fs=13)
+             '<b>7.</b> Из одного юнита можно вырасти не больше чем в 3 юнита. Генератор это тоже проверяет.<br>'
+             '<b>8.</b> <b>Цена силы.</b> Чем сильнее навык, тем слабее юнит в остальном: ниже ОЗ, атака, броня, инициатива или ловкость. '
+             'На карточке это строка «Цена силы»: ● слабый навык, ●● сильный, ●●● очень сильный. '
+             'Снижаем то, что навык не усиливает. Навык усиливает удар (крит, удар по области, добавочный урон): атаку не трогаем, снижаем ОЗ и броню. '
+             'Навык даёт броню или защиту: броню не трогаем, снижаем атаку и ОЗ. '
+             'Навык не связан ни с уроном, ни с защитой, ни с ОЗ (как у Купца): можно снижать всё сразу. '
+             'Юнит без навыка или с простым навыком остаётся в полную силу.')
+    D = 96  # extra height for rule 8
+    p.box(rules, 30, 84, WIDE - 60, 160 + D, fs=13)
     # example chain
-    p.add('Пример: ветка пращи', 'text;html=1;align=left;fontSize=16;fontStyle=1;fontColor=#1A202C;' + F, 30, 250, 600, 26)
+    p.add('Пример: ветка пращи', 'text;html=1;align=left;fontSize=16;fontStyle=1;fontColor=#1A202C;' + F, 30, 250 + D, 600, 26)
     ex = {n['name']: n for n in V.SHEPHERD_EXTRA}
     nodes = [V.N('Пращник', 1, None, 'ranged', note='Без навыков, просто метает камни.', over={'range': 3}),
              dict(ex['Шестовик']), dict(ex['Камнемёт']), dict(ex['Камнебой'])]
     nodes[1]['parent'] = 'Пращник'
-    legend_skills(p, 30, 278)
-    tier_heads(p, 304, 1, 4)
-    b = tree(p, nodes, 330, 1, '#E6FFFA', '#2C7A7B', [])
+    legend_skills(p, 30, 278 + D)
+    tier_heads(p, 304 + D, 1, 4)
+    b = tree(p, nodes, 330 + D, 1, '#E6FFFA', '#2C7A7B', [])
     # renames
     y = b + 40
     p.add('Переименованные навыки', 'text;html=1;align=left;fontSize=16;fontStyle=1;fontColor=#1A202C;' + F, 30, y, 600, 26)
@@ -490,36 +497,37 @@ tree_page('8. Убийца (новая ветка)', 'v2_assassin', 'Ветка 
 nets_page()
 zoc_page()
 
-# ---------- v7 pages 13-16: new branches with «цена силы» ----------
-def price_extra(text=''):
+# ---------- v7 pages 13-17: new branches with «цена силы» ----------
+def note_h(htm, per=205):
+    """height of a full-width note box: ~205 characters per line at font 12"""
+    plain = [re.sub(r'<[^>]+>', '', s) for s in htm.split('<br>')]
+    return 22 + 17 * sum(max(1, math.ceil(len(html.unescape(s)) / per)) for s in plain)
+
+def price_extra(*texts):
     def f(p, y):
-        p.box(V.PRICE_NOTE + ('<br>' + text if text else ''), 30, y, WIDE - 60, 70 if text else 54, fill='#FFF5F5', stroke='#9B2C2C', fs=12)
-        return y + (82 if text else 66)
+        for t in (V.PRICE_NOTE,) + texts:
+            fill, stroke = ('#FFF5F5', '#9B2C2C') if t is V.PRICE_NOTE else ('#F7FAFC', '#A0AEC0')
+            h = note_h(t); p.box(t, 30, y, WIDE - 60, h, fill=fill, stroke=stroke, fs=12); y += h + 12
+        return y
     return f
 tree_page('13. Купец', 'v7_merchant', 'Ветка Купца', 'Торговля, удача и богатство. Сам почти не бьёт, зато приносит отряду деньги и превращает золото в силу.',
-          V.MERCHANT, '#FFFFF0', '#975A16', price_extra())
+          V.MERCHANT, '#FFFFF0', '#975A16', price_extra(V.MIDAS_NOTE))
 tree_page('14. Колдун', 'v7_sorcerer', 'Ветка Колдуна', 'Огонь и лёд, проклятия и духи, некромантия. Сильные чары, но мало ОЗ и слабый удар.',
-          V.SORCERER, '#F0FFF4', '#276749', price_extra('<b>Шаман</b> открывает ветки Духа, <b>Некромант</b> открывает ветки Скелета (страница 16).'))
+          V.SORCERER, '#F0FFF4', '#276749', price_extra(V.SORCERER_NOTE))
 tree_page('15. Лучник', 'v7_archer', 'Ветка Лучника (замок)', 'Арбалеты, вольные стрелки, охотники. Лучники из резерва замка.',
           V.ARCHER, '#EBF8FF', '#2C5282', price_extra())
-
-pu = Page('16. Дух и Скелет', 'v7_undead', WIDE)
-pu.title('Дух и Скелет', 'Призванные существа. Серые карточки растут без хозяина, фиолетовые только при Шамане или Некроманте в отряде.')
-y = price_extra()(pu, 84); legend_skills(pu, 30, y); y += 30
-tier_heads(pu, y, 0, 4); y += 30; used = []
-for t, fill, stroke in ((V.SPIRIT, '#EBF4FF', '#4C51BF'), (V.SKELETON, '#EDF2F7', '#4A5568')):
-    b = tree(pu, t, y, 0, fill, stroke, used)
-    pu.add('', 'line;strokeWidth=1;html=1;strokeColor=#CBD5E0;dashed=1;', 30, b + 10, X0 + 5 * COLW - 40, 4)
-    y = b + 26
-pu.finish(hex_cards(pu, used, y + 10))
+tree_page('16. Скелет', 'v7_skeleton', 'Ветка Скелета', 'Поднятые мертвецы. Серые карточки растут без хозяина, фиолетовые только при Некроманте в отряде.',
+          V.SKELETON, '#EDF2F7', '#4A5568', price_extra())
+tree_page('17. Дух', 'v7_spirit', 'Ветка Духа', 'Призванные духи. Ветки Призрака и Полтергейста растут сами. Ветка Хранителя и фиолетовые улучшения открываются только при Шамане в отряде.',
+          V.SPIRIT, '#EBF4FF', '#4C51BF', price_extra())
 
 # order pages by their number
 # renumber nets/zoc after assassin
 names = ['1. Что я предлагаю', '2. Правила', '3. Кузнец и новые имена', '4. Крестьянин', '5. Ополченец (город)', '6. Церковь', '7. Пастух',
          '8. Приручённые звери', '9. Шут', '10. Убийца', '11. Сети и капканы', '12. Зона контроля',
-         '13. Купец', '14. Колдун', '15. Лучник', '16. Дух и Скелет']
+         '13. Купец', '14. Колдун', '15. Лучник', '16. Скелет', '17. Дух']
 order = {'v3_mine': 0, 'v2_rule': 1, 'v4_names': 2, 'v2_peasant': 3, 'v4_town': 4, 'v6_church': 5, 'v2_shepherd': 6, 'v2_beasts': 7, 'v2_jester_a': 8,
-         'v2_assassin': 9, 'v2_nets': 10, 'v2_zoc': 11, 'v7_merchant': 12, 'v7_sorcerer': 13, 'v7_archer': 14, 'v7_undead': 15}
+         'v2_assassin': 9, 'v2_nets': 10, 'v2_zoc': 11, 'v7_merchant': 12, 'v7_sorcerer': 13, 'v7_archer': 14, 'v7_skeleton': 15, 'v7_spirit': 16}
 ds = sorted(root.findall('diagram'), key=lambda d: order[d.get('id')])
 for d in ds: root.remove(d)
 for d in ds: d.set('name', names[order[d.get('id')]]); root.append(d)
