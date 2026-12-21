@@ -1,0 +1,54 @@
+{
+ "unit": "Богач",
+ "id": "bogach",
+ "frame_w": 64,
+ "frame_h": 64,
+ "facing": "right",
+ "anchor": {
+  "x": 30,
+  "y": 58,
+  "note": "точка между ступнями: ставится в центр гекса"
+ },
+ "skill": "Тугой кошель",
+ "animations": {
+  "idle": {
+   "row": 0,
+   "frames": 4,
+   "fps": 4,
+   "loop": true
+  },
+  "walk": {
+   "row": 1,
+   "frames": 6,
+   "fps": 8,
+   "loop": true
+  },
+  "attack": {
+   "row": 2,
+   "frames": 6,
+   "fps": 12,
+   "loop": false,
+   "hit_frame": 3
+  },
+  "skill": {
+   "row": 3,
+   "frames": 8,
+   "fps": 10,
+   "loop": false,
+   "effect_frame": 4
+  },
+  "hurt": {
+   "row": 4,
+   "frames": 3,
+   "fps": 10,
+   "loop": false
+  },
+  "death": {
+   "row": 5,
+   "frames": 6,
+   "fps": 8,
+   "loop": false,
+   "hold_last": true
+  }
+ }
+}
