@@ -21,7 +21,12 @@ MARK = {
  'H': ('#4A5568', '#1A202C', '?'), 'Z': ('#FED7D7', '#E53E3E', '·'), 'G': ('#A0AEC0', '#4A5568', '●'),
  'W': ('#BEE3F8', '#2B6CB0', '❄'), 'P': ('#C3DAFE', '#4C51BF', '✦'), 'U': ('#E2E8F0', '#4A5568', '☠'),
 }
-LEGEND_EXTRA = [('W', 'лёд'), ('P', 'дух'), ('U', 'скелет')]  # shown only where a scheme uses them
+LEGEND_EXTRA = [('W', 'лёд'), ('P', 'дух'), ('U', 'скелет'), ('D', 'сюда придёт удар')]
+MARK['D'] = ('#FEFCBF', '#D69E2E', '')
+# warning triangle with «!» inside; direction=north keeps the text upright (rotation would turn the «!» too)
+WARN = 'triangle;direction=north;html=1;fillColor=#E53E3E;strokeColor=#9B2C2C;strokeWidth=1;fontColor=#FFFFFF;fontStyle=1;fontSize={fs};verticalAlign=bottom;align=center;spacingBottom={sb};'
+def warn(p, x, y, w, h, fs=11):
+    p.add('!', WARN.format(fs=fs, sb=-2 if fs > 9 else -3), x, y, w, h)  # shown only where a scheme uses them
 LEGEND = [('A', 'юнит со способностью'), ('E', 'враг'), ('F', 'союзник'), ('S', 'союзник со щитом'), ('X', 'клетка, куда встаёт'),
           ('T', 'ловушка'), ('N', 'сеть'), ('B', 'зверь'), ('R', 'огонь'), ('C', 'катапульта'), ('I', 'иллюзия'), ('K', 'убитый враг'),
           ('H', 'невидимый'), ('Z', 'зона контроля'), ('G', 'куда падает камень')]
@@ -29,6 +34,17 @@ LEGEND = [('A', 'юнит со способностью'), ('E', 'враг'), ('
 SCHEMES = dict(SCH0)
 SCHEMES.update({
  'S15': ('Бумеранг', {(0,1):'A',(2,1):'E',(3,1):'E',(4,0):'X'}, [((0,1),(4,0),'туда',-28),((4,0),(0,1),'обратно',44)], 'Бьёт каждого врага на пути туда и ещё раз обратно. Пойманный бумеранг усиливает следующий бросок.'),
+ # Великан (D = клетка, куда придёт удар; 'E!' = враг в такой клетке)
+ 'G1': ('Удар дубиной (с замахом)', {(2,1):'A',(3,0):'E!',(3,1):'D!',(3,2):'F!',(5,1):'E',(0,1):'F'},
+        [((3,1),(5,1),'успел отойти',-26)], 'Ход 1: великан замахивается, 3 клетки перед ним помечаются ⚠, их видят все. Ход 2: 100 урона всем, кто остался в них, и своим тоже. Враг справа успел уйти.'),
+ 'G2': ('Прыжок пузом', {(3,1):'A',(3,0):'E',(4,1):'E',(3,2):'E',(2,1):'F',(6,1):'E'}, [],
+        'Бьёт всех врагов на соседних клетках, своих не задевает. Враги с Лвк ниже 6 получают больше. У Груды мышц прыжок ещё и замедляет.'),
+ 'G3': ('Провокация и Злой прыжок', {(3,1):'A',(1,1):'E',(5,1):'E',(4,0):'E',(2,2):'F'},
+        [((1,1),(3,1),'бьёт его',-26),((5,1),(3,1),'бьёт его',26)], 'Враги в радиусе 2 тратят ход на удар по великану. У Буяна после их ударов он сразу прыгает на всех вокруг, не тратя хода.'),
+ 'G4': ('Катящийся камень', {(0,1):'A',(2,1):'E',(4,1):'E',(5,1):'E'},
+        [((0,1),(5,1),'100% → 80% → 60%',-26)], 'Камень катится по прямой и бьёт каждого на пути. Каждая следующая цель получает на 20% меньше предыдущей. Своих тоже задевает.'),
+ 'G5': ('Валун', {(0,1):'A',(4,1):'G',(4,0):'E',(5,1):'E',(3,1):'E',(4,2):'F',(6,1):'E'},
+        [((0,1),(4,1),'3 клетки',-26)], 'Валун падает в выбранную клетку: 40 урона всем на ней и вокруг (радиус 1). Дальний враг не задет.'),
  # Колдун: сильнейшие чары
  'K1': ('Огненный дождь', {(0,1):'A',(4,1):'E',(3,1):'R',(5,1):'R',(4,0):'R',(5,0):'E',(4,2):'R',(5,2):'R',(3,0):'R',(3,2):'E'},
         [((0,1),(4,1),'до 5 клеток',-26)], 'Огонь падает на выбранную клетку и всё вокруг в радиусе 2: 90% урона каждому врагу, клетки горят 2 хода. Своих не задевает. Перезарядка 2 хода.'),
@@ -169,6 +185,7 @@ def node_html(n, skills, col):
     return h, math.ceil(height)
 
 STYLE = 'rounded=1;whiteSpace=wrap;html=1;align=center;verticalAlign=top;arcSize=6;spacingLeft=4;spacingRight=4;fontColor=#1A202C;' + F
+NO_OVERLAP = False
 def tree(p, nodes, y0, mint, fill, stroke, used):
     by = {n['name']: n for n in nodes}
     kids = {}
@@ -187,14 +204,22 @@ def tree(p, nodes, y0, mint, fill, stroke, used):
         n['html'], n['h'] = node_html(n, n['skills'], col)
         if n['sch']: used.append(n['sch'])
     ycur = [y0]
+    def sub(nm):
+        return [nm] + [x for k in kids.get(nm, []) for x in sub(k)]
     def place(nm):
-        n = by[nm]; ch = kids.get(nm, [])
+        n = by[nm]; ch = kids.get(nm, []); start = ycur[0]
         if not ch:
             n['y'] = ycur[0]; ycur[0] += n['h'] + GAPY
         else:
             for k in ch: place(k)
             top = by[ch[0]]['y']; bot = by[ch[-1]]['y'] + by[ch[-1]]['h']
             n['y'] = max((top + bot) / 2 - n['h'] / 2, y0)
+            if NO_OVERLAP:  # new pages only: a tall parent must not overlap the branch above or below
+                if n['y'] < start:
+                    d = start - n['y']
+                    for x in sub(nm): by[x]['y'] += d
+                    ycur[0] += d
+                ycur[0] = max(ycur[0], n['y'] + n['h'] + GAPY)
     roots = [n['name'] for n in nodes if not n['parent']]
     for r in roots: place(r)
     ids = {}
@@ -231,6 +256,7 @@ def hex_cards(p, keys, top, title='Как работают способност�
     for k, label in LEGEND + [x for x in LEGEND_EXTRA if x[0] in used_marks]:
         f, st, l = MARK[k]
         p.add(l, f'shape=hexagon;perimeter=hexagonPerimeter2;html=1;fillColor={f};strokeColor={st};fontColor={st if k in "WPU" else "#FFFFFF"};fontStyle=1;fontSize=10;size=0.25;', lx, y, 26, 22)
+        if k == 'D': warn(p, lx + 6, y + 3, 14, 15, 8)
         p.add(label, 'text;html=1;align=left;verticalAlign=middle;fontSize=10;fontColor=#2D3748;', lx + 29, y, 115, 22)
         lx += 148
         if lx > p.w - 150: lx = 30; y += 28
@@ -245,13 +271,18 @@ def hex_cards(p, keys, top, title='Как работают способност�
         for c in range(7):
             for r in range(3):
                 x = gx0 + c * HW + (HW / 2 if r % 2 else 0); yy = gy0 + r * HH * 0.75
-                m = marks.get((c, r))
+                m = marks.get((c, r)); danger = bool(m) and m.endswith('!')
+                if danger: m = m[:-1] or 'D'
                 if m:
                     f, st, l = MARK[m]; fc = '#9B2C2C' if m == 'Z' else (st if m in 'WPU' else '#FFFFFF')
                     style = f'shape=hexagon;perimeter=hexagonPerimeter2;direction=south;html=1;fillColor={f};strokeColor={st};fontColor={fc};fontStyle=1;fontSize=12;size=0.25;'
                 else:
                     l = ''; style = 'shape=hexagon;perimeter=hexagonPerimeter2;direction=south;html=1;fillColor=#EDF2F7;strokeColor=#A0AEC0;size=0.25;'
+                if danger and m != 'D': style = re.sub(r'strokeColor=[^;]*;', 'strokeColor=#D69E2E;strokeWidth=3;', style)
                 ids[(c, r)] = p.add(l, style, x, yy, HW, HH)
+                if danger:
+                    if m == 'D': warn(p, x + 10, yy + 12, 24, 22, 13)
+                    else: warn(p, x + 26, yy + 2, 14, 13, 8)
         for j, arw in enumerate(arrows):
             a, b, lab = arw[:3]; off = arw[3] if len(arw) > 3 else (-26 if j % 2 == 0 else 26)
             p.add(html.escape(lab), 'edgeStyle=none;html=1;endArrow=block;endFill=1;strokeColor=#C53030;strokeWidth=2;dashed=1;fontSize=10;fontColor=#C53030;fontStyle=1;labelBackgroundColor=#FFFFFF;',
@@ -533,14 +564,20 @@ tree_page('16. Скелет', 'v7_skeleton', 'Ветка Скелета', 'По�
           V.SKELETON, '#EDF2F7', '#4A5568', price_extra())
 tree_page('17. Дух', 'v7_spirit', 'Ветка Духа', 'Призванные духи. Ветки Призрака и Полтергейста растут сами. Ветка Хранителя и фиолетовые улучшения открываются только при Шамане в отряде.',
           V.SPIRIT, '#EBF4FF', '#4C51BF', price_extra())
+def giant_extra(p, y):
+    h = note_h(V.GIANT_NOTE); p.box(V.GIANT_NOTE, 30, y, WIDE - 60, h, fill='#F7FAFC', stroke='#A0AEC0', fs=12)
+    return y + h + 12
+NO_OVERLAP = True
+tree_page('18. Великан', 'v7_giant', 'Ветка Великана', 'Горные великаны: железная дубина, огромная туша или камни. Дорогие и медленные, но каждый держит целый фланг.',
+          V.GIANT, '#FFFAF0', '#7B341E', giant_extra)
 
 # order pages by their number
 # renumber nets/zoc after assassin
 names = ['1. Что я предлагаю', '2. Правила', '3. Кузнец и новые имена', '4. Крестьянин', '5. Ополченец (город)', '6. Церковь', '7. Пастух',
          '8. Приручённые звери', '9. Шут', '10. Убийца', '11. Сети и капканы', '12. Зона контроля',
-         '13. Купец', '14. Колдун', '15. Лучник', '16. Скелет', '17. Дух']
+         '13. Купец', '14. Колдун', '15. Лучник', '16. Скелет', '17. Дух', '18. Великан']
 order = {'v3_mine': 0, 'v2_rule': 1, 'v4_names': 2, 'v2_peasant': 3, 'v4_town': 4, 'v6_church': 5, 'v2_shepherd': 6, 'v2_beasts': 7, 'v2_jester_a': 8,
-         'v2_assassin': 9, 'v2_nets': 10, 'v2_zoc': 11, 'v7_merchant': 12, 'v7_sorcerer': 13, 'v7_archer': 14, 'v7_skeleton': 15, 'v7_spirit': 16}
+         'v2_assassin': 9, 'v2_nets': 10, 'v2_zoc': 11, 'v7_merchant': 12, 'v7_sorcerer': 13, 'v7_archer': 14, 'v7_skeleton': 15, 'v7_spirit': 16, 'v7_giant': 17}
 ds = sorted(root.findall('diagram'), key=lambda d: order[d.get('id')])
 for d in ds: root.remove(d)
 for d in ds: d.set('name', names[order[d.get('id')]]); root.append(d)
