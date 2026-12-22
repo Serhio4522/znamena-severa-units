@@ -36,10 +36,10 @@ def price_text(over):
     c = cuts(over)
     return ', '.join(f'{CUT_LABEL[k]} −{v}{"%" if k in ("hp", "atk") else ""}' for k, v in c.items())
 
-# Правило 12: ветка кончилась на тире 2 или 3 (дальше расти некуда) — боец считается по силе тира 3,5.
-FINAL = 3.5
-BASE[FINAL] = (132, 31, 8, 9, 8)          # между тиром 3 (118, 27, 7, 8, 8) и тиром 4 (145, 34, 9, 9, 9)
-def power(tier, over): return FINAL if (over or {}).get('final') else tier
+# Правило 12: ветка кончилась на тире 2 или 3 (дальше расти некуда) — боец на полтира сильнее: 2,5 или 3,5.
+BASE[2.5] = (105, 24, 6, 8, 7)          # между тиром 2 (92, 21, 5, 7, 7) и тиром 3 (118, 27, 7, 8, 8)
+BASE[3.5] = (132, 31, 8, 9, 8)          # между тиром 3 (118, 27, 7, 8, 8) и тиром 4 (145, 34, 9, 9, 9)
+def power(tier, over): return tier + 0.5 if (over or {}).get('final') else tier
 
 def mark_final(nodes):
     """правило 12: отметить бойцов тира 2 и 3, из которых никто не растёт"""
@@ -62,7 +62,7 @@ def stats(role, tier, over=None):
             'move': over.get('move', m[5]), 'range': over.get('range', m[6])}
 
 # Цена найма и содержания (золото). Найм = тир × роль × (сила навыка). Содержание в день = 8% найма.
-TIER_COST = {-1: 10, 0: 30, 1: 70, 2: 140, 3: 250, FINAL: 325, 4: 400}
+TIER_COST = {-1: 10, 0: 30, 1: 70, 2: 140, 2.5: 195, 3: 250, 3.5: 325, 4: 400}
 ROLE_COST = {'rag': 1.0, 'bruiser': 1.1, 'tank': 1.1, 'dps': 1.15, 'agile': 1.15, 'ranged': 1.05, 'support': 1.1,
              'cav': 1.4, 'cavranged': 1.4, 'utility': 1.0, 'trick': 1.0, 'merchant': 0.9, 'mage': 1.2,
              'beast': 0.9, 'bigbeast': 1.2, 'monster': 1.8, 'spirit': 0.8, 'undead': 0.7}
