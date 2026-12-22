@@ -1,0 +1,68 @@
+{
+ "id": "nasmeshnik",
+ "unit": "Насмешник",
+ "skill": "Насмешка",
+ "frame_w": 64,
+ "frame_h": 64,
+ "anchor": {
+  "x": 32,
+  "y": 61
+ },
+ "facing": "right",
+ "animations": {
+  "idle": {
+   "row": 0,
+   "frames": 16,
+   "fps": 9,
+   "loop": true
+  },
+  "walk": {
+   "row": 1,
+   "frames": 12,
+   "fps": 15,
+   "loop": true
+  },
+  "attack": {
+   "row": 2,
+   "frames": 6,
+   "fps": 10,
+   "loop": false,
+   "hit_frame": 3
+  },
+  "skill": {
+   "row": 3,
+   "frames": 16,
+   "fps": 16,
+   "loop": false,
+   "effect_frame": 8
+  },
+  "hurt": {
+   "row": 4,
+   "frames": 7,
+   "fps": 16,
+   "loop": false
+  },
+  "death": {
+   "row": 5,
+   "frames": 14,
+   "fps": 14,
+   "loop": false,
+   "hold_last": true
+  },
+  "emotion": {
+   "row": 6,
+   "frames": 12,
+   "fps": 10,
+   "loop": false
+  }
+ },
+ "note": "Дразнит из стойки на одной руке",
+ "weapon": [
+  "lunge",
+  null
+ ],
+ "magic": [
+  "taunt",
+  null
+ ]
+}

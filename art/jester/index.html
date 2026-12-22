@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Труппа шута · Студия движений</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#f9edd4;background:#10171e;font:15px/1.45 system-ui,sans-serif}
+main{width:min(1360px,94%);margin:28px auto}h1,h2,p{margin:0}h1,h2,b{font-family:Georgia,serif}h1{font-size:clamp(30px,5vw,47px);font-weight:500;line-height:1.15}
+small{color:#e2af62;letter-spacing:2px;font:bold 11px system-ui}p{color:#b4c3cb;margin-top:8px}header,.line,.controls,nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header,.line{justify-content:space-between}nav{margin:18px 0;position:sticky;top:0;padding:10px 0;background:#10171ef5;z-index:1}
+button,select{font:inherit;border:1px solid #42535e;background:#20313c;color:inherit;padding:8px 13px;border-radius:7px;cursor:pointer}
+button:hover,select:hover{border-color:#e1b06d}button:active{transform:translateY(1px)}button.on,.primary{background:#ffcb78;color:#261c18;border-color:#ffcb78}
+#gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(214px,1fr));gap:13px}
+article{background:#1b2933;border:1px solid #30414c;border-radius:13px;overflow:hidden;display:flex;flex-direction:column}
+.look{position:relative;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 85%,#495659,transparent 71%),linear-gradient(180deg,#1d2734,#253841);cursor:pointer}
+.look:after{content:'';position:absolute;bottom:0;height:18px;width:100%;background:#16222b66;border-top:1px solid #b9daca18}
+canvas{image-rendering:pixelated;display:block}.look canvas{z-index:0;position:relative;max-width:100%;width:192px}.badge{position:absolute;top:9px;left:11px;color:#a6bbc9;font:12px monospace}
+.copy{display:flex;flex:1;flex-direction:column;padding:12px}b{font-size:19px;line-height:1.22}.copy span{font-size:13px;color:#d9b677;margin:5px 0 11px}
+article .controls{margin-top:auto}article button{flex:1;font-size:14px;padding:7px}
+dialog{background:#1b2731;color:inherit;border:1px solid #67757e;padding:0;width:min(960px,96%);max-width:96vw;max-height:93dvh;border-radius:15px;box-shadow:0 16px 70px #000b}
+dialog::backdrop{background:#070b12cf}dialog .line,dialog .controls{padding:14px 18px}
+dialog canvas{width:100%;height:auto}h2{font-size:clamp(17px,3vw,26px)}#bar{height:3px;background:#ffca76;width:0}#speed{font-variant-numeric:tabular-nums}
+label{display:inline-flex;align-items:center;gap:5px}
+@media(max-width:610px){#gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}article button{padding:8px 4px;font-size:13px}.copy{padding:9px}.look canvas{width:100%}b{font-size:16px}.controls,nav{gap:5px}button,select{padding:7px 9px;font-size:14px}nav{margin:10px 0;position:static}.badge{display:none}dialog .controls,dialog .line{padding:9px}dialog canvas{min-height:0}}
+</style></head>
+<body><main>
+<header><div><small>ЗНАМЁНА СЕВЕРА　 /　 29 АРТИСТОВ</small><h1>Труппа шута</h1></div>
+<div class="controls"><button id="pause">Пауза</button><button id="speed">1×</button></div></header>
+<p>Выберите движение для всей труппы. «Атака» и «Навык» открывают поединок на широкой сцене.</p>
+<nav id="modes"></nav><div id="gallery"></div></main>
+<dialog id="duel" aria-labelledby="heading"><div class="line"><div><small id="kind"></small><h2 id="heading"></h2></div><button id="close" aria-label="Закрыть сцену">✕</button></div>
+<canvas id="arena" width="320" height="124"></canvas><div id="bar"></div>
+<div class="controls"><button id="repeat" class="primary">Повторить</button><button id="switch">Навык</button><button id="halt">Пауза</button><button id="slow">1×</button>
+<label>Цель <select id="target"></select></label><label><input id="ko" type="checkbox">Добивание</label><label><input id="loop" type="checkbox">Повтор</label></div>
+</dialog>
+<script>
+const data=[{"id": "ulichny_shut", "unit": "Уличный шут", "skill": "Без навыка (жонглирует)", "frame_w": 64, "frame_h": 64, "anchor": {"x": 32, "y": 61}, "facing": "right", "animations": {"idle": {"row": 0, "frames": 16, "fps": 9, "loop": true}, "walk": {"row": 1, "frames": 12, "fps": 15, "loop": true}, "attack": {"row": 2, "frames": 6, "fps": 10, "loop": false, "hit_frame": 3}, "skill": {"row": 3, "frames": 16, "fps": 16, "loop": false, "effect_frame": 8}, "hurt": {"row": 4, "frames": 7, "fps": 16, "loop": false}, "death": {"row": 5, "frames": 14, "fps": 14, "loop": false, "hold_last": true}, "emotion": {"row": 6, "frames": 12, "fps": 10, "loop": false}}, "note": "Отбивает мяч коленом и подмигивает", "weapon": ["throw", "bball"], "magic": ["toss", null]}, {"id": "nasmeshnik", "unit": "Насмешник", "skill": "Насмешка", "frame_w": 64, "frame_h": 64, "anchor": {"x": 32, "y": 61}, "facing": "right", "animations": {"idle": {"row": 0, "frames": 16, "fps": 9, "loop": true}, "walk": {"row": 1, "frames": 12, "fps": 15, "loop": true}, "attack": {"row": 2, "frames": 6, "fps": 10, "loop": false, "hit_frame": 3}, "skill": {"row": 3, "frames": 16, "fps": 16, "loop": false, "effect_frame": 8}, "hurt": {"row": 4, "frames": 7, "fps": 16, "loop": false}, "death": {"row": 5, "frames": 14, "fps": 14, "loop": false, "hold_last": true}, "emotion": {"row": 6, "frames": 12, "fps": 10, "loop": false}}, "note": "Дразнит из стойки на одной руке", "weapon": ["lunge", null], "magic": ["taunt", null]}, {"id": "skomorokh", "unit": "Скоморох", "skill": "Кривляние", "frame_w": 64, "frame_h": 64, "anchor": {"x": 32, "y": 61}, "facing": "right", "animations": {"idle": {"row": 0, "frames": 16, "fps": 9, "loop": true}, "walk": {"row": 1, "frames": 12, "fps": 15, "loop": true}, "attack": {"row": 2, "frames": 6, "fps": 10, "loop": false, "hit_frame": 3}, "skill": {"row": 3, "frames": 16, "fps": 16, "loop": false, "effect_frame": 8}, "hurt": {"row": 4, "frames": 7, "fps": 16, "loop": false}, "death": {"row": 5, "frames": 14, "fps": 14, "loop": false, "hold_last": true}, "emotion": {"row": 6, "frames": 12, "fps": 10, "loop": false}}, "note": "Ловит равновесие на моноцикле", "weapon": ["throw", "ball"], "magic": ["dodge", null]}, {"id": "provokator", "unit": "Провокатор", "skill": "Провокация", "frame_w": 64, "frame_h": 64, "anchor": {"x": 32, "y": 61}, "facing": "right", "animations": {"idle": {"row": 0, "frames": 16, "fps": 9, "loop": true}, "walk": {"row": 1, "frames": 12, "fps": 15, "loop": true}, "attack": {"row": 2, "frames": 6, "fps": 10, "loop": false, "hit_frame": 3}, "skill": {"row": 3, "frames": 16, "fps": 16, "loop": false, "effect_frame": 8}, "hurt": {"row": 4, "frames": 7, "fps": 16, "loop": false}, "death": {"row": 5, "frames": 14, "fps": 14, "loop": false, "hold_last": true}, "emotion": {"row": 6, "frames": 12, "fps": 10, "loop": false}}, "note": "Вызывает на дуэль взмахом шпаги", "weapon": ["melee", null], "magic": ["taunt", null]}, {"id": "korolevsky_shut", "unit": "Королевский шут", "skill": "Правда в лицо", "frame_w": 64, "frame_h": 64, "anchor": {"x": 32, "y": 61}, "facing": "right", "animations": {"idle": {"row": 0, "frames": 16, "fps": 9, "loop": true}, "walk": {"row": 1, "frames": 12, "fps": 15, "loop": true}, "attack": {"row": 2, "frames": 6, "fps": 10, "loop": false, "hit_frame": 3}, "skill": {"row": 3, "frames": 8, "fps": 10, "loop": false, "effect_frame": 4}, "hurt": {"row": 4, "frames": 7, "fps": 16, "loop": false}, "death": {"row": 5, "frames": 14, "fps": 14, "loop": false, "hold_last": true}, "emotion": {"row": 6, "frames": 12, "fps": 10, "loop": false}}, "note": "Отвешивает придворный поклон", "weapon": ["melee", null], "magic": ["dispel", null]}, {"id": "zadira", "unit": "Задира", "skill": "Ответ на удар", "frame_w": 64, "frame_h": 64, "anchor": {"x": 32, "y": 61}, "facing": "right", "animations": {"idle": {"row": 0, "frames": 16, "fps": 9, "loop": true}, "walk": {"row": 1, "frames": 12, "fps": 15, "loop": true}, "attack": {"row": 2, "frames": 6, "fps": 10, "loop": false, "hit_frame": 3}, "skill": {"row": 3, "frames": 8, "fps": 10, "loop": false, "effect_frame": 4}, "hurt": {"row": 4, "frames": 7, "fps": 16, "loop": false}, "death": {"row": 5, "frames": 14, "fps": 14, "loop": false, "hold_last": true}, "emotion": {"row": 6, "frames": 12, "fps": 10, "loop": false}}, "note": "Задирает подбородок и грозит кулаком", "weapon": ["throw", "pie"], "magic": ["counter", null]}, {"id": "zuboskal", "unit": "Зубоскал", "skill": "Злая шутка", "frame_w": 64, "frame_h": 64, "anchor": {"x": 32, "y": 61}, "facing": "right", "animations": {"idle": {"row": 0, "frames": 16, "fps": 9, "loop": true}, "walk": {"row": 1, "frames": 12, "fps": 15, "loop": true}, "attack": {"row": 2, "frames": 6, "fps": 10, "loop": false, "hit_frame": 3}, "skill": {"row": 3, "frames": 8, "fps": 10, "loop": false, "effect_frame": 4}, "hurt": {"row": 4, "frames": 7, "fps": 16, "loop": false}, "death": {"row": 5, "frames": 14, "fps": 14, "loop": false, "hold_last": true}, "emotion": {"row": 6, "frames": 12, "fps": 10, "loop": false}}, "note": "Хохочет и едва удерживает торт", "weapon": ["throw", "pie"], "magic": ["dodge", null]}, {"id": "peresmeshnik", "unit": "Пересмешник", "skill": "Передразнить", "frame_w": 64, "frame_h": 64, "anchor": {"x": 32, "y": 61}, "facing": "right", "animations": {"idle": {"row": 0, "frames": 16, "fps": 9, "loop": true}, "walk": {"row": 1, "frames": 12, "fps": 15, "loop": true}, "attack": {"row": 2, "frames": 6, "fps": 10, "loop": false, "hit_frame": 3}, "skill": {"row": 3, "frames": 8, "fps": 10, "loop": false, "effect_frame": 4}, "hurt": {"row": 4, "frames": 7, "fps": 16, "loop": false}, "death": {"row": 5, "frames": 14, "fps": 14, "loop": false, "hold_last": true}, "emotion": {"row": 6, "frames": 12, "fps": 10, "loop": false}}, "note": "Корчит рожицу за маской", "weapon": ["melee", "dagger"], "magic": ["echo", null]}, {"id": "chrevoveshchatel", "unit": "Чревовещатель", "skill": "Ложный приказ", "frame_w": 64, "frame_h": 64, "anchor": {"x": 32, "y": 61}, "facing": "right", "animations": {"idle": {"row": 0, "frames": 16, "fps": 9, "loop": true}, "walk": {"row": 1, "frames": 12, "fps": 15, "loop": true}, "attack": {"row": 2, "frames": 6, "fps": 10, "loop": false, "hit_frame": 3}, "skill": {"row": 3, "frames": 16, "fps": 16, "loop": false, "effect_frame": 8}, "hurt": {"row": 4, "frames": 7, "fps": 16, "loop": false}, "death": {"row": 5, "frames": 14, "fps": 14, "loop": false, "hold_last": true}, "emotion": {"row": 6, "frames": 12, "fps": 10, "loop": false}}, "note": "Кукла перебивает хозяина", "weapon": ["lunge", null], "magic": ["puppet", null]}, {"id": "kukolnik", "unit": "Кукольник", "skill": "Марионетка", "frame_w": 64, "frame_h": 64, "anchor": {"x": 32, "y": 61}, "facing": "right", "animations": {"idle": {"row": 0, "frames": 16, "fps": 9, "loop": true}, "walk": {"row": 1, "frames": 12, "fps": 15, "loop": true}, "attack": {"row": 2, "frames": 6, "fps": 10, "loop": false, "hit_frame": 3}, "skill": {"row": 3, "frames": 16, "fps": 16, "loop": false, "effect_frame": 8}, "hurt": {"row": 4, "frames": 7, "fps": 16, "loop": false}, "death": {"row": 5, "frames": 14, "fps": 14, "loop": false, "hold_last": true}, "emotion": {"row": 6, "frames": 12, "fps": 10, "loop": false}}, "note": "Марионетки кланяются по очереди", "weapon": ["lunge", null], "magic": ["puppet", null]}, {"id": "fokusnik", "unit": "Фокусник", "skill": "Подмена", "frame_w": 64, "frame_h": 64, "anchor": {"x": 32, "y": 61}, "facing": "right", "animations": {"idle": {"row": 0, "frames": 16, "fps": 9, "loop": true}, "walk": {"row": 1, "frames": 12, "fps": 15, "loop": true}, "attack": {"row": 2, "frames": 6, "fps": 10, "loop": false, "hit_frame": 3}, "skill": {"row": 3, "frames": 8, "fps": 10, "loop": false, "effect_frame": 4}, "hurt": {"row": 4, "frames": 7, "fps": 16, "loop": false}, "death": {"row": 5, "frames": 14, "fps": 14, "loop": false, "hold_last": true}, "emotion": {"row": 6, "frames": 12, "fps": 10, "loop": false}}, "note": "Кролик выглядывает из шляпы", "weapon": ["throw", "card"], "magic": ["swap", null]}, {"id": "illyuzionist", "unit": "Иллюзионист", "skill": "Двойник", "frame_w": 64, "frame_h": 64, "anchor": {"x": 32, "y": 61}, "facing": "right", "animations": {"idle": {"row": 0, "frames": 16, "fps": 9, "loop": true}, "walk": {"row": 1, "frames": 12, "fps": 15, "loop": true}, "attack": {"row": 2, "frames": 6, "fps": 10, "loop": false, "hit_frame": 3}, "skill": {"row": 3, "frames": 8, "fps": 10, "loop": false, "effect_frame": 4}, "hurt": {"row": 4, "frames": 7, "fps": 16, "loop": false}, "death": {"row": 5, "frames": 14, "fps": 14, "loop": false, "hold_last": true}, "emotion": {"row": 6, "frames": 12, "fps": 10, "loop": false}}, "note": "Показывает зрителю отражение", "weapon": ["throw", "card"], "magic": ["illusion", 1]}, {"id": "fantom", "unit": "Фантом", "skill": "Два двойника", "frame_w": 64, "frame_h": 64, "anchor": {"x": 32, "y": 61}, "facing": "right", "animations": {"idle": {"row": 0, "frames": 16, "fps": 9, "loop": true}, "walk": {"row": 1, "frames": 12, "fps": 15, "loop": true}, "attack": {"row": 2, "frames": 6, "fps": 10, "loop": false, "hit_frame": 3}, "skill": {"row": 3, "frames": 8, "fps": 10, "loop": false, "effect_frame": 4}, "hurt": {"row": 4, "frames": 7, "fps": 16, "loop": false}, "death": {"row": 5, "frames": 14, "fps": 14, "loop": false, "hold_last": true}, "emotion": {"row": 6, "frames": 12, "fps": 10, "loop": false}}, "note": "Двойники расходятся веером", "weapon": ["throw", "card"], "magic": ["illusion", 2]}, {"id": "master_mirazhey", "unit": "Мастер миражей", "skill": "Мираж", "frame_w": 64, "frame_h": 64, "anchor": {"x": 32, "y": 61}, "facing": "right", "animations": {"idle": {"row": 0, "frames": 16, "fps": 9, "loop": true}, "walk": {"row": 1, "frames": 12, "fps": 15, "loop": true}, "attack": {"row": 2, "frames": 6, "fps": 10, "loop": false, "hit_frame": 3}, "skill": {"row": 3, "frames": 8, "fps": 10, "loop": false, "effect_frame": 4}, "hurt": {"row": 4, "frames": 7, "fps": 16, "loop": false}, "death": {"row": 5, "frames": 14, "fps": 14, "loop": false, "hold_last": true}, "emotion": {"row": 6, "frames": 12, "fps": 10, "loop": false}}, "note": "Взмывает над золотой плитой", "weapon": ["throw", "spark"], "magic": ["illusion", 4]}, {"id": "naperstochnik", "unit": "Напёрсточник", "skill": "Кручу-верчу", "frame_w": 64, "frame_h": 64, "anchor": {"x": 32, "y": 61}, "facing": "right", "animations": {"idle": {"row": 0, "frames": 16, "fps": 9, "loop": true}, "walk": {"row": 1, "frames": 12, "fps": 15, "loop": true}, "attack": {"row": 2, "frames": 6, "fps": 10, "loop": false, "hit_frame": 3}, "skill": {"row": 3, "frames": 16, "fps": 16, "loop": false, "effect_frame": 8}, "hurt": {"row": 4, "frames": 7, "fps": 16, "loop": false}, "death": {"row": 5, "frames": 14, "fps": 14, "loop": false, "hold_last": true}, "emotion": {"row": 6, "frames": 12, "fps": 10, "loop": false}}, "note": "Прячет шарик под стаканом", "weapon": ["throw", "ball"], "magic": ["swap", null]}, {"id": "zhonglyor", "unit": "Жонглёр", "skill": "Бросок ножа", "frame_w": 64, "frame_h": 64, "anchor": {"x": 32, "y": 61}, "facing": "right", "animations": {"idle": {"row": 0, "frames": 16, "fps": 9, "loop": true}, "walk": {"row": 1, "frames": 12, "fps": 15, "loop": true}, "attack": {"row": 2, "frames": 6, "fps": 10, "loop": false, "hit_frame": 3}, "skill": {"row": 3, "frames": 8, "fps": 10, "loop": false, "effect_frame": 4}, "hurt": {"row": 4, "frames": 7, "fps": 16, "loop": false}, "death": {"row": 5, "frames": 14, "fps": 14, "loop": false, "hold_last": true}, "emotion": {"row": 6, "frames": 12, "fps": 10, "loop": false}}, "note": "Ускоряет каскад булав", "weapon": ["throw", "knife"], "magic": ["fan", 1]}, {"id": "zhonglyor_klinkov", "unit": "Жонглёр клинков", "skill": "Веер ножей", "frame_w": 64, "frame_h": 64, "anchor": {"x": 32, "y": 61}, "facing": "right", "animations": {"idle": {"row": 0, "frames": 16, "fps": 9, "loop": true}, "walk": {"row": 1, "frames": 12, "fps": 15, "loop": true}, "attack": {"row": 2, "frames": 6, "fps": 10, "loop": false, "hit_frame": 3}, "skill": {"row": 3, "frames": 8, "fps": 10, "loop": false, "effect_frame": 4}, "hurt": {"row": 4, "frames": 7, "fps": 16, "loop": false}, "death": {"row": 5, "frames": 14, "fps": 14, "loop": false, "hold_last": true}, "emotion": {"row": 6, "frames": 12, "fps": 10, "loop": false}}, "note": "Салютует веером ножей", "weapon": ["throw", "kunai"], "magic": ["fan", 3]}, {"id": "shtorm_klinkov", "unit": "Шторм клинков", "skill": "Шторм клинков", "frame_w": 64, "frame_h": 64, "anchor": {"x": 32, "y": 61}, "facing": "right", "animations": {"idle": {"row": 0, "frames": 16, "fps": 9, "loop": true}, "walk": {"row": 1, "frames": 12, "fps": 15, "loop": true}, "attack": {"row": 2, "frames": 6, "fps": 10, "loop": false, "hit_frame": 3}, "skill": {"row": 3, "frames": 8, "fps": 10, "loop": false, "effect_frame": 4}, "hurt": {"row": 4, "frames": 7, "fps": 16, "loop": false}, "death": {"row": 5, "frames": 14, "fps": 14, "loop": false, "hold_last": true}, "emotion": {"row": 6, "frames": 12, "fps": 10, "loop": false}}, "note": "Стягивает вихрь клинков", "weapon": ["throw", "kunai"], "magic": ["ring", 6]}, {"id": "ogneglotatel", "unit": "Огнеглотатель", "skill": "Огненный плевок", "frame_w": 64, "frame_h": 64, "anchor": {"x": 32, "y": 61}, "facing": "right", "animations": {"idle": {"row": 0, "frames": 16, "fps": 9, "loop": true}, "walk": {"row": 1, "frames": 12, "fps": 15, "loop": true}, "attack": {"row": 2, "frames": 6, "fps": 10, "loop": false, "hit_frame": 3}, "skill": {"row": 3, "frames": 8, "fps": 10, "loop": false, "effect_frame": 4}, "hurt": {"row": 4, "frames": 7, "fps": 16, "loop": false}, "death": {"row": 5, "frames": 14, "fps": 14, "loop": false, "hold_last": true}, "emotion": {"row": 6, "frames": 12, "fps": 10, "loop": false}}, "note": "Икает дымом и искрами", "weapon": ["throw", "fire"], "magic": ["cone", null]}, {"id": "feyerverker", "unit": "Фейерверкер", "skill": "Салют", "frame_w": 64, "frame_h": 64, "anchor": {"x": 32, "y": 61}, "facing": "right", "animations": {"idle": {"row": 0, "frames": 16, "fps": 9, "loop": true}, "walk": {"row": 1, "frames": 12, "fps": 15, "loop": true}, "attack": {"row": 2, "frames": 6, "fps": 10, "loop": false, "hit_frame": 3}, "skill": {"row": 3, "frames": 8, "fps": 10, "loop": false, "effect_frame": 4}, "hurt": {"row": 4, "frames": 7, "fps": 16, "loop": false}, "death": {"row": 5, "frames": 14, "fps": 14, "loop": false, "hold_last": true}, "emotion": {"row": 6, "frames": 12, "fps": 10, "loop": false}}, "note": "Вздрагивает от собственной петарды", "weapon": ["throw", "bomb"], "magic": ["salvo", null]}, {"id": "karmannik", "unit": "Карманник", "skill": "Ловкие руки", "frame_w": 64, "frame_h": 64, "anchor": {"x": 32, "y": 61}, "facing": "right", "animations": {"idle": {"row": 0, "frames": 16, "fps": 9, "loop": true}, "walk": {"row": 1, "frames": 12, "fps": 15, "loop": true}, "attack": {"row": 2, "frames": 6, "fps": 10, "loop": false, "hit_frame": 3}, "skill": {"row": 3, "frames": 8, "fps": 10, "loop": false, "effect_frame": 4}, "hurt": {"row": 4, "frames": 7, "fps": 16, "loop": false}, "death": {"row": 5, "frames": 14, "fps": 14, "loop": false, "hold_last": true}, "emotion": {"row": 6, "frames": 12, "fps": 10, "loop": false}}, "note": "Оглядывается и прячет монету", "weapon": ["melee", "dagger"], "magic": ["steal", "coin"]}, {"id": "plut", "unit": "Плут", "skill": "Украсть усиление", "frame_w": 64, "frame_h": 64, "anchor": {"x": 32, "y": 61}, "facing": "right", "animations": {"idle": {"row": 0, "frames": 16, "fps": 9, "loop": true}, "walk": {"row": 1, "frames": 12, "fps": 15, "loop": true}, "attack": {"row": 2, "frames": 6, "fps": 10, "loop": false, "hit_frame": 3}, "skill": {"row": 3, "frames": 8, "fps": 10, "loop": false, "effect_frame": 4}, "hurt": {"row": 4, "frames": 7, "fps": 16, "loop": false}, "death": {"row": 5, "frames": 14, "fps": 14, "loop": false, "hold_last": true}, "emotion": {"row": 6, "frames": 12, "fps": 10, "loop": false}}, "note": "Любуется украденной руной", "weapon": ["melee", "dagger"], "magic": ["steal", "spark"]}, {"id": "shuler", "unit": "Шулер", "skill": "Краплёная карта", "frame_w": 64, "frame_h": 64, "anchor": {"x": 32, "y": 61}, "facing": "right", "animations": {"idle": {"row": 0, "frames": 16, "fps": 9, "loop": true}, "walk": {"row": 1, "frames": 12, "fps": 15, "loop": true}, "attack": {"row": 2, "frames": 6, "fps": 10, "loop": false, "hit_frame": 3}, "skill": {"row": 3, "frames": 8, "fps": 10, "loop": false, "effect_frame": 4}, "hurt": {"row": 4, "frames": 7, "fps": 16, "loop": false}, "death": {"row": 5, "frames": 14, "fps": 14, "loop": false, "hold_last": true}, "emotion": {"row": 6, "frames": 12, "fps": 10, "loop": false}}, "note": "Прячет козырь за спиной", "weapon": ["throw", "card"], "magic": ["time", null]}, {"id": "korol_shulerov", "unit": "Король шулеров", "skill": "Козырь в рукаве", "frame_w": 64, "frame_h": 64, "anchor": {"x": 32, "y": 61}, "facing": "right", "animations": {"idle": {"row": 0, "frames": 16, "fps": 9, "loop": true}, "walk": {"row": 1, "frames": 12, "fps": 15, "loop": true}, "attack": {"row": 2, "frames": 6, "fps": 10, "loop": false, "hit_frame": 3}, "skill": {"row": 3, "frames": 8, "fps": 10, "loop": false, "effect_frame": 4}, "hurt": {"row": 4, "frames": 7, "fps": 16, "loop": false}, "death": {"row": 5, "frames": 14, "fps": 14, "loop": false, "hold_last": true}, "emotion": {"row": 6, "frames": 12, "fps": 10, "loop": false}}, "note": "Пускает карты дугой над головой", "weapon": ["throw", "card"], "magic": ["time", null]}, {"id": "akrobat", "unit": "Акробат", "skill": "Прыжок", "frame_w": 64, "frame_h": 64, "anchor": {"x": 32, "y": 61}, "facing": "right", "animations": {"idle": {"row": 0, "frames": 16, "fps": 9, "loop": true}, "walk": {"row": 1, "frames": 12, "fps": 15, "loop": true}, "attack": {"row": 2, "frames": 6, "fps": 10, "loop": false, "hit_frame": 3}, "skill": {"row": 3, "frames": 16, "fps": 16, "loop": false, "effect_frame": 8}, "hurt": {"row": 4, "frames": 7, "fps": 16, "loop": false}, "death": {"row": 5, "frames": 14, "fps": 14, "loop": false, "hold_last": true}, "emotion": {"row": 6, "frames": 12, "fps": 10, "loop": false}}, "note": "Замирает в шпагате и кланяется", "weapon": ["lunge", null], "magic": ["jump", null]}, {"id": "kanatokhodets", "unit": "Канатоходец", "skill": "Сальто", "frame_w": 64, "frame_h": 64, "anchor": {"x": 32, "y": 61}, "facing": "right", "animations": {"idle": {"row": 0, "frames": 16, "fps": 9, "loop": true}, "walk": {"row": 1, "frames": 12, "fps": 15, "loop": true}, "attack": {"row": 2, "frames": 6, "fps": 10, "loop": false, "hit_frame": 3}, "skill": {"row": 3, "frames": 16, "fps": 16, "loop": false, "effect_frame": 8}, "hurt": {"row": 4, "frames": 7, "fps": 16, "loop": false}, "death": {"row": 5, "frames": 14, "fps": 14, "loop": false, "hold_last": true}, "emotion": {"row": 6, "frames": 12, "fps": 10, "loop": false}}, "note": "Чуть не срывается с каната", "weapon": ["melee", "dagger"], "magic": ["flip", null]}, {"id": "medvezhatnik", "unit": "Медвежатник", "skill": "Вскрыть замок", "frame_w": 64, "frame_h": 64, "anchor": {"x": 32, "y": 61}, "facing": "right", "animations": {"idle": {"row": 0, "frames": 16, "fps": 9, "loop": true}, "walk": {"row": 1, "frames": 12, "fps": 15, "loop": true}, "attack": {"row": 2, "frames": 6, "fps": 10, "loop": false, "hit_frame": 3}, "skill": {"row": 3, "frames": 8, "fps": 10, "loop": false, "effect_frame": 4}, "hurt": {"row": 4, "frames": 7, "fps": 16, "loop": false}, "death": {"row": 5, "frames": 14, "fps": 14, "loop": false, "hold_last": true}, "emotion": {"row": 6, "frames": 12, "fps": 10, "loop": false}}, "note": "Звенит связкой ключей", "weapon": ["melee", "dagger"], "magic": ["shield_break", null]}, {"id": "master_vor", "unit": "Мастер-вор", "skill": "Обчистить", "frame_w": 64, "frame_h": 64, "anchor": {"x": 32, "y": 61}, "facing": "right", "animations": {"idle": {"row": 0, "frames": 16, "fps": 9, "loop": true}, "walk": {"row": 1, "frames": 12, "fps": 15, "loop": true}, "attack": {"row": 2, "frames": 6, "fps": 10, "loop": false, "hit_frame": 3}, "skill": {"row": 3, "frames": 8, "fps": 10, "loop": false, "effect_frame": 4}, "hurt": {"row": 4, "frames": 7, "fps": 16, "loop": false}, "death": {"row": 5, "frames": 14, "fps": 14, "loop": false, "hold_last": true}, "emotion": {"row": 6, "frames": 12, "fps": 10, "loop": false}}, "note": "Проверяет тяжесть добычи", "weapon": ["melee", "dagger"], "magic": ["steal", "red"]}, {"id": "korol_vorov", "unit": "Король воров", "skill": "Воровская гильдия", "frame_w": 64, "frame_h": 64, "anchor": {"x": 32, "y": 61}, "facing": "right", "animations": {"idle": {"row": 0, "frames": 16, "fps": 9, "loop": true}, "walk": {"row": 1, "frames": 12, "fps": 15, "loop": true}, "attack": {"row": 2, "frames": 6, "fps": 10, "loop": false, "hit_frame": 3}, "skill": {"row": 3, "frames": 16, "fps": 16, "loop": false, "effect_frame": 8}, "hurt": {"row": 4, "frames": 7, "fps": 16, "loop": false}, "death": {"row": 5, "frames": 14, "fps": 14, "loop": false, "hold_last": true}, "emotion": {"row": 6, "frames": 12, "fps": 10, "loop": false}}, "note": "Поднимает фонарь и отдаёт приказ", "weapon": ["melee", "dagger"], "magic": ["gold", null]}];
+const $=id=>document.getElementById(id);
+const modes={all:"Движения",idle:"Ожидание",walk:"Походка",emotion:"Эмоция",hurt:"Ранение",death:"Падение"};
+const gallery=$('gallery'),box=$('duel'),ctx=$('arena').getContext('2d');
+const units=data.map((m,i)=>{
+ const img=new Image();img.src='stage/'+m.id+'.png';
+ const el=document.createElement('article');
+ el.innerHTML='<div class="look" title="'+m.note+'"><span class="badge">'+String(i+1).padStart(2,'0')+'</span><canvas width="192" height="192"></canvas></div><div class="copy"><b>'+m.unit+'</b><span>'+m.skill+'</span><div class="controls"><button>Атака</button><button>Навык</button></div></div>';
+ gallery.append(el);
+ el.querySelector('.look').onclick=()=>openFight(i,'attack');
+ el.querySelectorAll('button').forEach((b,j)=>b.onclick=()=>openFight(i,j?'skill':'attack'));
+ $('target').add(new Option(m.unit,i));
+ const g=el.querySelector('canvas').getContext('2d');g.imageSmoothingEnabled=false;
+ return {m,img,g,visible:true,el};
+});
+const obs=new IntersectionObserver(entries=>entries.forEach(e=>{units.find(u=>u.el===e.target).visible=e.isIntersecting}));
+units.forEach(u=>obs.observe(u.el));
+let mode='all',paused=false,speed=1,clock=0,prev=0;
+for(const [id,title] of Object.entries(modes)){
+ const b=document.createElement('button');b.textContent=title;b.dataset.a=id;
+ b.onclick=()=>{mode=id; clock=0;paused=false;$('pause').textContent='Пауза';[...$('modes').children].forEach(x=>x.classList.toggle('on',x===b))};
+ $('modes').append(b);
+}
+$('modes').firstChild.click();
+$('pause').onclick=()=>{$('pause').textContent=(paused=!paused)?'Продолжить':'Пауза'};
+$('speed').onclick=()=>{$('speed').textContent=(speed=speed===1?.5:speed===.5?.25:1)+'×'};
+function sprite(g,u,name,f,x,y,flip=false,scale=1){
+ const a=u.m.animations[name];
+ if(!u.img.naturalWidth)return;
+ f=Math.max(0,Math.floor(f)); f=a.loop?f%a.frames:Math.min(a.frames-1,f);
+ g.save();g.translate(Math.round(x),Math.round(y));g.scale(flip?-scale:scale,scale);
+ g.drawImage(u.img,64*f,64*a.row,64,64,-32,-61,64,64);g.restore()
+}
+const order=['idle','walk','emotion','hurt','idle','death'];
+function galleryFrame(u,i){
+ if(!u.visible||!u.img.naturalWidth)return;
+ const seq=mode==='all'?order:[mode];
+ const span=n=>{const a=u.m.animations[n];return a.frames/a.fps+(a.loop?0:n==='death'?.85:.22)};
+ let t=(clock+(mode==='all'?i*.077:0))%seq.reduce((v,n)=>v+span(n),0);
+ for(const n of seq){
+  if(t>=span(n)){t-=span(n);continue}
+  const a=u.m.animations[n],f=Math.min(a.frames-1,Math.floor(t*a.fps));
+  if(u.last===n+f)return;u.last=n+f;
+  u.g.clearRect(0,0,192,192);sprite(u.g,u,n,f,96,183,false,3);return
+ }
+}
+const floor=104,pi=Math.PI,clamp=x=>Math.max(0,Math.min(1,x)),ease=x=>x*x*(3-2*x);
+function rect(g,x,y,w,h,c){g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w,h)}
+function line(g,x,y,x2,y2,c,r=1){
+ const n=Math.max(Math.abs(x2-x),Math.abs(y2-y),1);
+ for(let i=0;i<=n;i++)rect(g,x+(x2-x)*i/n,y+(y2-y)*i/n,r,r,c)
+}
+function star(g,x,y,r,col){line(g,x-r,y,x+r,y,col);line(g,x,y-r,x,y+r,col);rect(g,x,y,1,1,'#fffada')}
+const back=document.createElement('canvas');back.width=320;back.height=124;
+{
+ const g=back.getContext('2d');
+ for(let i=0;i<15;i++)rect(g,0,i*6,320,6,'rgb('+(28+6*i)+','+(34+3*i)+','+(61+3*i)+')');
+ for(let i=0;i<88;i++)rect(g,(i*133)%320,(i*i*11)%48,1,1,'#edd3bd99');
+ for(let y=-11;y<=11;y++){let w=Math.floor(Math.sqrt(121-y*y));rect(g,213-w,25+y,1+2*w,1,'#ffdea4')}
+ for(let i=0;i<17;i++){
+  const x=i*21-6,y=47+Math.floor(Math.sin(i*12.3)*16),col=i%2?'#38364e':'#33374f';
+  rect(g,x,y,22,44,col);
+  for(let j=0;j<12;j++)rect(g,x+j,y-j,23-2*j,1,col);
+  for(let j=0;j<3;j++)rect(g,x+3+j*6,y+5,2,4,(i+j)%3?'#61485a':'#d18a60')
+ }
+ rect(g,0,75,320,16,'#222636');rect(g,0,76,320,2,'#64505a');
+ for(let x=0;x<320;x+=24)rect(g,x,71,12,6,'#222636');
+ rect(g,0,89,320,35,'#423743');
+ for(let i=0;i<5;i++){
+  rect(g,0,90+i*7,320,1,'#292734');
+  for(let x=i%2*13;x<320;x+=27){rect(g,x,91+i*7,1,6,'#292734');rect(g,x+1,91+i*7,24,1,'#59464d')}
+ }
+ for(const x of [13,306]){
+  rect(g,x-4,38,9,55,'#1a1b29');rect(g,x-5,34,11,5,'#433044');
+  for(let i=0;i<6;i++)rect(g,x-4,22+i*2,9,2,i<2?'#ff9b55':'#f9d776');
+  line(g,x-5,21,x,16,'#141a29',2);line(g,x,16,x+5,21,'#141a29',2);
+  for(let j=-5;j<=5;j+=5)rect(g,x+j,21,1,13,'#231d30')
+ }
+ for(let x=0;x<320;x++){
+  const y=3+Math.round(9*Math.sin(x*pi/160));
+  rect(g,x,y,1,1,'#17192a');
+  const w=x%20;
+  if(w<13)rect(g,x,y+1,1,10-Math.abs(6-w),Math.floor(x/20)%2?'#a04853':'#ce9457')
+ }
+}
+const gold='#ffc75b',ice='#94f2f1',white='#fff4d2',red='#ff6249',ink='#18142a';
+function missile(kind,x,y,t){
+ const g=ctx;g.save();g.translate(Math.round(x),Math.round(y));
+ let rot=t*2*pi;
+ if(['knife','kunai','club','card','bomb'].includes(kind))g.rotate(Math.round(rot*16)/16);
+ if(kind==='knife'||kind==='kunai'||kind==='club'){
+  line(g,-8,-1,6,-1,ink,3);rect(g,-8,0,6,1,red);
+  rect(g,-2,-2,2,5,gold);rect(g,0,-1,7,2,white);rect(g,7,0,2,1,ice);
+  if(kind==='club'){rect(g,1,-2,7,5,white);rect(g,4,-2,2,5,red)}
+ }else if(kind==='card'){
+  rect(g,-4,-5,9,12,ink);rect(g,-3,-4,7,10,'#fff9ec');star(g,0,0,1,red);rect(g,-2,-3,1,1,red)
+ }else if(kind==='pie'){
+  rect(g,-7,0,14,4,ink);rect(g,-6,1,12,2,gold);rect(g,-5,-3,10,4,white);rect(g,-2,-5,4,2,red)
+ }else if(kind==='bomb'){
+  rect(g,-6,-2,12,5,red);rect(g,3,-2,2,5,gold);line(g,-5,0,-9,2,white);star(g,-9,2,2,gold)
+ }else if(kind==='spark')star(g,0,0,5,ice);
+ else{
+  const c=kind==='coin'?gold:kind==='fire'?red:kind==='bball'?'#65abff':'#fe8573';
+  for(let j=-4;j<=4;j++){let w=Math.min(4,6-Math.abs(j));rect(g,-w,j,2*w+1,1,ink);if(Math.abs(j)<4)rect(g,1-w,j,2*w-1,1,c)}
+  rect(g,-2,-2,2,2,white)
+ }g.restore()
+}
+const ranged={toss:'bball',fan:'knife',ring:'kunai',salvo:'bomb',time:'card',gold:'coin'};
+function effects(u,kind,p,ax,tx,magic,t){
+ const g=ctx, y=floor-31, id=u.m.id;
+ const start=ax+24,end=tx-9;
+ const fan=!magic&&id==='korol_shulerov'?4:kind==='fan'?u.m.magic[1]:kind==='ring'?6:kind==='salvo'||kind==='time'||kind==='gold'?3:1;
+ const type=magic?(kind==='counter'?'pie':ranged[kind]):id==='zhonglyor'?'club':u.m.weapon[1];
+ if(p>0&&p<1&&type&&(magic||u.m.weapon[0]==='throw')){
+  for(let i=0;i<fan;i++){
+   let x=start+(end-start)*p,h=type==='bomb'?46:type==='pie'?32:type==='card'?21:type==='kunai'?9:18;
+   let dy=(i-(fan-1)/2)*(fan>3?6:11);
+   const py=z=>y-4*z*(1-z)*h+dy*Math.sin(z*2.35);
+   for(let j=1;j<=6;j++)rect(g,x-j*3,py(p-j*.017),2,1,j<4?white:'#ffb96a88');
+   missile(type,x,py(p),p*(i%2?1:-1)*1.5)
+  }
+ }
+ if(!magic||p<=0||p>=1.55)return;
+ if(kind==='cone'){
+  for(let j=0;j<90;j++){
+   let z=(j*.618+t*1.7)%1;
+   let x=start+z*(end-start)*clamp(p*1.16);
+   let w=2+z*15, v=Math.sin(j*23+t*17);
+   rect(g,x,y+w*v,6,3,Math.abs(v)>.7?'#ff633a':Math.abs(v)>.35?gold:white)
+  }
+ }
+ if(kind==='puppet'){
+  for(let i=-1;i<=1;i++){
+   const x=tx+i*14;
+   line(g,ax+19,65,x,17+4*i,ice);
+   line(g,x,17+4*i,x,18+clamp(p)*51,white);
+   star(g,x,18+clamp(p)*51,3,gold)
+  }
+ }
+ if(kind==='illusion'||kind==='swap'||kind==='dodge'){
+  const n=u.m.magic[1]||2;
+  for(let i=0;i<n;i++){
+   let z=clamp(p*1.24-i*.13);g.globalAlpha=.54*clamp((1.45-p)*2);
+   sprite(g,u,'walk',z*12,ax+(tx-ax-32)*z,floor-12*Math.sin(pi*z+i*.3));g.globalAlpha=1
+  }
+ }
+ if(kind==='taunt'||kind==='echo'||kind==='dispel'||kind==='counter'){
+  for(let j=0;j<3;j++){
+   let z=p-j*.15;if(z<0||z>1)continue;
+   for(let k=-15;k<=15;k++){
+    let a=k*.058,r=5+23*z;
+    rect(g,start+(end-start)*z+r*(Math.cos(a)-1),y+r*Math.sin(a),2,2,kind==='taunt'?gold:ice)
+   }
+  }
+ }
+ if(kind==='steal'){
+  for(let j=0;j<3;j++){
+   let z=clamp((p-.18*j)*1.08);if(z<=0||z>=1)continue;
+   missile(id==='plut'?'spark':'coin',end-(end-start)*z,y-22*Math.sin(z*pi),z)
+  }
+ }
+ if(kind==='shield_break'||kind==='dispel'){
+  for(let s of [-1,1]){
+   const x=tx+s*(5+clamp(p-1)*32);
+   rect(g,x-5,y-10,10,20,'#4184b3');rect(g,x-4,y-8,8,2,white);line(g,x-4,y+10,tx,y+17,gold,2)
+  }
+ }
+}
+let selecting=false,series=false,who=0,action='attack',elapsed=0,hold=false,rate=1;
+function restart(){
+ const trick=action==='skill'&&['puppet','taunt','swap','dodge','illusion','echo','steal','gold','time','dispel','toss','shield_break'].includes(units[who].m.magic[0]);
+ $('ko').parentNode.style.display=trick?'none':'inline-flex';
+ selecting=false;elapsed=0;hold=false;$('halt').textContent='Пауза';$('switch').textContent=action==='attack'?'Навык':'Атака';
+ $('heading').textContent=units[who].m.unit+'  →  '+units[$('target').value].m.unit;
+ $('kind').textContent=action==='attack'?'АТАКА':units[who].m.skill.toUpperCase();fightFrame()}
+for(const [a,title] of [['attack','Атаки подряд'],['skill','Навыки подряд']]){
+ const b=document.createElement('button');b.textContent=title;b.dataset.a=a;
+ b.onclick=()=>openFight(0,a,true);$('modes').append(b)
+}
+function openFight(i,a,playlist=false){
+ series=playlist;selecting=false;
+ if(series)$('loop').checked=false;
+ who=i;action=a;
+ for(const o of $('target').options)o.disabled=+o.value===who;
+ if(series||+$('target').value===who)$('target').value=(i+1)%units.length;
+ if(!box.open)box.showModal();
+ restart()
+}
+$('target').onpointerdown=()=>{selecting=true};
+$('target').onblur=()=>selecting=false;
+$('target').onchange=()=>{selecting=false;restart()};
+$('loop').onchange=()=>{series=false;restart()};
+$('ko').onchange=$('repeat').onclick=restart;
+box.onclose=()=>{selecting=false;series=false};
+
+$('switch').onclick=()=>{action=action==='attack'?'skill':'attack';restart()};
+$('close').onclick=()=>box.close();
+$('halt').onclick=()=>{$('halt').textContent=(hold=!hold)?'Продолжить':'Пауза'};
+$('slow').onclick=()=>{$('slow').textContent=(rate=rate===1?.5:rate===.5?.25:1)+'×'};
+box.onclick=e=>{if(e.target===box){const r=box.getBoundingClientRect();if(e.clientY<r.top||e.clientY>r.bottom||e.clientX<r.left||e.clientX>r.right)box.close()}};
+function fightFrame(){
+ const u=units[who],v=units[+$('target').value],m=u.m,magic=action==='skill',kind=magic?m.magic[0]:m.weapon[0];
+ const close=magic?['jump','flip','shield_break'].includes(kind):kind!=='throw';
+ const t=elapsed,release=close?.89:.61,hit=close?1.04:1.28,p=(t-release)/(hit-release),since=t-hit;
+ const trick=magic&&['puppet','taunt','swap','dodge','illusion','echo','steal','gold','time','dispel','toss','shield_break'].includes(kind);
+ const fatal=$('ko').checked&&!trick,duration=hit+(fatal?1.55:1.06);
+ const g=ctx;g.imageSmoothingEnabled=false;g.drawImage(back,0,0);
+ const arrive=ease(clamp((t-.18)/.77)),retreat=ease(clamp((since-.18)/.62));
+ const distance=kind==='flip'?153:kind==='jump'?157:147;
+ const ax=close?61+distance*(arrive-retreat):61+6*Math.sin(pi*clamp((t-.18)/1.1));
+ const lift=close&&['flip','jump'].includes(kind)?27*Math.sin(pi*arrive):0;
+ const tx=255+(since>0&&!trick?Math.sin(pi*clamp(since/.45))*8:0);
+ const stamp=m.animations[action],contact=magic?stamp.effect_frame:stamp.hit_frame;
+ const wind=close?.6:.19;
+ let f=clamp((t-wind)/((close?hit:release)-wind))*contact;
+ if(f>=contact)f+=clamp((t-(close?hit:release))/.46)*(stamp.frames-1-contact);
+ for(const x of [ax,tx]){rect(g,x-21,104,42,3,'#211d31');rect(g,x-15,103,30,5,'#211d31')}
+ const aName=t<wind?(close&&t>.18?'walk':'idle'):since>.24?(close&&since<.8?'walk':'idle'):action;
+ sprite(g,u,aName,aName===action?f:t*14,ax,floor-lift);
+ if(kind==='counter'&&p>-.45&&p<.65){
+  const z=clamp((p+.45)/1.1);missile('knife',tx-22-(tx-ax-48)*z,72-14*Math.sin(pi*z),z);
+  if(z>.75)star(ctx,ax+25,72,5,ice)
+ }
+ const targetAction=since<0?'idle':trick?'emotion':fatal?'death':since<.47?'hurt':'idle';
+ sprite(g,v,targetAction,targetAction==='idle'?t*9:since*v.m.animations[targetAction].fps,tx,floor,true);
+ effects(u,kind,p,ax,tx,magic,t);
+ if(magic&&kind==='salvo'&&since>0&&since<.45){
+  for(let j=0;j<3;j++)for(let i=0;i<14;i++){
+   const r=since*(36+j*10),a=i*2*pi/14;
+   star(g,tx+(j-1)*32+Math.cos(a)*r,24+j*6+Math.sin(a)*r+since*16,1,[gold,ice,red][j])
+  }
+ }
+ if(close&&since>-.11&&since<.14){
+  for(let j=0;j<26;j++){
+   let a=j*.07-1+(since+.11)*4;
+   rect(g,ax+12+Math.cos(a)*25,68+Math.sin(a)*26,2,2,j<12?gold:white)
+  }
+ }
+ if(trick&&since>=0&&since<.62){
+   const h=Math.round(Math.sin(pi*since/.62)*6);
+   for(let j=0;j<3;j++)star(g,tx+Math.cos(j*2.1+t*6)*14,27-h+Math.sin(j*2.1+t*6)*4,2,ice)
+ }
+ if(!trick&&since>=0&&since<.33){
+  const z=since/.33;
+  for(let i=0;i<13;i++){
+   const a=i*2.4,r=(5+25*z)*(.64+.36*Math.sin(i*18));
+   star(g,tx-9+r*Math.cos(a),72+r*Math.sin(a)+9*z*z,Math.round(3*(1-z)),i%2?white:gold)
+  }
+ }
+ $('bar').style.width=100*clamp(t/duration)+'%';
+ if(t>=duration){if($('loop').checked)elapsed=0;
+ else if(series&&who+1<units.length)openFight(who+1,action,true);
+ else box.close()}
+}
+function tick(now){
+ const dt=prev?Math.min(.08,(now-prev)/1000):0;prev=now;
+ if(box.open){if(!hold&&!selecting){elapsed+=dt*rate;fightFrame()}}
+ else{if(!paused)clock+=dt*speed;units.forEach(galleryFrame)}
+ requestAnimationFrame(tick)
+}
+requestAnimationFrame(tick)
+</script></body></html>
