@@ -56,6 +56,8 @@ ROLE_COST = {'rag': 1.0, 'bruiser': 1.1, 'tank': 1.1, 'dps': 1.15, 'agile': 1.15
              'beast': 0.9, 'bigbeast': 1.2, 'monster': 1.8, 'spirit': 0.8, 'undead': 0.7}
 NOT_HIRED = {'beast': 'ловится', 'bigbeast': 'ловится', 'monster': 'ловится', 'spirit': 'призыв', 'undead': 'поднимается'}
 
+def camp(upkeep): return max(1, round(upkeep * 0.75))   # правило 10: в лагере 75% содержания
+
 def cost(role, tier, over=None):
     """-> (hire or None, upkeep per day, how obtained if not hired)"""
     pw = (over or {}).get('pw', 0)

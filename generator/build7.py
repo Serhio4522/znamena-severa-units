@@ -141,7 +141,7 @@ def resolve(chain):
     if len(res) > 3: ERR.append(f'{chain[-1]["name"]}: {len(res)} skills')
     return res
 
-def node_html(n, skills, col):
+def node_html(n, skills, col, up=None):
     st = V.stats(n['role'], n['tier'], n['over'])
     rng = 'ближний' if st['range'] == 1 else str(st['range'])
     name = n['name'].split('|')[0]
@@ -151,8 +151,8 @@ def node_html(n, skills, col):
          f'Лвк <b>{st["agi"]}</b> · Ход <b>{st["move"]}</b> · Дальн. <b>{rng}</b></div>')
     hire, upkeep, how = V.cost(n['role'], n['tier'], n['over'])
     h += (f'<div style="font-size:10px;color:#744210;text-align:center;margin:0 0 3px">'
-          f'Найм <b>{hire if hire is not None else "—"}</b>{" (" + how + ")" if how else ""} · Содержание '
-          + (f'<b>0</b>, в лагере <b>{upkeep}</b>/день</div>' if n['over'].get('free_upkeep') else f'<b>{upkeep}</b>/день</div>'))
+          + (f'Найм <b>{hire}</b>' if hire is not None else how.capitalize()) + ' · Содержание '
+          + (f'<b>0</b>, в лагере <b>{V.camp(upkeep)}</b>/день</div>' if n['over'].get('free_upkeep') else f'{f"{up} → " if up else ""}<b>{upkeep}</b>/день</div>'))
     pw = n['over'].get('pw', 0)
     if pw:
         h += (f'<div style="font-size:9.5px;color:#9B2C2C;text-align:center;margin:0 0 3px">Цена силы {"●" * pw}{"○" * (3 - pw)}: '
@@ -201,7 +201,10 @@ def tree(p, nodes, y0, mint, fill, stroke, used):
         n['skills'] = resolve(chain(n['name']))
         tagged = bool(n['tag'])
         col = '#6B46C1' if tagged else stroke
-        n['html'], n['h'] = node_html(n, n['skills'], col)
+        par = by.get(n['parent']); up = V.cost(par['role'], par['tier'], par['over'])[1] if par else None
+        if up is not None and V.cost(n['role'], n['tier'], n['over'])[1] <= up:   # rule 10
+            ERR.append(f'{n["name"]}: содержание не растёт ({up} → {V.cost(n["role"], n["tier"], n["over"])[1]})')
+        n['html'], n['h'] = node_html(n, n['skills'], col, up)
         if n['sch']: used.append(n['sch'])
     ycur = [y0]
     def sub(nm):
@@ -368,8 +371,11 @@ def rule_page():
              'Юнит без навыка или с простым навыком остаётся в полную силу.<br>'
              '<b>9.</b> <b>Видно по юниту.</b> Цифры должны совпадать с тем, как юнит выглядит и как назван. Надел броню (на рисунке, в имени или описании, как Железный великан) — '
              'броня выше, чем у соседних веток. Взял новое оружие (например, арбалет) — урон выше, чем у соседних веток. '
-             'Броня и вес тянут вниз: чем тяжелее доспех и чем толще юнит на вид (как великаны), тем ниже ловкость и инициатива.')
-    D = 96 + 58  # extra height for rules 8 and 9
+             'Броня и вес тянут вниз: чем тяжелее доспех и чем толще юнит на вид (как великаны), тем ниже ловкость и инициатива.<br>'
+             '<b>10.</b> <b>Рост стоит содержания.</b> Само повышение бесплатное, для него нужен только опыт. Но с каждым повышением боец требует больше золота в день. '
+             'На карточке это видно: «Содержание 3 → 7/день», было и стало. Боец в лагере получает 75% обычного содержания, за героя платить не надо. '
+             'Купцы в бою сами себя кормят, поэтому у них растёт только плата в лагере. Генератор проверяет, что содержание растёт у каждого.')
+    D = 96 + 58  # extra height for rules 8, 9 and 10
     p.box(rules, 30, 84, WIDE - 60, 160 + D, fs=13)
     # example chain
     p.add('Пример: ветка пращи', 'text;html=1;align=left;fontSize=16;fontStyle=1;fontColor=#1A202C;' + F, 30, 250 + D, 600, 26)
