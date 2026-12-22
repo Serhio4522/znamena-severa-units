@@ -36,12 +36,24 @@ def price_text(over):
     c = cuts(over)
     return ', '.join(f'{CUT_LABEL[k]} −{v}{"%" if k in ("hp", "atk") else ""}' for k, v in c.items())
 
+# Правило 12: ветка кончилась на тире 2 или 3 (дальше расти некуда) — боец считается по силе тира 3,5.
+FINAL = 3.5
+BASE[FINAL] = (132, 31, 8, 9, 8)          # между тиром 3 (118, 27, 7, 8, 8) и тиром 4 (145, 34, 9, 9, 9)
+def power(tier, over): return FINAL if (over or {}).get('final') else tier
+
+def mark_final(nodes):
+    """правило 12: отметить бойцов тира 2 и 3, из которых никто не растёт"""
+    parents = {n['parent'] for n in nodes}
+    for n in nodes:
+        n['over'] = {k: v for k, v in n['over'].items() if k != 'final'}      # copy: some dicts are shared
+        if n['tier'] in (2, 3) and n['name'] not in parents: n['over']['final'] = True
+
 def stats(role, tier, over=None):
     over = over or {}
     if 'fix' in over:  # stats set by hand (giants)
         hp, atk, df, ini, agi, mv, rg = over['fix']
         return {'hp': hp, 'atk': atk, 'def': df, 'ini': ini, 'agi': agi, 'move': mv, 'range': rg}
-    hp, atk, df, ini, agi = BASE[tier]
+    hp, atk, df, ini, agi = BASE[power(tier, over)]
     m = ROLE[role]
     c = cuts(over)
     return {'hp': round(hp * m[0] * (1 - c.get('hp', 0) / 100)), 'atk': round(atk * m[1] * (1 - c.get('atk', 0) / 100)),
@@ -50,7 +62,7 @@ def stats(role, tier, over=None):
             'move': over.get('move', m[5]), 'range': over.get('range', m[6])}
 
 # Цена найма и содержания (золото). Найм = тир × роль × (сила навыка). Содержание в день = 8% найма.
-TIER_COST = {-1: 10, 0: 30, 1: 70, 2: 140, 3: 250, 4: 400}
+TIER_COST = {-1: 10, 0: 30, 1: 70, 2: 140, 3: 250, FINAL: 325, 4: 400}
 ROLE_COST = {'rag': 1.0, 'bruiser': 1.1, 'tank': 1.1, 'dps': 1.15, 'agile': 1.15, 'ranged': 1.05, 'support': 1.1,
              'cav': 1.4, 'cavranged': 1.4, 'utility': 1.0, 'trick': 1.0, 'merchant': 0.9, 'mage': 1.2,
              'beast': 0.9, 'bigbeast': 1.2, 'monster': 1.8, 'spirit': 0.8, 'undead': 0.7}
@@ -60,7 +72,7 @@ def camp(upkeep): return max(1, round(upkeep * 0.75))   # правило 10: в 
 
 def cost(role, tier, over=None):
     """-> (hire or None, upkeep per day, how obtained if not hired)"""
-    pw = (over or {}).get('pw', 0)
+    pw = (over or {}).get('pw', 0); tier = power(tier, over)
     if role == 'giant':  # великаны: найм 225 + 110 за тир, содержание 39 + 13 за тир (много едят)
         return 225 + 110 * tier, 39 + 13 * tier, ''
     base = TIER_COST[tier] * ROLE_COST.get(role, 1.0) * (1 + 0.15 * pw)
@@ -670,3 +682,6 @@ GIANT_NOTE = ('<b>Как я понял великанов.</b> Великан н
   '<b>Метатель</b> бросает камни на 3 клетки. Боулер катит камень по земле: он бьёт всех на прямой, каждого следующего на 20% слабее (G4). '
   'Метатель валунов бьёт по области вокруг точки (G5), Скалолом оставляет там завал, Сын гор кидает скалу и оглушает.<br>'
   'Навыки не забываются: у каждого великана остаются навыки прежних тиров. Исключение — Буян: у него Провокация и Прыжок пузом слились в один навык.')
+
+# правило 12 для всех веток этого файла (ветки из draw.io отмечает build7.tree)
+for _lst in (JESTER_A, ASSASSIN, TOWN, CHURCH, SHEPHERD_EXTRA, MERCHANT, SORCERER, ARCHER, SPIRIT, SKELETON, GIANT, *BEASTS2): mark_final(_lst)
