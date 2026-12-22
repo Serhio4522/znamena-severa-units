@@ -1,0 +1,39 @@
+{
+  "name": "severa",
+  "version": "6.2.0",
+  "private": true,
+  "type": "module",
+  "description": "Знамёна Севера — мобильная игра (Capacitor + WebView)",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "shot": "node scripts/screenshot.mjs",
+    "android:sync": "npm run build && cap sync android",
+    "android:apk": "npm run android:sync && cd android && bash -c '. ../env.sh && ./gradlew assembleDebug' && echo APK: android/app/build/outputs/apk/debug/app-debug.apk",
+    "ffmpeg": "node -e \"console.log(require('ffmpeg-static'))\"",
+    "smoke": "node scripts/build.mjs && node scripts/smoke.mjs dist smoke",
+    "format": "prettier --write \"src/**/*.{js,css}\"",
+    "regression": "node scripts/build.mjs && node scripts/smoke.mjs dist regression --regression",
+    "audio-check": "node scripts/build.mjs && node scripts/audio-check.mjs dist",
+    "qa": "node tools/qa/run.mjs",
+    "units-doc": "node scripts/build.mjs && node scripts/units-txt.mjs"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/haptics": "^9.0.0",
+    "@capacitor/preferences": "^9.0.2",
+    "@capacitor/splash-screen": "^9.0.2",
+    "@capacitor/status-bar": "^9.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.0",
+    "ffmpeg-static": "^5.3.0",
+    "playwright": "^1.66.1",
+    "prettier": "^3.10.3",
+    "puppeteer-core": "^26.3.0"
+  },
+  "allowScripts": {
+    "ffmpeg-static@5.3.0": true
+  }
+}

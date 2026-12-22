@@ -1,0 +1,16 @@
+{
+  "appId": "games.severa.campaign",
+  "appName": "Знамёна Севера",
+  "webDir": "dist",
+  "android": {
+    "backgroundColor": "#0b141a",
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 0,
+      "launchAutoHide": true,
+      "backgroundColor": "#0b141a"
+    }
+  }
+}

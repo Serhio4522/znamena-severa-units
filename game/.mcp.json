@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "codex": {
+      "command": "/home/serhii/.local/bin/codex",
+      "args": ["-c", "model=\"gpt-5.6-luna\"", "mcp-server"],
+      "env": {}
+    }
+  }
+}

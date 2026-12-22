@@ -1,0 +1,24 @@
+/* 6.2 ability families: colored tag next to a skill. */
+.familyTag {
+  display: inline-block;
+  padding: 0 5px;
+  margin: 0 3px;
+  border-radius: 6px;
+  border: 1px solid var(--fam, #9fb);
+  color: var(--fam, #9fb);
+  background: #0c1a22cc;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 16px;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.treeSkill {
+  flex-wrap: wrap;
+  gap: 2px;
+}
+.treeSkill .brief {
+  width: 100%;
+  font-size: 11px;
+  color: #cfe7ef;
+}
