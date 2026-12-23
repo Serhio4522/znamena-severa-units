@@ -1,10 +1,10 @@
-"""Тест персонажа: все анимации, звуки, ходьба и дальность, один файл без интернета:  python -B app.py  ->  папка «test animations» рядом с проектом
+"""Тест персонажа: все анимации, звуки, ходьба и дальность, один файл без интернета:  python -B app.py  ->  папка «test animations» в корне проекта
 К игре не относится. Берёт готовые картинки из sheets, far, arrows и parts, звуки из sound, ход и дальность из generator/units_v7.py."""
 import sys, json, base64, importlib
 import skills
 from pathlib import Path
 ART = Path(__file__).resolve().parent
-OUT = ART.parent.parent / 'test animations' / 'Тест анимаций.html'
+OUT = ART.parent / 'test animations' / 'Тест анимаций.html'
 MOD = dict(merchant='units', archer='archers', skeleton='skeletons', spirit='spirits')      # новую ветку дописать сюда и в branch.py
 
 TREE = dict(merchant='MERCHANT', archer='ARCHER', skeleton='SKELETON', spirit='SPIRIT', jester='JESTER_A')
