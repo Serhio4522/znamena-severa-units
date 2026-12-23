@@ -3,7 +3,7 @@
  "name": "Егерь",
  "tier": 3,
  "skill": "Чутьё егеря",
- "look": "Княжеский егерь: бордовый кафтан с золотом, треуголка с перьями фазана, рог. Белая сова светит глазами.",
+ "look": "Старый лесной смотритель: войлочная шляпа с пером, потёртая куртка, волчий воротник. Рог, моток верёвки, снятые капканы на поясе и белая сова на плече.",
  "parent": "sledopyt",
  "frame": 160,
  "anchor": [
@@ -12,6 +12,7 @@
  ],
  "attack": "bow",
  "skill_kind": "cast",
+ "far": [],
  "anims": {
   "idle": {
    "row": 0,
@@ -63,6 +64,40 @@
    "frames": 8,
    "fps": 11,
    "loop": false
+  },
+  "attack_upl": {
+   "row": 8,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4
+  },
+  "attack_downl": {
+   "row": 9,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4
+  },
+  "turn": {
+   "row": 10,
+   "frames": 4,
+   "fps": 18,
+   "loop": false
+  },
+  "attack_up2": {
+   "row": 11,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4
+  },
+  "attack_down2": {
+   "row": 12,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4
   }
  },
  "arrow": {
@@ -78,19 +113,55 @@
   "up": {
    "col": 1,
    "cell": 64,
-   "angle": 14,
+   "angle": 30,
    "start": [
-    23,
-    -58
+    30,
+    -76
    ]
   },
   "down": {
    "col": 2,
    "cell": 64,
-   "angle": 166,
+   "angle": 150,
    "start": [
-    21,
+    27,
     17
+   ]
+  },
+  "upl": {
+   "col": 3,
+   "cell": 64,
+   "angle": -30,
+   "start": [
+    -20,
+    -76
+   ]
+  },
+  "downl": {
+   "col": 4,
+   "cell": 64,
+   "angle": 210,
+   "start": [
+    -19,
+    16
+   ]
+  },
+  "up2": {
+   "col": 5,
+   "cell": 64,
+   "angle": 60,
+   "start": [
+    44,
+    -49
+   ]
+  },
+  "down2": {
+   "col": 6,
+   "cell": 64,
+   "angle": 120,
+   "start": [
+    42,
+    1
    ]
   }
  },

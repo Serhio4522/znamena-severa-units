@@ -12,6 +12,9 @@
  ],
  "attack": "bow",
  "skill_kind": "shot",
+ "far": [
+  2
+ ],
  "anims": {
   "idle": {
    "row": 0,
@@ -63,6 +66,40 @@
    "frames": 8,
    "fps": 11,
    "loop": false
+  },
+  "attack_upl": {
+   "row": 8,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4
+  },
+  "attack_downl": {
+   "row": 9,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4
+  },
+  "turn": {
+   "row": 10,
+   "frames": 4,
+   "fps": 18,
+   "loop": false
+  },
+  "attack_up2": {
+   "row": 11,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4
+  },
+  "attack_down2": {
+   "row": 12,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4
   }
  },
  "arrow": {
@@ -78,22 +115,79 @@
   "up": {
    "col": 1,
    "cell": 64,
-   "angle": 14,
+   "angle": 30,
    "start": [
-    22,
-    -56
+    29,
+    -73
    ]
   },
   "down": {
    "col": 2,
    "cell": 64,
-   "angle": 166,
+   "angle": 150,
    "start": [
-    20,
+    26,
     16
+   ]
+  },
+  "upl": {
+   "col": 3,
+   "cell": 64,
+   "angle": -30,
+   "start": [
+    -20,
+    -74
+   ]
+  },
+  "downl": {
+   "col": 4,
+   "cell": 64,
+   "angle": 210,
+   "start": [
+    -19,
+    16
+   ]
+  },
+  "up2": {
+   "col": 5,
+   "cell": 64,
+   "angle": 60,
+   "start": [
+    42,
+    -48
+   ]
+  },
+  "down2": {
+   "col": 6,
+   "cell": 64,
+   "angle": 120,
+   "start": [
+    40,
+    1
    ]
   }
  },
+ "cast": {
+  "ways": [
+   "side",
+   "up",
+   "down",
+   "upl",
+   "downl",
+   "up2",
+   "down2"
+  ],
+  "land": 7,
+  "go": 5,
+  "blow": false,
+  "shot": [
+   26,
+   6
+  ],
+  "beam": null
+ },
+ "far_hit": 7,
+ "far_dummy": true,
  "box64": [
   46,
   49

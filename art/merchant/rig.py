@@ -51,7 +51,7 @@ def swing_keys(u, th, sgn):
 def thrust_keys(u, th, sgn):
     r = rest(u)
     fx, fy = d(th); fy = fy * .2 if fy > .5 else fy
-    aim = th if th <= 180 else th - 360
+    aim = th
     def pose(rr, **kw):
         o = dict(r); o.update(hand=(SH[0] - 3 + fx * rr, SH[1] + 3 + d(th)[1] * rr), wa=aim, hang=aim, pose='attack'); o.update(kw); return o
     w1 = pose(-7, lean=-5 * fx, dx=-2 * fx, bob=1)
@@ -78,8 +78,15 @@ def punch_keys(u, th, sgn):
 
 
 ATK = dict(swing=swing_keys, thrust=thrust_keys, punch=punch_keys)
-DIRS = dict(side=(100, 1), up=(12, -1), down=(168, 1))
+DIRS = dict(side=(100, 1), up=(22, -1), down=(157, 1), upl=(-24, -1), downl=(205, 1))      # upl и downl: в левые клетки, не разворачиваясь
+OVER = dict(swing=((0, 0), (0, 0), (0, 0), (0, -7), (-3, -13), (-3, -12)), thrust=((0, -4), (2, -8), (2, -9), (-3, -19), (-6, -20), (-6, -18)),
+            punch=((0, 0), (-2, -3), (0, 0), (0, -4), (-9, -17), (-8, -15)))      # влево вверх рука проходит над головой, а не через лицо
 HIT = 4
+
+
+def clear(u, k):
+    """возврат после удара влево вверх: оружие опускается справа от головы, а не через лицо"""
+    k.update(hand=(u.hand[0] + 1, u.hand[1] - 9), wa=u.wa * .6, headx=0, away=False)
 
 
 def attack(u, way):
@@ -89,7 +96,10 @@ def attack(u, way):
     ks = ATK[u.kind](u, th, sgn)
     for i, k in enumerate(ks):
         k['th'] = th; k['t'] = i / 7; k['f'] = i
-        k['behind'] = u.kind == 'swing' and way == 'side' and i in (1, 2)
+        if way == 'upl' and i < 6:
+            k['sh'] = s = OVER[u.kind][i]; k['hand'] = (k['hand'][0] + s[0], k['hand'][1] + s[1]); k['away'] = i >= 3; k['headx'] = 1.5 if i >= 3 else 0
+        if way == 'upl' and i == 6 and u.kind != 'punch': clear(u, k)
+        k['behind'] = u.kind == 'swing' and way == 'side' and i in (1, 2) or u.kind == 'thrust' and way == 'upl' and i < 3
         k['stride'] = [0, -.3, -.4, .5, .8, .8, .3, 0][i] * abs(d(th)[0])
     return ks
 
@@ -124,6 +134,15 @@ def hurt(u):
     return out
 
 
+def turn(u):
+    """разворот: присел, крутнулся, встал. Вторая половина кадров при сборке отражается"""
+    out = []
+    for i, (sq, bob, lean) in enumerate(((.8, 1.6, 3), (.45, -1, 0), (.45, -1, 0), (.8, 1.6, -3))):
+        r = rest(u); r.update(sq=sq, bob=bob, lean=lean, dy=-2 if sq < .6 else 0, sway=1.5 if i < 2 else -1.5, stride=.3 if sq < .6 else 0, pose='turn', t=i / 4, f=i)
+        out.append(r)
+    return out
+
+
 def death(u):
     out = []
     for i, k in enumerate((0, .08, .2, .45, .8, 1.06, .97, 1)):
@@ -134,8 +153,22 @@ def death(u):
     return out
 
 
+BLOW = (0, 1, 2, 2, 3, 4, 5, 5, 6, 7)                       # кадры удара внутри умения: замах подольше, удар на кадре 5
+
+
+def blow(u, way='side'):
+    """умение-удар (sk = 'blow'): боец по-настоящему бьёт врага, эффект вылетает из самого удара"""
+    ks = attack(u, way); out = []
+    for i, j in enumerate(BLOW):
+        k = dict(ks[j]); k.update(pose='skill', f=i, t=i / 9, k=1 if 1 <= i <= 6 else .4, charge=min(1, i / 3) if i < 5 else max(0, 1 - (i - 4) / 3), sway=math.sin(i * .9), mouth=int(4 <= i <= 6))
+        if i == 3: k['bob'] += .8
+        out.append(k)
+    return out
+
+
 def skill(u):
     """10 кадров: замах, пик на 4-6, возврат; рисунок умения делает сам боец"""
+    if getattr(u, 'sk', '') == 'blow': return blow(u)
     r = rest(u); top = dict(r); top.update(u.cast)
     out = []
     for i, k in enumerate((.25, .6, .9, 1, 1, 1, 1, .7, .35, 0)):
@@ -166,21 +199,21 @@ def arm(a, u, s, h, bend, w):
         a.L(u.cuff, 2.6, c[0] - uy * hw, c[1] + ux * hw, c[0] + uy * hw, c[1] - ux * hw, vol=1)
 
 
-def frame(u, p, mirror=False):
-    p = NS(**p); p.f = getattr(p, 'f', 0); p.th = getattr(p, 'th', 90); p.k = getattr(p, 'k', 0)
+def frame(u, p, mirror=False, view=0):
+    p = NS(**p); p.f = getattr(p, 'f', 0); p.th = getattr(p, 'th', 90); p.k = getattr(p, 'k', 0); p.away = getattr(p, 'away', False)
     if p.hang is None:
         p.hang = 180
     a = Art()
     a.layers.clear(); a.order.clear()
-    for n in ('fxback', 'wback', 'back', 'legs', 'body', 'head', 'off', 'smear', 'arm', 'weapon', 'hand', 'fx'):
+    for n in ('fxback', 'wback', 'back', 'legs', 'body', 'wmid', 'head', 'off', 'smear', 'arm', 'weapon', 'hand', 'fx'):
         a.use(n)
     p.u = u
     fall = p.fall
     # падение: тело заваливается назад и ложится на землю
-    with a.at(30 + p.dx * .6 + 9 * fall, 60 + p.dy - 13 * min(1, fall), -88 * fall):
+    with a.at(-view, 0), a.at(30 + p.dx * .6 + 9 * fall, 60 + p.dy - 13 * min(1, fall), -88 * fall):
         with a.at(-30, -60):
             sc = u.size
-            with a.at(30, 60, 0, sc):
+            with a.at(30, 60, 0, sc * getattr(p, 'sq', 1), sc):
                 with a.at(-30, -60):
                     a.use('legs'); u.legs(a, p)
                     with a.at(30 + p.dx * .4, 47 + p.bob, p.lean * .8):
@@ -195,7 +228,7 @@ def frame(u, p, mirror=False):
                             arm(a, u, SO, p.off, 1, u.aw)
                             with a.at(*p.off, p.oa):
                                 u.offhand(a, p)
-                            a.use('arm')
+                            a.use('wmid' if p.away else 'arm')
                             arm(a, u, SH, p.hand, -1, u.aw)
                             if not p.drop:
                                 a.use('wback' if p.behind else 'weapon')
@@ -208,7 +241,7 @@ def frame(u, p, mirror=False):
                             tip = None
                             if p.smear:
                                 a.use('smear'); smear(a, u, p); a.use('fx')
-                            if p.pose == 'skill' and p.f < 9:
+                            if p.pose == 'skill' and (p.f < 9 or getattr(u, 'far', ())):
                                 u.fx(a, p)
                             elif p.pose == 'attack' and p.f == HIT:
                                 spark(a, u, p)
@@ -223,7 +256,7 @@ def frame(u, p, mirror=False):
                 x = 8 + (i * 37 + 11) % 44; a.coin(x, 60 - max(0, (1.3 - q) * 14 * ((i % 3) + 1) / 3), 2, .8)
     a.use('fxback')
     if fall < .1:
-        u.aura(a, p)
+        view or u.aura(a, p)
     return a
 
 
@@ -241,8 +274,8 @@ def smear(a, u, p):
         for o in (-2, 2):
             a.l(m, 3, 1.2, hx - y * o - x * 6, hy + x * o - y * 6, hx - y * o - x * 15, hy + x * o - y * 15)
         return
-    a0, a1 = p.smear
-    cx, cy = SH[0] - 3, SH[1] + 1
+    a0, a1 = p.smear; o = getattr(p, 'sh', (0, 0))
+    cx, cy = SH[0] - 3 + o[0], SH[1] + 1 + o[1]
     R = 13 + u.wlen
     n = 14
     out, inn = [], []
@@ -259,7 +292,8 @@ def smear(a, u, p):
 def spark(a, u, p):
     x, y = d(p.th)
     R = 12 + u.wlen if u.kind == 'swing' else (15 + u.wlen if u.kind == 'thrust' else 23)
-    bx, by = (SH[0] - 3 + x * R, SH[1] + 1 + y * R) if u.kind == 'swing' else (p.hand[0] + x * (u.wlen + 2), p.hand[1] + y * (u.wlen + 2))
+    o = getattr(p, 'sh', (0, 0)); bx, by = (SH[0] - 3 + o[0] + x * R, SH[1] + 1 + o[1] + y * R) if u.kind == 'swing' else (p.hand[0] + x * (u.wlen + 2), p.hand[1] + y * (u.wlen + 2))
+    a.hit = a.tr(bx, by)                                      # куда пришёлся удар: по этой точке сборка считает шаг к цели
     for q in range(0, 360, 45):
         r0, r1 = (3, 8) if q % 90 == 0 else (3, 5)
         ux, uy = d(q + 20)

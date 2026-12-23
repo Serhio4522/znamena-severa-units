@@ -1,0 +1,260 @@
+"""Общий скелет для веток Скелета и Духа: ближний бой, лук, бросок; скелеты рассыпаются на кости, духи тают."""
+import math, sys
+from pathlib import Path
+from types import SimpleNamespace as NS
+import numpy as np
+ART = Path(__file__).resolve().parent
+for _d in ('merchant', 'archer'): sys.path.insert(0, str(ART / _d))
+import rig, bows
+from rig import SH, SO
+from kit import Art, d, ramp, M, INK, N, OX, OY, blur
+
+M.update(
+    bone=ramp('4a3640', '8a7068', 'cdbb98', 'efe4c4', 'ffffff'), obone=ramp('3a2a34', '6e5450', 'a48c70', 'cfb990', 'f4e6c0'), dbone=ramp('241f34', '474260', '7c7894', 'adaabe', 'e2e0ec'),
+    rust=ramp('2e1a26', '5e2e28', '964a2c', 'c87a40', 'eab070'), rag=ramp('231f30', '3e3848', '645a66', '8e8288', 'bcb0ac'),
+    flame=ramp('7c1c28', 'd0441c', 'ff8c24', 'ffcc48', 'fffbd8'), ecto=ramp('0e4a44', '1c8468', '4cd08c', 'a2f8b0', 'f4ffe4'),
+    mist=ramp('2a4478', '4c7cb8', '8cc4ec', 'cceeff', 'ffffff'), lilac=ramp('3a2468', '6446a4', 'a084dc', 'd6c2fa', 'ffffff'),
+    storm=ramp('161c40', '2a3870', '4a64ac', '7ca0e0', 'c8e4ff'), slime=ramp('26401c', '4a7420', '88b42c', 'c4e84c', 'f6ffa8'),
+    wrath=ramp('38102c', '701c34', 'b83438', 'f0704c', 'ffc890'), amber=ramp('6c3418', 'b06c20', 'eeb044', 'ffe28c', 'fffbe0'), teal=ramp('0c3440', '146068', '2c9c98', '74dcc8', 'd8fff0'))
+HIT = 4
+DIRS = ('side', 'up', 'down', 'upl', 'downl')
+MORE = ('up2', 'down2')                                      # только у луков и арбалетов: под 60°, чтобы стрела сразу смотрела на дальнюю цель
+ROWS = [('idle', 7, True), ('walk', 11, True), ('attack_side', 12, False), ('attack_up', 12, False), ('attack_down', 12, False), ('skill', 9, False), ('hurt', 12, False), ('death', 11, False), ('attack_upl', 12, False), ('attack_downl', 12, False), ('turn', 18, False)]
+
+
+# ------------------------------------------------------------------ позы
+def attack(u, way):
+    if u.kind == 'bow': return bows.attack(u, way)
+    if u.kind == 'beat': return beat(u, way)
+    if u.kind != 'throw': return rig.attack(u, way)
+    th, sgn = rig.DIRS[way]; ks = rig.swing_keys(u, th, sgn)
+    for i, k in enumerate(ks):
+        k.update(th=th, t=i / 7, f=i, smear=None, behind=way == 'side' and i in (1, 2), gone=4 <= i < 7, shot=int(i == HIT), stride=0)
+        if way == 'upl' and i < 6: s = rig.OVER['swing'][i]; k.update(hand=(k['hand'][0] + s[0], k['hand'][1] + s[1]), away=i >= 3, headx=1.5 if i >= 3 else 0)
+        if way == 'upl' and i == 6: rig.clear(u, k)
+    return ks
+
+
+def death(u):
+    ks = []
+    for i, k in enumerate((0, .1, .3, .6, .86, 1, .95, 1) if u.dies == 'crumble' else (0, .12, .28, .44, .6, .76, .9, 1)):
+        r = rig.rest(u); r.update(hurt=True, pose='death', t=i / 7, f=i, hand=(u.hand[0] - 2 * min(1, 3 * k), u.hand[1] + 2 * k), **{'crumb' if u.dies == 'crumble' else 'diss': k})
+        if u.dies != 'crumble': r['lean'] = -9 * k; r['off'] = (u.off[0] - 2, u.off[1] - 8 * k)
+        ks.append(r)
+    return ks
+
+
+def beat(u, way):
+    """бубен впереди, колотушка бьёт в него, на кадре HIT к врагу летят звуковые волны"""
+    th = rig.DIRS[way][0]; fx, fy = d(th); r = rig.rest(u); up = way in ('up', 'upl')
+    drum = (30 + 7 * fx, 42 + (-9 if up else 6 if way in ('down', 'downl') else 0)); far = (drum[0] + 17, drum[1] - 17); hit = (drum[0] + 2 + .79 * u.wlen, drum[1] - 1 - .62 * u.wlen)      # головка колотушки приходит в середину бубна
+    def pose(h, wa, **kw): o = dict(r); o.update(hand=h, wa=wa, off=drum, pose='attack', th=th); o.update(kw); return o
+    a = pose((far[0] - 3, far[1] + 6), 15, lean=-2 * fx); b = pose(far, 35, lean=-5 * fx, bob=1); c = pose((far[0] + 1, far[1] - 2), 48, lean=-6 * fx, bob=1.5)
+    m = pose((far[0] - 1, far[1] + 2), -50, lean=2 * fx); e = pose(hit, -128, lean=6 * fx, dx=4 * fx, dy=2 * fy, mouth=1, bob=1); f = pose((hit[0] + 2, hit[1] - 4), -96, lean=4 * fx, dx=2 * fx, mouth=1)
+    ks = [a, b, c, m, e, f, rig.mix(f, r, .6), r]; ks = [dict(k) for k in ks]
+    for i, k in enumerate(ks): k.update(t=i / 7, f=i, th=th, smear=None, pose='attack')
+    return ks
+
+
+def skill(u):
+    ks = bows.skill(u) if u.kind == 'bow' else rig.skill(u)
+    for k in ks: u.tweak(k)
+    return ks
+
+
+def poses(u, a):
+    if a.startswith('attack_'): return attack(u, a[7:])
+    if a == 'idle': return bows.idle(u)
+    return dict(turn=rig.turn, walk=bows.walk, hurt=bows.hurt, death=death, skill=skill)[a](u)
+
+
+# ------------------------------------------------------------------ руки
+def elbow(s, h, h0=None, stretch=0, L=9):
+    """Локоть. Пока кисть рядом с местом покоя h0, он закреплён и едет вместе с кистью, а не гуляет туда-сюда.
+    Далеко от покоя гнётся вниз и наружу; сторону меняет плавно, через прямую руку, без скачка."""
+    def bend(h):
+        dx, dy = h[0] - s[0], h[1] - s[1]; q = math.hypot(dx, dy) or 1
+        k = math.sqrt(max(0, L * L - q * q / 4)) * (.5 - .32 * stretch); return (s[0] + h[0]) / 2, (s[1] + h[1]) / 2, -dy / q, dx / q, k
+    side = 1 if s[0] > 30 else -1; x, y, ax, ay, k = bend(h); v = max(-1, min(1, (ay + .6 * side * ax) * 2.5)); far = (x + ax * k * v, y + ay * k * v)
+    if h0 is None: return far
+    x0, y0, bx, by, k0 = bend(h0); near = max(((x0 + bx * k0 * z, y0 + by * k0 * z) for z in (-1, 1)), key=lambda e: side * (e[0] - s[0]) + .5 * (e[1] - s[1]) - 9 * (e[1] < s[1] - .5))
+    near = near[0] + (h[0] - h0[0]) / 2, near[1] + (h[1] - h0[1]) / 2
+    w = max(0, min(1, (10 - math.dist(h, h0)) / 7)); return near[0] * w + far[0] * (1 - w), near[1] * w + far[1] * (1 - w)
+
+
+def limb(a, mat, s, e, h, w0, w1, vol=2):
+    """рука одним гибким рукавом, без шариков на плече и локте"""
+    c = (2 * e[0] - (s[0] + h[0]) / 2, 2 * e[1] - (s[1] + h[1]) / 2); L, R = [], []
+    for i in range(9):
+        t = i / 8; x = (1 - t) ** 2 * s[0] + 2 * t * (1 - t) * c[0] + t * t * h[0]; y = (1 - t) ** 2 * s[1] + 2 * t * (1 - t) * c[1] + t * t * h[1]
+        dx = 2 * (1 - t) * (c[0] - s[0]) + 2 * t * (h[0] - c[0]); dy = 2 * (1 - t) * (c[1] - s[1]) + 2 * t * (h[1] - c[1]); q = math.hypot(dx, dy) or 1; w = (w0 + (w1 - w0) * t) / 2
+        if i == 0: x -= dx / q * w * .5; y -= dy / q * w * .5; w *= .8
+        L.append((x - dy / q * w, y + dx / q * w)); R.append((x + dy / q * w, y - dx / q * w))
+    a.P(mat, *[v for p in L + R[::-1] for v in p], vol=vol)
+
+
+def arm(a, u, s, h, h0, stretch=0, hold=True, away=False):
+    """рисует руку, возвращает направление предплечья. С вещью (hold) рука из двух округлых частей, пустая гладкая.
+    Плечо лежит в слое под головой, чтобы рука не росла из бороды или груди"""
+    e = elbow(s, h, h0, stretch); w = u.aw; right = s[0] > 30; sl = getattr(u, 'sleeve_r', u.sleeve) if right else u.sleeve; same = sl == u.glove; top = a.img; up = a.layers['armR' if right else 'armL']
+    if away: a.img = up                                         # рука поднята: идёт за головой, кисть и лук перед ней
+    if u.arm == 'bone':
+        a.L(sl, w * .5, *s, *e, vol=1); a.L(sl, w * .46, *e, *h, vol=1); a.E(sl, *e, w * .33, w * .33, vol=1); a.E(sl, *s, w * .42, w * .42, vol=1)
+    elif u.arm == 'mitt':                                      # один кружок и варежка
+        a.img = up; q = math.dist(s, h) or 1; t = max(.35, 1 - 5 / q); a.L(sl, w, *s, s[0] + (h[0] - s[0]) * t, s[1] + (h[1] - s[1]) * t, vol=2)
+    elif hold: a.img = up; a.L(sl, w, *s, *e, vol=2); a.img = up if away else top; a.L(sl, w - 1, *e, *h, vol=2)
+    else: a.img = up if h[1] > 36 else top; limb(a, sl, s, e, h, w, w * (.72 if same else .9))
+    a.img = top
+    ux, uy = h[0] - e[0], h[1] - e[1]; q = math.hypot(ux, uy) or 1; ux, uy = ux / q, uy / q
+    if u.cuff:
+        c = (h[0] - ux * 2.6, h[1] - uy * 2.6); hw = w * .5
+        a.L(u.cuff, 2.6, c[0] - uy * hw, c[1] + ux * hw, c[0] + uy * hw, c[1] - ux * hw, vol=1)
+    return math.degrees(math.atan2(ux, -uy))
+
+
+def loosebone(a, mat='bone', L=8, w=2.4):
+    a.L(mat, w, -L / 2, 0, L / 2, 0, vol=1)
+    for k in (-1, 1):
+        for j in (-1, 1): a.E(mat, k * L / 2, j * 1.1, 1.4, 1.4, vol=0, ink=False, lift=1)
+
+
+# ------------------------------------------------------------------ кадр
+DEF = dict(f=0, th=90, k=0, hold=False, nock=False, bolt=False, vib=0, shot=0, pull=False, away=False, crumb=0, diss=0, gone=False, fo=180, fh=180)
+
+
+HEX = (62, 54)                                              # шаг клетки поля: вправо и между рядами (ряды сдвинуты на полклетки)
+
+
+def cell(col, row=0):
+    """место в кадре, где стоят ноги бойца из соседней клетки: cell(1) справа, cell(.5, -1) справа сверху, cell(-.5, 1) слева снизу"""
+    return 31 + col * HEX[0], 60 + row * HEX[1]
+
+
+def frame(u, p, arrows=True, view=0):
+    p = NS(**p); p.u = u
+    for k, v in DEF.items():
+        if not hasattr(p, k): setattr(p, k, v)
+    if not hasattr(p, 'draw'): p.draw = 0
+    if p.hang is None: p.hang = 180
+    if u.kind == 'bow' and p.hold:
+        x, y = d(p.wa); g = u.bd + u.pull * p.draw; p.off = (p.hand[0] - x * g, p.hand[1] - y * g)
+    a = (GhostArt if u.hover else Art)(); a.nofolk = getattr(p, 'cast', 0); a.layers.clear(); a.order.clear()
+    for n in ('fxback', 'hfire', 'wback', 'back', 'legs', 'body', 'armL', 'armR', 'wmid', 'head', 'off', 'smear', 'arm', 'weapon', 'hand', 'fx', 'fxfront'): a.use(n)
+    c, sc = p.crumb, u.size; hov = 0
+    if u.hover: hov = u.hover + (1.6 * math.sin(p.t * math.tau) if p.pose in ('idle', 'walk') else 0) + 5 * p.diss
+    st = 1 if u.kind == 'bow' and (p.hold or p.shot) else 0
+    with a.at(-view, 0), a.at(30 + p.dx * .6, 60 + p.dy - hov, 0, sc * getattr(p, 'sq', 1), sc), a.at(-30, -60):
+        a.use('legs')
+        with a.at(30, 60, 0, 1 + .25 * c, 1 - .7 * c), a.at(-30, -60): u.legs(a, p)
+        lean = a.at(30 + p.dx * .4, 47 + p.bob, p.lean * .8)
+        with lean, a.at(-30, -47):
+            with a.at(30, 61 - p.bob, -7 * c, 1 + .22 * c, 1 - .62 * c), a.at(-30, -61 + p.bob):
+                a.use('back'); u.back(a, p); a.use('body'); u.body(a, p)
+            with a.at(31 + p.headx - 10 * c, 33 + p.bob * .25 + 21 * c * c, -p.lean * .35 + (6 if p.hurt and not c else 0) - 62 * c), a.at(-31, -33):
+                if c < .9 and p.diss < .3: a.use('hfire'); u.headfire(a, p, 1 - c)          # огонь короны ходит вместе с головой
+                a.use('head'); u.head(a, p)
+            a.use('off')
+            if c < .25: p.fo = arm(a, u, u.so, p.off, u.off, .7 if u.offfree else 0, not u.offfree, p.away)
+            with a.at(p.off[0] - 5 * c, p.off[1] + (55 - p.off[1]) * c * c, p.oa - 55 * c): u.offhand(a, p)
+            a.use('arm')
+            if c < .25: p.fh = arm(a, u, u.sh, p.hand, u.hand, st, u.kind != 'punch' or not u.hover, p.away)
+            if not (p.drop or p.gone):
+                a.use('wback' if p.behind else 'weapon')
+                with a.at(p.hand[0] + 5 * c, p.hand[1] + (56 - p.hand[1]) * c * c, p.wa + ((92 if u.kind != 'bow' else 176) - p.wa) * c): u.weapon(a, p)
+            if c < .25:
+                a.use('hand')
+                with a.at(*p.hand, p.wa): u.fist(a, p)
+            if p.smear: a.use('smear'); rig.smear(a, u, p)
+            a.use('fx')
+            if p.pose == 'skill' and (p.f < 9 or u.far): u.fx(a, p)
+            elif p.shot:
+                bows.flash(a, u, p)
+                if arrows:
+                    with a.at(*p.hand, p.th if u.kind == 'throw' else p.wa): u.arrow(a, -u.muzzle - u.alen - 3)
+            elif u.kind == 'beat': u.beatfx(a, p) if p.pose == 'attack' else None
+            elif p.pose == 'attack' and p.f == HIT: rig.spark(a, u, p)
+        if c > .2:                                                 # кости раскатываются
+            a.use('fx')
+            for i in range(3 + u.tier):
+                x = 4 + (i * 23 + 7) % 54; h = max(0, 1 - c) * (14 + i % 3 * 8)
+                with a.at(30 + (x - 30) * (.5 + .5 * c), 60 - i % 2 * 2 - h, i * 47 + c * 90): loosebone(a, u.bonemat, 7 + i % 3)
+    a.use('fxback')
+    if not c and p.diss < .15 and not view: u.aura(a, NS(**{**p.__dict__, 't': p.f / 8}) if p.pose in ('attack', 'skill') else p)    # дымка и снег не замирают во время удара
+    if u.hover: ghostly(a, u, p)
+    return a
+
+
+NOISE = None
+def noise():
+    global NOISE
+    if NOISE is None:
+        r = np.random.default_rng(7); n = blur(r.random((N, N)), 1); n = (n - n.min()) / (n.max() - n.min()); NOISE = .72 * n + .28 * r.random((N, N))
+        q = np.argsort(np.argsort(NOISE.ravel())).reshape(N, N); NOISE = q / N / N
+    return NOISE
+
+
+class GhostArt(Art):
+    """у духов контур не чернильный, а тёмный оттенок самой дымки"""
+    def put(self, mat, m, ink=True, vol=2, lift=0):
+        if ink is True and m.any() and isinstance(mat, str):
+            g = m.copy(); g[1:] |= m[:-1]; g[:-1] |= m[1:]; g[:, 1:] |= m[:, :-1]; g[:, :-1] |= m[:, 1:]
+            self.img[g & ~m] = tuple(int(x * .62 + y * .38) for x, y in zip(M[mat][0], INK)) + (255,); ink = False
+        return Art.put(self, mat, m, ink=ink, vol=vol, lift=lift)
+
+
+def ghostly(a, u, p):
+    """хвост духа тает в воздухе; при гибели так же тает весь дух"""
+    yy, xx = np.mgrid[0:N, 0:N]; y0 = u.fade + OY
+    for n in ('back', 'legs', 'body'):
+        L = a.layers[n]; al = L[..., 3] > 0
+        for k, v in enumerate((205, 150, 95, 55)): L[..., 3][al & (yy >= y0 + k * 2.4)] = v
+    if not p.diss:                                                       # мягкое сияние вокруг
+        m = np.zeros((N, N), bool)
+        for n in ('back', 'legs', 'body', 'head', 'armL', 'armR', 'off', 'arm', 'hand'): m |= a.layers[n][..., 3] > 0
+        b = a.layers['fxback']; col = M[u.halo or u.mat][3]
+        for v in (70, 34):
+            g = m.copy(); g[1:] |= m[:-1]; g[:-1] |= m[1:]; g[:, 1:] |= m[:, :-1]; g[:, :-1] |= m[:, 1:]
+            q = g & ~m & (b[..., 3] == 0) & (yy < y0 + 4); b[q] = col + (v,); m = g
+    if p.diss:
+        q = np.clip(noise() * .75 + .25 * (1 - (yy - OY) / 64), 0, 1)       # снизу вверх
+        k = p.diss * 1.12
+        for n in ('wback', 'back', 'legs', 'body', 'wmid', 'head', 'armL', 'armR', 'off', 'arm', 'weapon', 'hand'):
+            L = a.layers[n]; al = L[..., 3] > 0
+            edge = al & (q < k + .07) & (q >= k); L[edge, :3] = M[u.smear][4 if p.f % 2 else 3]
+            L[..., 3][q < k] = 0
+        a.use('fx')
+        for i in range(10):                                              # искры души улетают вверх
+            t = p.diss * 1.3 - i * .05
+            if 0 < t < 1:
+                x = 14 + (i * 13) % 34 + 4 * math.sin(t * 7 + i); a.E(u.smear, x, 46 - 44 * t - i % 3 * 5, 2.6 * (1 - t) + .6, 2.6 * (1 - t) + .6, ink=False, vol=0, lift=1)
+        if p.diss > .4:                                                  # на земле остаётся светлая пыль
+            w = min(1, (p.diss - .4) * 2)
+            for i in range(9): a.E(u.smear, 30 + (i - 4) * 4.2 * w, 59 - (i * 5 % 3), 1.9, 1.3, ink=False, vol=0, lift=i % 2)
+            for i in range(3): a.star(20 + i * 10, 55 - i % 2 * 4, u.smear, 1)
+
+
+# ------------------------------------------------------------------ база бойца
+class Fighter:
+    tier = 0; size = 1.0; kind = 'swing'; dies = 'crumble'; hover = 0; fade = 99; halo = None; offfree = False; bonemat = 'bone'
+    sh = SH; so = SO; arm = 'sleeve'; aw = 7; reach = 12; hand = (47, 42); wa = 8; off = (14, 43); far = ()
+    wlen = 22; swidth = 9; smear = 'linen'; sleeve = 'bone'; cuff = None; glove = 'bone'
+    sk = 'cast'; cast = dict(hand=(49, 30), wa=-4, off=(10, 36), lean=-2, bob=-1)
+    bd = 6; pull = 15; alen = 24; muzzle = 4; rest_draw = 0; fore = 9        # лук
+    def hand_free(self, th): return (16, 33) if th < 150 else (15, 38)
+    def tweak(self, k): pass
+    def legs(self, a, p): pass
+    def back(self, a, p): pass
+    def weapon(self, a, p): pass
+    def fx(self, a, p): pass
+    def aura(self, a, p): pass
+    def arrow(self, a, y0, y1=None): pass
+    def headfire(self, a, p, k=1): pass
+    def offhand(self, a, p): self.openhand(a, p.fo - p.oa) if self.offfree else self.palm(a)
+    def fist(self, a, p): self.palm(a)
+    def openhand(self, a, ang):
+        """пустая ладонь продолжает руку, пальцы свободно смотрят от локтя"""
+        with a.at(0, 0, ang):
+            g = self.glove; a.S(g, 2, 1.6, 4.4, .4, 4.6, -2, 3, -2.4, vol=0); a.S(g, -2.8, 3, -3.2, -1, -2.6, -4.6, 0, -5.6, 2.4, -4.6, 3, -1, 2.6, 3, vol=1); a.l(g, 1, 1, -.9, -5, -.9, -2.4); a.l(g, 1, 1, .9, -5, .9, -2.4)
+            if g == self.sleeve and not self.cuff: a.E(g, 0, 3, 2.2, 2.6, ink=False, vol=0)
+    def palm(self, a):
+        a.S(self.glove, -3.5, -3, 0, -3.8, 3.5, -3, 4, 1, 2.5, 3.5, -2.5, 3.5, -4, 1, vol=2)

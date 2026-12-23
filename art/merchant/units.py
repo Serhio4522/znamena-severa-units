@@ -869,7 +869,7 @@ class Podkupshchik(Unit):
     id, name, tier, skill = 'podkupshchik', 'Подкупщик', 2, 'Подкуп'
     size = 0.94; sleeve = 'dusk'; cuff = 'purp'; glove = 'black'; kind = 'thrust'; wlen = 19; smear = 'viol'; hand = (46, 44); wa = 24; off = (12, 41)
     look = 'Капюшон и полумаска. В одной руке звонкий кошель, в другой кинжал.'
-    cast = dict(hand=(43, 46), wa=60, off=(4, 38), lean=-7, bob=1)
+    cast = dict(hand=(47, 50), wa=70, off=(39, 40), lean=6, bob=1); far = (2,); toss = True
 
     def legs(self, a, p): legs(a, p, 'coal', 'black', wide=6, cuff='purp')
     def back(self, a, p): cape(a, p, 'dusk', 16, 57, trim='purp')
@@ -894,23 +894,31 @@ class Podkupshchik(Unit):
         a.l('purp', 3, 1.6, 15, 29, 17, 20, 23, 13, 34, 11, 41, 16)
 
     def offhand(self, a, p):
-        with a.at(0, -4): pouch(a, 0, -2, 1.1, 'purp')
-        a.coin(-4, -13, 2); a.coin(4, -12, 2); fistshape(a, self.glove)
+        if not (p.pose == 'skill' and 4 <= p.f <= 8):                        # кошель брошен врагу
+            with a.at(0, -4): pouch(a, 0, -2, 1.1, 'purp')
+            a.coin(-4, -13, 2); a.coin(4, -12, 2)
+        fistshape(a, self.glove)
 
     def weapon(self, a, p):
         a.L('black', 3.4, 0, 5, 0, -3, vol=0); a.gem('viol', 0, 6, 1.8); a.L('gold', 2.6, -5, -4, 5, -4, vol=1)
         a.S('steel', -2.4, -5, 2.4, -5, 3, -11, 1.4, -17, -2, -21, -1.6, -13, vol=1); a.l('white', 4, 1, -1, -7, 0, -15)
 
     def fx(self, a, p):
-        for i in range(6):                                                 # золото переходит врагу
-            t = p.t * 1.6 - i * .1
-            if 0 < t < 1: a.coin(4 - 16 * t, 28 - 20 * math.sin(math.pi * t) + 22 * t, 3, math.cos(t * 9 + i))
-        if p.f >= 5: burst(a, -8, 50, 9, 'viol', 8, p.f * 10); bill(a, -4, 42 - p.f, -20); bill(a, -11, 38 - p.f, 24)
+        X = 30 + 62 * self.far[0] / self.size; f = p.f                       # тяжёлый кошель летит врагу под ноги, золото рассыпается, враг уходит
+        if f in (4, 5, 6):
+            t = (f - 3) / 4; x = 44 + (X - 52) * t
+            with a.at(x, 40 - 16 * math.sin(math.pi * t), 0 if getattr(p, 'cast', 0) else f * 40): pouch(a, 0, 0, 1.25, 'purp')
+        if f >= 7:
+            q = f - 7; q < 2 and burst(a, X, 46, 17 + q * 7, 'glow', 10, f * 14, 2 - q * .6)
+            with a.at(X, 55, 12): pouch(a, 0, 0, 1.25, 'purp')
+            for i in range(9): k = (i * .618) % 1 - .5; h = (i * .414) % 1; a.coin(X + k * (30 + q * 14), min(60, 40 - 10 * h + q * q * 6 + q * 4) + h * 3, 3, 1 if i % 2 else .55)
+            bill(a, X - 15, 40 - q * 4, -20 + q * 14); bill(a, X + 14, 36 - q * 3, 24 - q * 12)
 
 
 class TaynySovetnik(Unit):
     id, name, tier, skill = 'tayny_sovetnik', 'Тайный советник', 4, 'Измена'
     size = .98; sleeve = 'dusk'; cuff = 'gold'; glove = 'gold'; aw = 8; wlen = 31; swidth = 12; smear = 'viol'; hand = (48, 43); wa = 4; off = (11, 40)
+    far = (2,)
     look = 'Золотая маска в глубине капюшона, высокий ворот, посох-змея. Вражеские воины у него на нитях.'
     cast = dict(hand=(50, 33), wa=4, off=(8, 26), lean=0, bob=-2)
 
@@ -945,9 +953,9 @@ class TaynySovetnik(Unit):
     def offhand(self, a, p):                                                # марионетка на нитях
         a.L('gold', 2.4, -7, -3, 7, -3, vol=1); sw = p.sway * 1.5
         y = 12
-        for x in (-6, 0, 6): a.l('viol', 3, 1, x, -3, x * .6 + sw, y)
-        with a.at(sw, y + 1, 0, .8):
-            a.E('steel', 0, 0, 3.4, 3.2, vol=1); a.tone('viol', 4, 0, 0, 2, 0); a.R('red', -3, 3, 6, 6, vol=1)
+        for x in (-6, 0, 6): a.l('viol', 4, 1.2, x, -3, x * .8 + sw, y - 4)
+        with a.at(sw, y - 1.5, 0, .95):
+            a.E('steel', 0, 0, 4, 3.8, vol=1); a.tone('viol', 4, 0, 0, 2, 0); a.R('red', -3, 3, 6, 6, vol=1)
             a.L('steel', 1.8, 4, 4, 7, 1 - 2 * p.charge, vol=0); a.L('steel', 1.8, -4, 4, -6, 7, vol=0); a.L('coal', 2, -1.6, 9, -2.4, 13, vol=0); a.L('coal', 2, 1.6, 9, 2.4, 13, vol=0)
         fistshape(a, self.glove, .9)
 
@@ -966,17 +974,43 @@ class TaynySovetnik(Unit):
             a.E('viol' if i % 3 == 0 else 'purp', x + 3 * math.sin(t * 6 + i), 60 - 34 * t, 2.2 * (1 - t) + .5, 2.2 * (1 - t) + .5, ink=False, vol=0)
 
     def fx(self, a, p):
-        if p.f >= 2:
-            ring(a, 30, 57, 29, 6, 'viol', 3, 2)
-            for i in range(5):
-                x = -6 + i * 18; y = 50 - (i % 2) * 6
-                a.l('viol', 3 if (i + p.f) % 2 else 2, 1.2, p.off[0], p.off[1], (p.off[0] + x) / 2 + 4 * math.sin(p.f + i), (p.off[1] + y) / 2 - 6, x, y)
-        if 3 <= p.f <= 7:
-            a.S('viol', 12, 2, 30, -9, 48, 2, 30, 9, vol=1); a.E(K, 30, 0, 5, 6, vol=0); a.E('viol', 30, 0, 2, 4.4, vol=0, ink=False, lift=2)
+        """у себя: всевидящее око. Над врагом: призрачная рука кукольника с вагой, нити к голове, рукам и ногам, враг дёргается как кукла"""
+        part = getattr(p, 'cast', 0)                                         # 1 — только у себя, 2 — только у цели
+        if part != 2:
+            if p.f >= 2: ring(a, 30, 57, 29, 6, 'viol', 3, 2)
+            if 3 <= p.f <= 7: a.S('viol', 12, 2, 30, -9, 48, 2, 30, 9, vol=1); a.E(K, 30, 0, 5, 6, vol=0); a.E('viol', 30, 0, 2, 4.4, vol=0, ink=False, lift=2)
+        if part == 1 or p.f < 1: return
+        X = 30 + 62 * self.far[0] / self.size; f = p.f; q = min(1, f / 3); y = -26 + 8 * q; w = (0, 0, 0, 0, -13, 12, -10, 9, -4, 0)[f]; r = math.radians(w)      # вага опускается, потом качается
+        ring(a, X, 60, 25 * q, 6 * q, 'viol', 3, 2.2); ring(a, X, 60, 18 * q, 4 * q, 'viol', 4, 1.2)
+        if f >= 3:                                                           # нити: толстые и светлые, видно, кого держат
+            for x, ey, bar in ((-23, 21, -21), (23, 21, 21), (0, 5, 0), (-8, 52, -11), (8, 52, 11)):
+                bx, by = X + bar * math.cos(r), y + 8 + bar * math.sin(r); lift = -3 * math.sin(f * 1.9 + x)
+                a.l('purp', 0, 2.8, bx, by, X + x, ey + lift); a.l('viol', 4, 1.4, bx, by, X + x, ey + lift); a.E('viol', X + x, ey + lift, 2.4, 2.4, vol=1)
+        with a.at(X, y + 6, w):                                              # вага-крестовина
+            a.L('gold', 4.4, -23, 1, 23, 1, vol=2); a.L('gold', 4, -12, 5, 12, -3, vol=1); [a.E('ruby', k * 23, 1, 2.4, 2.4, vol=1) for k in (-1, 1)]
+        with a.at(X, y - 1, w * .4, 1.25):                                   # перчатка кукольника держит вагу сверху
+            a.S('purp', -9, -17, 9, -17, 12, -11, -12, -11, vol=2); a.L('gold', 2.4, -11, -11, 11, -11, vol=1)
+            a.S('viol', -10, -9, 10, -9, 12, 0, 8, 5, -8, 5, -12, 0, vol=3)
+            for k in (-8, -2.8, 2.8, 8): a.L('viol', 4.6, k, 1, k * 1.08, 8, vol=2)
+            a.E('gold', 0, -4, 3, 2.6, vol=1); a.E(K, 0, -4, 1, 1.8, vol=0, ink=False)
+        if f >= 4:                                                           # знак ока на лбу: враг теперь ваш
+            a.S('viol', X - 7, 11, X, 7, X + 7, 11, X, 15, vol=0); a.E(K, X, 11, 1.6, 2.2, vol=0, ink=False)
+
+
+def goldblow(a, p, u, n, r=1, wave=False):
+    """золотой удар: монеты фонтаном летят из места удара и остаются кучкой у ног врага. n — сколько монет"""
+    f = p.f - 5; X = 30 + 62 / u.size
+    if f < 0 or getattr(p, 'cast', 0) == 1: return
+    if f < 3: burst(a, X - 6, 34, (15, 21, 25)[f] * r, 'glow', 12, f * 14, (2.6, 2, 1.2)[f]); f == 0 and a.E('glow', X - 6, 34, 9 * r, 9 * r, vol=1, ink=False, lift=2)
+    if wave and f < 4: ring(a, X - 4, 60, 12 + 7 * f, 3 + 1.8 * f, 'gold', 4, 2.4 - .4 * f)
+    rnd = lambda i, k: math.sin(i * 12.9898 + k * 78.233) * 43758.5453 % 1
+    for i in sorted(range(n), key=lambda i: rnd(i, 3)):                    # полёт по дуге во все стороны, потом кучка на земле
+        vx = (rnd(i, 1) - .5) * 24; vy = -9 - rnd(i, 2) * 10; t = f + .6; ground = 53 + rnd(i, 3) * 13 - abs(vx) * .2; g = 5.4
+        b = (-vy + math.sqrt(vy * vy + 4 * g * (ground - 32))) / 2 / g; q = min(t, b); a.coin(X - 2 + vx * q * .55, 32 + vy * q + g * q * q, 3.2, math.cos(t * 2.6 + i * 1.7) if t < b else (1, .6, .85)[i % 3])
 
 
 class Tolstosum(Unit):
-    id, name, tier, skill = 'tolstosum', 'Толстосум', 2, 'Золотая рука'
+    id, name, tier, skill = 'tolstosum', 'Толстосум', 2, 'Золотая рука'; sk = 'blow'; far = (1,); land = 5
     size = 0.94; sleeve = 'dgold'; sleeve_r = 'gold'; cuff = 'gold'; glove = 'skin'; kind = 'punch'; aw = 8; wlen = 5; smear = 'gold'; hand = (47, 44); wa = 0; off = (12, 45)
     look = 'Пузо, сигара, шуба с мехом. Правая рука до плеча из чистого золота.'
     cast = dict(hand=(48, 26), wa=0, off=(12, 40), lean=-3, bob=0)
@@ -1013,14 +1047,16 @@ class Tolstosum(Unit):
     def weapon(self, a, p): a.R('gold', -5, 5, 10, 6, vol=1); a.l('dgold', 1, 1, -5, 8, 5, 8)
 
     def fx(self, a, p):
-        for i in range(8):
-            t = p.t * 1.6 - i * .07
-            if 0 < t < 1: x, y = d(i * 45); q = 26 * (1 - t); a.coin(p.hand[0] + x * q, p.hand[1] + y * q, 2.8, math.cos(t * 9 + i))
-        if p.f >= 4: burst(a, p.hand[0], p.hand[1], 20, 'glow', 12, p.f * 8, 1.8)
+        if p.f < 5 and getattr(p, 'cast', 0) != 2:                           # кулак наливается золотом
+            for i in range(5):
+                t = p.t * 2.6 - i * .1
+                if 0 < t < 1: x, y = d(i * 72 + 20); q = 24 * (1 - t); a.coin(p.hand[0] + x * q, p.hand[1] + y * q, 2.6, math.cos(t * 9 + i))
+            if p.f >= 2: burst(a, p.hand[0], p.hand[1], 9 + p.f * 2, 'glow', 8, p.f * 12, 1.6)
+        goldblow(a, p, self, 9, .85)
 
 
 class DenezhnyMeshok(Unit):
-    id, name, tier, skill = 'denezhny_meshok', 'Денежный мешок', 3, 'Золотой удар'
+    id, name, tier, skill = 'denezhny_meshok', 'Денежный мешок', 3, 'Золотой удар'; sk = 'blow'; far = (1,); land = 5
     size = 0.97; sleeve = 'skin'; cuff = 'gold'; glove = 'skin'; aw = 10; wlen = 29; swidth = 18; smear = 'gold'; hand = (47, 44); wa = 16; off = (12, 45)
     look = 'Силач в кольчуге из монет. Мешок золота размером с человека служит ему кувалдой.'
     cast = dict(hand=(44, 25), wa=-8, off=(24, 30), lean=-4, bob=1)
@@ -1060,13 +1096,17 @@ class DenezhnyMeshok(Unit):
             if g > .5: burst(a, 0, -14, 21, 'glow', 12, p.f * 11, 1.8)
 
     def fx(self, a, p):
-        for i in range(9):
-            t = p.t * 1.5 - i * .05
-            if 0 < t < 1: x = -6 + i * 9; tx, ty = p.hand[0] - 3, p.hand[1] - 18; a.coin(x + (tx - x) * t, 58 + (ty - 58) * t, 3, math.cos(t * 9 + i))
+        if p.f < 5 and getattr(p, 'cast', 0) != 2:                           # золото из казны само летит в мешок
+            q = p.wa; ux, uy = d(q); tx, ty = p.hand[0] + ux * 20, p.hand[1] + uy * 20
+            for i in range(9):
+                t = p.t * 3 - i * .09
+                if 0 < t < 1: x = -8 + i * 9; a.coin(x + (tx - x) * t, 58 + (ty - 58) * t * t, 3, math.cos(t * 9 + i))
+            if p.f >= 2: burst(a, tx, ty, 17 + p.f, 'glow', 10, p.f * 12, 1.6)
+        goldblow(a, p, self, 34, 1.15)
 
 
 class ZolotoyBaron(Unit):
-    id, name, tier, skill = 'zolotoy_baron', 'Золотой барон', 4, 'Золотой кулак'
+    id, name, tier, skill = 'zolotoy_baron', 'Золотой барон', 4, 'Золотой кулак'; sk = 'blow'; far = (1,); land = 5
     size = 1.0; sleeve = 'wine'; cuff = 'gold'; glove = 'gold'; kind = 'punch'; aw = 10; reach = 18; wlen = 8; smear = 'gold'; hand = (49, 45); wa = 0; off = (9, 46)
     look = 'Весь в литом золоте: латы, корона, позолоченная борода. Два кулака-тарана с рубинами.'
     cast = dict(hand=(51, 24), wa=0, off=(8, 24), lean=0, bob=1)
@@ -1116,11 +1156,10 @@ class ZolotoyBaron(Unit):
             a.l('glow', 1 if i % 2 else 2, 1.6, 31 + x * r0, 30 + y * r0 * .88, 31 + x * r1, 30 + y * r1 * .88)
 
     def fx(self, a, p):
-        if p.f >= 2:
-            ring(a, 30, 57, 32, 7, 'glow', 3, 2.4)
-            for i in range(12):
-                t = (p.t * 1.3 + i * .083) % 1; a.coin(-8 + i * 7, 58 - 66 * t, 3, math.cos(t * 10 + i))
-        if 3 <= p.f <= 7: a.l('glow', 4, 2, -8, 20, 2, 22); a.l('glow', 4, 2, 68, 20, 58, 22)
+        if p.f < 5 and getattr(p, 'cast', 0) != 2:
+            ring(a, 30, 57, 32, 7, 'glow', 3, 2.4); x, y = p.hand; burst(a, x, y, 12 + p.f * 2, 'glow', 10, p.f * 12, 1.8)
+            for i in range(8): t = (p.t * 2.2 + i * .125) % 1; u, v = d(i * 45); a.coin(x + u * 26 * (1 - t), y + v * 26 * (1 - t), 2.8, math.cos(t * 9 + i))
+        goldblow(a, p, self, 16, 1.1, wave=True)
 
 
 ALL = [Kupets, Torgovets, Schetovod, Investor, GlavnyInvestor, LyubitelStavok, AzartnyIgrok, Vezunchik, Perekupshchik, Schastlivchik, GlavaGildii,
@@ -1128,3 +1167,5 @@ ALL = [Kupets, Torgovets, Schetovod, Investor, GlavnyInvestor, LyubitelStavok, A
 PARENT = dict(torgovets='kupets', schetovod='torgovets', investor='schetovod', glavny_investor='investor', lyubitel_stavok='torgovets', azartny_igrok='lyubitel_stavok',
               vezunchik='kupets', perekupshchik='vezunchik', schastlivchik='perekupshchik', glava_gildii='schastlivchik',
               bogach='kupets', podkupshchik='bogach', tayny_sovetnik='podkupshchik', tolstosum='bogach', denezhny_meshok='tolstosum', zolotoy_baron='denezhny_meshok')
+TITLE = 'Ветка Купца'; START = 'zolotoy_baron'
+LINES = [['Торговля', 'kupets torgovets schetovod investor glavny_investor'], ['Ставки', 'kupets torgovets lyubitel_stavok azartny_igrok'], ['Удача', 'kupets vezunchik perekupshchik schastlivchik glava_gildii'], ['Подкуп', 'kupets bogach podkupshchik - tayny_sovetnik'], ['Золото', 'kupets bogach tolstosum denezhny_meshok zolotoy_baron']]

@@ -103,16 +103,17 @@ def drip(a, p, x, y, mat='lime'):
     a.E(mat, x, y + 7 * t, 1.5 * (1 - t) + .5, 1.8 * (1 - t) + .6, ink=False, vol=0, lift=1)
 
 
-def fly(a, p, u, gap=17, ang=0, off=0):
-    """стрела умения в полёте: видна два кадра, дальше летит отдельной картинкой"""
+def fly(a, p, u, ang=0, off=0):
+    """стрела умения летит два кадра, на кадре LAND она уже в цели"""
     i = p.f - 5
     if 0 <= i < 2:
-        with a.at(*p.hand, p.wa + ang), a.at(off, 0): u.arrow(a, -u.muzzle - u.alen - 1 - gap * i)
+        m = u.muzzle + u.alen + 1; L = (bows.tx(u) - p.hand[0] - m) * .62; h, q = getattr(p, 'aim', (p.hand, p.wa))
+        with a.at(*h, q + ang), a.at(off, 0): u.arrow(a, -m - L * i)
 
 
 # ------------------------------------------------------------------ база
 class Archer(mu.Unit):
-    kind = 'bow'; sk = 'shot'; tier = 0
+    kind = 'bow'; sk = 'shot'; tier = 0; far = (2,)
     hand = (54, 40); wa = 86; off = (13, 45); reach = 16; aw = 7
     bd = 6; pull = 15; alen = 24; muzzle = 4; rest_draw = 0; fore = 9
     smear = 'linen'; glove = 'skin'
@@ -186,17 +187,24 @@ class Arbaletchik(XBow):
     def fx(self, a, p):
         if p.f <= 4: burst(a, *mz(p, 19), 4 + p.f, 'ice', 6, p.f * 15, 1.2)
         fly(a, p, self)
-        if p.f in (5, 6): rings(a, p, 30 + 18 * (p.f - 5), 'ice')
+        if p.f in (5, 6): rings(a, p, 30 + 46 * (p.f - 5), 'ice')
+        if p.f in (7, 8): burst(a, bows.tx(self) - 6, 34, 12, 'ice', 9, p.f * 20)
 
 
 def mz(p, r):
-    x, y = d(p.wa); return p.hand[0] + x * r, p.hand[1] + y * r
+    (hx, hy), q = getattr(p, 'aim', (p.hand, p.wa)); x, y = d(q); return hx + x * r, hy + y * r
+
+
+def splash(p, u, i):
+    """капли яда: вдоль полёта, а когда умение летит в любую сторону — вокруг цели"""
+    if not getattr(p, 'cast', 0): return mz(p, 24 + i * 11)
+    x, y = d(i * 45 + 20); r = 6 + 3 * (p.f - 6) + i % 2 * 4; return bows.tx(u) + x * r, 36 + y * r
 
 
 def rings(a, p, r, mat, s=1):
     """кольца пробоя вокруг болта"""
     x, y = mz(p, r)
-    with a.at(x, y, p.wa - 90): ring(a, 0, 0, 3 * s, 9 * s, mat, 4, 1.4); ring(a, -8, 0, 2 * s, 6 * s, mat, 3, 1.2)
+    with a.at(x, y, getattr(p, 'aim', (0, p.wa))[1] - 90): ring(a, 0, 0, 3 * s, 9 * s, mat, 4, 1.4); ring(a, -8, 0, 2 * s, 6 * s, mat, 3, 1.2)
 
 
 def pavise(a, s=1, mat='blue', trim='steel', em='gold'):
@@ -212,7 +220,7 @@ def pavise(a, s=1, mat='blue', trim='steel', em='gold'):
 
 class TyazhelyArbaletchik(XBow):
     id, name, tier, skill = 'tyazhely_arbaletchik', 'Тяжёлый арбалетчик', 2, 'Павеза'
-    size = .95; sleeve = 'steel'; cuff = 'gold'; glove = 'steel'; aw = 8; smear = 'ice'; fl = 'red'; fl2 = 'wine'; sk = 'cast'
+    size = .95; sleeve = 'steel'; cuff = 'gold'; glove = 'steel'; aw = 8; smear = 'ice'; fl = 'red'; fl2 = 'wine'; sk = 'cast'; far = ()
     cast = dict(hand=(40, 45), wa=78, lean=2, bob=2, off=(50, 40))
     look = 'Кираса, железный шлем с золотым гребнем и плюмажем и воронёный подбородник. За спиной павеза: ставит её перед собой, как стену.'
 
@@ -263,6 +271,7 @@ def shaftbreak(a, x, y, f):
 
 class Snayper(XBow):
     id, name, tier, skill = 'snayper', 'Снайпер', 3, 'Выстрел издалека'
+    far = (3,); beam = ('aqua', 7, 5)
     size = .98; sleeve = 'navy'; cuff = 'gold'; glove = 'black'; smear = 'aqua'; fl = 'aqua'; fl2 = 'navy'; ahead = 'aqua'; amat = 'gold'; alen = 18; muzzle = 25; fore = 10; hand = (38, 45); wa = 52
     look = 'Капитанская шляпа, плащ с золотом, окуляр на глазу. Длинный арбалет с подзорной трубой, на спине павеза.'
 
@@ -292,14 +301,15 @@ class Snayper(XBow):
 
     def fx(self, a, p):
         if p.f <= 4:                                                  # луч прицела
-            x, y = mz(p, 24); u, v = d(p.wa); n = 6 + p.f * 8
+            x, y = mz(p, 24); u, v = d(getattr(p, 'aim', (0, p.wa))[1]); n = 6 + p.f * (13 if getattr(p, 'cast', 0) else 29)
             a.l('ruby', 3, 1, x, y, x + u * n, y + v * n); a.star(x + u * n, y + v * n, 'ruby', 2)
             burst(a, *mz(p, 24), 3 + p.f * 1.5, 'aqua', 8, p.f * 12, 1.2)
         fly(a, p, self)
-        if p.f in (5, 6, 7):
-            x, y = mz(p, 26); u, v = d(p.wa); w = (5, 3, 1.2)[p.f - 5]
-            a.l('aqua', 2, w + 2, x, y, x + u * 38, y + v * 38); a.l('aqua', 4, w, x, y, x + u * 40, y + v * 40)
-            rings(a, p, 36, 'aqua', 1.1); rings(a, p, 52, 'aqua', .8)
+        if p.f == 7: burst(a, bows.tx(self) - 6, 33, 13, 'aqua', 10, 0)
+        if p.f in (6, 7, 8) and not getattr(p, 'cast', 0):
+            x, y = mz(p, 26); u, v = d(getattr(p, 'aim', (0, p.wa))[1]); w = (5, 3, 1.2)[p.f - 6]
+            a.l('aqua', 2, w + 2, x, y, x + u * 108, y + v * 108); a.l('aqua', 4, w, x, y, x + u * 110, y + v * 110)
+            rings(a, p, 36, 'aqua', 1.1); rings(a, p, 84, 'aqua', 1); rings(a, p, 118, 'aqua', .8)
 
 
 # ================================================================== вольные стрелки
@@ -331,37 +341,40 @@ class VolnyStrelok(Archer):
         if p.f in (3, 4): a.star(p.hand[0] + 6, p.hand[1] - 4, 'lime', 2); a.star(p.hand[0] + 6, p.hand[1] + 4, 'lime', 2)
         if p.f == 4:
             with a.at(*p.hand, p.wa + 5): shaft(a, -9, 15, 24, fl='red')
-        for k in (-1, 1): fly(a, p, self, ang=k * 9, off=k * 3)
+        for k in (-1, 1): fly(a, p, self, ang=k * 3, off=k * 4)
+        if p.f in (7, 8): burst(a, bows.tx(self) - 6, 34, 11, 'lime', 8, p.f * 20)
 
 
 class LesnoyStrelok(Archer):
     id, name, tier, skill = 'lesnoy_strelok', 'Лесной стрелок', 2, 'Засада'
-    size = .95; sleeve = 'green'; cuff = 'brown'; glove = 'brown'; smear = 'lime'; fl = 'lime'; fl2 = 'green'; sk = 'cast'
+    size = .95; sleeve = 'olive'; cuff = 'leath'; glove = 'leath'; smear = 'lime'; fl = 'lime'; fl2 = 'green'; sk = 'cast'; far = ()
     cast = dict(hand=(47, 36), wa=86, lean=3, bob=8, off=(16, 44))
-    look = 'Глубокий капюшон, накидка из листьев, лицо закрыто. Лук оплетён ветками: в кустах его не видно.'
+    look = 'Пятнистый плащ с рваным краем, глубокий капюшон, лицо закрыто платком. В кустах его не видно.'
 
-    def legs(self, a, p): legs(a, p, 'brown', 'leath', cuff='green')
+    def legs(self, a, p): legs(a, p, 'brown', 'leath', cuff='olive')
 
     def back(self, a, p):
-        cape(a, p, 'green', 17, 56); s = p.sway
-        leaves(a, [(12 + s, 50, 200), (18 + s, 56, 185), (26 + s, 57, 175), (35 + s, 55, 170), (43 + s, 52, 160), (11 + s, 43, 215)])
-        quiver(a, 13, 34, -24 + s, 'brown', 'green', ('lime', 'white', 'lime'))
+        s = p.sway * 1.6
+        a.P('green', 18, 33, 42, 33, 47 + s, 50, 45 + s, 57, 41 + s, 53, 37 + s, 58, 32 + s, 54, 27 + s, 59, 22 + s, 54, 17 + s, 58, 14 + s, 53, 9 + s, 56, 13 + s, 44, vol=3)
+        for x, y in ((14, 47), (21, 51), (41, 50)): a.flat('green', 1, x + s, y - 3, x + 4 + s, y - 1, x + 3 + s, y + 2, x - 1 + s, y + 1)
+        quiver(a, 13, 34, -24 + p.sway, 'leath', 'olive', ('lime', 'white', 'lime'))
 
     def body(self, a, p):
-        torso(a, 'brown', 11); skirt(a, p, 'green', w=14, hem=55, open_=2)
-        a.l('leath', 1, 2.6, 21, 35, 40, 46); belt(a, 46, 11)
-        leaves(a, [(22, 51, 190), (26, 54, 180), (36, 54, 180), (40, 51, 170)])
-        a.S('green', 16, 38, 20, 32, 40, 32, 45, 38, 38, 40, 31, 42, 23, 40, vol=2)
-        leaves(a, [(18, 38, 200), (24, 41, 185), (31, 42, 180), (38, 41, 175), (43, 38, 160)], ('lime', 'green'))
+        torso(a, 'olive', 11); skirt(a, p, 'olive', w=13, hem=54, open_=2)
+        a.l('leath', 1, 2.8, 21, 37, 40, 46); a.l('leath', 3, 1, 21, 36, 40, 45); belt(a, 46, 11); pouch(a, 22, 50, .75, mark=False)
+        a.P('green', 15, 39, 19, 32, 41, 32, 46, 39, 42, 38, 39, 43, 35, 39, 31, 44, 27, 39, 23, 43, 20, 38, vol=2)   # рваная накидка
+        for x, y in ((21, 35), (35, 36)): a.flat('green', 1, x, y - 1, x + 4, y - 2, x + 5, y + 1, x + 1, y + 2)
+        a.flat('lime', 2, 28, 34, 31, 33, 32, 35, 29, 36)
 
     def head(self, a, p):
-        hoodback(a, 'green'); face(a, p, brow='brown', evil=True); mask(a, 'brown', 27)
-        a.l('lime', 2, 1.6, 17, 31, 18, 21, 24, 13, 34, 10.5, 42, 17)
-        leaves(a, [(20, 12, -30), (27, 8, -8), (35, 8, 14), (41, 13, 35)], ('lime', 'green'))
+        hoodback(a, 'green'); face(a, p, brow='brown', evil=True); mask(a, 'olive', 27)
+        a.l('green', 3, 1.8, 17, 31, 18, 21, 24, 13, 34, 10.5, 42, 17)
+        for x, y in ((22, 12), (36, 9), (15, 25)): a.flat('green', 1, x - 2, y - 1, x + 2, y - 2, x + 3, y + 1, x - 1, y + 2)      # пятна
+        a.flat('lime', 2, 28, 8, 31, 7, 32, 9, 29, 10)
 
     def weapon(self, a, p):
-        L, D = bow(a, p, 21, 8, 'wood', 3.6, 2, 'green')
-        leaves(a, [(-10, 1, -60), (-15, 4, 120), (11, 1, 60), (16, 5, 240)], ('lime', 'green'))
+        bow(a, p, 21, 8, 'wood', 3.6, 2, 'olive')
+        for x in (-11, 11): a.L('olive', 4.2, x - 1.6, 2.4 + p.draw, x + 1.6, 2.6 + p.draw, vol=1)
 
     def fx(self, a, p):
         h = [0, .35, .8, 1, 1, 1, .9, .55, .2][p.f]                       # куст вырастает и прячет
@@ -377,6 +390,7 @@ class LesnoyStrelok(Archer):
 
 class LesnoyAtaman(Archer):
     id, name, tier, skill = 'lesnoy_ataman', 'Лесной атаман', 3, 'Стрела сквозь строй'
+    far = (2, 3); beam = ('gold', 6, 3)                                # пробивает двоих
     size = .98; sleeve = 'emer'; cuff = 'gold'; glove = 'leath'; aw = 8; smear = 'gold'; fl = 'gold'; fl2 = 'dgold'; ahead = 'gold'; hand = (54, 36); wa = 86
     look = 'Рыжая борода, шляпа с двумя перьями, кафтан с золотом с чужих плеч. Большой лук с золотыми рогами.'
 
@@ -408,21 +422,21 @@ class LesnoyAtaman(Archer):
 
     def fx(self, a, p):
         if p.f <= 4: burst(a, *mz(p, 8), 3 + p.f * 2, 'glow', 8, p.f * 12, 1.3)
-        i = p.f - 5
+        i = p.f - 6; fly(a, p, self) if p.f == 5 else None
         if 0 <= i < 3:
-            x, y = mz(p, 10); u, v = d(p.wa)
-            a.l('gold', 1, (6, 4, 2)[i], x, y, x + u * 40, y + v * 40); a.l('gold', 4, (3, 2, 1)[i], x, y, x + u * 42, y + v * 42)
-            if i < 2:
-                with a.at(*p.hand, p.wa): shaft(a, -34 - 8 * i, None, 26, 'gold', 'gold', 'red', big=1.5)
-            for j in range(5): a.coin(66 + j * 6, 44 + ((j * 7 + i * 6) % 16) - 14 + i * 5, 2.6, math.cos(j + i))
-        fallcoins = p.f - 7
+            x, y = mz(p, 10); u, v = d(getattr(p, 'aim', (0, p.wa))[1]); solo = getattr(p, 'cast', 0)
+            if not solo: a.l('gold', 1, (6, 4, 2)[i], x, y, x + u * 148, y + v * 148); a.l('gold', 4, (3, 2, 1)[i], x, y, x + u * 150, y + v * 150)
+            if i < 2 and not solo:
+                with a.at(*mz(p, 0), 90): shaft(a, -74 - 66 * i, None, 26, 'gold', 'gold', 'red', big=1.5)
+            for j in range(5): a.coin(bows.tx(self) - 12 + j * 6, 44 + ((j * 7 + i * 6) % 16) - 14 + i * 5, 2.6, math.cos(j + i))
+        fallcoins = p.f - 8
         if fallcoins >= 0:
-            for j in range(4): a.coin(62 + j * 8, 58 - (j % 2) * 3, 2.4)
+            for j in range(4): a.coin(bows.tx(self) - 12 + j * 8, 58 - (j % 2) * 3, 2.4)
 
 
 class KorolLesa(Archer):
     id, name, tier, skill = 'korol_lesa', 'Король леса', 4, 'Вольница'
-    size = .98; sleeve = 'emer'; cuff = 'gold'; glove = 'gold'; aw = 8; smear = 'aqua'; fl = 'lime'; fl2 = 'emer'; ahead = 'aqua'; amat = 'gold'; sk = 'cast'
+    size = .98; sleeve = 'emer'; cuff = 'gold'; glove = 'gold'; aw = 8; smear = 'aqua'; fl = 'lime'; fl2 = 'emer'; ahead = 'aqua'; amat = 'gold'; sk = 'cast'; far = ()
     hand = (54, 34); wa = 86; off = (13, 44)
     cast = dict(hand=(52, 28), wa=80, lean=-2, bob=-2, off=(8, 28))
     look = 'Корона из оленьих рогов, мантия из листьев и меха. Живой лук светится, вокруг кружат светлячки.'
@@ -501,8 +515,8 @@ class YadovityStrelok(Archer):
             for i in range(3): drip(a, p, x + i * 3, y + 2 + i, 'lime')
             a.E('lime', x, y, 1 + p.f * .9, 1 + p.f * .9, ink=False, vol=1)
         fly(a, p, self)
-        if 5 <= p.f <= 7:
-            for i in range(6): a.E('lime' if i % 2 else 'purp', *mz(p, 16 + i * 7), *(2 * [max(.8, 4.4 - i * .3 - (p.f - 5) * 1.2)]), ink=False, vol=1)
+        if 6 <= p.f <= 9:
+            for i in range(8): a.E('lime' if i % 2 else 'purp', *splash(p, self, i), *(2 * [max(.8, 5.6 - (7 - i) * .45 - (p.f - 6) * 1.1)]), ink=False, vol=1)
 
 
 class Otravitel(Archer):
@@ -546,11 +560,11 @@ class Otravitel(Archer):
                 if p.f >= 2:
                     with a.at(*p.hand, p.wa + k * 9): shaft(a, 3 - p.f, 20, 24, 'black', 'lime', 'lime')
             burst(a, *mz(p, 6), 2 + p.f * 2, 'lime', 6, p.f * 14, 1.2)
-        for k in (-1, 0, 1): fly(a, p, self, ang=k * 13, off=k * 2)
-        if 5 <= p.f <= 8:
-            t = p.f - 5
+        for k in (-1, 0, 1): fly(a, p, self, ang=k * 5, off=k * 2)
+        if 7 <= p.f <= 9:
+            t = p.f - 7
             for k in (-1, 0, 1):                                          # три ядовитых облачка
-                x, y = mz(p, 46 - 3 * abs(k)); y += k * 15
+                x, y = bows.tx(self) - 4 * abs(k), mz(p, 0)[1] + k * 12
                 for q in range(4):
                     u, v = d(q * 90 + 30 * k + p.f * 20); R = (1.5, 3.4, 3, 1.4)[t]
                     a.E(('lime', 'green', 'purp')[(q + k) % 3], x + u * (2 + t), y + v * (2 + t), R, R, ink=False, vol=1)
@@ -568,8 +582,28 @@ def snakehead(a, mat='green', eye='gold', belly='lime', mouth=0, horn=None):
         for s in (-1, 1): a.P(horn, s * 2.4, -1, s * 5, 0, s * 7, 7, vol=1)
 
 
+def viper(a, x, y, L, jaw=1, ph=0):
+    """летящая гадюка сбоку, голова смотрит вправо. x — шея, тело длиной L идёт за головой одной плавной волной и сходит в хвост"""
+    U, D, B = [], [], []; n = 28
+    for j in range(n + 1):
+        t = j / n; amp = 6 * min(1, t * 1.7) * (1 - .25 * t); q = t * L / 58 * 1.45 * math.tau + ph * min(1, t * 2.5); cy = y - amp * math.sin(q); w = 4.7 * (1 - t ** 2.2) + .6
+        slope = (-amp * math.cos(q) * 1.45 * math.tau / 58) * -1; m = math.hypot(1, slope); nx, ny = -slope / m, 1 / m; cx = x - L * t
+        U.append((cx - nx * w, cy - ny * w)); D.append((cx + nx * w, cy + ny * w)); B.append((cx + nx * w * .45, cy + ny * w * .45))
+    a.P('emer', *[v for p in U + D[::-1] for v in p], vol=2)
+    a.l('lime', 3, 1.6, *[v for p in B[:-3] for v in p])
+    for j in range(3, n - 4, 4): a.tone('gold', 3, U[j][0] * .7 + D[j][0] * .3, U[j][1] * .7 + D[j][1] * .3)
+    with a.at(x - 1, y, 0, 1.4):
+        with a.at(3, 1, 0): a.P('ruby', -1, -1, 10, -4 - jaw, 9, 5 + 2 * jaw, 0, 3, vol=0)                                      # пасть
+        a.l('red', 3, 1.2, 8, 1.5, 15, 1.5, 18, -.5); a.l('red', 3, 1.2, 15, 1.5, 18, 3.4)                                      # язык
+        with a.at(1, 1.6, 17 * jaw): a.S('emer', -3, -1.6, 4, -.6, 11, .4, 12, 2, 8, 3.4, 1, 3.4, -3, 2.4, vol=1); a.l('lime', 3, 1.2, 1, 2.2, 9, 2)
+        with a.at(0, -.6, -13 * jaw):
+            for fx in (10.4, 7.2): a.P('white', fx - 1.2, -.6, fx + 1.2, -.6, fx - .6, 4.6 if fx > 9 else 3, vol=0)              # клыки
+            a.S('emer', -4, 2, -4.6, -3.4, 0, -7, 5, -6.6, 11, -4, 14, -1.6, 13, .4, 6, .8, 0, 2.4, vol=3)
+            a.E('gold', 4.6, -3.4, 1.9, 1.7, vol=0); a.l(K, 0, 1, 4.9, -4.8, 4.9, -2.2); a.tone(K, 0, 12, -2)
+
+
 class Gadyuka(Archer):
-    id, name, tier, skill = 'gadyuka', 'Гадюка', 4, 'Смертельный яд'
+    id, name, tier, skill = 'gadyuka', 'Гадюка', 4, 'Смертельный яд'; shotframe = 6
     size = .975; sleeve = 'emer'; cuff = 'gold'; glove = 'green'; aw = 8; smear = 'lime'; fl = 'lime'; fl2 = 'emer'; ahead = 'lime'; hand = (54, 31); wa = 86; off = (13, 45)
     look = 'Чешуйчатый доспех и капюшон кобры с клыками. Лук из двух сплетённых змей, живая гадюка на плечах.'
 
@@ -615,14 +649,13 @@ class Gadyuka(Archer):
 
     def fx(self, a, p):
         if p.f <= 4: burst(a, *mz(p, 6), 3 + p.f * 2.4, 'lime', 8, p.f * 12, 1.4)
-        i = p.f - 5
-        if 0 <= i < 4:                                                  # стрела превращается в гигантскую гадюку
-            x, y = mz(p, 4); r = (18, 29, 28, 20)[i]; pts = []
-            for j in range(13):
-                t = j / 12; pts += [x + r * t, y + 6 * math.sin(t * 9 + i * 1.6) * (1 - .4 * t)]
-            if i < 3: a.L('emer', 8, *pts, vol=2); a.l('lime', 3, 2, *[v + (2 if k % 2 else 0) for k, v in enumerate(pts)])
-            with a.at(pts[-2], pts[-1], 90, 1.45 - .4 * (i == 3)): snakehead(a, 'emer', 'gold', 'lime', 1 if i < 3 else .4)
-            for j in range(4): a.E('lime', x + 10 + j * 11, y + 13 + (j * 5 + i * 3) % 9, 1.8, 2.2, ink=False, vol=0)
+        i = p.f - 5; x, y = mz(p, 4); far = bows.tx(self) - 6
+        if 0 <= i < 3:                                                  # стрела превращается в гадюку: летит голова, тело тянется за ней
+            viper(a, (x + 34, x + 84, far)[i], y, (30, 58, 62)[i], (1, 1, 1.25)[i], i * 2.1)
+            for j in range(5): a.E('lime', (x + 22, x + 40, x + 66)[i] + j * 8, y + 13 + (j * 5 + i * 3) % 7, 1.6, 2, ink=False, vol=0)
+        elif i == 3:                                                    # укусила и расплескалась ядом
+            burst(a, far, y, 12, 'lime', 9, 10, 1.8)
+            for j in range(9): q = d(j * 40 + 12); a.E('lime' if j % 2 else 'emer', far + q[0] * (7 + j % 3 * 3), y + q[1] * (6 + j % 3 * 2), 2.6, 2.6, vol=1)
 
 
 class Aspid(Archer):
@@ -677,9 +710,9 @@ class Aspid(Archer):
     def fx(self, a, p):
         if p.f <= 4: burst(a, *mz(p, 6), 3 + p.f * 2.4, 'ruby', 8, p.f * 12, 1.4)
         fly(a, p, self)
-        i = p.f - 5
+        i = p.f - 7
         if 0 <= i < 4:                                                  # печать со змеёй и цепями: яд не снять
-            x, y = mz(p, 36); r = (8, 13, 14, 11)[i]
+            x, y = bows.tx(self), 36; r = (8, 13, 14, 11)[i]
             ring(a, x, y, r, r, 'ruby', 2, 3); ring(a, x, y, r, r, 'ruby', 4, 1)
             for k in range(4):
                 u, v = d(45 + 90 * k + i * 10); chain(a, x + u * r * .55, y + v * r * .55, x + u * (r + 5), y + v * (r + 5), 'silver')
@@ -715,9 +748,9 @@ class Okhotnik(Archer):
     def weapon(self, a, p): bow(a, p, 20, 8, 'leath', 3.6, 3, 'dfur')
 
     def fx(self, a, p):
-        if p.f <= 4 and p.f >= 1: paw(a, *mz(p, 24), 'red', .7 + p.f * .2, 3); ring(a, *mz(p, 24), 4 + p.f * 1.8, 4 + p.f * 1.8, 'red', 3, 1.2)
+        if p.f <= 4 and p.f >= 1: paw(a, bows.tx(self), 2, 'red', .7 + p.f * .2, 3); ring(a, bows.tx(self), 2, 4 + p.f * 1.8, 4 + p.f * 1.8, 'red', 3, 1.2)
         fly(a, p, self)
-        if p.f in (6, 7): burst(a, *mz(p, 40), 11, 'red', 8, p.f * 14)
+        if p.f in (7, 8): burst(a, bows.tx(self) - 4, 36, 12, 'red', 8, p.f * 14)
 
 
 def owl(a, x, y, s, p, mat='dfur', eye='gold'):
@@ -730,7 +763,7 @@ def owl(a, x, y, s, p, mat='dfur', eye='gold'):
 
 class Sledopyt(Archer):
     id, name, tier, skill = 'sledopyt', 'Следопыт', 2, 'Чутьё следопыта'
-    size = .95; sleeve = 'dgold'; cuff = 'leath'; glove = 'leath'; smear = 'aqua'; fl = 'aqua'; fl2 = 'navy'; ahead = 'lime'; sk = 'cast'
+    size = .95; sleeve = 'dgold'; cuff = 'leath'; glove = 'leath'; smear = 'aqua'; fl = 'aqua'; fl2 = 'navy'; ahead = 'lime'; sk = 'cast'; far = ()
     cast = dict(hand=(48, 45), wa=86, lean=2, bob=4, off=(24, 22))
     look = 'Енотовая шапка с хвостом, охряный плащ, сова на плече. Видит ловушки и невидимок.'
 
@@ -782,37 +815,39 @@ def trap(a, x, y, s=1, shut=0, mat='steel'):
 
 class Eger(Archer):
     id, name, tier, skill = 'eger', 'Егерь', 3, 'Чутьё егеря'
-    size = .98; sleeve = 'wine'; cuff = 'gold'; glove = 'leath'; aw = 8; smear = 'aqua'; fl = 'white'; fl2 = 'wine'; ahead = 'lime'; hand = (54, 36); wa = 86; sk = 'cast'
+    size = .98; sleeve = 'olive'; cuff = 'dfur'; glove = 'leath'; aw = 8; smear = 'aqua'; fl = 'white'; fl2 = 'leath'; ahead = 'lime'; hand = (54, 36); wa = 86; sk = 'cast'; far = ()
     cast = dict(hand=(53, 32), wa=84, lean=-1, bob=-1, off=(9, 24))
-    look = 'Княжеский егерь: бордовый кафтан с золотом, треуголка с перьями фазана, рог. Белая сова светит глазами.'
+    look = 'Старый лесной смотритель: войлочная шляпа с пером, потёртая куртка, волчий воротник. Рог, моток верёвки, снятые капканы на поясе и белая сова на плече.'
 
-    def legs(self, a, p): legs(a, p, 'linen', 'black', w=8, cuff='gold')
+    def legs(self, a, p): legs(a, p, 'leath', 'dfur', w=8, cuff='leath')
     def back(self, a, p):
-        cape(a, p, 'leath', 18, 58, trim='gold'); furcollar(a, 'fur', 17, 36, 4); quiver(a, 12, 38, -26 + p.sway, 'wine', 'gold', ('white', 'gold', 'white'), 1.05)
+        s = p.sway * 1.5
+        a.P('leath', 17, 33, 43, 33, 48 + s, 50, 47 + s, 58, 40 + s, 56, 33 + s, 59, 26 + s, 56, 19 + s, 59, 11 + s, 57, 12 + s, 46, vol=3)
+        a.l('leath', 1, 1.4, 20 + s, 44, 18 + s, 56); a.l('leath', 1, 1.4, 41 + s, 44, 43 + s, 55)
+        quiver(a, 12, 38, -26 + p.sway, 'dfur', 'leath', ('white', 'dfur', 'white'), 1.05)
 
     def body(self, a, p):
-        torso(a, 'wine', 12); skirt(a, p, 'wine', w=16, hem=58, open_=4, trim='gold')
-        a.P('linen', 27, 32, 36, 32, 35, 47, 28, 47, vol=2)
-        for k, x in ((-1, 26), (1, 37)):
-            a.l('gold', 3, 1.6, x, 33, x, 47)
-            for y in (36, 40, 44): a.l('gold', 3, 1.2, x, y, x + k * 4, y)
-        a.l('leath', 1, 3, 20, 34, 41, 47); a.l('gold', 3, 1, 20, 33, 41, 46); belt(a, 47, 12, 'leath')
-        a.S('gold', 20, 49, 26, 47, 30, 51, 28, 56, 23, 55, 26, 52, vol=2); a.E('gold', 21, 51, 3, 3.4, vol=1)       # рог
-        pads(a, 'wine', 'gold', 1.05); a.S('white', 27, 31, 36, 31, 35, 37, 31, 40, 28, 37, vol=1); a.gem('aqua', 31.5, 34, 2)
-        s = p.sway * .5; owl(a, 14, 27 + s, .86, p, 'white', 'aqua')
+        torso(a, 'olive', 12); skirt(a, p, 'olive', w=15, hem=56, open_=3)
+        a.P('linen', 28, 32, 35, 32, 34, 40, 31, 42, 28, 39, vol=1); a.l('olive', 0, 1.2, 31, 41, 31, 47)
+        for y in (43, 46): a.tone('fur', 3, 32, y, 33, y)
+        a.R('leath', 21, 39, 5, 5, vol=1); a.l('leath', 1, 1, 21, 40, 26, 40)                    # заплата-карман
+        a.l('leath', 0, 3.4, 41, 34, 21, 47); a.l('leath', 3, 1.2, 41, 33, 21, 46); belt(a, 47, 12, 'leath', 'steel')
+        a.S('fur', 19, 50, 24, 48, 28, 51, 27, 56, 22, 56, 24, 53, vol=2); a.l('leath', 1, 1.6, 22, 49, 24, 51); a.E('leath', 20, 51, 2.2, 2.6, vol=1)     # охотничий рог
+        with a.at(41, 52): ring(a, 0, 0, 3.6, 4.6, 'linen', 1, 3); ring(a, 0, 0, 3.6, 4.6, 'linen', 2, 1.4)                                                  # верёвка
+        trap(a, 33, 54, .5); furcollar(a, 'grey', 14, 33.5, 3.6)
 
     def head(self, a, p):
         a.S('silver', 17, 32, 17, 18, 42, 17, 42, 23, 24, 23, 24, 34, vol=1)
-        face(a, p, brow='grey', evil=True, glow='aqua', smile=0)
-        a.S('silver', 27, 30, 30, 27.4, 33.5, 28.6, 37, 27.4, 41, 30, 37, 31.4, 33.5, 30.6, 30, 31.6, vol=1); a.S('silver', 31, 32, 36, 32, 33.5, 37, vol=1)
-        a.S('wine', 19, 15, 22, 5, 31, 3, 40, 6, 42, 14, vol=2)
-        a.S('wine', 10, 16, 17, 8, 24, 13, 32, 15, 40, 12, 47, 6, 52, 14, 44, 20, 31, 18.4, 18, 21, vol=2); a.l('gold', 3, 1.8, 11, 15.4, 17, 9.6, 24, 14, 32, 16, 40, 13, 47, 7.6, 51, 13.6)
-        a.gem('gold', 32, 11.6, 2.4)
-        feather(a, 24, 12, 4, 'ginger', .85, p.sway); feather(a, 23, 9, 14, 'white', .6, p.sway)
+        face(a, p, 'tan', brow='silver', evil=True, glow='aqua', smile=0); beard(a, 'silver', -1); lip(a, p, 'tan')
+        a.l('tan', 0, 1, 24, 26, 27, 29)
+        a.S('olive', 19, 16, 20, 7, 27, 3, 31, 5, 36, 3.4, 41, 8, 42, 15, 30, 13.6, vol=3); a.l('olive', 1, 1.4, 29, 5, 31, 9)      # мятая тулья
+        a.P('leath', 18.6, 11.6, 30, 9.6, 42, 11.4, 42.4, 15, 30, 13.6, 18, 16, vol=1); a.P('white', 35, 9, 38, 9.4, 36, 15, vol=0)      # ремешок с клыком
+        a.S('olive', 10, 21, 17, 14, 30, 13.6, 44, 13, 51, 17.6, 44, 20, 31, 18, 17, 22.4, vol=2)
+        feather(a, 23, 11, 34, 'dfur', .6, p.sway); owl(a, 10, 22 + p.sway * .5, .95, p, 'white', 'aqua')
 
     def weapon(self, a, p):
-        bow(a, p, 23, 8, 'wine', 4, 4, 'gold', 'gold')
-        for x in (-11, 11): a.L('gold', 4.4, x - 1, 2.4 + p.draw, x + 1, 2.4 + p.draw, vol=1)
+        bow(a, p, 23, 8, 'leath', 4.2, 4, 'dfur', 'fur')
+        for x in (-12, -9, 9, 12): a.l('fur', 2, 1.6, x, 1 + p.draw, x, 4 + p.draw)
 
     def fx(self, a, p):
         q = min(1, p.f / 3) if p.f < 8 else .5
@@ -857,11 +892,11 @@ class Lovchiy(Archer):
 
     def fx(self, a, p):
         if p.f <= 4: burst(a, *mz(p, 6), 2 + p.f * 1.8, 'glow', 6, p.f * 14, 1.2)
-        fly(a, p, self, ang=14)
-        if p.f >= 6:
-            with a.at(84, 60, 205): self.arrow(a, -4)                       # стрела в земле, цепь держит зверя
-            chain(a, 84, 58, 70, 64, 'silver'); chain(a, 84, 58, 98, 64, 'silver'); trap(a, 84, 65, 1.1, .5 if p.f < 7 else .9)
-            if p.f == 6: burst(a, 84, 58, 13, 'glow', 8, 10)
+        fly(a, p, self, ang=8); X = bows.tx(self)
+        if p.f >= 7:
+            with a.at(X, 60, 205): self.arrow(a, -4)                       # стрела в земле, цепь держит зверя
+            chain(a, X, 58, X - 14, 64, 'silver'); chain(a, X, 58, X + 14, 64, 'silver'); trap(a, X, 65, 1.1, .5 if p.f < 8 else .9)
+            if p.f == 7: burst(a, X, 58, 13, 'glow', 8, 10)
 
 
 class MasterOkhoty(Archer):
@@ -899,9 +934,8 @@ class MasterOkhoty(Archer):
         for x in (24, 29, 35, 40): a.P('white', x - 1.4, 19.6, x + 1.4, 19.6, x, 24.6 if x in (24, 40) else 22.6, vol=0)
 
     def weapon(self, a, p):
-        bow(a, p, 23, 9, 'fur', 5, 5, 'red', None, 'linen')
-        for x in (-9, 9): a.L('leath', 5.4, x - 1, 2 + p.draw, x + 1, 2 + p.draw, vol=1)
-        for s in (-1, 1): a.L('leath', 1.4, s * 14, 6, s * 14, 10, vol=0); a.P('red', s * 14 - 2, 10, s * 14 + 2, 10, s * 14, 16, vol=0)
+        L, D = bow(a, p, 23, 9, 'linen', 5.4, 5, 'linen', None, 'white')     # голый костяной лук: ни обмоток, ни подвесок, иначе он сливается со шкурой
+        for i in (-6, -4, 4, 6): t = i / 8; a.l('linen', 1, 1, t * L - .4, D * abs(t) ** 1.7 - 1.4, t * L + .6, D * abs(t) ** 1.7 + 1.6)      # трещинки на бивнях
 
     def fx(self, a, p):
         if 1 <= p.f <= 5:                                                  # за спиной встаёт медведь-призрак
@@ -914,9 +948,9 @@ class MasterOkhoty(Archer):
                 for k in (-1, 1): a.P('white', k * 15 - 1, 6, k * 21, 2, k * 25, 12, k * 19, 11, vol=1)
             a.use('fx')
         fly(a, p, self)
-        i = p.f - 5
-        if 0 <= i < 4:
-            x, y = mz(p, 38)
+        i = p.f - 6
+        if 0 < i < 4:
+            x, y = bows.tx(self) - 4, 34
             for k in (-1, 0, 1):                                            # след когтей
                 q = (.5, 1, 1, .7)[i]; u = x + k * 8; w = (3, 4, 3, 1.4)[i]
                 a.l('ruby', 1, w + 2, u + 6, y - 16, u + 6 - 12 * q, y - 16 + 32 * q); a.l('ruby', 4, w * .6, u + 6, y - 16, u + 6 - 12 * q, y - 16 + 32 * q)
@@ -927,3 +961,5 @@ ALL = [Luchnik, Arbaletchik, TyazhelyArbaletchik, Snayper, VolnyStrelok, LesnoyS
 PARENT = dict(arbaletchik='luchnik', tyazhely_arbaletchik='arbaletchik', snayper='tyazhely_arbaletchik', volny_strelok='luchnik', lesnoy_strelok='volny_strelok',
               lesnoy_ataman='lesnoy_strelok', korol_lesa='lesnoy_ataman', yadovity_strelok='volny_strelok', otravitel='yadovity_strelok', gadyuka='otravitel', aspid='otravitel',
               okhotnik='luchnik', sledopyt='okhotnik', eger='sledopyt', lovchiy='okhotnik', master_okhoty='lovchiy')
+TITLE = 'Ветка Лучника'; START = 'korol_lesa'
+LINES = [['Арбалеты', 'luchnik arbaletchik tyazhely_arbaletchik snayper'], ['Вольный лес', 'luchnik volny_strelok lesnoy_strelok lesnoy_ataman korol_lesa'], ['Яд: Гадюка', 'luchnik volny_strelok yadovity_strelok otravitel gadyuka'], ['Яд: Аспид', 'luchnik volny_strelok yadovity_strelok otravitel aspid'], ['Следопыты', 'luchnik okhotnik sledopyt eger'], ['Звероловы', 'luchnik okhotnik lovchiy master_okhoty']]

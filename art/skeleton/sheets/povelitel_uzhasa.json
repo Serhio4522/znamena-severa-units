@@ -1,0 +1,104 @@
+{
+ "id": "povelitel_uzhasa",
+ "name": "Повелитель ужаса",
+ "tier": 4,
+ "skill": "Ужас могилы",
+ "look": "Железная корона с шипами, череп в фиолетовом огне, плащ из теней. Коса выше хозяина, на ладони чужая душа.",
+ "parent": "rytsar_smerti",
+ "frame": 160,
+ "anchor": [
+  76,
+  108
+ ],
+ "attack": "swing",
+ "skill_kind": "cast",
+ "far": [],
+ "anims": {
+  "idle": {
+   "row": 0,
+   "frames": 6,
+   "fps": 7,
+   "loop": true
+  },
+  "walk": {
+   "row": 1,
+   "frames": 8,
+   "fps": 11,
+   "loop": true
+  },
+  "attack_side": {
+   "row": 2,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4,
+   "step": 7
+  },
+  "attack_up": {
+   "row": 3,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4,
+   "step": 13
+  },
+  "attack_down": {
+   "row": 4,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4,
+   "step": 7
+  },
+  "skill": {
+   "row": 5,
+   "frames": 10,
+   "fps": 9,
+   "loop": false
+  },
+  "hurt": {
+   "row": 6,
+   "frames": 4,
+   "fps": 12,
+   "loop": false
+  },
+  "death": {
+   "row": 7,
+   "frames": 8,
+   "fps": 11,
+   "loop": false
+  },
+  "attack_upl": {
+   "row": 8,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4,
+   "step": 8
+  },
+  "attack_downl": {
+   "row": 9,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4,
+   "step": 13
+  },
+  "turn": {
+   "row": 10,
+   "frames": 4,
+   "fps": 18,
+   "loop": false
+  }
+ },
+ "arrow": {},
+ "cast": {
+  "ways": [
+   "side"
+  ]
+ },
+ "box64": [
+  49,
+  48
+ ]
+}

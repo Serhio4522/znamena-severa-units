@@ -1,0 +1,186 @@
+{
+ "id": "vestnik_chumy",
+ "name": "Вестник чумы",
+ "tier": 4,
+ "skill": "Мор",
+ "look": "Чумной архиерей: высокая митра, гнилая риза, колокол в руке. Его звон поднимает умерших от яда.",
+ "parent": "chumnoy_strelok",
+ "frame": 160,
+ "anchor": [
+  76,
+  108
+ ],
+ "attack": "bow",
+ "skill_kind": "cast",
+ "far": [
+  2
+ ],
+ "anims": {
+  "idle": {
+   "row": 0,
+   "frames": 6,
+   "fps": 7,
+   "loop": true
+  },
+  "walk": {
+   "row": 1,
+   "frames": 8,
+   "fps": 11,
+   "loop": true
+  },
+  "attack_side": {
+   "row": 2,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4
+  },
+  "attack_up": {
+   "row": 3,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4
+  },
+  "attack_down": {
+   "row": 4,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4
+  },
+  "skill": {
+   "row": 5,
+   "frames": 10,
+   "fps": 9,
+   "loop": false
+  },
+  "hurt": {
+   "row": 6,
+   "frames": 4,
+   "fps": 12,
+   "loop": false
+  },
+  "death": {
+   "row": 7,
+   "frames": 8,
+   "fps": 11,
+   "loop": false
+  },
+  "attack_upl": {
+   "row": 8,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4
+  },
+  "attack_downl": {
+   "row": 9,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4
+  },
+  "turn": {
+   "row": 10,
+   "frames": 4,
+   "fps": 18,
+   "loop": false
+  },
+  "attack_up2": {
+   "row": 11,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4
+  },
+  "attack_down2": {
+   "row": 12,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4
+  }
+ },
+ "arrow": {
+  "side": {
+   "col": 0,
+   "cell": 64,
+   "angle": 90,
+   "start": [
+    45,
+    -19
+   ]
+  },
+  "up": {
+   "col": 1,
+   "cell": 64,
+   "angle": 30,
+   "start": [
+    29,
+    -75
+   ]
+  },
+  "down": {
+   "col": 2,
+   "cell": 64,
+   "angle": 150,
+   "start": [
+    27,
+    16
+   ]
+  },
+  "upl": {
+   "col": 3,
+   "cell": 64,
+   "angle": -30,
+   "start": [
+    -20,
+    -75
+   ]
+  },
+  "downl": {
+   "col": 4,
+   "cell": 64,
+   "angle": 210,
+   "start": [
+    -19,
+    17
+   ]
+  },
+  "up2": {
+   "col": 5,
+   "cell": 64,
+   "angle": 60,
+   "start": [
+    43,
+    -48
+   ]
+  },
+  "down2": {
+   "col": 6,
+   "cell": 64,
+   "angle": 120,
+   "start": [
+    41,
+    1
+   ]
+  }
+ },
+ "cast": {
+  "ways": [
+   "side"
+  ],
+  "land": 7,
+  "go": 4,
+  "blow": false,
+  "shot": null,
+  "beam": null
+ },
+ "far_hit": 7,
+ "far_dummy": false,
+ "box64": [
+  46,
+  48
+ ]
+}

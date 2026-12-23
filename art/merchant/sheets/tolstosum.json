@@ -11,6 +11,10 @@
   108
  ],
  "attack": "punch",
+ "skill_kind": "blow",
+ "far": [
+  1
+ ],
  "anims": {
   "idle": {
    "row": 0,
@@ -29,21 +33,24 @@
    "frames": 8,
    "fps": 13,
    "loop": false,
-   "hit": 4
+   "hit": 4,
+   "step": 20
   },
   "attack_up": {
    "row": 3,
    "frames": 8,
    "fps": 13,
    "loop": false,
-   "hit": 4
+   "hit": 4,
+   "step": 26
   },
   "attack_down": {
    "row": 4,
    "frames": 8,
    "fps": 13,
    "loop": false,
-   "hit": 4
+   "hit": 4,
+   "step": 18
   },
   "skill": {
    "row": 5,
@@ -62,8 +69,47 @@
    "frames": 8,
    "fps": 11,
    "loop": false
+  },
+  "attack_upl": {
+   "row": 8,
+   "frames": 8,
+   "fps": 13,
+   "loop": false,
+   "hit": 4,
+   "step": 22
+  },
+  "attack_downl": {
+   "row": 9,
+   "frames": 8,
+   "fps": 13,
+   "loop": false,
+   "hit": 4,
+   "step": 26
+  },
+  "turn": {
+   "row": 10,
+   "frames": 4,
+   "fps": 18,
+   "loop": false
   }
  },
+ "arrow": {},
+ "cast": {
+  "ways": [
+   "side",
+   "up",
+   "down",
+   "upl",
+   "downl"
+  ],
+  "land": 5,
+  "go": 5,
+  "blow": true,
+  "shot": null,
+  "beam": null
+ },
+ "far_hit": 5,
+ "far_dummy": true,
  "box64": [
   46,
   48

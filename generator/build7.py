@@ -606,9 +606,9 @@ tree_page('14. Колдун', 'v7_sorcerer', 'Ветка Колдуна', 'Ог�
 tree_page('15. Лучник', 'v7_archer', 'Ветка Лучника (замок)', 'Арбалеты, вольные стрелки, охотники. Лучники из резерва замка.',
           V.ARCHER, '#EBF8FF', '#2C5282', price_extra(), pics=branch_pics('archer'), nodew=391)
 tree_page('16. Скелет', 'v7_skeleton', 'Ветка Скелета', 'Поднятые мертвецы. Серые карточки растут без хозяина, фиолетовые только при Некроманте в отряде.',
-          V.SKELETON, '#EDF2F7', '#4A5568', price_extra())
+          V.SKELETON, '#EDF2F7', '#4A5568', price_extra(), pics=branch_pics('skeleton'), nodew=391)
 tree_page('17. Дух', 'v7_spirit', 'Ветка Духа', 'Призванные духи. Ветки Призрака и Полтергейста растут сами. Ветка Хранителя и фиолетовые улучшения открываются только при Шамане в отряде.',
-          V.SPIRIT, '#EBF4FF', '#4C51BF', price_extra())
+          V.SPIRIT, '#EBF4FF', '#4C51BF', price_extra(), pics=branch_pics('spirit'), nodew=391)
 def giant_extra(p, y):
     h = note_h(V.GIANT_NOTE); p.box(V.GIANT_NOTE, 30, y, WIDE - 60, h, fill='#F7FAFC', stroke='#A0AEC0', fs=12)
     return y + h + 12
