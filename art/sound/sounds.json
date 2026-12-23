@@ -231,6 +231,30 @@
   "cups": [
    "miss_whoosh@1.2",
    "wood_hit@1.4"
+  ],
+  "club": [
+   "melee_swing@.62",
+   "wood_hit@.62+blunt_hit*.8@.75"
+  ],
+  "ironclub": [
+   "melee_swing@.6",
+   "wood_hit@.6+armor_hit*.7@.75+blunt_hit*.6@.8"
+  ],
+  "maul": [
+   "melee_swing@.55",
+   "stone_hit@.7+armor_hit*.6@.7"
+  ],
+  "bigfist": [
+   "miss_whoosh@.6",
+   "flesh_hit@.7+blunt_hit*.8@.75"
+  ],
+  "ironfist": [
+   "miss_whoosh@.58",
+   "armor_hit@.7+blunt_hit*.8@.72"
+  ],
+  "pike": [
+   "melee_swing@.7",
+   "sword_clash*.8@.75+blunt_hit*.6@.75"
   ]
  },
  "shot": {
@@ -323,6 +347,51 @@
    "",
    "miss_whoosh",
    "pot_break"
+  ],
+  "rock": [
+   "giant*.35@1.2",
+   "melee_swing*.8@.7",
+   "stone_hit@.85"
+  ],
+  "boulder": [
+   "giant*.45",
+   "melee_swing@.55",
+   "stone_hit@.65+step_heavy*.6"
+  ],
+  "roll": [
+   "giant*.3@1.15",
+   "rolling",
+   "stone_hit@.75+blunt_hit*.4"
+  ],
+  "spark": [
+   "sense*.35@1.3",
+   "spell",
+   "light_hit*.7@1.2"
+  ],
+  "firebolt": [
+   "fireball_cast*.35@1.4",
+   "spell@.9+fire_hit*.35@1.3",
+   "fire_hit@1.15"
+  ],
+  "icebolt": [
+   "sense*.3@1.5",
+   "spell@1.2",
+   "ice_hit@1.1"
+  ],
+  "hexbolt": [
+   "dark_magic*.3@1.5",
+   "spell@.72",
+   "ghost_touch*.7@.8+zap*.35@.7"
+  ],
+  "bloodbolt": [
+   "dark_magic*.3@1.3",
+   "spell@.8",
+   "flesh_hit*.6@1.2+ghost_touch*.5"
+  ],
+  "soulbolt": [
+   "sense*.35@.8",
+   "spell@.62",
+   "ghost_touch*.8+bone_hit*.35"
   ]
  },
  "skillshot": {
@@ -401,6 +470,56 @@
    "ghost_shot@1.15",
    "light_hit@.7+ghost_death*.5@1.2"
   ],
+  "bouler": [
+   "giant*.6@1.1",
+   "rolling@.95",
+   "stone_hit@.7+wood_hit*.7@.7"
+  ],
+  "kamnekat": [
+   "giant*.7",
+   "rolling@.85+chain*.4",
+   "stone_hit@.6+death_fall*.8"
+  ],
+  "lavina": [
+   "ice_blizzard*.7@.8",
+   "rolling@.72+quake*.5@1.3",
+   "stone_hit@.62+ice_hit*.5@.8"
+  ],
+  "metatel_valunov": [
+   "giant@.95",
+   "miss_whoosh@.5",
+   "stone_hit@.55+quake*.6@1.3"
+  ],
+  "skalolom": [
+   "giant@.88+light_steel*.3@.7",
+   "miss_whoosh@.46",
+   "stone_hit@.5+debris"
+  ],
+  "syn_gor": [
+   "giant@.62+quake*.35@1.4",
+   "miss_whoosh@.4",
+   "explosion_big*.7+stone_hit@.45+debris"
+  ],
+  "charodey": [
+   "fireball_cast*.8@1.15",
+   "inferno*.5@1.6",
+   "fire_hit+explosion_big*.35@1.4"
+  ],
+  "ogneduv": [
+   "blow_in",
+   "inferno@1.2",
+   "explosion_big*.9+fire_hit@.8"
+  ],
+  "stuzhnik": [
+   "ice_blizzard*.7@1.2",
+   "ice_pierce@.75",
+   "frost_crack"
+  ],
+  "chernoknizhnik": [
+   "dark_magic",
+   "curse_shot*.8@1.2",
+   "drain"
+  ],
   "chumnoy_strelok": [
    "flies",
    "poison_arrow@.68+flies*.4",
@@ -467,6 +586,36 @@
     ]
    ],
    "step_bone*.4"
+  ],
+  "giant": [
+   "step_heavy*.75@.9",
+   "giant*.8@1.2+flesh_hit*.6@.75",
+   [
+    [
+     1,
+     "giant@.8"
+    ],
+    [
+     4.6,
+     "death_fall@.7+quake*.6@1.3"
+    ]
+   ],
+   "step_heavy*.55"
+  ],
+  "giantiron": [
+   "step_heavy*.75@.85+chain*.12",
+   "armor_hit@.75+giant*.6@1.1",
+   [
+    [
+     1,
+     "giant@.72"
+    ],
+    [
+     4.6,
+     "death_fall@.7+armor_hit*.7@.7+quake*.6@1.3"
+    ]
+   ],
+   "step_heavy*.55@.9+chain*.12"
   ],
   "bonebig": [
    "step_heavy*.5",
@@ -1541,6 +1690,627 @@
    ],
    "body": "ghost"
   },
+  "velikan": {
+   "w": "club",
+   "skill": [],
+   "body": "giant"
+  },
+  "zhelezny_velikan": {
+   "w": "ironclub",
+   "skill": [
+    [
+     0.6,
+     "giant@.8"
+    ],
+    [
+     4.2,
+     "melee_swing@.5"
+    ],
+    [
+     5.1,
+     "quake*.8@1.2+blunt_hit@.7"
+    ],
+    [
+     5.8,
+     "debris*.5"
+    ]
+   ],
+   "body": "giant"
+  },
+  "zhelezny_krushitel": {
+   "w": "ironclub",
+   "skill": [
+    [
+     3.6,
+     "giant*.8@1.15"
+    ],
+    [
+     4.2,
+     "melee_swing@.62"
+    ],
+    [
+     5.1,
+     "quake*.7@1.3+armor_hit*.8@.7"
+    ]
+   ],
+   "body": "giantiron"
+  },
+  "kostolom": {
+   "w": "maul",
+   "skill": [
+    [
+     0.8,
+     "giant"
+    ],
+    [
+     4.2,
+     "melee_swing@.5"
+    ],
+    [
+     5.1,
+     "armor_break+blunt_hit*.8@.7"
+    ]
+   ],
+   "body": "giantiron"
+  },
+  "zemlekrushitel": {
+   "w": "maul",
+   "skill": [
+    [
+     0.6,
+     "giant@.72"
+    ],
+    [
+     4.2,
+     "melee_swing@.45"
+    ],
+    [
+     5.1,
+     "quake+explosion_big*.8"
+    ],
+    [
+     5.9,
+     "debris"
+    ],
+    [
+     6.6,
+     "stone_hit*.6@.8"
+    ]
+   ],
+   "body": "giantiron"
+  },
+  "zhelezny_titan": {
+   "w": "ironfist",
+   "skill": [
+    [
+     1,
+     "giant*.8@.9"
+    ],
+    [
+     4.3,
+     "miss_whoosh@.5"
+    ],
+    [
+     5.1,
+     "gong*.7@1.3+blunt_hit@.7"
+    ]
+   ],
+   "body": "giantiron"
+  },
+  "stalnoy_titan": {
+   "w": "ironfist",
+   "skill": [
+    [
+     1,
+     "giant*.8@.85"
+    ],
+    [
+     4.3,
+     "miss_whoosh@.45"
+    ],
+    [
+     5.1,
+     "gong*.9@1.05+armor_hit@.65"
+    ],
+    [
+     5.6,
+     "miss_whoosh*.8@.8"
+    ]
+   ],
+   "body": "giantiron"
+  },
+  "nesokrushimy": {
+   "w": "ironfist",
+   "skill": [
+    [
+     1,
+     "shield_plant@.8"
+    ],
+    [
+     4,
+     "arrow_impact*.5+shield_block"
+    ],
+    [
+     5,
+     "arrow_impact*.5@1.1+shield_block*.8@1.15"
+    ],
+    [
+     6,
+     "dome*.5@.7"
+    ]
+   ],
+   "body": "giantiron"
+  },
+  "ogromny_velikan": {
+   "w": "bigfist",
+   "skill": [
+    [
+     0.6,
+     "giant@.95"
+    ],
+    [
+     1.6,
+     "miss_whoosh@.5"
+    ],
+    [
+     4,
+     "belly+quake*.6@1.25"
+    ]
+   ],
+   "body": "giant"
+  },
+  "shipasty_gromila": {
+   "w": "bigfist",
+   "skill": [
+    [
+     2,
+     "melee_swing*.8"
+    ],
+    [
+     4,
+     "thorns"
+    ],
+    [
+     4.6,
+     "flesh_hit*.6"
+    ]
+   ],
+   "body": "giant"
+  },
+  "gruda_myshts": {
+   "w": "bigfist",
+   "skill": [
+    [
+     0.6,
+     "giant@.95"
+    ],
+    [
+     1.6,
+     "miss_whoosh@.5"
+    ],
+    [
+     4,
+     "belly@.85+quake@1.05"
+    ],
+    [
+     5,
+     "debris*.7"
+    ]
+   ],
+   "body": "giant"
+  },
+  "goliaf": {
+   "w": "pike",
+   "skill": [
+    [
+     1,
+     "giant*.7@.7"
+    ],
+    [
+     2,
+     "melee_swing*.8"
+    ],
+    [
+     4,
+     "thorns@.85+shield_block*.6"
+    ],
+    [
+     4.6,
+     "flesh_hit*.7@.9"
+    ]
+   ],
+   "body": "giantiron"
+  },
+  "zadira": {
+   "w": "bigfist",
+   "skill": [
+    [
+     0.8,
+     "giant@1.35"
+    ],
+    [
+     2.4,
+     "laugh*.6@.6"
+    ],
+    [
+     4.4,
+     "belly*.6@1.5"
+    ],
+    [
+     5.4,
+     "belly*.6@1.6"
+    ]
+   ],
+   "body": "giant"
+  },
+  "buyan": {
+   "w": "bigfist",
+   "skill": [
+    [
+     0.2,
+     "giant@1.15"
+    ],
+    [
+     1.6,
+     "miss_whoosh@.5+chain*.6"
+    ],
+    [
+     4,
+     "belly@.95+quake*.8@1.15"
+    ],
+    [
+     4.8,
+     "chain"
+    ]
+   ],
+   "body": "giant"
+  },
+  "vozhak_velikanov": {
+   "w": "bigfist",
+   "skill": [
+    [
+     0.2,
+     "hunt_horn*.8@.6"
+    ],
+    [
+     1.4,
+     "giant@.75"
+    ],
+    [
+     4,
+     "belly@.75+quake"
+    ],
+    [
+     4.8,
+     "debris+explosion_big*.4"
+    ]
+   ],
+   "body": "giant"
+  },
+  "velikan_metatel": {
+   "w": "rock",
+   "skill": [],
+   "body": "giant"
+  },
+  "bouler": {
+   "w": "roll",
+   "skill": [],
+   "body": "giant"
+  },
+  "kamnekat": {
+   "w": "roll",
+   "skill": [],
+   "body": "giant"
+  },
+  "lavina": {
+   "w": "roll",
+   "skill": [],
+   "body": "giant"
+  },
+  "metatel_valunov": {
+   "w": "boulder",
+   "skill": [],
+   "body": "giant"
+  },
+  "skalolom": {
+   "w": "boulder",
+   "skill": [],
+   "body": "giant"
+  },
+  "syn_gor": {
+   "w": "boulder",
+   "skill": [],
+   "body": "giant"
+  },
+  "uchenik_kolduna": {
+   "w": "spark",
+   "skill": [],
+   "body": "human"
+  },
+  "charodey": {
+   "w": "firebolt",
+   "skill": [],
+   "body": "human"
+  },
+  "ogneduv": {
+   "w": "firebolt",
+   "skill": [],
+   "body": "human"
+  },
+  "piromant": {
+   "w": "firebolt",
+   "skill": [
+    [
+     1,
+     "fireball_cast"
+    ],
+    [
+     3,
+     "inferno"
+    ],
+    [
+     6,
+     "fire_hit*.5@.8"
+    ]
+   ],
+   "body": "human"
+  },
+  "povelitel_plameni": {
+   "w": "firebolt",
+   "skill": [
+    [
+     1,
+     "fireball_cast@.75"
+    ],
+    [
+     4,
+     "inferno*.8@.85"
+    ],
+    [
+     4,
+     "explosion_big*.7"
+    ],
+    [
+     5,
+     "fire_hit@.8"
+    ],
+    [
+     6,
+     "explosion_big*.5@1.2"
+    ],
+    [
+     7,
+     "fire_hit@.9"
+    ]
+   ],
+   "body": "human"
+  },
+  "stuzhnik": {
+   "w": "icebolt",
+   "skill": [],
+   "body": "human"
+  },
+  "vladyka_stuzhi": {
+   "w": "icebolt",
+   "skill": [
+    [
+     0.8,
+     "ice_blizzard*.8"
+    ],
+    [
+     3,
+     "frost_crack"
+    ],
+    [
+     4.2,
+     "frost_crack@.8+step_heavy*.6"
+    ],
+    [
+     5.6,
+     "ice_pierce*.6@.7"
+    ]
+   ],
+   "body": "human"
+  },
+  "vedun": {
+   "w": "hexbolt",
+   "skill": [
+    [
+     1,
+     "owl*.7@.8"
+    ],
+    [
+     3,
+     "dark_magic@1.2"
+    ],
+    [
+     5.4,
+     "squeak*.35@.6"
+    ]
+   ],
+   "body": "human"
+  },
+  "chernoknizhnik": {
+   "w": "bloodbolt",
+   "skill": [],
+   "body": "human"
+  },
+  "proklinatel": {
+   "w": "hexbolt",
+   "skill": [
+    [
+     1,
+     "bell_dark@.8"
+    ],
+    [
+     3.2,
+     "nail"
+    ],
+    [
+     4.2,
+     "nail*.8@1.12"
+    ],
+    [
+     5.2,
+     "nail*.8@.9+chain*.6"
+    ],
+    [
+     6.4,
+     "ghost_undead*.6@.8"
+    ]
+   ],
+   "body": "human"
+  },
+  "cherny_koldun": {
+   "w": "hexbolt",
+   "skill": [
+    [
+     0.6,
+     "ghost_undead@.7"
+    ],
+    [
+     2,
+     "ghost_boo*.7@.8"
+    ],
+    [
+     3.2,
+     "ghost_boo*.7@1.1"
+    ],
+    [
+     5,
+     "dark_magic@.8+ghost_death*.7"
+    ],
+    [
+     7,
+     "laugh*.35@.5"
+    ]
+   ],
+   "body": "human"
+  },
+  "shaman": {
+   "w": "spark",
+   "skill": [
+    [
+     0.6,
+     "drum"
+    ],
+    [
+     1.8,
+     "drum@1.05"
+    ],
+    [
+     3,
+     "drum@1.1"
+    ],
+    [
+     4.2,
+     "ghost_boo@1.3+shine*.4"
+    ]
+   ],
+   "body": "human"
+  },
+  "zaklinatel_dukhov": {
+   "w": "soulbolt",
+   "skill": [
+    [
+     0.6,
+     "howl*.6@1.1"
+    ],
+    [
+     2,
+     "drum*.8@.8"
+    ],
+    [
+     4,
+     "ghost_boo@1.25"
+    ],
+    [
+     4.8,
+     "ghost_boo@1.45+shine*.4"
+    ]
+   ],
+   "body": "human"
+  },
+  "grobokopatel": {
+   "w": "soulbolt",
+   "skill": [
+    [
+     1,
+     "dig"
+    ],
+    [
+     2.4,
+     "dig@1.1"
+    ],
+    [
+     4,
+     "bones_rise"
+    ]
+   ],
+   "body": "human"
+  },
+  "nekromant": {
+   "w": "soulbolt",
+   "skill": [
+    [
+     0.8,
+     "dark_magic@.9"
+    ],
+    [
+     2.4,
+     "dig*.6"
+    ],
+    [
+     4,
+     "bones_rise@.9"
+    ]
+   ],
+   "body": "human"
+  },
+  "povelitel_mertvykh": {
+   "w": "soulbolt",
+   "skill": [
+    [
+     0.8,
+     "bell_dark*.8"
+    ],
+    [
+     3,
+     "bones_rise@1.05"
+    ],
+    [
+     4.4,
+     "bones_rise@.85"
+    ],
+    [
+     6,
+     "teeth*.8"
+    ]
+   ],
+   "body": "human"
+  },
+  "lich": {
+   "w": "soulbolt",
+   "skill": [
+    [
+     1.4,
+     "bones_fall"
+    ],
+    [
+     4,
+     "dark_magic@.75"
+    ],
+    [
+     5.6,
+     "bones_rise@.8"
+    ],
+    [
+     7,
+     "laugh*.4@.45"
+    ]
+   ],
+   "body": "bone"
+  },
   "shut_akrobat": {
    "w": "kick",
    "skill": [
@@ -2048,6 +2818,9 @@
   "lightning_strike": 0.95
  },
  "files": {
+  "armor_break": [
+   "new/armor_break_1.wav"
+  ],
   "armor_hit": [
    "game62/armor_hit_1.ogg",
    "game62/armor_hit_2.ogg",
@@ -2064,6 +2837,12 @@
   ],
   "bell_dark": [
    "new/bell_dark_1.wav"
+  ],
+  "belly": [
+   "new/belly_1.wav"
+  ],
+  "blow_in": [
+   "new/blow_in_1.wav"
   ],
   "blunt_hit": [
    "game62/blunt_hit_1.ogg",
@@ -2162,11 +2941,17 @@
    "new/dice_1.wav",
    "new/dice_2.wav"
   ],
+  "dig": [
+   "new/dig_1.wav"
+  ],
   "dishes": [
    "new/dishes_1.wav"
   ],
   "dome": [
    "new/dome_1.wav"
+  ],
+  "drain": [
+   "new/drain_1.wav"
   ],
   "drum": [
    "new/drum_1.wav",
@@ -2217,6 +3002,10 @@
    "game62/ghost_undead_1.ogg",
    "game62/ghost_undead_2.ogg"
   ],
+  "giant": [
+   "new/giant_1.wav",
+   "new/giant_2.wav"
+  ],
   "glide": [
    "new/glide_1.wav",
    "new/glide_2.wav"
@@ -2259,6 +3048,9 @@
   "ice_pierce": [
    "new/ice_pierce_1.wav",
    "new/ice_pierce_2.wav"
+  ],
+  "inferno": [
+   "new/inferno_1.wav"
   ],
   "laugh": [
    "new/laugh_1.wav"
@@ -2356,6 +3148,9 @@
    "game62/roar_wolf_1.ogg",
    "game62/roar_wolf_2.ogg"
   ],
+  "rolling": [
+   "new/rolling_1.wav"
+  ],
   "scales": [
    "new/scales_1.wav"
   ],
@@ -2389,6 +3184,9 @@
   ],
   "sob": [
    "new/sob_1.wav"
+  ],
+  "spell": [
+   "new/spell_1.wav"
   ],
   "squeak": [
    "new/squeak_1.wav"
@@ -2425,6 +3223,9 @@
   ],
   "teeth": [
    "new/teeth_1.wav"
+  ],
+  "thorns": [
+   "new/thorns_1.wav"
   ],
   "trap": [
    "new/trap_1.wav"

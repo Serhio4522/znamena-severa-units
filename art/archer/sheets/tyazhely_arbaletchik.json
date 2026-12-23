@@ -13,12 +13,19 @@
  "attack": "xbow",
  "skill_kind": "cast",
  "far": [],
+ "scale": 1,
+ "roll": false,
+ "lob": false,
  "anims": {
   "idle": {
    "row": 0,
    "frames": 6,
    "fps": 7,
-   "loop": true
+   "loop": true,
+   "blink": {
+    "at": 4,
+    "col": 6
+   }
   },
   "walk": {
    "row": 1,
@@ -163,6 +170,31 @@
     31,
     -5
    ]
+  }
+ },
+ "second": {
+  "arbaletchik": {
+   "cast": {
+    "ways": [
+     "side",
+     "up",
+     "down",
+     "upl",
+     "downl",
+     "up2",
+     "down2"
+    ],
+    "land": 7,
+    "go": 5,
+    "blow": false,
+    "shot": [
+     17,
+     18
+    ],
+    "beam": null
+   },
+   "frames": 10,
+   "far_hit": 7
   }
  },
  "box64": [

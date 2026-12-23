@@ -13,12 +13,19 @@
  "attack": "swing",
  "skill_kind": "cast",
  "far": [],
+ "scale": 1,
+ "roll": false,
+ "lob": false,
  "anims": {
   "idle": {
    "row": 0,
    "frames": 6,
    "fps": 7,
-   "loop": true
+   "loop": true,
+   "blink": {
+    "at": 4,
+    "col": 6
+   }
   },
   "walk": {
    "row": 1,
@@ -96,6 +103,26 @@
   "ways": [
    "side"
   ]
+ },
+ "second": {
+  "prizrak": {
+   "cast": {
+    "ways": [
+     "side",
+     "up",
+     "down",
+     "upl",
+     "downl"
+    ],
+    "land": 5,
+    "go": 5,
+    "blow": true,
+    "shot": null,
+    "beam": null
+   },
+   "frames": 10,
+   "far_hit": 5
+  }
  },
  "box64": [
   47,

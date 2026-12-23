@@ -7,6 +7,7 @@ from units import clover, dice, pouch
 from archers import eye
 from skeletons import smallskull
 from spirits import flake
+import giants, sorcerers                                     # их цвета: камень, души
 from branch import ART
 K = INK; C = 16
 
@@ -80,7 +81,108 @@ def shout(a): a.P('dusk', -6, -2.4, -1, -5, -1, 5, -6, 2.4, vol=1); [a.l('viol',
 def crown(a): a.S('gold', -6, 4.6, -6.4, -3.6, -3, 0, 0, -6, 3, 0, 6.4, -3.6, 6, 4.6, vol=2); a.E('ruby', 0, 1.6, 1.5, 1.5, vol=0)
 
 
+def stunned(a): a.S('glow', 0, 5.6, -5, 3, -4.4, -.6, 0, 1.4, 4.4, -.6, 5, 3, vol=1); [a.star(x, y, 'gold', 2) for x, y in ((-4.4, -3), (0, -5), (4.4, -3))]
+
+
+def cracked(a): shield(a); a.l(K, 0, 2, 1, -7, -1.6, -2.6, 1.6, .4, -.8, 7); a.P('red', 3, -7, 7, -7, 7, -3, vol=0)
+
+
+def stone(a): a.P('rock', -6, 2, -5, -4, 0, -6.4, 5, -4, 6.4, 1.4, 4, 6, -3.6, 6, vol=3); a.l('rock', 1, 1.2, -4, -3, 0, -1, 1, 5); a.l('rock', 4, 1.2, -3.6, -4, 1, -5.4)
+
+
+def club(a):
+    with a.at(0, 0, 40): a.S('wood', -1.2, 7, 1.2, 7, 3.4, -4, 2.4, -7.4, -2.4, -7.4, -3.4, -4, vol=2); [a.tone('steel', 3, x, y) for x, y in ((-1, -5), (1, -3), (-1, -1))]
+
+
+def slam(a): a.E('tan', 0, -1.6, 6.4, 4.6, vol=3); a.tone(K, 0, 0, -1); [a.L('gold', 1.8, x, 4.6, x * 1.25, 7, vol=0) for x in (-5, 0, 5)]
+
+
+def spikes(a): a.S('leath', -6, 6, -5, 1, 0, -1, 5, 1, 6, 6, vol=2); [a.P('steel', x - 1.7, y, x + 1.7, y, x * 1.4, y - 7, vol=1) for x, y in ((-4, 2.4), (0, .6), (4, 2.4))]
+
+
+def icewall(a): [a.P('ice', x - 2.8, 6.4, x - 2.6, 6 - h, x, 4 - h, x + 2.6, 6.4 - h, x + 2.8, 6.4, vol=2) for x, h in ((-4.4, 7), (4.4, 6), (0, 10))]
+
+
+def drop(a): a.S('red', 0, -7, 4.6, 1, 4, 5, 0, 6.8, -4, 5, -4.6, 1, vol=2); a.l('white', 4, 1.3, -2, 1, -1.6, 4)
+
+
+def souls(a): a.S('soul', -5, 6.4, -4, 3, -5.4, -2, -1, -6.6, 5, -4, 5.4, 1, 1, 5, -2, 4, vol=2); [a.E(K, x, -1.6, 1.2, 1.7, vol=0, ink=False) for x in (-1.6, 2.6)]
+
+
+def down(a): a.L('red', 3, 0, -6, 0, 1, vol=1); a.P('red', -5, 0, 5, 0, 0, 6.4, vol=1)
+
+
 def heart(a): a.S('red', 0, 6.4, -6, 0, -5, -5, -2, -5.4, 0, -3, 2, -5.4, 5, -5, 6, 0, vol=2)
+
+
+# у бойца бывает несколько способностей сразу, поэтому похожие получают разные значки
+def blizzard(a): a.l('ice', 3, 1.8, -6.6, -2.6, 2, -2.6, 4.6, -4.4, 2.6, -6.4); a.l('white', 4, 1.8, -5, 1, 6.4, 1); a.l('ice', 3, 1.8, -6.4, 4.4, 1, 4.4, 3, 6.4); [a.R('white', x, y, 2, 2, ink=False, vol=0) for x, y in ((-5, -6), (5, -2), (5, 5), (-3, 7))]
+
+
+def debris(a): a.L('wood', 2.6, -6, 4, 1, -5, vol=1); a.L('leath', 2.4, -1, 6, 6, 1, vol=1); a.P('rock', 2, -6.6, 6, -5, 5, -1.6, 1.6, -2.4, vol=1); a.P('steel', -6.4, -5.6, -3, -6.4, -4, -2.6, vol=1)
+
+
+def tornado(a): [a.L(m, 2.6, -w, y, w, y, vol=0) for m, w, y in (('ice', 6, -5.6), ('white', 4.8, -2.4), ('ice', 3.4, .8), ('white', 2, 4), ('ice', .4, 6.6))]
+
+
+def rolling(a):
+    with a.at(2, .6, 0, .72): stone(a)
+    [a.l('white', 4, 1.3, -7, y, -4.4 + k, y) for y, k in ((-3, 1), (.6, 0), (4.2, 1))]
+
+
+def knock(a):
+    with a.at(-1.6, 2.4, 0, .66): stone(a)
+    a.star(4, -4, 'gold', 3); a.l('red', 3, 1.4, 4, 1.4, 7, 2.6); a.l('red', 3, 1.4, -.6, -4.6, -1.6, -7)
+
+
+def rocks(a):
+    for x, y in ((-3.4, 3.6), (3.4, 3.6), (0, -2.8)):
+        with a.at(x, y, 0, .52): stone(a)
+
+
+def rockfall(a):
+    for x, y in ((-3.6, 4), (3.8, .4), (-1.4, -4)):
+        with a.at(x, y, 0, .46): stone(a)
+    [a.l('gold', 4, 1.2, x, y, x, y - 2.6) for x, y in ((3.8, -4), (-5.6, 0))]
+
+
+def peak(a): a.P('rock', -7, 6.4, -.6, -7, 7, 6.4, vol=3); a.P('white', -3.2, -1.6, -.6, -7, 2.4, -2, .6, -.6, -.8, -2.4, -1.8, -.4, ink=False, vol=0)
+
+
+def firering(a): [a.P('flame', x - 2.2, y + 1.8, x + 2.2, y + 1.8, x + .4, y - 3.6, vol=1) for x, y in ((0, -3.4), (-4.4, .2), (4.4, .2), (-2.6, 4.4), (2.6, 4.4))]; [a.R('glow', x - .6, y, 1.6, 1.6, vol=0, ink=False) for x, y in ((0, -3.4), (-4.4, .2), (4.4, .2), (-2.6, 4.4), (2.6, 4.4))]
+
+
+def firerain(a):
+    for x, y in ((-3.6, 0), (3.6, -1.6), (.4, 5)): a.L('flame', 2, x + 1.6, y - 5, x, y, vol=0); a.E('glow', x, y, 1.9, 1.9, vol=0)
+
+
+def army(a): [smallskull(a, x, y, .56) for x, y in ((-3.6, -2.8), (3.6, -2.8), (0, 3.2))]
+
+
+def bonewall(a):
+    for x, h in ((-4.6, 3.4), (4.6, 3.4), (0, 5.4)): a.L('bone', 2.2, x, 5, x, -h, vol=1); [a.E('bone', x + d, y, 1.4, 1.4, vol=0) for d in (-1.1, 1.1) for y in (5.2, -h - .4)]
+
+
+def mimic(a): a.S('white', -7, -6.4, 1, -6.4, 1, -1, -3, -1, -5.6, 1.6, -5.2, -1, -7, -1, vol=0); a.S('gold', 7, 0, -1, 0, -1, 5, 3, 5, 5.6, 7, 5.2, 5, 7, 5, vol=0)
+
+
+def grimace(a): a.E('gold', 0, -.6, 6.2, 5.8, vol=2); [a.R(K, x, -3, 2, 2, vol=0, ink=False) for x in (-3.6, 1.6)]; a.R(K, -3.6, .6, 7.2, 1.6, vol=0, ink=False); a.L('red', 2.6, .6, 2.4, .6, 5.4, vol=0)
+
+
+def grin(a): a.S('red', -6.6, -3.6, 0, -1.6, 6.6, -3.6, 4.6, 3.6, 0, 6, -4.6, 3.6, vol=1); a.P('white', -4.6, -1.6, 4.6, -1.6, 3.6, 1.6, -3.6, 1.6, ink=False, vol=0); [a.l(K, 0, .9, x, -1.6, x, 1.6) for x in (-2, .4, 2.8)]
+
+
+def swap(a): a.L('viol', 2.2, -5.4, -3.4, 2, -3.4, vol=0); a.P('viol', 1.6, -6.8, 6.6, -3.4, 1.6, 0, vol=0); a.L('gold', 2.2, 5.4, 3.6, -2, 3.6, vol=0); a.P('gold', -1.6, .2, -6.6, 3.6, -1.6, 7, vol=0)
+
+
+def cup(a): a.P('red', -3.4, -5.4, 3.4, -5.4, 5.6, 4, -5.6, 4, vol=2); a.L('gold', 1.8, -5.6, 4, 5.6, 4, vol=0); a.E('white', 3.6, 5.6, 1.6, 1.6, vol=0)
+
+
+def ace(a):
+    with a.at(0, 0, 12): a.P('white', -4.6, -6.4, 4.6, -6.4, 4.6, 6.4, -4.6, 6.4, vol=0); a.P('red', 0, -3.6, 2.8, 0, 0, 3.6, -2.8, 0, ink=False, vol=0)
+
+
+def key(a): a.E('gold', -3.4, -3.4, 3.4, 3.4, vol=1); a.E(K, -3.4, -3.4, 1.2, 1.2, vol=0, ink=False); a.L('gold', 2, -1, -1, 5.6, 5.6, vol=0); a.L('gold', 1.8, 3, 3, 5.4, 1, vol=0); a.L('gold', 1.8, 5, 5.4, 6.6, 3.6, vol=0)
 
 
 def scaled(f, s, x=0, y=0):
@@ -93,7 +195,9 @@ ICONS = dict(
     coin=scaled(lambda a: a.coin(0, 0, 6.2), 1), purse=scaled(lambda a: pouch(a, 0, 0, 1, 'tan'), .82, 0, 1), dice=lambda a: dice(a, 0, 0, 10.4, 5), clover=lambda a: clover(a, 0, -1, 1.25), shield=shield, sword=sword, weak=lambda a: sword(a, True),
     arrow=arrows(1), arrow2=arrows(2), arrow3=scaled(arrows(3), .92), pierce=arrows(1, 'gold'), eye=lambda a: eye(a, 0, 0, .56, 'aqua'), leaf=lambda a: a.S('green', -5.6, 5.6, -5, -2, 1, -6.4, 6.4, -6.6, 5.4, 0, 0, 5, vol=2).l('lime', 4, 1.2, -6, 6, 4, -4),
     poison=flask('lime'), plague=flask('green', 'dot'), curse=flask('viol', 'chain'), paw=pawprint, trap=jaws, slow=scaled(boot, .92), frost=lambda a: flake(a, 0, 0, 6.6, 0, 'ice', 2), skull=lambda a: smallskull(a, 0, 0, 1.05),
-    fear=lambda a: smallskull(a, 0, 0, 1.05, 0, 'viol'), puppet=scaled(puppet, .92), ghost=ghost, mark=target, taunt=scaled(bubble, .92), fire=flame, scythe=scaled(scythe, .9), fist=fist, quake=quake, wind=wind, shout=shout, crown=crown, heart=heart)
+    fear=lambda a: smallskull(a, 0, 0, 1.05, 0, 'viol'), puppet=scaled(puppet, .92), ghost=ghost, mark=target, taunt=scaled(bubble, .92), fire=flame, scythe=scaled(scythe, .9), fist=fist, quake=quake, wind=wind, shout=shout, crown=crown, heart=heart,
+    stun=stunned, crack=cracked, stone=stone, club=scaled(club, .95), belly=slam, spikes=spikes, icewall=icewall, drain=drop, soul=souls, down=down,
+    blizzard=blizzard, debris=debris, tornado=scaled(tornado, .9), rolling=rolling, knock=knock, rocks=rocks, rockfall=rockfall, peak=peak, firering=firering, firerain=scaled(firerain, .9), army=army, mimic=scaled(mimic, .92), grimace=grimace, grin=grin, swap=swap, cup=cup, ace=scaled(ace, .92), key=scaled(key, .9), bonewall=bonewall)
 
 
 def build():

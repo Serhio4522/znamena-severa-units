@@ -1,0 +1,184 @@
+{
+ "id": "vladyka_stuzhi",
+ "name": "Владыка стужи",
+ "tier": 3,
+ "skill": "Ледяная стена",
+ "look": "Ледяная корона, борода до пояса, белая мантия с синим подбоем. Плечи обросли льдом. Где он прошёл, там зима.",
+ "parent": "stuzhnik",
+ "frame": 160,
+ "anchor": [
+  76,
+  108
+ ],
+ "attack": "magic",
+ "skill_kind": "cast",
+ "far": [
+  2
+ ],
+ "scale": 1,
+ "roll": false,
+ "lob": false,
+ "anims": {
+  "idle": {
+   "row": 0,
+   "frames": 6,
+   "fps": 7,
+   "loop": true,
+   "blink": {
+    "at": 4,
+    "col": 6
+   }
+  },
+  "walk": {
+   "row": 1,
+   "frames": 8,
+   "fps": 11,
+   "loop": true
+  },
+  "attack_side": {
+   "row": 2,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4
+  },
+  "attack_up": {
+   "row": 3,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4
+  },
+  "attack_down": {
+   "row": 4,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4
+  },
+  "skill": {
+   "row": 5,
+   "frames": 10,
+   "fps": 9,
+   "loop": false
+  },
+  "hurt": {
+   "row": 6,
+   "frames": 4,
+   "fps": 12,
+   "loop": false
+  },
+  "death": {
+   "row": 7,
+   "frames": 8,
+   "fps": 11,
+   "loop": false
+  },
+  "attack_upl": {
+   "row": 8,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4
+  },
+  "attack_downl": {
+   "row": 9,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4
+  },
+  "turn": {
+   "row": 10,
+   "frames": 4,
+   "fps": 18,
+   "loop": false
+  }
+ },
+ "arrow": {
+  "side": {
+   "col": 0,
+   "cell": 64,
+   "angle": 90,
+   "start": [
+    61,
+    -31
+   ]
+  },
+  "up": {
+   "col": 1,
+   "cell": 64,
+   "angle": 30,
+   "start": [
+    38,
+    -67
+   ]
+  },
+  "down": {
+   "col": 2,
+   "cell": 64,
+   "angle": 150,
+   "start": [
+    47,
+    14
+   ]
+  },
+  "upl": {
+   "col": 3,
+   "cell": 64,
+   "angle": -30,
+   "start": [
+    -21,
+    -79
+   ]
+  },
+  "downl": {
+   "col": 4,
+   "cell": 64,
+   "angle": 210,
+   "start": [
+    -25,
+    19
+   ]
+  }
+ },
+ "cast": {
+  "ways": [
+   "side"
+  ],
+  "land": 4,
+  "go": 4,
+  "blow": false,
+  "shot": null,
+  "beam": null
+ },
+ "far_hit": 4,
+ "far_dummy": true,
+ "second": {
+  "charodey": {
+   "cast": {
+    "ways": [
+     "side",
+     "up",
+     "down",
+     "upl",
+     "downl"
+    ],
+    "land": 4,
+    "go": 5,
+    "blow": false,
+    "shot": [
+     93,
+     57
+    ],
+    "beam": null
+   },
+   "frames": 10,
+   "far_hit": 4
+  }
+ },
+ "box64": [
+  46,
+  48
+ ]
+}

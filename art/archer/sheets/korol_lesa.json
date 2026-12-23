@@ -13,12 +13,19 @@
  "attack": "bow",
  "skill_kind": "cast",
  "far": [],
+ "scale": 1,
+ "roll": false,
+ "lob": false,
  "anims": {
   "idle": {
    "row": 0,
    "frames": 6,
    "fps": 7,
-   "loop": true
+   "loop": true,
+   "blink": {
+    "at": 4,
+    "col": 6
+   }
   },
   "walk": {
    "row": 1,
@@ -163,6 +170,35 @@
     42,
     1
    ]
+  }
+ },
+ "second": {
+  "lesnoy_ataman": {
+   "cast": {
+    "ways": [
+     "side",
+     "up",
+     "down",
+     "upl",
+     "downl",
+     "up2",
+     "down2"
+    ],
+    "land": 7,
+    "go": 5,
+    "blow": false,
+    "shot": [
+     27,
+     7
+    ],
+    "beam": [
+     "gold",
+     6,
+     3
+    ]
+   },
+   "frames": 10,
+   "far_hit": 7
   }
  },
  "box64": [

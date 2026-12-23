@@ -30,7 +30,7 @@ def row(items, title, step=2 * HW, up=78, down=36):
     """items: (ветка, id, анимация, кадр, подпись)"""
     w = step * len(items) + 20; xs = [step // 2 + 10 + i * step for i in range(len(items))]; g = ground(w, up + down, xs, up)
     for x, (br, i, a, f, _) in zip(xs, items):
-        s, m = load(br, i); n = m['frame']; ax, ay = m['anchor']; c = s.crop((f * n, m['anims'][a]['row'] * n, (f + 1) * n, (m['anims'][a]['row'] + 1) * n)); g.paste(c, (x - ax, up - ay), c)
+        s, m = load(br, i); n = m['frame']; ax, ay = m['anchor']; c = s.crop((f * n, m['anims'][a]['row'] * n, (f + 1) * n, (m['anims'][a]['row'] + 1) * n)); k = m.get('scale', 1); c = c.resize((round(n * k),) * 2, 0); g.paste(c, (round(x - ax * k), round(up - ay * k)), c)
     g = g.resize((g.width * Z, g.height * Z), 0); out = Image.new('RGB', (g.width, g.height + 88), (20, 35, 44)); out.paste(g, (0, 48)); d = ImageDraw.Draw(out); d.text((14, 6), title, font=F(26, 'b'), fill=(255, 216, 102))
     for x, it in zip(xs, items): d.text((x * Z, g.height + 52), it[4], font=F(20), fill=(243, 236, 216), anchor='ma')
     return out
@@ -38,7 +38,7 @@ def row(items, title, step=2 * HW, up=78, down=36):
 
 if __name__ == '__main__':
     rows = []
-    for br, t in (('merchant', 'Купец'), ('archer', 'Лучник'), ('skeleton', 'Скелет'), ('spirit', 'Дух')):
+    for br, t in (('merchant', 'Купец'), ('archer', 'Лучник'), ('skeleton', 'Скелет'), ('spirit', 'Дух'), ('sorcerer', 'Колдун'), ('giant', 'Великан (в игре растянут на четверть)')):
         ids = chain(br); rows.append(row([(br, i, 'idle', 0, load(br, i)[1]['name'] + f', тир {load(br, i)[1]["tier"]}') for i in ids], f'{t}: каждый следующий выглядит круче'))
     rows.append(row([('skeleton', 'rytsar_smerti', 'attack_side', f, t) for f, t in ((0, 'замах'), (2, 'замах до конца'), (3, 'пошёл вперёд'), (4, 'кадр 4: попадание'), (6, 'возврат'))], 'Удар вбок: рука, кисть и оружие двигаются отдельно от тела'))
     rows.append(row([('skeleton', 'rytsar_smerti', 'idle', 0, 'пустая рука висит'), ('spirit', 'prizrak', 'idle', 0, 'кружок и варежка'), ('spirit', 'dukh_khranitel', 'attack_side', 5, 'обе руки при деле'), ('spirit', 'dukh_zimy', 'idle', 2, 'снег в своей клетке'), ('skeleton', 'vechny_strazh', 'idle', 1, 'огонь на короне')], 'Руки и эффекты: так правильно'))

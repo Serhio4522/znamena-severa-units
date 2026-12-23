@@ -1,14 +1,14 @@
-"""Сборка любой ветки:  python -B branch.py merchant|archer|skeleton|spirit [id бойцов]
-В конце пересобирает смотрелку «Тест анимаций» (app.py)"""
+"""Сборка любой ветки:  python -B branch.py merchant|archer|skeleton|spirit|sorcerer|giant [id бойцов]
+В конце пересобирает смотрелку «Тест способностей» (app.py)"""
 import sys, json, importlib
 from pathlib import Path
 from concurrent.futures import ProcessPoolExecutor
 from PIL import Image, ImageChops, ImageOps
 ART = Path(__file__).resolve().parent
-sys.path[:0] = [str(ART), str(ART / 'skeleton'), str(ART / 'spirit')]
-import engine, bows, rig
+sys.path[:0] = [str(ART), str(ART / 'skeleton'), str(ART / 'spirit'), str(ART / 'sorcerer'), str(ART / 'giant')]
+import engine, bows, rig, skills
 from kit import Art, N, OX, OY
-MOD = dict(merchant='units', archer='archers', skeleton='skeletons', spirit='spirits')      # папка ветки -> файл бойцов
+MOD = dict(merchant='units', archer='archers', skeleton='skeletons', spirit='spirits', sorcerer='sorcerers', giant='giants')      # папка ветки -> файл бойцов
 FRAME = dict(merchant=rig.frame, archer=bows.frame)                                         # остальные рисует engine
 GROUPS = dict(body=('hfire', 'wback', 'back', 'legs', 'body', 'head'), off_arm=('armL', 'off'), arm=('armR', 'arm'), weapon=('weapon',), hand=('hand',))
 A = 64                                                         # клетка картинки снаряда
@@ -19,7 +19,7 @@ def step(u, fr, way):
     """шаг к врагу, как в игре 6.2.0: столько точек вдоль линии удара, чтобы оружие дошло до середины врага"""
     x, y = STEP[way]; L = (x * x + y * y) ** .5; hit = getattr(fr, 'hit', None)
     if not hit: return 7                                       # бубен: бьёт звуком, почти не сходит с места
-    sx, sy = hit[0] - OX - 30, hit[1] - OY - 60; return round(max(7, min(.42 * L, ((x - sx) * x + (y - 26 - sy) * y) / L - 5)))
+    z = getattr(u, 'scale', 1); sx, sy = z * (hit[0] - OX - 30), z * (hit[1] - OY - 60); return round(max(7, min(.42 * L, ((x - sx) * x + (y - 26 - sy) * y) / L - 5)))
 
 
 def poses(br, u, a):
@@ -34,29 +34,54 @@ B = 128                                                        # клетка к
 def cast(br, u, frame, HERE):
     """дальнее умение по частям, чтобы игра могла применить его на любого врага:
     cast/имя.png — сам боец во все стороны без летящей стрелы, boom/имя.png — первый кадр снаряд (летит вправо), дальше 10 кадров у цели, ноги цели в точке (64, 112)"""
-    blow = getattr(u, 'sk', '') == 'blow'; aims = u.kind in ('bow', 'xbow') and getattr(u, 'sk', '') == 'shot'; ways = engine.DIRS + engine.MORE if aims else engine.DIRS if blow else ('side',); land = getattr(u, 'land', bows.LAND); fly = aims or u.kind == 'throw' or getattr(u, 'toss', False); cut = 0
-    body = Image.new('RGBA', (N * 10, N * len(ways))); boom = Image.new('RGBA', (B * 11, B)); tx = OX + 30 + round(u.far[0] * 62)
+    blow = getattr(u, 'sk', '') == 'blow'; aims = getattr(u, 'sk', '') == 'shot'; ways = engine.DIRS + engine.MORE * (u.kind in ('bow', 'xbow')) if aims else engine.DIRS if blow else ('side',); land = getattr(u, 'land', bows.LAND); fly = aims or u.kind == 'throw' or getattr(u, 'toss', False); cut = 0; hits = []
+    body = Image.new('RGBA', (N * 10, N * len(ways))); boom = Image.new('RGBA', (B * 11, B)); tx = OX + 30 + round(u.far[0] * 62 / getattr(u, 'scale', 1))
     for r, w in enumerate(ways):
-        ps = bows.skill(u, w) if aims else rig.blow(u, w) if blow else poses(br, u, 'skill')
-        if (aims or blow) and br in ('skeleton', 'spirit'): [u.tweak(k) for k in ps]
+        ps = (engine.shoot if u.kind in ('magic', 'throw') else bows.skill)(u, w) if aims else rig.blow(u, w) if blow else poses(br, u, 'skill')
+        if (aims or blow) and br not in FRAME: [u.tweak(k) for k in ps]
         for c, p in enumerate(ps):
             im = frame(u, dict(p, cast=1)).compose(('fx',) if fly and c >= land - (2 if aims else 4) else ()); b = im.getbbox(); body.paste(im, (c * N, r * N)); cut += (aims and c > 4 or blow) and (b[0] == 0 or b[1] == 0 or b[2] == N or b[3] == N)
             if r: continue
             wide = Image.new('RGBA', (N * 2, N)); [wide.paste(frame(u, dict(p, cast=2), view=v).compose(BACK), (v, 0)) for v in (0, N)]
             if fly and c == getattr(u, 'shotframe', 5 if aims else 6):
                 q = wide.crop(wide.getbbox()); assert q.width <= B and q.height <= B, (u.id, q.size); boom.paste(q, ((B - q.width) // 2, (B - q.height) // 2)); size = q.size
-            if not fly or c >= land or aims and c < 5: q = wide.crop((tx - 64, OY + 60 - 112, tx + 64, OY + 60 + 16)); boom.paste(q, ((c + 1) * B, 0))
+            if not fly or c >= land or aims and c < 5: q = wide.crop((tx - 64, OY + 60 - 112, tx + 64, OY + 60 + 32)); hits.append((c, q))
+    low = max([q.getbbox()[3] + 1 - B for c, q in hits if q.getbbox()] + [0])            # круг на земле не влез снизу: весь эффект на столько же выше
+    [boom.paste(q.crop((0, low, B, low + B)), ((c + 1) * B, 0)) for c, q in hits]
+    if low > 9: print(u.id, 'эффект поднят на', low)
     for d, im in (('cast', body), ('boom', boom)): (HERE / d).mkdir(exist_ok=True); im.save(HERE / d / (u.id + '.png'), optimize=True)
     return dict(ways=list(ways), land=land, go=5 if aims or blow else 4, blow=blow, shot=size if fly else None, beam=getattr(u, 'beam', None)), cut
 
 
+def second(U, D):
+    """старое умение у нового бойца: тело, руки и оружие свои, поза умения и эффект от предка D"""
+    own = {n: getattr(D, n) for n in ('sk', 'far', 'land', 'cast', 'tweak', 'fx', 'hitfx', 'land_', 'folk', 'dummy', 'toss', 'shotframe', 'beam', 'skill') if hasattr(D, n)}; donor = D()
+    if own['sk'] != 'shot' or not D.far: own.setdefault('land', bows.LAND)
+    return type(U.__name__ + D.__name__, (U,), dict(own, id=U.id + '-' + D.id, __getattr__=lambda self, n: getattr(donor, n)))
+
+
+def seconds(br, U, mod, frame, HERE):
+    """картинки старых умений лежат в cast и boom под именем боец-предок"""
+    out = {}; cut = 0; by = {x.id: x for x in mod.ALL}
+    for i in skills.SECOND.get(U.id, '').split():
+        u = second(U, by[i])(); far = getattr(u, 'far', ()); ps = poses(br, u, 'skill')
+        if far: m, k = cast(br, u, frame, HERE); cut += k
+        else:
+            W = Image.new('RGBA', (N * 10, N)); m = dict(ways=['side']); (HERE / 'cast').mkdir(exist_ok=True)
+            for c, p in enumerate(ps): im = frame(u, dict(p, cast=1)).compose(); b = im.getbbox(); cut += b[0] == 0 or b[1] == 0 or b[2] == N or b[3] == N; W.paste(im, (c * N, 0))
+            W.save(HERE / 'cast' / (u.id + '.png'), optimize=True)
+        out[i] = dict(cast=m, frames=len(ps), far_hit=getattr(u, 'land', bows.LAND) if far else None)
+    return out, cut
+
+
 def make(job):
     br, i = job; mod = importlib.import_module(MOD[br]); HERE = ART / br; u = mod.ALL[i](); frame = FRAME.get(br, engine.frame); far = getattr(u, 'far', ())
-    sheet = Image.new('RGBA', (N * 10, N * (len(engine.ROWS) + 2 * (u.kind in ('bow', 'xbow'))))); cut = 0; shoots = u.kind in ('bow', 'xbow', 'throw'); aims = engine.DIRS + engine.MORE * (u.kind in ('bow', 'xbow'))
-    meta = dict(id=u.id, name=u.name, tier=u.tier, skill=u.skill, look=u.look, parent=mod.PARENT.get(u.id), frame=N, anchor=[OX + 30, OY + 60], attack=u.kind, skill_kind=getattr(u, 'sk', 'cast'), far=list(far), anims={}, arrow={})
+    sheet = Image.new('RGBA', (N * 10, N * (len(engine.ROWS) + 2 * (u.kind in ('bow', 'xbow'))))); cut = 0; shoots = u.kind in ('bow', 'xbow', 'throw', 'magic'); aims = engine.DIRS + engine.MORE * (u.kind in ('bow', 'xbow'))
+    meta = dict(id=u.id, name=u.name, tier=u.tier, skill=u.skill, look=u.look, parent=mod.PARENT.get(u.id), frame=N, anchor=[OX + 30, OY + 60], attack=u.kind, skill_kind=getattr(u, 'sk', 'cast'), far=list(far), scale=getattr(u, 'scale', 1), roll=getattr(u, 'roll', False), lob=getattr(u, 'lob', False), anims={}, arrow={})
     for r, (a, fps, loop) in enumerate(engine.ROWS + [('attack_' + w, 12, False) for w in aims[5:]]):
-        ps = poses(br, u, a); wide = a == 'skill' and far; fps += a.startswith('attack') and br == 'merchant'
-        meta['anims'][a] = dict(row=r, frames=len(ps), fps=fps, loop=loop, **(dict(hit=engine.HIT) if a.startswith('attack') else {}))
+        ps = poses(br, u, a); wide = a == 'skill' and far; fps += a.startswith('attack') and br == 'merchant'; shut = [c for c, p in enumerate(ps) if p.get('blink')] if a == 'idle' else []
+        ps += [dict(ps[c]) for c in shut]; [ps[c].update(blink=False) for c in shut]          # моргает отдельным кадром в конце строки: игра вставляет его раз в несколько секунд
+        meta['anims'][a] = dict(row=r, frames=len(ps) - len(shut), fps=fps, loop=loop, **(dict(blink=dict(at=shut[0], col=len(ps) - 1)) if shut else {}), **(dict(hit=engine.HIT) if a.startswith('attack') else {}))
         for c, p in enumerate(ps):
             fr = frame(u, p); im = fr.compose(); b = im.getbbox()
             if a == 'turn' and c > 1: im = ImageChops.offset(ImageOps.mirror(im), 2 * (OX + 30) - N, 0)      # вторая половина разворота смотрит уже влево
@@ -72,6 +97,7 @@ def make(job):
                 im = frame(u, p, view=N).compose(); b = im.getbbox()
                 if b: cut += b[1] == 0 or b[2] == N or b[3] == N; W.paste(im, (c * N, 0))
             (HERE / 'far').mkdir(exist_ok=True); W.save(HERE / 'far' / (u.id + '.png'), optimize=True)
+    meta['second'], k = seconds(br, mod.ALL[i], mod, frame, HERE); cut += k
     if shoots:                             # снаряд отдельно и точка вылета от ног
         (HERE / 'arrows').mkdir(exist_ok=True); arrows = Image.new('RGBA', (A * len(aims), A))
         for c, w in enumerate(aims):
@@ -79,7 +105,7 @@ def make(job):
             with g.at(A / 2 - OX, A / 2 - OY, bows.DIRS[w], u.size): u.arrow(g, -u.alen / 2)
             arrows.paste(g.compose().crop((0, 0, A, A)), (c * A, 0)); p = poses(br, u, 'attack_' + w)[engine.HIT]
             b = ImageChops.difference(frame(u, p).compose().convert('RGB'), frame(u, p, False).compose().convert('RGB')).getbbox()
-            meta['arrow'][w] = dict(col=c, cell=A, angle=bows.DIRS[w], start=[(b[0] + b[2]) // 2 - OX - 30, (b[1] + b[3]) // 2 - OY - 60])
+            meta['arrow'][w] = dict(col=c, cell=A, angle=bows.DIRS[w], start=[round(meta['scale'] * v) for v in ((b[0] + b[2]) // 2 - OX - 30, (b[1] + b[3]) // 2 - OY - 60)])
         arrows.save(HERE / 'arrows' / (u.id + '.png'))
     fr = frame(u, poses(br, u, 'idle')[1]); im = fr.compose(('fxback', 'fxfront', 'hfire')); b = im.getbbox()
     assert b[2] - b[0] <= 64 and b[3] - b[1] <= 64, (u.id, b)

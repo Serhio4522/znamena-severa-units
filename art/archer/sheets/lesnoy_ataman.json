@@ -16,12 +16,19 @@
   2,
   3
  ],
+ "scale": 1,
+ "roll": false,
+ "lob": false,
  "anims": {
   "idle": {
    "row": 0,
    "frames": 6,
    "fps": 7,
-   "loop": true
+   "loop": true,
+   "blink": {
+    "at": 4,
+    "col": 6
+   }
   },
   "walk": {
    "row": 1,
@@ -193,6 +200,17 @@
  },
  "far_hit": 7,
  "far_dummy": true,
+ "second": {
+  "lesnoy_strelok": {
+   "cast": {
+    "ways": [
+     "side"
+    ]
+   },
+   "frames": 10,
+   "far_hit": null
+  }
+ },
  "box64": [
   44,
   48

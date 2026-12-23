@@ -13,12 +13,19 @@
  "attack": "punch",
  "skill_kind": "cast",
  "far": [],
+ "scale": 1,
+ "roll": false,
+ "lob": false,
  "anims": {
   "idle": {
    "row": 0,
    "frames": 6,
    "fps": 7,
-   "loop": true
+   "loop": true,
+   "blink": {
+    "at": 4,
+    "col": 6
+   }
   },
   "walk": {
    "row": 1,
@@ -96,6 +103,17 @@
   "ways": [
    "side"
   ]
+ },
+ "second": {
+  "kostyanoy_golem": {
+   "cast": {
+    "ways": [
+     "side"
+    ]
+   },
+   "frames": 10,
+   "far_hit": null
+  }
  },
  "box64": [
   46,

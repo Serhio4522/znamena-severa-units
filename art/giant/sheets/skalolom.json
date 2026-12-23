@@ -1,0 +1,191 @@
+{
+ "id": "skalolom",
+ "name": "Скалолом",
+ "tier": 3,
+ "skill": "Завал",
+ "look": "Рудокоп-одиночка: каска с фонарём, за спиной кирка с человека ростом. Где он прошёл, там завал.",
+ "parent": "metatel_valunov",
+ "frame": 160,
+ "anchor": [
+  76,
+  108
+ ],
+ "attack": "throw",
+ "skill_kind": "shot",
+ "far": [
+  2
+ ],
+ "scale": 1.25,
+ "roll": false,
+ "lob": true,
+ "anims": {
+  "idle": {
+   "row": 0,
+   "frames": 6,
+   "fps": 7,
+   "loop": true,
+   "blink": {
+    "at": 4,
+    "col": 6
+   }
+  },
+  "walk": {
+   "row": 1,
+   "frames": 8,
+   "fps": 11,
+   "loop": true
+  },
+  "attack_side": {
+   "row": 2,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4
+  },
+  "attack_up": {
+   "row": 3,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4
+  },
+  "attack_down": {
+   "row": 4,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4
+  },
+  "skill": {
+   "row": 5,
+   "frames": 10,
+   "fps": 9,
+   "loop": false
+  },
+  "hurt": {
+   "row": 6,
+   "frames": 4,
+   "fps": 12,
+   "loop": false
+  },
+  "death": {
+   "row": 7,
+   "frames": 8,
+   "fps": 11,
+   "loop": false
+  },
+  "attack_upl": {
+   "row": 8,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4
+  },
+  "attack_downl": {
+   "row": 9,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4
+  },
+  "turn": {
+   "row": 10,
+   "frames": 4,
+   "fps": 18,
+   "loop": false
+  }
+ },
+ "arrow": {
+  "side": {
+   "col": 0,
+   "cell": 64,
+   "angle": 90,
+   "start": [
+    14,
+    -101
+   ]
+  },
+  "up": {
+   "col": 1,
+   "cell": 64,
+   "angle": 30,
+   "start": [
+    9,
+    -102
+   ]
+  },
+  "down": {
+   "col": 2,
+   "cell": 64,
+   "angle": 150,
+   "start": [
+    9,
+    -102
+   ]
+  },
+  "upl": {
+   "col": 3,
+   "cell": 64,
+   "angle": -30,
+   "start": [
+    -1,
+    -101
+   ]
+  },
+  "downl": {
+   "col": 4,
+   "cell": 64,
+   "angle": 210,
+   "start": [
+    -1,
+    -101
+   ]
+  }
+ },
+ "cast": {
+  "ways": [
+   "side",
+   "up",
+   "down",
+   "upl",
+   "downl"
+  ],
+  "land": 7,
+  "go": 5,
+  "blow": false,
+  "shot": [
+   22,
+   22
+  ],
+  "beam": null
+ },
+ "far_hit": 7,
+ "far_dummy": true,
+ "second": {
+  "metatel_valunov": {
+   "cast": {
+    "ways": [
+     "side",
+     "up",
+     "down",
+     "upl",
+     "downl"
+    ],
+    "land": 7,
+    "go": 5,
+    "blow": false,
+    "shot": [
+     22,
+     22
+    ],
+    "beam": null
+   },
+   "frames": 10,
+   "far_hit": 7
+  }
+ },
+ "box64": [
+  44,
+  48
+ ]
+}

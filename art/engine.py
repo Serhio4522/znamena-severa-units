@@ -23,8 +23,58 @@ ROWS = [('idle', 7, True), ('walk', 11, True), ('attack_side', 12, False), ('att
 
 
 # ------------------------------------------------------------------ позы
+MAGE = dict(side=((54, 37), 58), up=((50, 21), 24), down=((50, 46), 122), upl=((34, 7), -34), downl=((26, 45), 216))      # куда вытянут посох в миг чар
+
+
+def tip(u, p):
+    """конец посоха: отсюда вылетают чары"""
+    x, y = d(p['wa'] if isinstance(p, dict) else p.wa); h = p['hand'] if isinstance(p, dict) else p.hand; return h[0] + x * u.wlen, h[1] + y * u.wlen
+
+
+def magic(u, way):
+    """колдун: поднимает посох, на конце растёт шар, на кадре HIT посылает его во врага"""
+    r = rig.rest(u); th = bows.DIRS[way]; fx, fy = d(th); h, wa = MAGE[way]
+    def pose(h, wa, **kw): o = dict(r); o.update(hand=h, wa=wa, hang=wa, pose='attack'); o.update(kw); return o
+    a = pose((u.hand[0] - 2, u.hand[1] - 7), u.wa - 10, lean=-3 * fx, bob=.6, charge=.45); b = pose((u.hand[0] - 3, u.hand[1] - 12), u.wa - 18, lean=-5 * fx, dx=-2 * fx, bob=1.4, charge=1)
+    e = pose(h, wa, lean=6 * fx, dx=4 * fx, dy=2 * max(0, fy), bob=1, mouth=1, shot=1); m = rig.mix(b, e, .5); m['charge'] = 1; f = dict(e, hand=(h[0] - 2 * fx, h[1] - 2 * fy), wa=wa - 5 * (1 if fx > 0 else -1), shot=0)
+    ks = [dict(k) for k in (rig.mix(r, a, .6), a, b, m, e, f, rig.mix(f, r, .55), r)]
+    for i, k in enumerate(ks):
+        k.update(t=i / 7, f=i, th=th, smear=None, pose='attack', stride=[0, -.2, -.3, .3, .6, .6, .2, 0][i] * abs(fx))
+        if way == 'upl' and i in (3, 4, 5): k.update(away=True, headx=1.5)
+    if way == 'upl': rig.clear(u, ks[6])
+    return ks
+
+
+BOWL = dict(side=(54, 46), up=(50, 38), down=(48, 48), upl=(20, 38), downl=(16, 48))
+
+
+def bowl(u, way):
+    """бросок с низа: камень катится по земле"""
+    r = rig.rest(u); th = bows.DIRS[way]; fx, fy = d(th); s = 1 if fx > 0 else -1; low = u.long * .6
+    def pose(h, wa, **kw): o = dict(r); o.update(hand=h, wa=wa, hang=wa, pose='attack'); o.update(kw); return o
+    a = pose((44 - 14 * s, 46), 0, lean=4 * s, bob=2); b = pose((44 - 11 * s, 42), 0, lean=9 * s, dx=-3 * s, bob=4); h = BOWL[way]
+    e = pose(h, 0, lean=12 * s, dx=5 * s, bob=2 + low, mouth=1, shot=1); f = pose((h[0] + 4 * s, h[1] - 12), 0, lean=7 * s, dx=4 * s, bob=2)
+    ks = [dict(k) for k in (rig.mix(r, a, .6), a, b, rig.mix(b, e, .6), e, f, rig.mix(f, r, .6), r)]
+    for i, k in enumerate(ks): k.update(t=i / 7, f=i, th=th, smear=None, gone=4 <= i < 7, stride=[0, -.3, -.5, .4, .9, .8, .3, 0][i])
+    return ks
+
+
+def lob(u, way):
+    """баскетбольный бросок: берёт камень двумя руками, приседает, выпрямляется и посылает его вверх, навесом. two — насколько камень уже в обеих руках"""
+    r = rig.rest(u); fx = d(bows.DIRS[way])[0]; w = u.r * .72; up = u.long
+    def pose(x, y, **kw): o = dict(r); o.update(hand=(x + w, y), off=(x - w, y), wa=0, hang=0, two=1, pose='attack'); o.update(kw); return o
+    a = pose(35, 48, bob=3, lean=2 * fx); b = pose(33, 47, bob=6, lean=-4 * fx); c = pose(32, 24, bob=2, lean=-3 * fx, away=True, mouth=1)
+    e = pose(33 + 5 * fx, 5, bob=-3, dy=-5, lean=4 * fx, away=True, mouth=1, shot=1); f = pose(34 + 9 * fx, 10, bob=-1, dy=-1, lean=5 * fx, away=True, mouth=1); m = rig.mix(r, a, .55); m['two'] = .55; q = rig.mix(f, r, .6); q.update(two=1, off=(r['off'][0] - 1, r['off'][1] - 8))
+    ks = [dict(k) for k in (m, a, b, c, e, f, q, r)]; ks[7]['two'] = 0
+    for i, k in enumerate(ks): k.update(t=i / 7, f=i, th=bows.DIRS[way], smear=None, pose='attack', gone=4 <= i < 7, stride=0)
+    return ks
+
+
 def attack(u, way):
+    if u.kind == 'throw' and u.lob: return lob(u, way)
     if u.kind == 'bow': return bows.attack(u, way)
+    if u.kind == 'magic': return magic(u, way)
+    if u.kind == 'throw' and u.roll: return bowl(u, way)
     if u.kind == 'beat': return beat(u, way)
     if u.kind != 'throw': return rig.attack(u, way)
     th, sgn = rig.DIRS[way]; ks = rig.swing_keys(u, th, sgn)
@@ -36,6 +86,7 @@ def attack(u, way):
 
 
 def death(u):
+    if u.dies == 'fall': return rig.death(u)
     ks = []
     for i, k in enumerate((0, .1, .3, .6, .86, 1, .95, 1) if u.dies == 'crumble' else (0, .12, .28, .44, .6, .76, .9, 1)):
         r = rig.rest(u); r.update(hurt=True, pose='death', t=i / 7, f=i, hand=(u.hand[0] - 2 * min(1, 3 * k), u.hand[1] + 2 * k), **{'crumb' if u.dies == 'crumble' else 'diss': k})
@@ -56,14 +107,27 @@ def beat(u, way):
     return ks
 
 
+def shoot(u, way='side'):
+    """умение-выстрел колдуна или великана (sk = 'shot'): замах подольше, снаряд вылетает на кадре 5, в цели на кадре bows.LAND"""
+    if u.kind == 'bow': return bows.skill(u, way)
+    ks = attack(u, way); out = []; o = tip(u, ks[HIT]) if u.kind == 'magic' else ks[HIT]['hand']
+    for i, j in enumerate((0, 1, 2, 2, 3, 4, 5, 5, 6, 7)):
+        k = dict(ks[j]); k.update(pose='skill', f=i, t=i / 9, k=1 if 2 <= i <= 7 else .4, shot=0, charge=min(1, i / 3) if i < 5 else 0, sway=math.sin(i * .9))
+        if i == 3: k['bob'] += .8
+        if i >= 5: k['aim'] = (o, bows.DIRS[way])
+        out.append(k)
+    return out
+
+
 def skill(u):
-    ks = bows.skill(u) if u.kind == 'bow' else rig.skill(u)
+    ks = shoot(u) if u.kind == 'bow' or u.sk == 'shot' else rig.skill(u)
     for k in ks: u.tweak(k)
     return ks
 
 
 def poses(u, a):
-    if a.startswith('attack_'): return attack(u, a[7:])
+    if a.startswith('attack_'):
+        ks = attack(u, a[7:]); [u.wind(k) for k in ks]; return ks
     if a == 'idle': return bows.idle(u)
     return dict(turn=rig.turn, walk=bows.walk, hurt=bows.hurt, death=death, skill=skill)[a](u)
 
@@ -119,7 +183,7 @@ def loosebone(a, mat='bone', L=8, w=2.4):
 
 
 # ------------------------------------------------------------------ кадр
-DEF = dict(f=0, th=90, k=0, hold=False, nock=False, bolt=False, vib=0, shot=0, pull=False, away=False, crumb=0, diss=0, gone=False, fo=180, fh=180)
+DEF = dict(f=0, th=90, k=0, hold=False, nock=False, bolt=False, vib=0, shot=0, pull=False, away=False, crumb=0, diss=0, gone=False, fo=180, fh=180, tilt=0, sv=1, cast=0, two=0)
 
 
 HEX = (62, 54)                                              # шаг клетки поля: вправо и между рядами (ряды сдвинуты на полклетки)
@@ -142,11 +206,11 @@ def frame(u, p, arrows=True, view=0):
     for n in ('fxback', 'hfire', 'wback', 'back', 'legs', 'body', 'armL', 'armR', 'wmid', 'head', 'off', 'smear', 'arm', 'weapon', 'hand', 'fx', 'fxfront'): a.use(n)
     c, sc = p.crumb, u.size; hov = 0
     if u.hover: hov = u.hover + (1.6 * math.sin(p.t * math.tau) if p.pose in ('idle', 'walk') else 0) + 5 * p.diss
-    st = 1 if u.kind == 'bow' and (p.hold or p.shot) else 0
-    with a.at(-view, 0), a.at(30 + p.dx * .6, 60 + p.dy - hov, 0, sc * getattr(p, 'sq', 1), sc), a.at(-30, -60):
+    st = 1 if u.kind == 'bow' and (p.hold or p.shot) else 0; fall = p.fall
+    with a.at(-view, 0), a.at(30 + p.dx * .6 + 9 * fall, 60 + p.dy - hov - u.fat * min(1, fall), p.tilt - 88 * fall, sc * getattr(p, 'sq', 1), sc * p.sv), a.at(-30, -60):
         a.use('legs')
         with a.at(30, 60, 0, 1 + .25 * c, 1 - .7 * c), a.at(-30, -60): u.legs(a, p)
-        lean = a.at(30 + p.dx * .4, 47 + p.bob, p.lean * .8)
+        lean = a.at(30 + p.dx * .4, 47 + p.bob - u.long, p.lean * .8)
         with lean, a.at(-30, -47):
             with a.at(30, 61 - p.bob, -7 * c, 1 + .22 * c, 1 - .62 * c), a.at(-30, -61 + p.bob):
                 a.use('back'); u.back(a, p); a.use('body'); u.body(a, p)
@@ -166,11 +230,19 @@ def frame(u, p, arrows=True, view=0):
                 with a.at(*p.hand, p.wa): u.fist(a, p)
             if p.smear: a.use('smear'); rig.smear(a, u, p)
             a.use('fx')
-            if p.pose == 'skill' and (p.f < 9 or u.far): u.fx(a, p)
+            if p.pose == 'skill' and (p.f < 9 or u.far):
+                if not u.long: u.fx(a, p)
+            elif u.kind == 'magic' and p.pose == 'attack':
+                x, y = tip(u, p)
+                if p.shot:
+                    for q in range(0, 360, 60): v, w = d(q + 15); a.l(u.smear, 4 if q % 120 else 3, 1.3, x + v * 4, y + w * 4, x + v * 9, y + w * 9)
+                    if arrows:
+                        with a.at(x, y, p.th): u.arrow(a, -u.alen - 3)
+                elif p.charge > .2: orb(a, x, y, 5 * p.charge, u.smear, p.f)
             elif p.shot:
-                bows.flash(a, u, p)
+                if not u.roll and not u.lob: bows.flash(a, u, p)
                 if arrows:
-                    with a.at(*p.hand, p.th if u.kind == 'throw' else p.wa): u.arrow(a, -u.muzzle - u.alen - 3)
+                    with a.at((p.hand[0] + p.off[0]) / 2, p.hand[1]) if u.lob else a.at(*p.hand, p.th if u.kind == 'throw' else p.wa): u.arrow(a, -u.muzzle - u.alen - 3)
             elif u.kind == 'beat': u.beatfx(a, p) if p.pose == 'attack' else None
             elif p.pose == 'attack' and p.f == HIT: rig.spark(a, u, p)
         if c > .2:                                                 # кости раскатываются
@@ -178,10 +250,23 @@ def frame(u, p, arrows=True, view=0):
             for i in range(3 + u.tier):
                 x = 4 + (i * 23 + 7) % 54; h = max(0, 1 - c) * (14 + i % 3 * 8)
                 with a.at(30 + (x - 30) * (.5 + .5 * c), 60 - i % 2 * 2 - h, i * 47 + c * 90): loosebone(a, u.bonemat, 7 + i % 3)
+    if u.long and p.pose == 'skill' and (p.f < 9 or u.far):          # у великана эффект стоит на земле и не крутится вместе с ним в прыжке
+        q = NS(**p.__dict__); v = lambda h: (h[0] + p.dx, h[1] - u.long + p.bob + p.dy); q.hand = v(p.hand); a.use('fx')
+        if hasattr(p, 'aim'): q.aim = (v(p.aim[0]), p.aim[1])
+        with a.at(30 - view, 60, 0, sc), a.at(-30, -60): u.fx(a, q)
+    if p.drop and u.dies == 'fall':                                  # оружие выпало из руки и лежит рядом
+        a.use('weapon'); q = p.drop
+        with a.at(44 + 6 * q, 44 + 14 * q - 14 * math.sin(math.pi * min(1, q)), u.wa + (u.lie - u.wa) * q, sc): u.weapon(a, p)
     a.use('fxback')
-    if not c and p.diss < .15 and not view: u.aura(a, NS(**{**p.__dict__, 't': p.f / 8}) if p.pose in ('attack', 'skill') else p)    # дымка и снег не замирают во время удара
+    if not c and fall < .1 and p.diss < .15 and not view: u.aura(a, NS(**{**p.__dict__, 't': p.f / 8}) if p.pose in ('attack', 'skill') else p)    # дымка и снег не замирают во время удара
     if u.hover: ghostly(a, u, p)
     return a
+
+
+def orb(a, x, y, r, mat, f=0):
+    """шар чар на конце посоха"""
+    a.E(mat, x, y, r, r, vol=0, ink=False, lift=0); a.E(mat, x, y, r * .66, r * .66, vol=0, ink=False, lift=1); a.E(mat, x, y, r * .3, r * .3, vol=0, ink=False, lift=2)
+    for i in range(3): v, w = d(i * 120 + f * 40); a.star(x + v * (r + 3), y + w * (r + 3), mat, 1)
 
 
 NOISE = None
@@ -235,13 +320,15 @@ def ghostly(a, u, p):
 
 # ------------------------------------------------------------------ база бойца
 class Fighter:
-    tier = 0; size = 1.0; kind = 'swing'; dies = 'crumble'; hover = 0; fade = 99; halo = None; offfree = False; bonemat = 'bone'
+    tier = 0; size = 1.0; scale = 1; kind = 'swing'; dies = 'crumble'; roll = False; lob = False; long = 0; fat = 13; lie = 86; hover = 0; fade = 99; halo = None; offfree = False; bonemat = 'bone'
     sh = SH; so = SO; arm = 'sleeve'; aw = 7; reach = 12; hand = (47, 42); wa = 8; off = (14, 43); far = ()
     wlen = 22; swidth = 9; smear = 'linen'; sleeve = 'bone'; cuff = None; glove = 'bone'
     sk = 'cast'; cast = dict(hand=(49, 30), wa=-4, off=(10, 36), lean=-2, bob=-1)
-    bd = 6; pull = 15; alen = 24; muzzle = 4; rest_draw = 0; fore = 9        # лук
+    bd = 8; pull = 13; alen = 24; muzzle = 4; rest_draw = 0; fore = 9        # лук
+    folk = False
     def hand_free(self, th): return (16, 33) if th < 150 else (15, 38)
-    def tweak(self, k): pass
+    def wind(self, k): pass                                  # поправить замах
+    def tweak(self, k): self.wind(k)                         # поправить кадры умения
     def legs(self, a, p): pass
     def back(self, a, p): pass
     def weapon(self, a, p): pass

@@ -11,19 +11,19 @@ K = INK
 # ------------------------------------------------------------------ детали стрелков
 def bow(a, p, L, D, mat='wood', w=3.4, rec=2, grip='leath', tip=None, string='linen', bend=0):
     """лук: L — длина плеча, D — глубина, rec — загиб рогов вперёд"""
-    k = p.draw; L_ = L * (1 - .1 * k); D_ = D + 4 * k
+    k = p.draw; L_ = L * (1 - .1 * k); D_ = D + 4 * k; hook = rec > 1; tl = L_ * (.875 if hook else 1)      # у загнутых рогов тетива держится под загибом, а не на кончике
     pts = []
     for i in range(-8, 9):
         t = i / 8; s = abs(t)
-        pts += [t * L_, D_ * s ** 1.7 - (rec * max(0, s - .72) / .28) + bend * math.sin(s * math.pi)]
-    ty = D_ - rec; ny = p.u.bd + p.u.pull * k if p.hold else ty + p.vib
-    a.l(K, 0, 2.2, -L_, ty, 0, ny); a.l(K, 0, 2.2, L_, ty, 0, ny)
+        pts += [t * L_, D_ * s ** 1.7 - (rec * max(0, s - .875) / .125 if hook else rec * max(0, s - .72) / .28) + bend * math.sin(s * math.pi)]
+    ty = .8 * D_ + 1.8 if hook else D_ - rec; ny = p.u.bd + p.u.pull * k if p.hold else ty + p.vib
+    a.l(K, 0, 2.2, -tl, ty, 0, ny); a.l(K, 0, 2.2, tl, ty, 0, ny)
     a.L(mat, w, *pts, vol=1)
     a.l(mat, 4, 1, *[v for i in range(3, 7) for v in (pts[2 * i], pts[2 * i + 1] - .6)])
-    a.l(string, 3, 1, -L_, ty, 0, ny); a.l(string, 3, 1, L_, ty, 0, ny)
+    a.l(string, 3, 1, -tl, ty, 0, ny); a.l(string, 3, 1, tl, ty, 0, ny)
     a.L(grip, w + .8, -3.4, .2, 3.4, .2, vol=1)
     if tip:
-        for s in (-1, 1): a.E(tip, s * L_, ty, 1.7, 1.7, vol=1)
+        for s in (-1, 1): a.E(tip, s * L_, D_ - rec, 1.7, 1.7, vol=1)
     if p.nock:
         p.u.arrow(a, ny - p.u.alen, ny)
     return L_, D_
@@ -107,7 +107,7 @@ def fly(a, p, u, ang=0, off=0):
     """стрела умения летит два кадра, на кадре LAND она уже в цели"""
     i = p.f - 5
     if 0 <= i < 2:
-        m = u.muzzle + u.alen + 1; L = (bows.tx(u) - p.hand[0] - m) * .62; h, q = getattr(p, 'aim', (p.hand, p.wa))
+        m = u.muzzle + u.alen + 1; h, q = getattr(p, 'aim', (p.hand, p.wa)); L = (bows.tx(u) - h[0] - m) * .62
         with a.at(*h, q + ang), a.at(off, 0): u.arrow(a, -m - L * i)
 
 
@@ -115,7 +115,7 @@ def fly(a, p, u, ang=0, off=0):
 class Archer(mu.Unit):
     kind = 'bow'; sk = 'shot'; tier = 0; far = (2,)
     hand = (54, 40); wa = 86; off = (13, 45); reach = 16; aw = 7
-    bd = 6; pull = 15; alen = 24; muzzle = 4; rest_draw = 0; fore = 9
+    bd = 8; pull = 13; alen = 24; muzzle = 4; rest_draw = 0; fore = 9
     smear = 'linen'; glove = 'skin'
     fl = 'white'; fl2 = 'red'; ahead = 'steel'; amat = 'wood'; abig = 1
 
@@ -136,7 +136,7 @@ class XBow(Archer):
 # ================================================================== тир 0
 class Luchnik(Archer):
     id, name, tier, skill = 'luchnik', 'Лучник', 0, ''
-    size = .87; sleeve = 'linen'; cuff = 'leath'
+    size = .87; sleeve = 'linen'; cuff = 'leath'; bd = 6; pull = 15
     look = 'Новобранец замка: холщовая рубаха, кожаная безрукавка, простой ясеневый лук.'
 
     def legs(self, a, p): legs(a, p, 'grey', 'leath', cuff='linen')

@@ -15,12 +15,19 @@
  "far": [
   2
  ],
+ "scale": 1,
+ "roll": false,
+ "lob": false,
  "anims": {
   "idle": {
    "row": 0,
    "frames": 6,
    "fps": 7,
-   "loop": true
+   "loop": true,
+   "blink": {
+    "at": 4,
+    "col": 6
+   }
   },
   "walk": {
    "row": 1,
@@ -188,6 +195,31 @@
  },
  "far_hit": 7,
  "far_dummy": true,
+ "second": {
+  "volny_strelok": {
+   "cast": {
+    "ways": [
+     "side",
+     "up",
+     "down",
+     "upl",
+     "downl",
+     "up2",
+     "down2"
+    ],
+    "land": 7,
+    "go": 5,
+    "blow": false,
+    "shot": [
+     26,
+     16
+    ],
+    "beam": null
+   },
+   "frames": 10,
+   "far_hit": 7
+  }
+ },
  "box64": [
   46,
   49

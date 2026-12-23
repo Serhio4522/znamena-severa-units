@@ -198,7 +198,7 @@ def branch_pics(branch):      # calm stance from art/<branch>/idle64, one scale 
     d = os.path.join(HERE, '..', 'art', branch); out = {}
     for f in sorted(glob.glob(os.path.join(d, 'sheets', '*.json'))):
         m = json.load(open(f, encoding='utf8')); b = open(os.path.join(d, 'idle64', m['id'] + '.png'), 'rb').read()
-        out[m['name']] = (b, 128, 128)
+        k = round(128 * m.get('scale', 1)); out[m['name']] = (b, k, k)      # великаны растянуты на четверть
     return out
 PICS = {}
 def with_pic(n, h_, height):
@@ -602,7 +602,7 @@ def price_extra(*texts):
 tree_page('13. Купец', 'v7_merchant', 'Ветка Купца', 'Торговля, удача и богатство. Сам почти не бьёт, зато приносит отряду деньги и превращает золото в силу.',
           V.MERCHANT, '#FFFFF0', '#975A16', price_extra(V.MIDAS_NOTE), pics=branch_pics('merchant'), nodew=391)
 tree_page('14. Колдун', 'v7_sorcerer', 'Ветка Колдуна', 'Огонь и лёд, проклятия и духи, некромантия. Сильные чары, но мало ОЗ и слабый удар.',
-          V.SORCERER, '#F0FFF4', '#276749', price_extra(V.SORCERER_NOTE))
+          V.SORCERER, '#F0FFF4', '#276749', price_extra(V.SORCERER_NOTE), pics=branch_pics('sorcerer'), nodew=391)
 tree_page('15. Лучник', 'v7_archer', 'Ветка Лучника (замок)', 'Арбалеты, вольные стрелки, охотники. Лучники из резерва замка.',
           V.ARCHER, '#EBF8FF', '#2C5282', price_extra(), pics=branch_pics('archer'), nodew=391)
 tree_page('16. Скелет', 'v7_skeleton', 'Ветка Скелета', 'Поднятые мертвецы. Серые карточки растут без хозяина, фиолетовые только при Некроманте в отряде.',
@@ -610,11 +610,11 @@ tree_page('16. Скелет', 'v7_skeleton', 'Ветка Скелета', 'По�
 tree_page('17. Дух', 'v7_spirit', 'Ветка Духа', 'Призванные духи. Ветки Призрака и Полтергейста растут сами. Ветка Хранителя и фиолетовые улучшения открываются только при Шамане в отряде.',
           V.SPIRIT, '#EBF4FF', '#4C51BF', price_extra(), pics=branch_pics('spirit'), nodew=391)
 def giant_extra(p, y):
-    h = note_h(V.GIANT_NOTE); p.box(V.GIANT_NOTE, 30, y, WIDE - 60, h, fill='#F7FAFC', stroke='#A0AEC0', fs=12)
-    return y + h + 12
+    for t in (V.GIANT_NOTE, V.GIANT_SIZE, V.DAVID_NOTE): h = note_h(t); p.box(t, 30, y, p.w - 60, h, fill='#F7FAFC', stroke='#A0AEC0', fs=12); y += h + 12
+    return y
 NO_OVERLAP = True
 tree_page('18. Великан', 'v7_giant', 'Ветка Великана', 'Горные великаны: железная дубина, огромная туша или камни. Дорогие и медленные, но каждый держит целый фланг.',
-          V.GIANT, '#FFFAF0', '#7B341E', giant_extra)
+          V.GIANT, '#FFFAF0', '#7B341E', giant_extra, pics=branch_pics('giant'), nodew=423)
 
 # order pages by their number
 # renumber nets/zoc after assassin
