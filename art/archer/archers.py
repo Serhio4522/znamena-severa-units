@@ -11,11 +11,11 @@ K = INK
 # ------------------------------------------------------------------ детали стрелков
 def bow(a, p, L, D, mat='wood', w=3.4, rec=2, grip='leath', tip=None, string='linen', bend=0):
     """лук: L — длина плеча, D — глубина, rec — загиб рогов вперёд"""
-    k = p.draw; L_ = L * (1 - .1 * k); D_ = D + 4 * k; hook = rec > 1; tl = L_ * (.875 if hook else 1)      # у загнутых рогов тетива держится под загибом, а не на кончике
+    k = p.draw; L_ = L * (1 - .13 * k); D_ = D + 5.5 * k; hook = rec > 1; tl = L_ * (.875 if hook else 1)      # у загнутых рогов тетива держится под загибом, а не на кончике
     pts = []
     for i in range(-8, 9):
         t = i / 8; s = abs(t)
-        pts += [t * L_, D_ * s ** 1.7 - (rec * max(0, s - .875) / .125 if hook else rec * max(0, s - .72) / .28) + bend * math.sin(s * math.pi)]
+        pts += [t * L_, D_ * s ** 1.7 - (rec * max(0, s - .875) / .125 if hook else rec * max(0, s - .72) / .28) + (bend - 1.7 * k) * math.sin(s * math.pi)]
     ty = .8 * D_ + 1.8 if hook else D_ - rec; ny = p.u.bd + p.u.pull * k if p.hold else ty + p.vib
     a.l(K, 0, 2.2, -tl, ty, 0, ny); a.l(K, 0, 2.2, tl, ty, 0, ny)
     a.L(mat, w, *pts, vol=1)
@@ -115,7 +115,7 @@ def fly(a, p, u, ang=0, off=0):
 class Archer(mu.Unit):
     kind = 'bow'; sk = 'shot'; tier = 0; far = (2,)
     hand = (54, 40); wa = 86; off = (13, 45); reach = 16; aw = 7
-    bd = 8; pull = 13; alen = 24; muzzle = 4; rest_draw = 0; fore = 9
+    bd = 8; pull = 16; alen = 30; muzzle = 4; rest_draw = 0; fore = 9
     smear = 'linen'; glove = 'skin'
     fl = 'white'; fl2 = 'red'; ahead = 'steel'; amat = 'wood'; abig = 1
 
@@ -136,7 +136,7 @@ class XBow(Archer):
 # ================================================================== тир 0
 class Luchnik(Archer):
     id, name, tier, skill = 'luchnik', 'Лучник', 0, ''
-    size = .87; sleeve = 'linen'; cuff = 'leath'; bd = 6; pull = 15
+    size = .87; sleeve = 'linen'; cuff = 'leath'; bd = 6; pull = 18
     look = 'Новобранец замка: холщовая рубаха, кожаная безрукавка, простой ясеневый лук.'
 
     def legs(self, a, p): legs(a, p, 'grey', 'leath', cuff='linen')
@@ -374,7 +374,7 @@ class LesnoyStrelok(Archer):
 
     def weapon(self, a, p):
         bow(a, p, 21, 8, 'wood', 3.6, 2, 'olive')
-        for x in (-11, 11): a.L('olive', 4.2, x - 1.6, 2.4 + p.draw, x + 1.6, 2.6 + p.draw, vol=1)
+        for x in (-11, 11): a.L('olive', 4.2, x - 1.6, 2.4 + 2.4 * p.draw, x + 1.6, 2.6 + 2.4 * p.draw, vol=1)
 
     def fx(self, a, p):
         h = [0, .35, .8, 1, 1, 1, .9, .55, .2][p.f]                       # куст вырастает и прячет
@@ -418,7 +418,7 @@ class LesnoyAtaman(Archer):
 
     def weapon(self, a, p):
         bow(a, p, 23, 8, 'leath', 4, 4, 'red', 'gold')
-        for x in (-12, 12): a.L('gold', 4.4, x - 1, 2.8 + 1.2 * p.draw, x + 1, 2.8 + 1.2 * p.draw, vol=1)
+        for x in (-12, 12): a.L('gold', 4.4, x - 1, 2.8 + 2.6 * p.draw, x + 1, 2.8 + 2.6 * p.draw, vol=1)
 
     def fx(self, a, p):
         if p.f <= 4: burst(a, *mz(p, 8), 3 + p.f * 2, 'glow', 8, p.f * 12, 1.3)
@@ -551,7 +551,7 @@ class Otravitel(Archer):
 
     def weapon(self, a, p):
         bow(a, p, 23, 8, 'black', 4, 4, 'lime', 'lime', 'lime')
-        for x in (-12, 12): vial(a, x, 2 + p.draw, 'lime', .8, 0)
+        for x in (-12, 12): vial(a, x, 2 + 2.4 * p.draw, 'lime', .8, 0)
     arrow = YadovityStrelok.arrow
 
     def fx(self, a, p):
@@ -847,7 +847,7 @@ class Eger(Archer):
 
     def weapon(self, a, p):
         bow(a, p, 23, 8, 'leath', 4.2, 4, 'dfur', 'fur')
-        for x in (-12, -9, 9, 12): a.l('fur', 2, 1.6, x, 1 + p.draw, x, 4 + p.draw)
+        for x in (-12, -9, 9, 12): a.l('fur', 2, 1.6, x, 1 + 2 * p.draw, x, 4 + 2 * p.draw)
 
     def fx(self, a, p):
         q = min(1, p.f / 3) if p.f < 8 else .5
@@ -888,7 +888,7 @@ class Lovchiy(Archer):
 
     def weapon(self, a, p):
         bow(a, p, 21, 7, 'steel', 4.2, 3, 'leath', None)
-        for s in (-1, 1): a.P('steel', s * 20 * (1 - .1 * p.draw), 3 + 3 * p.draw, s * 25 * (1 - .1 * p.draw), 0, s * 21 * (1 - .1 * p.draw), 7 + 3 * p.draw, vol=1)
+        for s in (-1, 1): a.P('steel', s * 20 * (1 - .15 * p.draw), 3 + 5.5 * p.draw, s * 25 * (1 - .15 * p.draw), 5 * p.draw, s * 21 * (1 - .15 * p.draw), 7 + 5.5 * p.draw, vol=1)
 
     def fx(self, a, p):
         if p.f <= 4: burst(a, *mz(p, 6), 2 + p.f * 1.8, 'glow', 6, p.f * 14, 1.2)

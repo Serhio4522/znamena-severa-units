@@ -1,0 +1,150 @@
+{
+ "id": "shut_kukolnik",
+ "name": "Кукольник",
+ "tier": 4,
+ "skill": "Марионетка",
+ "look": "Бархатный плащ, белая фарфоровая маска с трещиной. С пальцев тянутся нити: на одних пляшет кукла, на других скоро запляшете вы.",
+ "parent": "shut_chrevoveshchatel",
+ "frame": 160,
+ "anchor": [
+  76,
+  108
+ ],
+ "attack": "swing",
+ "skill_kind": "cast",
+ "far": [
+  2
+ ],
+ "scale": 1,
+ "roll": false,
+ "lob": false,
+ "anims": {
+  "idle": {
+   "row": 0,
+   "frames": 6,
+   "fps": 7,
+   "loop": true,
+   "blink": {
+    "at": 4,
+    "col": 6
+   }
+  },
+  "walk": {
+   "row": 1,
+   "frames": 8,
+   "fps": 11,
+   "loop": true
+  },
+  "attack_side": {
+   "row": 2,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4,
+   "step": 12
+  },
+  "attack_up": {
+   "row": 3,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4,
+   "step": 22
+  },
+  "attack_down": {
+   "row": 4,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4,
+   "step": 14
+  },
+  "skill": {
+   "row": 5,
+   "frames": 10,
+   "fps": 9,
+   "loop": false
+  },
+  "hurt": {
+   "row": 6,
+   "frames": 4,
+   "fps": 12,
+   "loop": false
+  },
+  "death": {
+   "row": 7,
+   "frames": 8,
+   "fps": 11,
+   "loop": false
+  },
+  "attack_upl": {
+   "row": 8,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4,
+   "step": 16
+  },
+  "attack_downl": {
+   "row": 9,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4,
+   "step": 22
+  },
+  "turn": {
+   "row": 10,
+   "frames": 4,
+   "fps": 18,
+   "loop": false
+  }
+ },
+ "arrow": {},
+ "cast": {
+  "ways": [
+   "side"
+  ],
+  "land": 4,
+  "go": 4,
+  "blow": false,
+  "shot": null,
+  "beam": null
+ },
+ "far_hit": 4,
+ "far_dummy": true,
+ "second": {
+  "shut_nasmeshnik": {
+   "cast": {
+    "ways": [
+     "side"
+    ],
+    "land": 4,
+    "go": 4,
+    "blow": false,
+    "shot": null,
+    "beam": null
+   },
+   "frames": 10,
+   "far_hit": 4
+  },
+  "shut_peresmeshnik": {
+   "cast": {
+    "ways": [
+     "side"
+    ],
+    "land": 4,
+    "go": 4,
+    "blow": false,
+    "shot": null,
+    "beam": null
+   },
+   "frames": 10,
+   "far_hit": 4
+  }
+ },
+ "box64": [
+  46,
+  47
+ ]
+}

@@ -255,6 +255,38 @@
   "pike": [
    "melee_swing@.7",
    "sword_clash*.8@.75+blunt_hit*.6@.75"
+  ],
+  "bite": [
+   "miss_whoosh@1.1",
+   "claw_hit*.8+flesh_hit*.7"
+  ],
+  "tusks": [
+   "step_heavy*.5@1.3",
+   "blunt_hit*.9+flesh_hit*.6"
+  ],
+  "claws": [
+   "miss_whoosh@.75",
+   "claws*.9+flesh_hit*.6@.8"
+  ],
+  "antlers": [
+   "miss_whoosh@.7",
+   "wood_hit@.8+blunt_hit*.7"
+  ],
+  "dragonbite": [
+   "miss_whoosh@.65",
+   "claws@.85+flesh_hit@.75"
+  ],
+  "hydrabite": [
+   "snake_strike*.8",
+   "snake_bite*.8@.85+flesh_hit*.7@.85"
+  ],
+  "katana": [
+   "miss_whoosh@1.05+melee_swing*.6",
+   "sword_clash*.8@1.12+claw_hit*.4"
+  ],
+  "rapier": [
+   "miss_whoosh@1.4",
+   "light_steel@1.1+pierce*.25@1.3"
   ]
  },
  "shot": {
@@ -392,6 +424,41 @@
    "sense*.35@.8",
    "spell@.62",
    "ghost_touch*.8+bone_hit*.35"
+  ],
+  "throwknife": [
+   "light_steel*.3@1.3",
+   "miss_whoosh@1.3",
+   "light_steel*.8@1.1+flesh_hit*.5"
+  ],
+  "throwrocket": [
+   "fireball_cast*.35@1.5",
+   "fireball_cast*.7@1.5",
+   "fireworks*.7@1.5"
+  ],
+  "throwpot": [
+   "potions*.4@1.2",
+   "miss_whoosh",
+   "pot_break*.8@1.1+poison_hit*.5"
+  ],
+  "throwrope": [
+   "string*.4@.8",
+   "miss_whoosh@.9",
+   "wood_hit*.6+string*.6@.7"
+  ],
+  "throwtrap": [
+   "chain*.4",
+   "miss_whoosh@.85+chain*.3",
+   "trap*.6@1.1+light_steel*.5"
+  ],
+  "trident": [
+   "chain*.3",
+   "miss_whoosh@.8",
+   "arrow_impact@.8+light_steel*.6"
+  ],
+  "bigharpoon": [
+   "giant*.25@1.4",
+   "miss_whoosh@.65",
+   "pierce*.7@.8+blunt_hit*.5"
   ]
  },
  "skillshot": {
@@ -520,6 +587,71 @@
    "curse_shot*.8@1.2",
    "drain"
   ],
+  "shut_zhonglyor": [
+   "boing*.5@1.2+light_steel*.4",
+   "miss_whoosh@1.4+light_steel*.4@1.4",
+   "nail*.8@1.2+light_steel*.7"
+  ],
+  "shut_zhonglyor_klinkov": [
+   "light_steel+light_steel*.7@1.2",
+   "triple_shot*.6@1.3+miss_whoosh@1.3",
+   "nail*.8+sword_clash*.6@1.25"
+  ],
+  "shut_ogneglotatel": [
+   "potions*.7@.9",
+   "inferno@1.15+blow_in*.6",
+   "fire_hit+explosion_big*.4@1.3"
+  ],
+  "shut_feyerverker": [
+   "laugh*.4@1.2+fireball_cast*.4@1.5",
+   "fireball_cast@1.3",
+   "fireworks+explosion_big*.5@1.3"
+  ],
+  "ognennyy_drakon": [
+   "blow_in@.7+roar_hydra*.6@.75",
+   "inferno@.8",
+   "explosion_big*.7+fire_hit@.75"
+  ],
+  "ledyanoy_drakon": [
+   "blow_in@.8+roar_hydra*.6@.85",
+   "ice_blizzard+ice_pierce*.6@.7",
+   "frost_crack@.8+ice_hit*.8@.8"
+  ],
+  "ub_alkhimik": [
+   "potions",
+   "miss_whoosh@.85",
+   "pot_break+blow_in*.7@.9+venom_splash*.5"
+  ],
+  "lov_zverolov": [
+   "string*.7",
+   "miss_whoosh@.9",
+   "step_grass*1.4+string@.8"
+  ],
+  "lov_kapkanshchik": [
+   "crank*.7@1.1",
+   "miss_whoosh@.8+chain*.4",
+   "shield_plant*.5@1.3+trap*.7"
+  ],
+  "lov_brakoner": [
+   "leaves",
+   "miss_whoosh@.85+chain*.5",
+   "trap*.7@1.1+trap*.5@1.3"
+  ],
+  "lov_setochnik": [
+   "chain*.8",
+   "glide@.8+miss_whoosh@.7",
+   "chain+string*.7@.6"
+  ],
+  "lov_zhelezny": [
+   "crank@.85",
+   "miss_whoosh@.65+chain*.5",
+   "shield_plant*.8+trap"
+  ],
+  "lov_titanov": [
+   "crank@.65+giant*.3@1.3",
+   "miss_whoosh@.5+chain*.6",
+   "shield_plant@.7+trap@.75+quake*.3@1.4"
+  ],
   "chumnoy_strelok": [
    "flies",
    "poison_arrow@.68+flies*.4",
@@ -616,6 +748,96 @@
     ]
    ],
    "step_heavy*.55@.9+chain*.12"
+  ],
+  "wolf": [
+   "step_grass*.8@1.25",
+   "flesh_hit*.6+roar_wolf*.5@1.45",
+   [
+    [
+     0.8,
+     "roar_wolf*.7@1.6"
+    ],
+    [
+     4.6,
+     "death_fall*.8@1.2"
+    ]
+   ],
+   "step_grass*.8@1.3"
+  ],
+  "boar": [
+   "step_grass@.9",
+   "flesh_hit*.7@.9+roar_bear*.4@1.7",
+   [
+    [
+     0.8,
+     "roar_bear*.6@1.75"
+    ],
+    [
+     4.6,
+     "death_fall"
+    ]
+   ],
+   "step_grass*.8@.95"
+  ],
+  "bear": [
+   "step_heavy*.5",
+   "flesh_hit*.7@.8+roar_bear*.5@1.2",
+   [
+    [
+     0.8,
+     "roar_bear*.8@1.25"
+    ],
+    [
+     4.6,
+     "death_fall@.8+step_heavy*.7"
+    ]
+   ],
+   "step_heavy*.4@1.1"
+  ],
+  "elk": [
+   "step_heavy*.45@1.25",
+   "flesh_hit*.7@.9+giant*.4@1.7",
+   [
+    [
+     0.8,
+     "giant*.6@1.8"
+    ],
+    [
+     4.6,
+     "death_fall@.85+step_heavy*.6"
+    ]
+   ],
+   "step_heavy*.4@1.3"
+  ],
+  "dragon": [
+   "step_heavy*.6@.95+whirlwind*.2",
+   "claw_hit*.7@.8+roar_hydra*.5@1.35",
+   [
+    [
+     0.8,
+     "roar_hydra*.9@1.2"
+    ],
+    [
+     4.8,
+     "death_fall@.7+quake*.6@1.2"
+    ]
+   ],
+   "whirlwind*.5@1.2"
+  ],
+  "hydra": [
+   "rolling*.35@1.4",
+   "snake_strike*.6@.8+flesh_hit*.6@.8",
+   [
+    [
+     0.8,
+     "roar_hydra@.9"
+    ],
+    [
+     4.6,
+     "death_fall@.75+quake*.5@1.3"
+    ]
+   ],
+   "glide*.6@.7"
   ],
   "bonebig": [
    "step_heavy*.5",
@@ -2311,16 +2533,130 @@
    ],
    "body": "bone"
   },
-  "shut_akrobat": {
-   "w": "kick",
+  "oborvanets": {
+   "w": "wood",
+   "skill": [],
+   "body": "human"
+  },
+  "shut_ulichnyy": {
+   "w": "pin",
+   "skill": [],
+   "body": "human"
+  },
+  "shut_nasmeshnik": {
+   "w": "bells",
    "skill": [
     [
-     2,
-     "miss_whoosh"
+     1.6,
+     "boing*.7"
     ],
     [
-     6,
-     "step_grass*1.6@.8"
+     3.4,
+     "laugh"
+    ]
+   ],
+   "body": "human"
+  },
+  "shut_skomorokh": {
+   "w": "pan",
+   "skill": [
+    [
+     1.6,
+     "boing*.8"
+    ],
+    [
+     3.4,
+     "laugh*.8@1.15"
+    ]
+   ],
+   "body": "human"
+  },
+  "shut_provokator": {
+   "w": "dagger",
+   "skill": [
+    [
+     1.4,
+     "glide*.8"
+    ],
+    [
+     3,
+     "laugh*.8@.85"
+    ],
+    [
+     4.4,
+     "hunt_horn*.4@1.3"
+    ]
+   ],
+   "body": "human"
+  },
+  "shut_korolevsky_shut": {
+   "w": "gold",
+   "skill": [
+    [
+     1.6,
+     "shine"
+    ],
+    [
+     3,
+     "laugh*.6"
+    ],
+    [
+     4.4,
+     "ice_hit*.7@.9+poof*.5"
+    ]
+   ],
+   "body": "human"
+  },
+  "shut_zadira": {
+   "w": "clown",
+   "skill": [
+    [
+     1.6,
+     "squeak"
+    ],
+    [
+     4,
+     "boing"
+    ],
+    [
+     5,
+     "flesh_hit*.7"
+    ]
+   ],
+   "body": "human"
+  },
+  "shut_zuboskal": {
+   "w": "clown",
+   "skill": [
+    [
+     1.4,
+     "teeth"
+    ],
+    [
+     3,
+     "laugh"
+    ],
+    [
+     5,
+     "teeth*.8@1.2"
+    ]
+   ],
+   "body": "human"
+  },
+  "shut_peresmeshnik": {
+   "w": "wood",
+   "skill": [
+    [
+     1.6,
+     "laugh*.7@1.15"
+    ],
+    [
+     3,
+     "squeak"
+    ],
+    [
+     4.4,
+     "squeak*.8@.8"
     ]
    ],
    "body": "human"
@@ -2333,40 +2669,30 @@
      "laugh*.6@1.4"
     ],
     [
-     4,
+     3.6,
      "squeak*.7"
+    ],
+    [
+     4.4,
+     "dark_magic*.5@1.3"
     ]
    ],
    "body": "human"
   },
-  "shut_fantom": {
-   "w": "mirror",
+  "shut_kukolnik": {
+   "w": "puppet",
    "skill": [
     [
-     1,
-     "ghost_boo@1.3"
+     1.6,
+     "string"
     ],
     [
      3.4,
-     "sense@.7"
+     "string@.85"
     ],
     [
-     5,
-     "ghost_touch*.8@.8+dome*.4"
-    ]
-   ],
-   "body": "human"
-  },
-  "shut_feyerverker": {
-   "w": "rocket",
-   "skill": [
-    [
-     4,
-     "fireworks"
-    ],
-    [
-     6,
-     "fireworks*.6@1.25"
+     4.6,
+     "puppet"
     ]
    ],
    "body": "human"
@@ -2380,7 +2706,7 @@
     ],
     [
      3.4,
-     "fireworks*.6@1.4+poof@.7"
+     "fireworks*.5@1.4+poof@.7"
     ],
     [
      5.4,
@@ -2407,102 +2733,20 @@
    ],
    "body": "human"
   },
-  "shut_kanatokhodets": {
-   "w": "pool",
-   "skill": [
-    [
-     1.6,
-     "miss_whoosh"
-    ],
-    [
-     3.6,
-     "miss_whoosh@.9"
-    ],
-    [
-     6.4,
-     "step_grass*1.6@.8"
-    ]
-   ],
-   "body": "human"
-  },
-  "shut_karmannik": {
+  "shut_fantom": {
    "w": "dagger",
-   "skill": [
-    [
-     2,
-     "miss_whoosh@1.2"
-    ],
-    [
-     4,
-     "coin_bag@1.15"
-    ]
-   ],
-   "body": "human"
-  },
-  "shut_korol_shulerov": {
-   "w": "cards",
    "skill": [
     [
      1,
-     "wheel*.8@1.2"
+     "ghost_boo@1.3"
     ],
     [
-     4,
-     "gong*.8@1.5+cards"
+     3.4,
+     "poof@.8"
     ],
     [
-     5.8,
-     "laugh*.6@.8"
-    ]
-   ],
-   "body": "human"
-  },
-  "shut_korol_vorov": {
-   "w": "dagger",
-   "skill": [
-    [
-     2,
-     "coin_bag"
-    ],
-    [
-     4,
-     "coin_bag@1.1"
-    ],
-    [
-     5.4,
-     "light_steel*.6"
-    ]
-   ],
-   "body": "human"
-  },
-  "shut_korolevsky_shut": {
-   "w": "bells",
-   "skill": [
-    [
-     2.6,
-     "laugh*.5"
-    ],
-    [
-     4.4,
-     "ice_hit*.6@.9"
-    ]
-   ],
-   "body": "human"
-  },
-  "shut_kukolnik": {
-   "w": "puppet",
-   "skill": [
-    [
-     2,
-     "string"
-    ],
-    [
-     4,
-     "string@.85"
-    ],
-    [
-     4.6,
-     "wood_hit*.5@1.3"
+     5,
+     "ghost_touch*.8@.8+dome*.4"
     ]
    ],
    "body": "human"
@@ -2511,44 +2755,16 @@
    "w": "mirror",
    "skill": [
     [
-     1.6,
+     1,
      "sense@.8"
     ],
     [
-     4,
-     "dome*.7"
-    ]
-   ],
-   "body": "human"
-  },
-  "shut_master_vor": {
-   "w": "dagger",
-   "skill": [
-    [
-     2,
-     "miss_whoosh@1.2"
+     3,
+     "dome"
     ],
     [
-     3.6,
-     "coin_bag"
-    ],
-    [
-     5.4,
-     "light_steel*.5@1.3"
-    ]
-   ],
-   "body": "human"
-  },
-  "shut_medvezhatnik": {
-   "w": "chest",
-   "skill": [
-    [
-     2,
-     "trap*.6@1.3"
-    ],
-    [
-     4,
-     "chest_open*.8"
+     5,
+     "shine*.7@1.2"
     ]
    ],
    "body": "human"
@@ -2575,44 +2791,58 @@
    ],
    "body": "human"
   },
-  "shut_nasmeshnik": {
-   "w": "kick",
+  "shut_zhonglyor": {
+   "w": "throwknife",
+   "skill": [],
+   "body": "human"
+  },
+  "shut_zhonglyor_klinkov": {
+   "w": "throwknife",
+   "skill": [],
+   "body": "human"
+  },
+  "shut_shtorm_klinkov": {
+   "w": "throwknife",
    "skill": [
     [
-     1.6,
-     "boing*.7"
+     1.4,
+     "whirlwind*.8@1.2"
     ],
     [
      3,
-     "laugh"
+     "miss_whoosh@1.2+light_steel"
+    ],
+    [
+     4,
+     "light_steel+sword_clash*.7@1.2"
+    ],
+    [
+     5,
+     "light_steel@1.15"
     ]
    ],
    "body": "human"
   },
   "shut_ogneglotatel": {
    "w": "fire",
-   "skill": [
-    [
-     3.2,
-     "fireball_cast"
-    ],
-    [
-     4.2,
-     "fire_hit"
-    ]
-   ],
+   "skill": [],
    "body": "human"
   },
-  "shut_peresmeshnik": {
-   "w": "fist",
+  "shut_feyerverker": {
+   "w": "throwrocket",
+   "skill": [],
+   "body": "human"
+  },
+  "shut_karmannik": {
+   "w": "dagger",
    "skill": [
     [
-     2,
-     "laugh*.7@1.15"
+     3.8,
+     "miss_whoosh@1.2"
     ],
     [
-     4.4,
-     "squeak*.7"
+     5.1,
+     "coin_bag@1.15+light_steel*.5"
     ]
    ],
    "body": "human"
@@ -2626,43 +2856,7 @@
     ],
     [
      4,
-     "shine*.6"
-    ]
-   ],
-   "body": "human"
-  },
-  "shut_provokator": {
-   "w": "dagger",
-   "skill": [
-    [
-     2,
-     "laugh*.8@.85"
-    ],
-    [
-     4.4,
-     "light_steel*.6"
-    ]
-   ],
-   "body": "human"
-  },
-  "shut_shtorm_klinkov": {
-   "w": "manyknives",
-   "skill": [
-    [
-     2,
-     "miss_whoosh@1.2"
-    ],
-    [
-     3,
-     "light_steel"
-    ],
-    [
-     4,
-     "sword_clash*.7@1.2"
-    ],
-    [
-     5,
-     "light_steel@1.15"
+     "shine*.8+paper*.6"
     ]
    ],
    "body": "human"
@@ -2685,101 +2879,783 @@
    ],
    "body": "human"
   },
-  "shut_skomorokh": {
-   "w": "pin",
+  "shut_korol_shulerov": {
+   "w": "cards",
    "skill": [
     [
-     1.6,
-     "boing*.8"
-    ],
-    [
-     3.4,
-     "laugh*.8@1.15"
-    ]
-   ],
-   "body": "human"
-  },
-  "shut_ulichny_shut": {
-   "w": "cups",
-   "skill": [
-    [
-     2,
-     "pop"
-    ],
-    [
-     3.6,
-     "pop@1.12"
-    ],
-    [
-     5.2,
-     "pop@.92"
-    ]
-   ],
-   "body": "human"
-  },
-  "shut_zadira": {
-   "w": "clown",
-   "skill": [
-    [
-     2,
-     "squeak"
+     1,
+     "wheel*.8@1.2"
     ],
     [
      4,
-     "dome*.6"
+     "gong*.8@1.5+cards"
+    ],
+    [
+     5.8,
+     "laugh*.6@.8"
     ]
    ],
    "body": "human"
   },
-  "shut_zhonglyor": {
-   "w": "pin",
+  "shut_akrobat": {
+   "w": "kick",
    "skill": [
+    [
+     1.6,
+     "miss_whoosh"
+    ],
+    [
+     3.6,
+     "miss_whoosh@1.15"
+    ],
+    [
+     6,
+     "step_grass*1.6@.8"
+    ]
+   ],
+   "body": "human"
+  },
+  "shut_kanatokhodets": {
+   "w": "pool",
+   "skill": [
+    [
+     1.2,
+     "miss_whoosh"
+    ],
+    [
+     2.8,
+     "miss_whoosh@.9"
+    ],
+    [
+     4,
+     "wood_hit"
+    ],
+    [
+     6.4,
+     "step_grass*1.6@.8"
+    ]
+   ],
+   "body": "human"
+  },
+  "shut_medvezhatnik": {
+   "w": "steel",
+   "skill": [
+    [
+     1.4,
+     "trap*.6@1.3"
+    ],
+    [
+     3,
+     "trap*.6@1.5"
+    ],
+    [
+     4,
+     "chest_open*.8+light_steel*.6"
+    ]
+   ],
+   "body": "human"
+  },
+  "shut_master_vor": {
+   "w": "dagger",
+   "skill": [
+    [
+     2,
+     "miss_whoosh@1.2"
+    ],
+    [
+     3.8,
+     "coin_bag"
+    ],
+    [
+     5,
+     "potions*.7@1.2"
+    ]
+   ],
+   "body": "human"
+  },
+  "shut_korol_vorov": {
+   "w": "dagger",
+   "skill": [
+    [
+     1.6,
+     "coin_bag"
+    ],
+    [
+     3.4,
+     "chest_open*.7"
+    ],
+    [
+     4.6,
+     "coin_rain*.7@1.1"
+    ]
+   ],
+   "body": "human"
+  },
+  "volk": {
+   "w": "bite",
+   "skill": [],
+   "body": "wolf"
+  },
+  "materyy_volk": {
+   "w": "bite",
+   "skill": [],
+   "body": "wolf"
+  },
+  "staryy_volk": {
+   "w": "bite",
+   "skill": [],
+   "body": "wolf"
+  },
+  "lovchiy_volk": {
+   "w": "bite",
+   "skill": [
+    [
+     1,
+     "roar_wolf*.7@1.1"
+    ],
+    [
+     4.6,
+     "miss_whoosh"
+    ],
+    [
+     5.1,
+     "snake_bite+flesh_hit*.6@.9"
+    ]
+   ],
+   "body": "wolf"
+  },
+  "volkodav": {
+   "w": "bite",
+   "skill": [
+    [
+     1,
+     "roar_wolf@.85"
+    ],
+    [
+     4.6,
+     "miss_whoosh@.9"
+    ],
+    [
+     5.1,
+     "trap*.8+flesh_hit@.85"
+    ]
+   ],
+   "body": "wolf"
+  },
+  "lyutyy_volk": {
+   "w": "bite",
+   "skill": [
+    [
+     1,
+     "roar_wolf@1.05"
+    ],
+    [
+     4.6,
+     "miss_whoosh"
+    ],
+    [
+     5.1,
+     "claws+flesh_hit*.6"
+    ],
+    [
+     6.4,
+     "drain*.7"
+    ]
+   ],
+   "body": "wolf"
+  },
+  "vozhak": {
+   "w": "bite",
+   "skill": [
+    [
+     1,
+     "howl*.7@1.15"
+    ],
+    [
+     4,
+     "roar_wolf*.6@1.2"
+    ]
+   ],
+   "body": "wolf"
+  },
+  "belyy_vozhak": {
+   "w": "bite",
+   "skill": [
+    [
+     0.8,
+     "howl"
+    ],
+    [
+     3.4,
+     "howl*.6@1.18"
+    ],
+    [
+     5,
+     "shine*.4"
+    ]
+   ],
+   "body": "wolf"
+  },
+  "kaban": {
+   "w": "tusks",
+   "skill": [],
+   "body": "boar"
+  },
+  "sekach": {
+   "w": "tusks",
+   "skill": [],
+   "body": "boar"
+  },
+  "boevoy_kaban": {
+   "w": "tusks",
+   "skill": [
+    [
+     1,
+     "roar_bear*.6@1.45"
+    ],
+    [
+     3.6,
+     "step_heavy*.8@1.3"
+    ],
+    [
+     5.1,
+     "blunt_hit+bone_hit*.6@.8"
+    ]
+   ],
+   "body": "boar"
+  },
+  "zhelezny_klyk": {
+   "w": "tusks",
+   "skill": [
+    [
+     1,
+     "roar_bear*.7@1.3"
+    ],
+    [
+     3.6,
+     "step_heavy@1.1+chain*.4"
+    ],
+    [
+     5.1,
+     "armor_break+blunt_hit@.85"
+    ]
+   ],
+   "body": "boar"
+  },
+  "medved": {
+   "w": "claws",
+   "skill": [],
+   "body": "bear"
+  },
+  "buryy_velikan": {
+   "w": "claws",
+   "skill": [],
+   "body": "bear"
+  },
+  "boevoy_medved": {
+   "w": "claws",
+   "skill": [
+    [
+     1,
+     "roar_bear@1.05"
+    ],
+    [
+     4,
+     "roar_bear*.7@.9+quake*.3@1.4"
+    ]
+   ],
+   "body": "bear"
+  },
+  "medved_strazh": {
+   "w": "claws",
+   "skill": [
+    [
+     1,
+     "roar_bear*.7@.95"
+    ],
+    [
+     3,
+     "shield_plant@.9"
+    ],
+    [
+     4.6,
+     "shield_block*.8"
+    ]
+   ],
+   "body": "bear"
+  },
+  "medved_shatun": {
+   "w": "claws",
+   "skill": [
+    [
+     0.8,
+     "roar_bear@.85"
+    ],
+    [
+     3,
+     "claws"
+    ],
+    [
+     4.4,
+     "claws*.8@1.1+roar_bear*.6@.95"
+    ]
+   ],
+   "body": "bear"
+  },
+  "los": {
+   "w": "antlers",
+   "skill": [],
+   "body": "elk"
+  },
+  "staryy_los": {
+   "w": "antlers",
+   "skill": [],
+   "body": "elk"
+  },
+  "boevoy_los": {
+   "w": "antlers",
+   "skill": [
+    [
+     1,
+     "giant*.5@1.6"
+    ],
+    [
+     3,
+     "step_heavy*.8@1.2"
+    ],
+    [
+     5.1,
+     "wood_hit@.75+blunt_hit"
+    ]
+   ],
+   "body": "elk"
+  },
+  "molodoy_drakon": {
+   "w": "dragonbite",
+   "skill": [
+    [
+     0.8,
+     "whirlwind@1.15"
+    ],
+    [
+     2.8,
+     "whirlwind@1.1"
+    ],
+    [
+     5,
+     "whirlwind*.8"
+    ]
+   ],
+   "body": "dragon"
+  },
+  "vzroslyy_drakon": {
+   "w": "dragonbite",
+   "skill": [],
+   "body": "dragon"
+  },
+  "ognennyy_drakon": {
+   "w": "dragonbite",
+   "skill": [],
+   "body": "dragon"
+  },
+  "ledyanoy_drakon": {
+   "w": "dragonbite",
+   "skill": [],
+   "body": "dragon"
+  },
+  "gidra": {
+   "w": "hydrabite",
+   "skill": [],
+   "body": "hydra"
+  },
+  "staraya_gidra": {
+   "w": "hydrabite",
+   "skill": [],
+   "body": "hydra"
+  },
+  "yadovitaya_gidra": {
+   "w": "hydrabite",
+   "skill": [
+    [
+     1,
+     "roar_hydra*.8@1.1"
+    ],
+    [
+     3,
+     "snake_lunge"
+    ],
+    [
+     4,
+     "snake_bite+venom_splash*.6"
+    ],
+    [
+     4.8,
+     "snake_bite*.8@1.15"
+    ],
+    [
+     5.6,
+     "snake_bite*.7@.9"
+    ]
+   ],
+   "body": "hydra"
+  },
+  "ub_nayomnik": {
+   "w": "steel",
+   "skill": [],
+   "body": "human"
+  },
+  "ub_ten": {
+   "w": "dagger",
+   "skill": [
+    [
+     1,
+     "glide*.7"
+    ],
+    [
+     3.4,
+     "poof*.8@1.1"
+    ]
+   ],
+   "body": "human"
+  },
+  "ub_nindzya": {
+   "w": "katana",
+   "skill": [
+    [
+     1.4,
+     "miss_whoosh@1.2"
+    ],
+    [
+     3,
+     "poof"
+    ],
+    [
+     5,
+     "glide*.6@1.2"
+    ]
+   ],
+   "body": "human"
+  },
+  "ub_nochnoy": {
+   "w": "dagger",
+   "skill": [
+    [
+     1.2,
+     "glide*.6@.8"
+    ],
+    [
+     4.5,
+     "miss_whoosh@1.35"
+    ],
+    [
+     5.1,
+     "pierce*.8+flesh_hit*.8"
+    ]
+   ],
+   "body": "human"
+  },
+  "ub_prizrak": {
+   "w": "claw",
+   "skill": [
+    [
+     1,
+     "ghost_touch*.7@.8"
+    ],
+    [
+     3,
+     "ghost_boo*.6@.8+poof*.7"
+    ],
+    [
+     5.4,
+     "glide@.8"
+    ]
+   ],
+   "body": "human"
+  },
+  "ub_lovets": {
+   "w": "dagger",
+   "skill": [
+    [
+     1,
+     "nail*.4@1.4"
+    ],
+    [
+     2.6,
+     "sense"
+    ],
+    [
+     5,
+     "shine*.5"
+    ]
+   ],
+   "body": "human"
+  },
+  "ub_oko": {
+   "w": "katana",
+   "skill": [
+    [
+     1,
+     "owl"
+    ],
+    [
+     3,
+     "sense@.8"
+    ],
+    [
+     4.4,
+     "owl*.6@.85+light_hit*.4"
+    ]
+   ],
+   "body": "human"
+  },
+  "ub_uskolzayushchiy": {
+   "w": "dagger",
+   "skill": [
+    [
+     2,
+     "miss_whoosh"
+    ],
+    [
+     3.4,
+     "step_grass*1.4@1.2"
+    ],
+    [
+     5,
+     "light_steel*.7"
+    ]
+   ],
+   "body": "human"
+  },
+  "ub_neulovimyy": {
+   "w": "dagger",
+   "skill": [
+    [
+     1.6,
+     "whirlwind*.5@1.7"
+    ],
     [
      3,
      "miss_whoosh@1.3"
     ],
     [
-     4.6,
-     "light_steel"
+     4.8,
+     "sword_clash*.8@1.25"
     ]
    ],
    "body": "human"
   },
-  "shut_zhonglyor_klinkov": {
-   "w": "knives",
+  "ub_otravitel": {
+   "w": "scythe",
    "skill": [
     [
-     2.6,
+     1,
+     "potions"
+    ],
+    [
+     4.4,
+     "miss_whoosh"
+    ],
+    [
+     5.1,
+     "venom_splash+claw_hit*.8"
+    ]
+   ],
+   "body": "human"
+  },
+  "ub_naemnyy": {
+   "w": "dagger",
+   "skill": [
+    [
+     1,
+     "light_steel*.7@.8"
+    ],
+    [
+     4.4,
+     "miss_whoosh@1.1"
+    ],
+    [
+     5.1,
+     "flesh_hit@.85+pierce*.6"
+    ],
+    [
+     5.8,
+     "drain*.3@1.2"
+    ]
+   ],
+   "body": "human"
+  },
+  "ub_assasin": {
+   "w": "dagger",
+   "skill": [
+    [
+     1,
+     "sense*.7@.7"
+    ],
+    [
+     3,
+     "dark_magic*.8@1.3"
+    ],
+    [
+     4.4,
+     "nail*.7"
+    ]
+   ],
+   "body": "human"
+  },
+  "ub_master_gildii": {
+   "w": "dagger",
+   "skill": [
+    [
+     1,
+     "paper"
+    ],
+    [
+     2.8,
+     "quill_hit@.8"
+    ],
+    [
+     4,
+     "bell_dark"
+    ],
+    [
+     5,
+     "ghost_undead*.4@.7"
+    ]
+   ],
+   "body": "human"
+  },
+  "ub_alkhimik": {
+   "w": "throwpot",
+   "skill": [],
+   "body": "human"
+  },
+  "ub_master_yadov": {
+   "w": "throwpot",
+   "skill": [
+    [
+     1,
+     "potions"
+    ],
+    [
+     3,
+     "blow_in*.6"
+    ],
+    [
+     4.4,
+     "heal*.8+shine*.4"
+    ]
+   ],
+   "body": "human"
+  },
+  "ub_duelyant": {
+   "w": "rapier",
+   "skill": [
+    [
+     1.6,
      "miss_whoosh@1.3"
     ],
     [
      4,
-     "light_steel"
-    ],
-    [
-     4.6,
-     "light_steel*.8@1.1"
+     "shield_block*.5@1.3+sword_clash@1.2"
     ],
     [
      5.2,
-     "light_steel*.7@1.2"
+     "light_steel"
     ]
    ],
    "body": "human"
   },
-  "shut_zuboskal": {
-   "w": "clown",
+  "ub_fekhtovalshchik": {
+   "w": "rapier",
    "skill": [
     [
-     2,
-     "laugh"
+     1.6,
+     "step_grass*1.5"
     ],
     [
-     4.6,
-     "boing*.7"
+     4.5,
+     "miss_whoosh@1.4"
+    ],
+    [
+     5.1,
+     "pierce@1.2+light_steel*.6"
     ]
    ],
    "body": "human"
+  },
+  "ub_master_klinka": {
+   "w": "katana",
+   "skill": [
+    [
+     1,
+     "sense*.5@.7"
+    ],
+    [
+     4.4,
+     "melee_swing@.8+miss_whoosh"
+    ],
+    [
+     5.1,
+     "pierce@.85+sword_clash@.9"
+    ]
+   ],
+   "body": "human"
+  },
+  "ub_tantsuyushchiy": {
+   "w": "manyknives",
+   "skill": [
+    [
+     1.4,
+     "whirlwind*.6@1.2"
+    ],
+    [
+     3,
+     "sword_clash*.8@1.2"
+    ],
+    [
+     4,
+     "sword_clash@1.1"
+    ],
+    [
+     5,
+     "light_steel@1.2"
+    ],
+    [
+     6,
+     "shine*.4"
+    ]
+   ],
+   "body": "human"
+  },
+  "lov_zverolov": {
+   "w": "throwrope",
+   "skill": [],
+   "body": "human"
+  },
+  "lov_kapkanshchik": {
+   "w": "throwtrap",
+   "skill": [],
+   "body": "human"
+  },
+  "lov_brakoner": {
+   "w": "throwtrap",
+   "skill": [],
+   "body": "human"
+  },
+  "lov_setochnik": {
+   "w": "trident",
+   "skill": [],
+   "body": "armor"
+  },
+  "lov_zhelezny": {
+   "w": "throwtrap",
+   "skill": [],
+   "body": "armor"
+  },
+  "lov_titanov": {
+   "w": "bigharpoon",
+   "skill": [],
+   "body": "armor"
   }
  },
  "straw": "straw*.4",
@@ -3113,9 +3989,6 @@
   ],
   "poof": [
    "new/poof_1.wav"
-  ],
-  "pop": [
-   "new/wood_hit_1.wav"
   ],
   "pot_break": [
    "new/pot_break_1.wav",

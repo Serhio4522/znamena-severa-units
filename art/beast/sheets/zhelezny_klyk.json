@@ -1,0 +1,101 @@
+{
+ "id": "zhelezny_klyk",
+ "name": "Железный клык",
+ "tier": 3,
+ "skill": "Пробивной таран",
+ "look": "Закован в сталь от рыла до хвоста. Клыки спилены, на их месте два стальных тарана. Щит перед ним всё равно что лист бумаги.",
+ "parent": "boevoy_kaban",
+ "frame": 160,
+ "anchor": [
+  76,
+  108
+ ],
+ "attack": "bite",
+ "skill_kind": "blow",
+ "far": [
+  1
+ ],
+ "scale": 1,
+ "roll": false,
+ "lob": false,
+ "anims": {
+  "idle": {
+   "row": 0,
+   "frames": 6,
+   "fps": 7,
+   "loop": true,
+   "blink": {
+    "at": 4,
+    "col": 6
+   }
+  },
+  "walk": {
+   "row": 1,
+   "frames": 8,
+   "fps": 11,
+   "loop": true
+  },
+  "attack_side": {
+   "row": 2,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4,
+   "step": 16
+  },
+  "attack_up": {
+   "row": 3,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4,
+   "step": 20
+  },
+  "attack_down": {
+   "row": 4,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4,
+   "step": 23
+  },
+  "skill": {
+   "row": 5,
+   "frames": 10,
+   "fps": 9,
+   "loop": false
+  },
+  "hurt": {
+   "row": 6,
+   "frames": 4,
+   "fps": 12,
+   "loop": false
+  },
+  "death": {
+   "row": 7,
+   "frames": 8,
+   "fps": 11,
+   "loop": false
+  }
+ },
+ "arrow": {},
+ "cast": {
+  "ways": [
+   "side",
+   "up",
+   "down"
+  ],
+  "land": 5,
+  "go": 5,
+  "blow": true,
+  "shot": null,
+  "beam": null
+ },
+ "far_hit": 5,
+ "far_dummy": true,
+ "second": {},
+ "box64": [
+  46,
+  48
+ ]
+}

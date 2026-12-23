@@ -1,4 +1,5 @@
-"""Способность на настоящем поле боя: python -B field.py  ->  field/*.gif (172x112, показывать увеличенным вдвое)"""
+"""Способность на настоящем поле боя: python -B field.py  ->  field/*.gif (172x112, показывать увеличенным вдвое)
+Врагом в этих картинках стоит Провокатор старой ветки Шута. Её убрали, поэтому для пересборки сначала взять его из истории гита: git show 5abb007:art/jester/provokator.png (и .json). Готовые gif лежат в field/."""
 import json, math
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont, ImageOps

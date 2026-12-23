@@ -76,9 +76,9 @@ def bigbeard(a, mat, L=46, w=12, s=0):
     a.l(mat, 1, 1.3, 27, 34, 28 + s * .4, L - 7); a.l(mat, 1, 1.3, 36, 34, 35 + s * .4, L - 7); a.l(mat, 4, 1.3, 23, 30, 30, 32)
 
 
-def pauldron(a, k, mat, s=1, y=31, x=16, spikes=0, spike='iron', trim=None):
+def pauldron(a, k, mat, s=1, y=31, x=16, spikes=0, spike='iron', trim=None, long=1):
     with a.at(31 + k * x, y, 0, k * s, s):
-        for i in range(spikes): u, v = d(-34 + i * 44); a.P(spike, u * 7 - v * 2.4, v * 6 + u * 2.4, u * 7 + v * 2.4, v * 6 - u * 2.4, u * 14, v * 13, vol=1)
+        for i in range(spikes): u, v = d(-34 + i * 44); a.P(spike, u * 7 - v * 2.4 * long, v * 6 + u * 2.4 * long, u * 7 + v * 2.4 * long, v * 6 - u * 2.4 * long, u * 14 * long, v * 13 * long, vol=1)
         a.S(mat, -7, -4, -1, -8, 6, -6, 9.6, 1, 8, 6.6, -6, 5, vol=3)
         if trim: a.l(trim, 3, 1.7, -5.6, 4, 7.4, 5.4, 9, 1)
 
@@ -449,15 +449,15 @@ class Goliaf(Giant):
     def legs(self, a, p): glegs(a, p, 'clay', 'bronze', plate='bronze', w=12)
     def back(self, a, p):
         tatter(a, p, 'wine', 22, 59, n=7, tw=16, trim='gold')
-        for i in range(11): u, v = d(-110 + i * 22); a.P('obone', 31 + u * 15 - v * 3.6, 36 + v * 14 + u * 3.6, 31 + u * 15 + v * 3.6, 36 + v * 14 - u * 3.6, 31 + u * 29, 34 + v * 24, vol=2)
+        for i in range(9): u, v = d(-116 + i * 29); a.P('steel', 31 + u * 14 - v * 4.4, 37 + v * 14 + u * 4.4, 31 + u * 14 + v * 4.4, 37 + v * 14 - u * 4.4, 31 + u * 29.5, 36 + v * 27, vol=2)
     def body(self, a, p):
         trunk(a, 'bronze', 19, 3, chest=False)
         for y in range(4):                                                    # чешуя панциря
             for x in range(7 - y % 2): q = 18.4 + x * 4.2 + y % 2 * 2.1; a.l('bronze', 1, 1.2, q - 1.8, 33 + y * 4, q, 35 + y * 4, q + 1.8, 33 + y * 4)
         e = 1 + (.6 * p.k if p.pose == 'skill' else 0)
-        for x, y in ((21, 35), (41, 35), (19, 43), (43, 43), (31, 45)): u = (x - 31) / 12; a.P('obone', x - 2.4, y + 2, x + 2.4, y + 2, x + u * 5 * e, y - 5.6 * e, vol=1)
+        for x, y in ((22, 36), (40, 36), (19, 44), (43, 44), (27, 45), (35, 45)): u = (x - 31) / 12; a.P('steel', x - 2.8, y + 2.4, x + 2.8, y + 2.4, x + u * 6 * e, y - 6.4 * e, vol=1)
         s = p.sway; a.P('leath', 17, 48, 45, 48, 46 + s, 57, 31 + s, 58.6, 16 + s, 57, vol=2); [a.l('bronze', 3, 2, x, 49.6, x + (x - 31) * .08 + s, 57) for x in (19, 25, 31, 37, 43)]; a.L('gold', 3.6, 17, 48, 45, 48, vol=1); a.gem('ruby', 31, 48, 2.6)
-        [pauldron(a, k, 'bronze', 1.2, spikes=3, spike='obone', trim='gold') for k in (-1, 1)]
+        [pauldron(a, k, 'bronze', 1.12, spikes=4, spike='steel', trim='gold', long=1) for k in (-1, 1)]
     def head(self, a, p):
         with hd(a, .8, 1):
             for i in range(9): q = -84 + i * 18; u, v = d(q); a.S('red', 32 + u * 12 - v * 3, 13 + v * 10 + u * 3, 32 + u * 25, 12 + v * 21, 32 + u * 12 + v * 3, 13 + v * 10 - u * 3, vol=2)
@@ -465,7 +465,12 @@ class Goliaf(Giant):
             a.S('bronze', 16, 21, 16, 9, 22, 2, 32, 0, 42, 3, 47, 10, 47, 21, 43.6, 20, 42, 10, 32, 6.4, 22, 11, 20.4, 21, vol=3); [a.P('bronze', x, 19, x + 5, 19, x + 4.4 - k * 1.6, 34, x + 1, 33, vol=2) for k, x in ((0, 16), (1, 42))]      # лоб открыт: сюда и попал камень
     def weapon(self, a, p):
         a.L('wood', 4, 0, 18, 0, -22, vol=1); [a.L('leath', 2, -2.4, y, 2.4, y + 1.6, vol=0) for y in (-14, -8, 8, 13)]; a.S('steel', 0, -37, 5.4, -28, 3.6, -21, -3.6, -21, -5.4, -28, vol=3); a.l('steel', 1, 1.2, 0, -34, 0, -23); a.L('gold', 3, -3.6, -20.6, 3.6, -20.6, vol=1)
-    def fx(self, a, p): thorns(a, p, 'obone', 1.2)
+    def spiked(self, a, k):
+        for q in (28, 76, 124): u, v = d(q); u *= k; a.P('steel', u * 5 - v * 2.8, v * 5 + u * 2.8, u * 5 + v * 2.8, v * 5 - u * 2.8, u * 10.4, v * 11.6, vol=1)
+        self.palm(a)
+    def fist(self, a, p): self.spiked(a, 1)
+    def offhand(self, a, p): self.spiked(a, -1)
+    def fx(self, a, p): thorns(a, p, 'steel', 1.2)
 
 
 # ================================================================== задиры

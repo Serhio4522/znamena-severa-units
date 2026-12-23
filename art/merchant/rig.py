@@ -135,10 +135,11 @@ def hurt(u):
 
 
 def turn(u):
-    """разворот: присел, крутнулся, встал. Вторая половина кадров при сборке отражается"""
-    out = []
-    for i, (sq, bob, lean) in enumerate(((.8, 1.6, 3), (.45, -1, 0), (.45, -1, 0), (.8, 1.6, -3))):
-        r = rest(u); r.update(sq=sq, bob=bob, lean=lean, dy=-2 if sq < .6 else 0, sway=1.5 if i < 2 else -1.5, stride=.3 if sq < .6 else 0, pose='turn', t=i / 4, f=i)
+    """разворот: туловище стоит, оружие опускается к поясу, переходит в другую руку и поднимается с другой стороны.
+    Вторая половина кадров при сборке отражается, поэтому голова сразу смотрит туда, куда ушло оружие"""
+    out = []; y = min(47, (u.hand[1] + u.off[1]) / 2); wa = dict(bow=8, xbow=122, punch=u.wa).get(u.kind, 64)
+    for i, (k, bob) in enumerate(((.5, .8), (1, 1.4), (1, 1.4), (.5, .8))):
+        r = rest(u); r.update(hand=lerp(u.hand, (34, y), k), off=lerp(u.off, (28, y + 1), k), wa=lerp(u.wa, wa, k), bob=bob, pose='turn', t=i / 4, f=i)
         out.append(r)
     return out
 

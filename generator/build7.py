@@ -1,4 +1,4 @@
-import sys, re, html, json, math, os, time, glob, base64
+import sys, re, html, json, math, os, time, glob, base64, struct
 import xml.etree.ElementTree as ET
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from units_data import SCHEMES as SCH0
@@ -141,7 +141,8 @@ def resolve(chain):
     if len(res) > 3: ERR.append(f'{chain[-1]["name"]}: {len(res)} skills')
     return res
 
-def node_html(n, skills, col, up=None):
+NEED = {-1: 5, 0: 10, 1: 30, 2: 60, 3: 120}      # правило 13: сколько опыта нужно, чтобы вырасти с этого тира на следующий
+def node_html(n, skills, col, up=None, grows=False):
     st = V.stats(n['role'], n['tier'], n['over'])
     rng = 'ближний' if st['range'] == 1 else str(st['range'])
     name = n['name'].split('|')[0]
@@ -153,6 +154,7 @@ def node_html(n, skills, col, up=None):
     h += (f'<div style="font-size:10px;color:#744210;text-align:center;margin:0 0 3px">'
           + (f'Найм <b>{hire}</b>' if hire is not None else how.capitalize()) + ' · Содержание '
           + (f'<b>0</b>, в лагере <b>{V.camp(upkeep)}</b>/день</div>' if n['over'].get('free_upkeep') else f'{f"{up} → " if up else ""}<b>{upkeep}</b>/день</div>'))
+    if grows: h += f'<div style="font-size:10px;color:#2C5282;text-align:center;margin:0 0 3px">Опыт до тира {n["tier"] + 1}: <b>{NEED[n["tier"]]}</b></div>'
     pw = n['over'].get('pw', 0)
     if pw:
         h += (f'<div style="font-size:9.5px;color:#9B2C2C;text-align:center;margin:0 0 3px">Цена силы {"●" * pw}{"○" * (3 - pw)}: '
@@ -183,7 +185,7 @@ def node_html(n, skills, col, up=None):
     if n['sch']:
         h += f'<br><i style="color:#718096">Схема {n["sch"]}</i>'; nl += 1
     h += '</div>'
-    height = 58 + 13.5 * nl + (16 if n['tag'] else 0) + (16 if fin else 0) + ((15 if len(V.price_text(n['over'])) <= 34 else 27) if pw else 0) + 15 + 14
+    height = 58 + 13.5 * nl + (15 if grows else 0) + (16 if n['tag'] else 0) + (16 if fin else 0) + ((15 if len(V.price_text(n['over'])) <= 34 else 27) if pw else 0) + 15 + 14
     return h, math.ceil(height)
 
 # ---------- unit pictures: a card with a picture is a table, text on the left, picture on the right ----------
@@ -191,9 +193,6 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 def img_tag(data, w, h, name):
     return (f'<img src="data:image/png;base64,{base64.b64encode(data).decode()}" width="{w}" height="{h}" '
             f'style="image-rendering:pixelated;display:block" alt="{html.escape(name)}">')
-def jester_pics():
-    d = os.path.join(HERE, 'pics', 'jester')
-    return {n: (open(os.path.join(d, f), 'rb').read(), w, h) for n, (f, w, h) in json.load(open(os.path.join(d, 'sizes.json'), encoding='utf8')).items()}
 def branch_pics(branch):      # calm stance from art/<branch>/idle64, one scale (x2) for everybody, so higher tiers really look bigger
     d = os.path.join(HERE, '..', 'art', branch); out = {}
     for f in sorted(glob.glob(os.path.join(d, 'sheets', '*.json'))):
@@ -201,14 +200,28 @@ def branch_pics(branch):      # calm stance from art/<branch>/idle64, one scale 
         k = round(128 * m.get('scale', 1)); out[m['name']] = (b, k, k)      # великаны растянуты на четверть
     return out
 PICS = {}
+BETA = '<div style="text-align:center;font-size:11px;font-weight:bold;color:#C05621;margin-top:2px">бета</div>'      # модельку автор ещё не утвердил: слово стоит под каждой картинкой
+BETAS = False      # на каких страницах под картинками стоит «бета»: сейчас 8–11
+SLOT = None        # страница Шута: рядом с нашей картинкой место для картинки второго разработчика
+def second_pics():      # картинки второго разработчика: generator/pics/jester/Имя бойца.png или sizes.json, как раньше. Чего нет, то пустая рамка
+    d = os.path.join(HERE, 'pics', 'jester'); f = os.path.join(d, 'sizes.json')
+    out = {n: os.path.join(d, v[0]) for n, v in json.load(open(f, encoding='utf8')).items()} if os.path.exists(f) else {}
+    out.update({os.path.splitext(os.path.basename(p))[0]: p for p in glob.glob(os.path.join(d, '*.png')) if not os.path.basename(p)[0].isdigit()}); return out
+def slot(p, n, card):      # отдельная фигура внутри карточки: ездит вместе с ней, в draw.io её можно заменить своей картинкой
+    x, y = NODEW - 136, round((n['h'] - 128) / 2); f = SLOT.get(n['name'])
+    if f:
+        b = open(f, 'rb').read(); w, h = struct.unpack('>II', b[16:24]); k = min(128 / w, 128 / h)
+        cid = p.add(img_tag(b, round(w * k), round(h * k), n['name']), 'text;html=1;align=center;verticalAlign=middle;spacing=0;' + F, x, y, 128, 128)
+    else: cid = p.add('место для второй картинки', 'rounded=1;arcSize=6;dashed=1;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;fontSize=10;fontColor=#A0AEC0;fillColor=#FFFFFF;strokeColor=#CBD5E0;' + F, x, y, 128, 128)
+    p.rt[-1].set('parent', card); return cid
 def with_pic(n, h_, height):
     if n['name'] not in PICS: return h_, height
     b, w, h = PICS[n['name']]
     return (f'<table style="border-collapse:collapse;width:100%"><tr><td style="width:237px;vertical-align:top;padding:0">{h_}</td>'
-            f'<td style="vertical-align:middle;text-align:center;padding:0 0 0 6px">{img_tag(b, w, h, n["name"])}</td></tr></table>'), max(height, h + 12)
+            f'<td style="vertical-align:middle;text-align:center;padding:0 0 0 6px">{img_tag(b, w, h, n["name"])}{BETA if BETAS else ""}</td>{'<td style="width:134px;padding:0"></td>' if SLOT is not None else ""}</tr></table>'), max(height, h + 12 + 18 * BETAS)
 
 STYLE = 'rounded=1;whiteSpace=wrap;html=1;align=center;verticalAlign=top;arcSize=6;spacingLeft=4;spacingRight=4;fontColor=#1A202C;' + F
-NO_OVERLAP = False
+NO_OVERLAP = True
 def tree(p, nodes, y0, mint, fill, stroke, used):
     V.mark_final(nodes)      # правило 12
     by = {n['name']: n for n in nodes}
@@ -228,7 +241,7 @@ def tree(p, nodes, y0, mint, fill, stroke, used):
         par = by.get(n['parent']); up = V.cost(par['role'], par['tier'], par['over'])[1] if par else None
         if up is not None and V.cost(n['role'], n['tier'], n['over'])[1] <= up:   # rule 10
             ERR.append(f'{n["name"]}: содержание не растёт ({up} → {V.cost(n["role"], n["tier"], n["over"])[1]})')
-        n['html'], n['h'] = with_pic(n, *node_html(n, n['skills'], col, up))
+        n['html'], n['h'] = with_pic(n, *node_html(n, n['skills'], col, up, n['name'] in kids))
         if n['sch']: used.append(n['sch'])
     ycur = [y0]
     def sub(nm):
@@ -257,6 +270,7 @@ def tree(p, nodes, y0, mint, fill, stroke, used):
         else:
             st = STYLE_ + f'fillColor={fill};strokeColor={stroke};strokeWidth=1.5;'
         ids[n['name']] = p.add(n['html'], st, X0 + (n['tier'] - mint) * COLW, n['y'], NODEW, n['h'])
+        if SLOT is not None: slot(p, n, ids[n['name']])
     for n in nodes:
         if n['parent']:
             dashed = 'dashed=1;' if n['tag'] else ''
@@ -362,8 +376,8 @@ def from_drawio(title_prefix):
 WIDE = X0 + 6 * COLW + 20
 
 def tree_page(name, pid, title, sub, nodes, fill, stroke, extra=None, pics=None, nodew=None):
-    global COLW, NODEW, PICS, GAPY
-    old = COLW, NODEW, PICS, GAPY; w = WIDE
+    global COLW, NODEW, PICS, GAPY, NO_OVERLAP
+    old = COLW, NODEW, PICS, GAPY, NO_OVERLAP; w = WIDE; NO_OVERLAP = NO_OVERLAP or bool(pics)
     if pics:      # wider cards: text plus picture
         COLW, NODEW, PICS, GAPY = nodew + 25, nodew, pics, 18
         w = X0 * 2 + (max(n['tier'] for n in nodes) - min(n['tier'] for n in nodes) + 1) * COLW - 25
@@ -378,7 +392,7 @@ def tree_page(name, pid, title, sub, nodes, fill, stroke, extra=None, pics=None,
     bottom = tree(p, nodes, y + 30, mint, fill, stroke, used)
     end = hex_cards(p, used, bottom + 40)
     p.finish(end)
-    COLW, NODEW, PICS, GAPY = old
+    COLW, NODEW, PICS, GAPY, NO_OVERLAP = old
     return p
 
 # ---------- page 1: the rule ----------
@@ -410,8 +424,14 @@ def rule_page():
              'Следующий тир никогда не выглядит скромнее прежнего. По виду понятно и то, что боец умеет. Пример: ветка Купца на странице 13.<br>'
              '<b>12.</b> <b>Конец ветки — это плюс полтира.</b> Если ветка кончается раньше тира 4, её последний боец на полтира сильнее: на тире 3 он как тир 3,5, на тире 2 как тир 2,5. '
              'Он чуть сильнее бойца того же тира из соседней ветки, потому что тот ещё вырастет, а этот уже нет. Найм и содержание у него тоже выше на полтира. '
-             'На карточке стоит пометка «Конец ветки: сила тира 3,5» или «2,5». Генератор находит таких бойцов сам.')
-    D = 96 + 58 + 26  # extra height for rules 8-12
+             'На карточке стоит пометка «Конец ветки: сила тира 3,5» или «2,5». Генератор находит таких бойцов сам.<br>'
+             '<b>13.</b> <b>За что дают опыт.</b> Бой выигран: каждому в отряде +1. Боец ударил или выстрелил: +1. Применил способность: +1, даже если задел сразу нескольких. Убил врага: +3. '
+             'Способности, которые работают сами, опыта не дают.<br>'
+             '<b>Сколько нужно:</b> с тира 0 на 1 — <b>10</b>, с 1 на 2 — <b>30</b>, с 2 на 3 — <b>60</b>, с 3 на 4 — <b>120</b> (всего 220). Оборванцу до тира 0 хватает 5. '
+             'После повышения счёт начинается заново, лишний опыт не сгорает, а переходит дальше.<br>'
+             '<b>Как это растянуто:</b> первый тир за 1–2 боя, второй примерно за 5, третий ближе к концу Севера. Четвёртый приходит в середине и в конце далёких земель, до этого отряд ходит с бойцами 2–3 тира. '
+             'На карточке это строка «Опыт до тира 2: 30».')
+    D = 96 + 58 + 26 + 50  # extra height for rules 8-13
     p.box(rules, 30, 84, WIDE - 60, 160 + D, fs=13)
     # example chain
     p.add('Пример: ветка пращи', 'text;html=1;align=left;fontSize=16;fontStyle=1;fontColor=#1A202C;' + F, 30, 250 + D, 600, 26)
@@ -459,9 +479,23 @@ def zoc_page():
 
 # ---------- nets ----------
 def nets_page():
-    p = Page('8. Сети и капканы', 'v2_nets', WIDE)
-    p.title('Сети и капканы: сколько держать', 'Сейчас сеть держит 2 хода, капкан на титана 3. Это слишком долго: пойманный враг просто выпадает из боя.')
-    y = 92
+    p = Page('8. Сети и капканы', 'v2_nets', WIDE + 166)
+    p.title('Сети и капканы', 'Кто их ставит и как они выглядят на поле боя')
+    from units_v7 import SK
+    sys.path.insert(0, os.path.join(HERE, '..', 'art', 'trapper')); names = dict(lov_zverolov='Зверолов', lov_kapkanshchik='Капканщик', lov_brakoner='Браконьер', lov_setochnik='Сеточник', lov_zhelezny='Железный капкан', lov_titanov='Убийца титанов')
+    pics = branch_pics('trapper'); y = 118      # все модельки на этой странице пока бета
+    hd = 'text;html=1;align=center;verticalAlign=middle;fontSize=13;fontStyle=1;fontColor=#4A5568;' + F
+    for j, t in enumerate(('Поставил: так видит хозяин', 'Так видит враг', 'Враг наступил')): p.add(t, hd, 420 + j * 462, 88, 452, 24)
+    for i, name in names.items():
+        op, _, sk, txt = SK[name][0]; m = json.load(open(os.path.join(HERE, '..', 'art', 'trapper', 'sheets', i + '.json'), encoding='utf8')); b, w, h = pics[name]
+        p.box(f'<table style="border-collapse:collapse;width:100%"><tr><td style="vertical-align:top;padding:0"><b style="font-size:15px">{name}</b> <span style="color:#718096">тир {m["tier"]}</span><br><br><b style="color:#2C7A7B">{sk}.</b> {html.escape(txt)}</td>'
+              f'<td style="vertical-align:middle;padding:0 0 0 6px;width:134px">{img_tag(b, w, h, name)}{BETA}</td></tr></table>', 30, y, 378, 300, fill='#E6FFFA', stroke='#2C7A7B', fs=12)
+        for j in range(3): p.add(img_tag(open(os.path.join(HERE, '..', 'art', 'trapper', 'field', f'{i}-{j + 1}.png'), 'rb').read(), 452, 300, name), 'text;html=1;align=center;verticalAlign=middle;spacing=0;' + F, 420 + j * 462, y, 452, 300)
+        y += 314
+    p.box('<b>Кто что видит.</b> Силок и сеть лежат открыто, их видят все. Капканы враг не видит, пока не наступит: у хозяина они полупрозрачные, у врага клетка пустая. Замечают спрятанное Следопыт, Егерь, Ловец теней и Око ночи.<br>'
+          '<b>Кто попадётся.</b> Только враг: свои проходят спокойно. Попался — ход окончен, но ударить соседа он ещё может. Летающие и духи попадаются, только если остановились на этой клетке. Врага можно загнать в ловушку: отбросить, поменять местами или приказать.', 30, y + 4, WIDE - 60, 82, fill='#F7FAFC', stroke='#CBD5E0', fs=12)
+    y += 104
+    p.add('Сколько держать', 'text;html=1;align=left;fontSize=16;fontStyle=1;fontColor=#1A202C;' + F, 30, y, 900, 26); y += 34
     for i, (t, rule, steps, why) in enumerate(V.NET_VARIANTS):
         p.box(f'<b>{html.escape(t)}</b><br>{html.escape(rule)}', 30, y, 560, 64, fill='#FFFFFF', stroke='#975A16', fs=12)
         prev = None
@@ -549,13 +583,16 @@ tree_page('5. Ополченец', 'v4_town', 'Ветка Ополченца (г
 tree_page('6. Церковь', 'v6_church', 'Ветка Церкви', 'Послушника нанимают при церкви. Храмовники, лекари, звонари.', V.CHURCH, '#FAF5FF', '#6B46C1')
 tree_page('3. Пастух', 'v2_shepherd', 'Ветка Пастуха', 'Лучники и охотники ушли в будущую ветку замка. Пращник растёт в камни или бумеранг.', from_drawio('Пастуха'), '#E6FFFA', '#2C7A7B', extra=lambda p, y: (p.box(V.BOOMERANG_FACTS, 30, y, WIDE - 60, 84, fill='#F7FAFC', stroke='#A0AEC0', fs=12), y + 96)[1])
 
+BETAS = True      # Звери, Шут, Убийца и ловцы: автор ещё обсудит, утвердит — поставить False
+
 def beasts_extra(p, y):
     p.box('<b>Без хозяина</b> пойманный зверь растёт по одной ветке: только крепче и сильнее (серые карточки).<br>'
           '<b>Мелким зверям</b> (волк, кабан) ветки навыков открывает <b>Псарь</b> или Повелитель стаи. <b>Большим</b> (медведь, лось) открывает <b>Дрессировщик</b>, '
           '<b>чудовищам</b> (дракон, гидра) открывает <b>Хозяин чудовищ</b>. С ним в отряде зверь получает +50% опыта.<br>'
-          'Если хозяин ушёл из отряда, изученные навыки остаются, новые ветки не открываются.', 30, y, WIDE - 60, 90, fs=12)
+          'Если хозяин ушёл из отряда, изученные навыки остаются, новые ветки не открываются.', 30, y, p.w - 60, 90, fs=12)
     return y + 102
-pb = Page('4. Приручённые звери', 'v2_beasts', WIDE)
+old = COLW, NODEW, PICS, GAPY; NODEW = 452; COLW = NODEW + 25; PICS = branch_pics('beast'); GAPY = 18; NO_OVERLAP = True
+pb = Page('4. Приручённые звери', 'v2_beasts', X0 * 2 + 4 * COLW - 25)
 pb.title('Приручённые звери'); y = beasts_extra(pb, 60); legend_skills(pb, 30, y); y += 30
 tier_heads(pb, y, 1, 4); y += 30; used = []
 for t in V.BEASTS2:
@@ -564,25 +601,28 @@ for t in V.BEASTS2:
     b = tree(pb, t, y, 1, '#EDF2F7', '#718096', used)
     pb.add('', 'line;strokeWidth=1;html=1;strokeColor=#CBD5E0;dashed=1;', 30, b + 10, X0 + 4 * COLW - 40, 4)
     y = b + 26
-pb.finish(hex_cards(pb, used, y + 10))
+pb.finish(hex_cards(pb, used, y + 10)); COLW, NODEW, PICS, GAPY = old
 
 def jester_extra(text):
     def f(p, y):
-        p.box(text, 30, y, p.w - 60, 70, fill='#FFF5F5', stroke='#C53030', fs=12)
-        return y + 82
+        p.box(text, 30, y, p.w - 60, 88, fill='#FFF5F5', stroke='#C53030', fs=12)
+        return y + 100
     return f
+SLOT = second_pics()
 tree_page('5. Шут', 'v2_jester_a', 'Ветка Шута (выбран вариант А «Три ремесла»)', 'Три линии, у каждой одно ремесло. Варианты Б и В остались в файле v4.', V.JESTER_A, '#FFF5F5', '#C53030',
           jester_extra('<b>Насмешник</b> управляет врагами словами: насмешки, провокации, передразнивание, ложные приказы.<br>'
                        '<b>Фокусник</b> обманывает глаза: подмены, двойники, миражи, а ещё жонглирует ножами и огнём.<br>'
-                       '<b>Карманник</b> крадёт всё: золото, усиления, ходы врага, добычу из сундуков.'), pics=jester_pics(), nodew=425)
+                       '<b>Карманник</b> крадёт всё: золото, усиления, ходы врага, добычу из сундуков.<br><b>Две картинки.</b> Слева наша моделька, пока бета. Рамка справа — место для модельки второго разработчика.'), pics=branch_pics('jester'), nodew=391 + 134)
+SLOT = None
 
 def assassin_extra(p, y):
     p.box('<b>Откуда берётся.</b> Ветка убийцы не растёт из Оборванца. Наёмника нанимают в тавернах и лагерях наёмников, он дороже обычных новобранцев.<br>'
           'Три линии: <b>Тень</b> (невидимость), <b>Отравитель</b> (яды и метки), <b>Дуэлянт</b> (поединок один на один).<br>'
           '<b>В запасе, пока не придумано:</b> горный монастырь, где можно нанять Ученика (кунг-фу, защита от магии). Там же могут быть и другие редкие ветки.',
-          30, y, WIDE - 60, 84, fill='#EDF2F7', stroke='#1A202C', fs=12)
+          30, y, p.w - 60, 84, fill='#EDF2F7', stroke='#1A202C', fs=12)
     return y + 96
-tree_page('8. Убийца (новая ветка)', 'v2_assassin', 'Ветка Убийцы', 'Отдельная ветка: начинается с Наёмника, а не с Оборванца.', V.ASSASSIN, '#EDF2F7', '#1A202C', assassin_extra)
+tree_page('8. Убийца (новая ветка)', 'v2_assassin', 'Ветка Убийцы', 'Отдельная ветка: начинается с Наёмника, а не с Оборванца.', V.ASSASSIN, '#EDF2F7', '#1A202C', assassin_extra, pics=branch_pics('assassin'), nodew=391)
+BETAS = False
 nets_page()
 zoc_page()
 

@@ -7,7 +7,7 @@ from units import clover, dice, pouch
 from archers import eye
 from skeletons import smallskull
 from spirits import flake
-import giants, sorcerers                                     # их цвета: камень, души
+import trappers, beasts, giants, sorcerers                                     # их цвета: камень, души
 from branch import ART
 K = INK; C = 16
 
@@ -191,6 +191,79 @@ def scaled(f, s, x=0, y=0):
     return g
 
 
+def bite(a): [a.S(m, *p, vol=1) for m, p in (('red', (-6.6, -5.4, 6.6, -5.4, 5.6, -2.4, -5.6, -2.4)), ('red', (-5.6, 3, 5.6, 3, 4.6, 6, -4.6, 6)))]; [a.P('white', x - 1.7, -3, x + 1.7, -3, x, 2.4, vol=1) for x in (-3.8, 3.8)]; [a.P('white', x - 1.4, 3.6, x + 1.4, 3.6, x, -.4, vol=1) for x in (-1.4, 1.4)]
+
+
+def howl(a): a.E('gold', 0, 0, 6.8, 6.8, vol=1); a.S(K, -5, 6.6, -4.2, .6, -5.4, -3, -1.6, -1.8, 2.6, -6.4, 4.4, -5, 2, -1, 2.4, 2, 3.6, 6.6, vol=0, ink=False)
+
+
+def tusks(a): a.E('tan', 0, -.6, 5.6, 4.6, vol=2); [a.tone(K, 0, x, -.8) for x in (-1.6, 1.6)]; [a.S('white', k * 3, 2, k * 6.8, 2.6, k * 6.4, -6.4, k * 4.8, -.6, vol=1) for k in (-1, 1)]
+
+
+def horns(a): a.S('tan', -2.4, 1, 2.4, 1, 1.6, 7, -1.6, 7, vol=2); [(a.L('bone', 2.2, k * 1.6, 1, k * 5.6, -1.4, k * 5.8, -6.4, vol=1), a.L('bone', 1.8, k * 3.6, -.4, k * 2.6, -5, vol=1)) for k in (-1, 1)]
+
+
+def rage(a): a.S('red', -5.6, 5.6, -6.4, -2, -3, -.4, -1.6, -7, 1.6, -3, 4, -6, 6.4, 0, 5, 6, vol=2); [a.P('white', k * .9, 1, k * 4.2, -1, k * 4, 2.6, ink=False, vol=0) for k in (-1, 1)]
+
+
+def wing(a): a.S('red', -6.6, 5.6, -5, -3, -1, -6.6, 6.8, -5.6, 3.6, -2.6, 5, -.4, 1.6, .6, 2.4, 3, -1.4, 2.6, -3, 6, vol=2); [a.l('red', 1, 1.1, -4.6, 1.6, x, y) for x, y in ((5, -5), (3.4, -.8), (1, 2))]
+
+
+def heads(a): [(a.L('green', 2.6, x * .3, 6.6, x, y + 1, vol=1), a.E('green', x, y, 2.6, 2.2, vol=1), a.tone('glow', 4, x + .4, y - .4)) for x, y in ((-4.6, -1.4), (4.6, -1.4), (0, -4.8))]
+
+
+def hide(a): a.S('dusk', -6, 6.6, -5.6, -2, 0, -7, 5.6, -2, 6, 6.6, vol=2); a.E(K, 0, 0, 3.6, 3.6, vol=0, ink=False); [a.R('glow', x, -.8, 1.7, 1.4, vol=0, ink=False) for x in (-2.4, .8)]
+
+
+def dagger(a):
+    with a.at(0, 0, 40): a.S('steel', -1.9, 1.6, 1.9, 1.6, 1.2, -5, 0, -8, -1.2, -5, vol=1); a.L('gold', 2, -3, 2.4, 3, 2.4, vol=0); a.L('red', 2.2, 0, 3.4, 0, 7, vol=0)
+
+
+def knives(a):
+    for g, x in ((-34, -3.6), (0, 0), (34, 3.6)):
+        with a.at(x, 1, g, .82): a.S('steel', -1.5, 1.6, 1.5, 1.6, 0, -8, vol=1); a.L('wood', 1.9, 0, 2.4, 0, 6, vol=0)
+
+
+def gas(a): a.S('lime', -6.8, 4.6, -6, -.6, -3, -1.6, -1.6, -5.8, 2.6, -5.6, 4, -1.6, 6.8, .4, 6, 5, vol=2); [a.E(K, x, .4, 1.1, 1.4, vol=0, ink=False) for x in (-1.8, 1.8)]; a.l(K, 0, 1, -1.6, 3, 1.6, 3)
+
+
+def cure(a): flask('aqua')(a); a.R('white', -.8, .6, 1.8, 4.8, ink=False, vol=0); a.R('white', -2.4, 2.1, 5, 1.8, ink=False, vol=0)
+
+
+def parry(a):
+    for g in (-42, 42):
+        with a.at(0, 0, g): a.S('steel', -1.3, 3, 1.3, 3, 1, -5.6, 0, -7.6, -1, -5.6, vol=1); a.L('gold', 1.8, -2.4, 3.4, 2.4, 3.4, vol=0); a.L('leath', 1.8, 0, 4.4, 0, 7, vol=0)
+
+
+def lunge(a): a.S('steel', -2, -1.6, 4, -1.6, 7.4, 0, 4, 1.6, -2, 1.6, vol=1); a.L('gold', 2, -2.6, -3, -2.6, 3, vol=0); a.L('leath', 2, -3.4, 0, -6.6, 0, vol=0); [a.l('white', 4, 1.2, -6, y, 0, y) for y in (-4.8, 4.8)]
+
+
+def snare(a): a.L('rope', 2, 4.4, -7, 3, -2.4, 5, 2, 2, 5.4, -3, 5, -5.4, 1.6, -3, -1.6, 3, -2.4, vol=1)
+
+
+def net(a): a.S('dusk', -6.4, -5.6, 6.4, -5.6, 5.6, 5.6, -5.6, 5.6, vol=0); [(a.l('rope', 3, 1.3, x, -5.4, x * .9, 5.4), a.l('rope', 3, 1.3, -5.8, x, 5.8, x)) for x in (-3.8, 0, 3.8)]
+
+
+def traps(a):
+    for x, y in ((-2.6, -3), (2.6, 3)):
+        with a.at(x, y, 0, .66): jaws(a)
+
+
+def jawbig(a): a.L('titan', 2.6, -6.6, 1, -4, 5.4, 4, 5.4, 6.6, 1, vol=1); [a.P('bone', x - 1.8, 4.4, x + 1.8, 4.4, x * .8, -6.6 + abs(x) * .7, vol=1) for x in (-4, 0, 4)]
+
+
+def crowd(a):
+    for x, y in ((-3.4, -3), (3.6, -1.4), (-1, 3.8)):
+        with a.at(x, y, 0, .58): bubble(a)
+
+
+def order(a): a.L('viol', 2.4, -6, 0, 1.6, 0, vol=0); a.P('viol', 1, -4.6, 7, 0, 1, 4.6, vol=0); [a.R('gold', x, 5, 1.8, 1.6, vol=0, ink=False) for x in (-5, -2, 1)]; [a.R('gold', x, -6.4, 1.8, 1.6, vol=0, ink=False) for x in (-5, -2, 1)]
+
+
+def rocket(a):
+    [a.l(m, 4, 1.4, *p) for m, p in (('gold', (0, -2.4, 0, -7)), ('red', (0, -2.4, 5, -5.6)), ('ice', (0, -2.4, -5, -5.6)), ('red', (0, -2.4, -6, -1)), ('ice', (0, -2.4, 6, -1)))]; a.star(0, -2.4, 'glow', 3); a.L('wood', 1.6, 0, 2, 0, 7, vol=0)
+
+
 ICONS = dict(
     coin=scaled(lambda a: a.coin(0, 0, 6.2), 1), purse=scaled(lambda a: pouch(a, 0, 0, 1, 'tan'), .82, 0, 1), dice=lambda a: dice(a, 0, 0, 10.4, 5), clover=lambda a: clover(a, 0, -1, 1.25), shield=shield, sword=sword, weak=lambda a: sword(a, True),
     arrow=arrows(1), arrow2=arrows(2), arrow3=scaled(arrows(3), .92), pierce=arrows(1, 'gold'), eye=lambda a: eye(a, 0, 0, .56, 'aqua'), leaf=lambda a: a.S('green', -5.6, 5.6, -5, -2, 1, -6.4, 6.4, -6.6, 5.4, 0, 0, 5, vol=2).l('lime', 4, 1.2, -6, 6, 4, -4),
@@ -198,6 +271,10 @@ ICONS = dict(
     fear=lambda a: smallskull(a, 0, 0, 1.05, 0, 'viol'), puppet=scaled(puppet, .92), ghost=ghost, mark=target, taunt=scaled(bubble, .92), fire=flame, scythe=scaled(scythe, .9), fist=fist, quake=quake, wind=wind, shout=shout, crown=crown, heart=heart,
     stun=stunned, crack=cracked, stone=stone, club=scaled(club, .95), belly=slam, spikes=spikes, icewall=icewall, drain=drop, soul=souls, down=down,
     blizzard=blizzard, debris=debris, tornado=scaled(tornado, .9), rolling=rolling, knock=knock, rocks=rocks, rockfall=rockfall, peak=peak, firering=firering, firerain=scaled(firerain, .9), army=army, mimic=scaled(mimic, .92), grimace=grimace, grin=grin, swap=swap, cup=cup, ace=scaled(ace, .92), key=scaled(key, .9), bonewall=bonewall)
+
+
+ICONS.update(bite=scaled(bite, .84), howl=howl, tusks=tusks, horns=scaled(horns, .9), rage=rage, wing=scaled(wing, .92), heads=scaled(heads, .88), hide=scaled(hide, .92), dagger=dagger, knives=scaled(knives, .9), gas=scaled(gas, .92), cure=cure, parry=scaled(parry, .92), lunge=scaled(lunge, .9),
+             snare=snare, net=scaled(net, .84), traps=traps, jawbig=scaled(jawbig, .92), crowd=scaled(crowd, .86), order=scaled(order, .92), rocket=scaled(rocket, .88))
 
 
 def build():

@@ -5,10 +5,10 @@ from pathlib import Path
 from concurrent.futures import ProcessPoolExecutor
 from PIL import Image, ImageChops, ImageOps
 ART = Path(__file__).resolve().parent
-sys.path[:0] = [str(ART), str(ART / 'skeleton'), str(ART / 'spirit'), str(ART / 'sorcerer'), str(ART / 'giant')]
+sys.path[:0] = [str(ART), str(ART / 'skeleton'), str(ART / 'spirit'), str(ART / 'sorcerer'), str(ART / 'giant'), str(ART / 'beast'), str(ART / 'jester'), str(ART / 'assassin'), str(ART / 'trapper')]
 import engine, bows, rig, skills
 from kit import Art, N, OX, OY
-MOD = dict(merchant='units', archer='archers', skeleton='skeletons', spirit='spirits', sorcerer='sorcerers', giant='giants')      # папка ветки -> файл бойцов
+MOD = dict(merchant='units', archer='archers', skeleton='skeletons', spirit='spirits', sorcerer='sorcerers', giant='giants', beast='beasts', jester='jesters', assassin='assassins', trapper='trappers')      # папка ветки -> файл бойцов
 FRAME = dict(merchant=rig.frame, archer=bows.frame)                                         # остальные рисует engine
 GROUPS = dict(body=('hfire', 'wback', 'back', 'legs', 'body', 'head'), off_arm=('armL', 'off'), arm=('armR', 'arm'), weapon=('weapon',), hand=('hand',))
 A = 64                                                         # клетка картинки снаряда
@@ -34,11 +34,11 @@ B = 128                                                        # клетка к
 def cast(br, u, frame, HERE):
     """дальнее умение по частям, чтобы игра могла применить его на любого врага:
     cast/имя.png — сам боец во все стороны без летящей стрелы, boom/имя.png — первый кадр снаряд (летит вправо), дальше 10 кадров у цели, ноги цели в точке (64, 112)"""
-    blow = getattr(u, 'sk', '') == 'blow'; aims = getattr(u, 'sk', '') == 'shot'; ways = engine.DIRS + engine.MORE * (u.kind in ('bow', 'xbow')) if aims else engine.DIRS if blow else ('side',); land = getattr(u, 'land', bows.LAND); fly = aims or u.kind == 'throw' or getattr(u, 'toss', False); cut = 0; hits = []
+    blow = getattr(u, 'sk', '') == 'blow'; aims = getattr(u, 'sk', '') == 'shot'; ways = engine.DIRS + engine.MORE * (u.kind in ('bow', 'xbow')) if aims else engine.DIRS if blow else ('side',); ways = tuple(w for w in ways if w not in getattr(u, 'noway', ())); land = getattr(u, 'land', bows.LAND); fly = aims or u.kind == 'throw' or getattr(u, 'toss', False); cut = 0; hits = []
     body = Image.new('RGBA', (N * 10, N * len(ways))); boom = Image.new('RGBA', (B * 11, B)); tx = OX + 30 + round(u.far[0] * 62 / getattr(u, 'scale', 1))
     for r, w in enumerate(ways):
-        ps = (engine.shoot if u.kind in ('magic', 'throw') else bows.skill)(u, w) if aims else rig.blow(u, w) if blow else poses(br, u, 'skill')
-        if (aims or blow) and br not in FRAME: [u.tweak(k) for k in ps]
+        ps = u.motion('skill', w) if hasattr(u, 'motion') else (engine.shoot if u.kind in ('magic', 'throw') else bows.skill)(u, w) if aims else rig.blow(u, w) if blow else poses(br, u, 'skill')
+        if (aims or blow) and br not in FRAME and not hasattr(u, 'motion'): [u.tweak(k) for k in ps]
         for c, p in enumerate(ps):
             im = frame(u, dict(p, cast=1)).compose(('fx',) if fly and c >= land - (2 if aims else 4) else ()); b = im.getbbox(); body.paste(im, (c * N, r * N)); cut += (aims and c > 4 or blow) and (b[0] == 0 or b[1] == 0 or b[2] == N or b[3] == N)
             if r: continue
@@ -55,7 +55,7 @@ def cast(br, u, frame, HERE):
 
 def second(U, D):
     """старое умение у нового бойца: тело, руки и оружие свои, поза умения и эффект от предка D"""
-    own = {n: getattr(D, n) for n in ('sk', 'far', 'land', 'cast', 'tweak', 'fx', 'hitfx', 'land_', 'folk', 'dummy', 'toss', 'shotframe', 'beam', 'skill') if hasattr(D, n)}; donor = D()
+    own = {n: getattr(D, n) for n in ('sk', 'far', 'land', 'cast', 'tweak', 'fx', 'hitfx', 'land_', 'folk', 'dummy', 'toss', 'shotframe', 'beam', 'skill', 'act', 'roar') if hasattr(D, n)}; donor = D()
     if own['sk'] != 'shot' or not D.far: own.setdefault('land', bows.LAND)
     return type(U.__name__ + D.__name__, (U,), dict(own, id=U.id + '-' + D.id, __getattr__=lambda self, n: getattr(donor, n)))
 
@@ -76,9 +76,11 @@ def seconds(br, U, mod, frame, HERE):
 
 def make(job):
     br, i = job; mod = importlib.import_module(MOD[br]); HERE = ART / br; u = mod.ALL[i](); frame = FRAME.get(br, engine.frame); far = getattr(u, 'far', ())
-    sheet = Image.new('RGBA', (N * 10, N * (len(engine.ROWS) + 2 * (u.kind in ('bow', 'xbow'))))); cut = 0; shoots = u.kind in ('bow', 'xbow', 'throw', 'magic'); aims = engine.DIRS + engine.MORE * (u.kind in ('bow', 'xbow'))
+    rows = [r for r in engine.ROWS if r[0] != 'turn' or not hasattr(u, 'motion')]      # звери поворачиваются без отдельных кадров
+    sheet = Image.new('RGBA', (N * 10, N * (len(rows) + 2 * (u.kind in ('bow', 'xbow'))))); cut = 0; shoots = u.kind in ('bow', 'xbow', 'throw', 'magic'); aims = engine.DIRS + engine.MORE * (u.kind in ('bow', 'xbow'))
     meta = dict(id=u.id, name=u.name, tier=u.tier, skill=u.skill, look=u.look, parent=mod.PARENT.get(u.id), frame=N, anchor=[OX + 30, OY + 60], attack=u.kind, skill_kind=getattr(u, 'sk', 'cast'), far=list(far), scale=getattr(u, 'scale', 1), roll=getattr(u, 'roll', False), lob=getattr(u, 'lob', False), anims={}, arrow={})
-    for r, (a, fps, loop) in enumerate(engine.ROWS + [('attack_' + w, 12, False) for w in aims[5:]]):
+    for r, (a, fps, loop) in enumerate(rows + [('attack_' + w, 12, False) for w in aims[5:]]):
+        if a[7:] in getattr(u, 'noway', ()): continue          # звери назад не бьют: сначала разворачиваются
         ps = poses(br, u, a); wide = a == 'skill' and far; fps += a.startswith('attack') and br == 'merchant'; shut = [c for c, p in enumerate(ps) if p.get('blink')] if a == 'idle' else []
         ps += [dict(ps[c]) for c in shut]; [ps[c].update(blink=False) for c in shut]          # моргает отдельным кадром в конце строки: игра вставляет его раз в несколько секунд
         meta['anims'][a] = dict(row=r, frames=len(ps) - len(shut), fps=fps, loop=loop, **(dict(blink=dict(at=shut[0], col=len(ps) - 1)) if shut else {}), **(dict(hit=engine.HIT) if a.startswith('attack') else {}))

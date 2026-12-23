@@ -1,0 +1,99 @@
+{
+ "id": "yadovitaya_gidra",
+ "name": "Ядовитая гидра",
+ "tier": 4,
+ "skill": "Три головы",
+ "look": "Лиловая чешуя, раздутые ядовитые мешки на шеях, с клыков капает зелёный яд. Кусает сразу троих, и каждому хватает.",
+ "parent": "gidra",
+ "frame": 160,
+ "anchor": [
+  76,
+  108
+ ],
+ "attack": "bite",
+ "skill_kind": "cast",
+ "far": [
+  1
+ ],
+ "scale": 1.45,
+ "roll": false,
+ "lob": false,
+ "anims": {
+  "idle": {
+   "row": 0,
+   "frames": 6,
+   "fps": 7,
+   "loop": true,
+   "blink": {
+    "at": 4,
+    "col": 6
+   }
+  },
+  "walk": {
+   "row": 1,
+   "frames": 8,
+   "fps": 11,
+   "loop": true
+  },
+  "attack_side": {
+   "row": 2,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4,
+   "step": 7
+  },
+  "attack_up": {
+   "row": 3,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4,
+   "step": 7
+  },
+  "attack_down": {
+   "row": 4,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4,
+   "step": 14
+  },
+  "skill": {
+   "row": 5,
+   "frames": 10,
+   "fps": 9,
+   "loop": false
+  },
+  "hurt": {
+   "row": 6,
+   "frames": 4,
+   "fps": 12,
+   "loop": false
+  },
+  "death": {
+   "row": 7,
+   "frames": 8,
+   "fps": 11,
+   "loop": false
+  }
+ },
+ "arrow": {},
+ "cast": {
+  "ways": [
+   "side"
+  ],
+  "land": 4,
+  "go": 4,
+  "blow": false,
+  "shot": null,
+  "beam": null
+ },
+ "far_hit": 4,
+ "far_dummy": true,
+ "second": {},
+ "box64": [
+  45,
+  47
+ ]
+}

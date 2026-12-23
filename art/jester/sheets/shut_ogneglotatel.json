@@ -1,0 +1,143 @@
+{
+ "id": "shut_ogneglotatel",
+ "name": "Огнеглотатель",
+ "tier": 3,
+ "skill": "Огненный плевок",
+ "look": "Голый торс в саже, усы подпалены, на поясе фляга с маслом. Обедает факелами и делится с каждым, кто подошёл.",
+ "parent": "shut_zhonglyor",
+ "frame": 160,
+ "anchor": [
+  76,
+  108
+ ],
+ "attack": "swing",
+ "skill_kind": "shot",
+ "far": [
+  2
+ ],
+ "scale": 1,
+ "roll": false,
+ "lob": false,
+ "anims": {
+  "idle": {
+   "row": 0,
+   "frames": 6,
+   "fps": 7,
+   "loop": true,
+   "blink": {
+    "at": 4,
+    "col": 6
+   }
+  },
+  "walk": {
+   "row": 1,
+   "frames": 8,
+   "fps": 11,
+   "loop": true
+  },
+  "attack_side": {
+   "row": 2,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4,
+   "step": 12
+  },
+  "attack_up": {
+   "row": 3,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4,
+   "step": 22
+  },
+  "attack_down": {
+   "row": 4,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4,
+   "step": 15
+  },
+  "skill": {
+   "row": 5,
+   "frames": 10,
+   "fps": 9,
+   "loop": false
+  },
+  "hurt": {
+   "row": 6,
+   "frames": 4,
+   "fps": 12,
+   "loop": false
+  },
+  "death": {
+   "row": 7,
+   "frames": 8,
+   "fps": 11,
+   "loop": false
+  },
+  "attack_upl": {
+   "row": 8,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4,
+   "step": 16
+  },
+  "attack_downl": {
+   "row": 9,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4,
+   "step": 23
+  },
+  "turn": {
+   "row": 10,
+   "frames": 4,
+   "fps": 18,
+   "loop": false
+  }
+ },
+ "arrow": {},
+ "cast": {
+  "ways": [
+   "side",
+   "up",
+   "down",
+   "upl",
+   "downl"
+  ],
+  "land": 7,
+  "go": 5,
+  "blow": false,
+  "shot": [
+   34,
+   25
+  ],
+  "beam": null
+ },
+ "far_hit": 7,
+ "far_dummy": true,
+ "second": {
+  "shut_fokusnik": {
+   "cast": {
+    "ways": [
+     "side"
+    ],
+    "land": 4,
+    "go": 4,
+    "blow": false,
+    "shot": null,
+    "beam": null
+   },
+   "frames": 10,
+   "far_hit": 4
+  }
+ },
+ "box64": [
+  46,
+  48
+ ]
+}

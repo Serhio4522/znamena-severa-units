@@ -523,7 +523,7 @@ class ChumnoyStrelok(BoneBow):
         shroom(a, 21, 9, -30, 1); shroom(a, 27, 5.4, -8, .8)
     def weapon(self, a, p):
         bow(a, p, 23, 8, 'obone', 4.2, 3, 'rag', None, 'slime')
-        for x in (-14, 9): a.E('slime', x, 2.4 + p.draw, 3, 2.4, vol=1); a.l('slime', 2, 1.6, x, 4 + p.draw, x, 7 + p.draw)
+        for x in (-14, 9): a.E('slime', x, 2.4 + 2.2 * p.draw, 3, 2.4, vol=1); a.l('slime', 2, 1.6, x, 4 + 2.2 * p.draw, x, 7 + 2.2 * p.draw)
     def aura(self, a, p):
         for i in range(5): q = p.t * 6.28 * (1 + i % 2) + i * 1.3; a.tone(K, 0, 30 + 27 * math.cos(q), 22 + 15 * math.sin(q * 1.3), 31 + 27 * math.cos(q), 22 + 15 * math.sin(q * 1.3))
     def fx(self, a, p):

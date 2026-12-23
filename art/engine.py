@@ -19,7 +19,7 @@ M.update(
 HIT = 4
 DIRS = ('side', 'up', 'down', 'upl', 'downl')
 MORE = ('up2', 'down2')                                      # только у луков и арбалетов: под 60°, чтобы стрела сразу смотрела на дальнюю цель
-ROWS = [('idle', 7, True), ('walk', 11, True), ('attack_side', 12, False), ('attack_up', 12, False), ('attack_down', 12, False), ('skill', 9, False), ('hurt', 12, False), ('death', 11, False), ('attack_upl', 12, False), ('attack_downl', 12, False), ('turn', 18, False)]
+ROWS = [('idle', 7, True), ('walk', 11, True), ('attack_side', 12, False), ('attack_up', 12, False), ('attack_down', 12, False), ('skill', 9, False), ('hurt', 12, False), ('death', 11, False), ('attack_upl', 12, False), ('attack_downl', 12, False), ('turn', 18, False)]      # turn у зверей не рисуется: их картинку игра отражает сразу
 
 
 # ------------------------------------------------------------------ позы
@@ -126,6 +126,7 @@ def skill(u):
 
 
 def poses(u, a):
+    if hasattr(u, 'motion'): return u.motion(a)                # у зверей свой скелет
     if a.startswith('attack_'):
         ks = attack(u, a[7:]); [u.wind(k) for k in ks]; return ks
     if a == 'idle': return bows.idle(u)
@@ -183,7 +184,7 @@ def loosebone(a, mat='bone', L=8, w=2.4):
 
 
 # ------------------------------------------------------------------ кадр
-DEF = dict(f=0, th=90, k=0, hold=False, nock=False, bolt=False, vib=0, shot=0, pull=False, away=False, crumb=0, diss=0, gone=False, fo=180, fh=180, tilt=0, sv=1, cast=0, two=0)
+DEF = dict(f=0, th=90, k=0, hold=False, nock=False, bolt=False, vib=0, shot=0, pull=False, away=False, crumb=0, diss=0, gone=False, fo=180, fh=180, tilt=0, sv=1, cast=0, two=0, spin=0, sheer=0)
 
 
 HEX = (62, 54)                                              # шаг клетки поля: вправо и между рядами (ряды сдвинуты на полклетки)
@@ -195,6 +196,7 @@ def cell(col, row=0):
 
 
 def frame(u, p, arrows=True, view=0):
+    if hasattr(u, 'picture'): return u.picture(p, arrows, view)
     p = NS(**p); p.u = u
     for k, v in DEF.items():
         if not hasattr(p, k): setattr(p, k, v)
@@ -207,7 +209,8 @@ def frame(u, p, arrows=True, view=0):
     c, sc = p.crumb, u.size; hov = 0
     if u.hover: hov = u.hover + (1.6 * math.sin(p.t * math.tau) if p.pose in ('idle', 'walk') else 0) + 5 * p.diss
     st = 1 if u.kind == 'bow' and (p.hold or p.shot) else 0; fall = p.fall
-    with a.at(-view, 0), a.at(30 + p.dx * .6 + 9 * fall, 60 + p.dy - hov - u.fat * min(1, fall), p.tilt - 88 * fall, sc * getattr(p, 'sq', 1), sc * p.sv), a.at(-30, -60):
+    sx, sy = 30 + p.dx * .6, 36 + p.dy
+    with a.at(-view, 0), a.at(sx, sy, p.spin), a.at(-sx, -sy), a.at(30 + p.dx * .6 + 9 * fall, 60 + p.dy - hov - u.fat * min(1, fall), p.tilt - 88 * fall, sc * getattr(p, 'sq', 1), sc * p.sv), a.at(-30, -60):
         a.use('legs')
         with a.at(30, 60, 0, 1 + .25 * c, 1 - .7 * c), a.at(-30, -60): u.legs(a, p)
         lean = a.at(30 + p.dx * .4, 47 + p.bob - u.long, p.lean * .8)
@@ -231,7 +234,7 @@ def frame(u, p, arrows=True, view=0):
             if p.smear: a.use('smear'); rig.smear(a, u, p)
             a.use('fx')
             if p.pose == 'skill' and (p.f < 9 or u.far):
-                if not u.long: u.fx(a, p)
+                if not u.long and not u.ground: u.fx(a, p)
             elif u.kind == 'magic' and p.pose == 'attack':
                 x, y = tip(u, p)
                 if p.shot:
@@ -250,7 +253,7 @@ def frame(u, p, arrows=True, view=0):
             for i in range(3 + u.tier):
                 x = 4 + (i * 23 + 7) % 54; h = max(0, 1 - c) * (14 + i % 3 * 8)
                 with a.at(30 + (x - 30) * (.5 + .5 * c), 60 - i % 2 * 2 - h, i * 47 + c * 90): loosebone(a, u.bonemat, 7 + i % 3)
-    if u.long and p.pose == 'skill' and (p.f < 9 or u.far):          # у великана эффект стоит на земле и не крутится вместе с ним в прыжке
+    if (u.long or u.ground) and p.pose == 'skill' and (p.f < 9 or u.far):          # у великана эффект стоит на земле и не крутится вместе с ним в прыжке
         q = NS(**p.__dict__); v = lambda h: (h[0] + p.dx, h[1] - u.long + p.bob + p.dy); q.hand = v(p.hand); a.use('fx')
         if hasattr(p, 'aim'): q.aim = (v(p.aim[0]), p.aim[1])
         with a.at(30 - view, 60, 0, sc), a.at(-30, -60): u.fx(a, q)
@@ -260,6 +263,9 @@ def frame(u, p, arrows=True, view=0):
     a.use('fxback')
     if not c and fall < .1 and p.diss < .15 and not view: u.aura(a, NS(**{**p.__dict__, 't': p.f / 8}) if p.pose in ('attack', 'skill') else p)    # дымка и снег не замирают во время удара
     if u.hover: ghostly(a, u, p)
+    if p.sheer:                                                  # невидимка: сам боец просвечивает, эффект нет
+        for n, L in a.layers.items():
+            if not n.startswith('fx'): L[..., 3] = (L[..., 3] * (1 - .8 * p.sheer)).astype(np.uint8)
     return a
 
 
@@ -320,11 +326,11 @@ def ghostly(a, u, p):
 
 # ------------------------------------------------------------------ база бойца
 class Fighter:
-    tier = 0; size = 1.0; scale = 1; kind = 'swing'; dies = 'crumble'; roll = False; lob = False; long = 0; fat = 13; lie = 86; hover = 0; fade = 99; halo = None; offfree = False; bonemat = 'bone'
+    tier = 0; size = 1.0; scale = 1; kind = 'swing'; dies = 'crumble'; roll = False; lob = False; long = 0; fat = 13; lie = 86; hover = 0; fade = 99; halo = None; offfree = False; bonemat = 'bone'; ground = False      # ground — эффект умения стоит на земле, даже когда боец в прыжке
     sh = SH; so = SO; arm = 'sleeve'; aw = 7; reach = 12; hand = (47, 42); wa = 8; off = (14, 43); far = ()
     wlen = 22; swidth = 9; smear = 'linen'; sleeve = 'bone'; cuff = None; glove = 'bone'
     sk = 'cast'; cast = dict(hand=(49, 30), wa=-4, off=(10, 36), lean=-2, bob=-1)
-    bd = 8; pull = 13; alen = 24; muzzle = 4; rest_draw = 0; fore = 9        # лук
+    bd = 8; pull = 16; alen = 30; muzzle = 4; rest_draw = 0; fore = 9        # лук
     folk = False
     def hand_free(self, th): return (16, 33) if th < 150 else (15, 38)
     def wind(self, k): pass                                  # поправить замах
