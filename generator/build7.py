@@ -194,8 +194,8 @@ def img_tag(data, w, h, name):
 def jester_pics():
     d = os.path.join(HERE, 'pics', 'jester')
     return {n: (open(os.path.join(d, f), 'rb').read(), w, h) for n, (f, w, h) in json.load(open(os.path.join(d, 'sizes.json'), encoding='utf8')).items()}
-def merchant_pics():      # calm stance from art/merchant/idle64, one scale (x2) for everybody, so higher tiers really look bigger
-    d = os.path.join(HERE, '..', 'art', 'merchant'); out = {}
+def branch_pics(branch):      # calm stance from art/<branch>/idle64, one scale (x2) for everybody, so higher tiers really look bigger
+    d = os.path.join(HERE, '..', 'art', branch); out = {}
     for f in sorted(glob.glob(os.path.join(d, 'sheets', '*.json'))):
         m = json.load(open(f, encoding='utf8')); b = open(os.path.join(d, 'idle64', m['id'] + '.png'), 'rb').read()
         out[m['name']] = (b, 128, 128)
@@ -600,11 +600,11 @@ def price_extra(*texts):
         return y
     return f
 tree_page('13. Купец', 'v7_merchant', 'Ветка Купца', 'Торговля, удача и богатство. Сам почти не бьёт, зато приносит отряду деньги и превращает золото в силу.',
-          V.MERCHANT, '#FFFFF0', '#975A16', price_extra(V.MIDAS_NOTE), pics=merchant_pics(), nodew=391)
+          V.MERCHANT, '#FFFFF0', '#975A16', price_extra(V.MIDAS_NOTE), pics=branch_pics('merchant'), nodew=391)
 tree_page('14. Колдун', 'v7_sorcerer', 'Ветка Колдуна', 'Огонь и лёд, проклятия и духи, некромантия. Сильные чары, но мало ОЗ и слабый удар.',
           V.SORCERER, '#F0FFF4', '#276749', price_extra(V.SORCERER_NOTE))
 tree_page('15. Лучник', 'v7_archer', 'Ветка Лучника (замок)', 'Арбалеты, вольные стрелки, охотники. Лучники из резерва замка.',
-          V.ARCHER, '#EBF8FF', '#2C5282', price_extra())
+          V.ARCHER, '#EBF8FF', '#2C5282', price_extra(), pics=branch_pics('archer'), nodew=391)
 tree_page('16. Скелет', 'v7_skeleton', 'Ветка Скелета', 'Поднятые мертвецы. Серые карточки растут без хозяина, фиолетовые только при Некроманте в отряде.',
           V.SKELETON, '#EDF2F7', '#4A5568', price_extra())
 tree_page('17. Дух', 'v7_spirit', 'Ветка Духа', 'Призванные духи. Ветки Призрака и Полтергейста растут сами. Ветка Хранителя и фиолетовые улучшения открываются только при Шамане в отряде.',

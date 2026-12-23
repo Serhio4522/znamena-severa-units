@@ -1,0 +1,101 @@
+{
+ "id": "tyazhely_arbaletchik",
+ "name": "Тяжёлый арбалетчик",
+ "tier": 2,
+ "skill": "Павеза",
+ "look": "Кираса, железный шлем с золотым гребнем и плюмажем и воронёный подбородник. За спиной павеза: ставит её перед собой, как стену.",
+ "parent": "arbaletchik",
+ "frame": 160,
+ "anchor": [
+  76,
+  108
+ ],
+ "attack": "xbow",
+ "skill_kind": "cast",
+ "anims": {
+  "idle": {
+   "row": 0,
+   "frames": 6,
+   "fps": 7,
+   "loop": true
+  },
+  "walk": {
+   "row": 1,
+   "frames": 8,
+   "fps": 11,
+   "loop": true
+  },
+  "attack_side": {
+   "row": 2,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4
+  },
+  "attack_up": {
+   "row": 3,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4
+  },
+  "attack_down": {
+   "row": 4,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4
+  },
+  "skill": {
+   "row": 5,
+   "frames": 10,
+   "fps": 9,
+   "loop": false
+  },
+  "hurt": {
+   "row": 6,
+   "frames": 4,
+   "fps": 12,
+   "loop": false
+  },
+  "death": {
+   "row": 7,
+   "frames": 8,
+   "fps": 11,
+   "loop": false
+  }
+ },
+ "arrow": {
+  "side": {
+   "col": 0,
+   "cell": 64,
+   "angle": 90,
+   "start": [
+    32,
+    -22
+   ]
+  },
+  "up": {
+   "col": 1,
+   "cell": 64,
+   "angle": 14,
+   "start": [
+    17,
+    -50
+   ]
+  },
+  "down": {
+   "col": 2,
+   "cell": 64,
+   "angle": 166,
+   "start": [
+    16,
+    10
+   ]
+  }
+ },
+ "box64": [
+  46,
+  48
+ ]
+}

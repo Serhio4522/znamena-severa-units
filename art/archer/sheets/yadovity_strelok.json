@@ -1,0 +1,101 @@
+{
+ "id": "yadovity_strelok",
+ "name": "Ядовитый стрелок",
+ "tier": 2,
+ "skill": "Ядовитая стрела",
+ "look": "Фиолетовый капюшон и платок на лице. На поясе склянки, остриё каждой стрелы капает ядом.",
+ "parent": "volny_strelok",
+ "frame": 160,
+ "anchor": [
+  76,
+  108
+ ],
+ "attack": "bow",
+ "skill_kind": "shot",
+ "anims": {
+  "idle": {
+   "row": 0,
+   "frames": 6,
+   "fps": 7,
+   "loop": true
+  },
+  "walk": {
+   "row": 1,
+   "frames": 8,
+   "fps": 11,
+   "loop": true
+  },
+  "attack_side": {
+   "row": 2,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4
+  },
+  "attack_up": {
+   "row": 3,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4
+  },
+  "attack_down": {
+   "row": 4,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4
+  },
+  "skill": {
+   "row": 5,
+   "frames": 10,
+   "fps": 9,
+   "loop": false
+  },
+  "hurt": {
+   "row": 6,
+   "frames": 4,
+   "fps": 12,
+   "loop": false
+  },
+  "death": {
+   "row": 7,
+   "frames": 8,
+   "fps": 11,
+   "loop": false
+  }
+ },
+ "arrow": {
+  "side": {
+   "col": 0,
+   "cell": 64,
+   "angle": 90,
+   "start": [
+    44,
+    -18
+   ]
+  },
+  "up": {
+   "col": 1,
+   "cell": 64,
+   "angle": 14,
+   "start": [
+    22,
+    -56
+   ]
+  },
+  "down": {
+   "col": 2,
+   "cell": 64,
+   "angle": 166,
+   "start": [
+    20,
+    16
+   ]
+  }
+ },
+ "box64": [
+  46,
+  49
+ ]
+}
