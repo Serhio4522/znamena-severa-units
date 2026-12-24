@@ -171,6 +171,11 @@ SS = dict(
     lov_zhelezny=('crank@.85', 'miss_whoosh@.65+chain*.5', 'shield_plant*.8+trap'), lov_titanov=('crank@.65+giant*.3@1.3', 'miss_whoosh@.5+chain*.6', 'shield_plant@.7+trap@.75+quake*.3@1.4'),
     chumnoy_strelok=('flies', 'poison_arrow@.68+flies*.4', 'venom_splash@.85+flies*.6@.9'))
 
+# Шут Сергея: звуки те же, своё только там, где другая вещь в руке
+for i in [i for i in U if i.startswith('shut_')]: U['s_' + i] = dict(U[i])
+for i in [i for i in SS if i.startswith('shut_')]: SS['s_' + i] = SS[i]
+u('s_shut_ulichny_shut', 'pin'); U['s_shut_nasmeshnik']['w'] = 'fist'; U['s_shut_skomorokh']['w'] = 'pin'
+
 BODY = dict(      # шаг, получил урон, гибель [(кадр, звук)], разворот
     human=('step_grass', 'flesh_hit', [(1, 'flesh_hit*.6'), (4.6, 'death_fall')], 'step_grass*.8@1.1'), armor=('step_grass+chain*.12', 'armor_hit', [(1, 'armor_hit*.6'), (4.6, 'death_fall+armor_hit*.6@.85')], 'step_grass*.8+chain*.12'),
     big=('step_heavy*.45@1.1', 'flesh_hit@.85+blunt_hit*.4', [(1, 'flesh_hit*.6@.85'), (4.6, 'death_fall@.85+step_heavy*.7')], 'step_heavy*.35@1.2'), bone=('step_bone*.45', 'bone_hit@.9', [(1, 'bone_hit*.7'), (2.6, 'bones_fall')], 'step_bone*.4'),

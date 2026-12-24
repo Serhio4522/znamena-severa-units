@@ -5,10 +5,10 @@ from pathlib import Path
 from concurrent.futures import ProcessPoolExecutor
 from PIL import Image, ImageChops, ImageOps
 ART = Path(__file__).resolve().parent
-sys.path[:0] = [str(ART), str(ART / 'skeleton'), str(ART / 'spirit'), str(ART / 'sorcerer'), str(ART / 'giant'), str(ART / 'beast'), str(ART / 'jester'), str(ART / 'assassin'), str(ART / 'trapper')]
+sys.path[:0] = [str(ART), str(ART / 'skeleton'), str(ART / 'spirit'), str(ART / 'sorcerer'), str(ART / 'giant'), str(ART / 'beast'), str(ART / 'jester'), str(ART / 'assassin'), str(ART / 'trapper'), str(ART / 'jester2')]
 import engine, bows, rig, skills
 from kit import Art, N, OX, OY
-MOD = dict(merchant='units', archer='archers', skeleton='skeletons', spirit='spirits', sorcerer='sorcerers', giant='giants', beast='beasts', jester='jesters', assassin='assassins', trapper='trappers')      # папка ветки -> файл бойцов
+MOD = dict(merchant='units', archer='archers', skeleton='skeletons', spirit='spirits', sorcerer='sorcerers', giant='giants', beast='beasts', jester='jesters', assassin='assassins', trapper='trappers', jester2='jesters2')      # папка ветки -> файл бойцов
 FRAME = dict(merchant=rig.frame, archer=bows.frame)                                         # остальные рисует engine
 GROUPS = dict(body=('hfire', 'wback', 'back', 'legs', 'body', 'head'), off_arm=('armL', 'off'), arm=('armR', 'arm'), weapon=('weapon',), hand=('hand',))
 A = 64                                                         # клетка картинки снаряда
@@ -34,7 +34,7 @@ B = 128                                                        # клетка к
 def cast(br, u, frame, HERE):
     """дальнее умение по частям, чтобы игра могла применить его на любого врага:
     cast/имя.png — сам боец во все стороны без летящей стрелы, boom/имя.png — первый кадр снаряд (летит вправо), дальше 10 кадров у цели, ноги цели в точке (64, 112)"""
-    blow = getattr(u, 'sk', '') == 'blow'; aims = getattr(u, 'sk', '') == 'shot'; ways = engine.DIRS + engine.MORE * (u.kind in ('bow', 'xbow')) if aims else engine.DIRS if blow else ('side',); ways = tuple(w for w in ways if w not in getattr(u, 'noway', ())); land = getattr(u, 'land', bows.LAND); fly = aims or u.kind == 'throw' or getattr(u, 'toss', False); cut = 0; hits = []
+    blow = getattr(u, 'sk', '') == 'blow'; aims = getattr(u, 'sk', '') == 'shot'; ways = engine.DIRS + engine.MORE * (u.kind in ('bow', 'xbow')) if aims else engine.DIRS if blow else ('side',); ways = tuple(w for w in ways if w not in getattr(u, 'noway', ())); land = getattr(u, 'land', bows.LAND); fly = aims or getattr(u, 'flies', u.kind == 'throw') or getattr(u, 'toss', False); cut = 0; hits = []
     body = Image.new('RGBA', (N * 10, N * len(ways))); boom = Image.new('RGBA', (B * 11, B)); tx = OX + 30 + round(u.far[0] * 62 / getattr(u, 'scale', 1))
     for r, w in enumerate(ways):
         ps = u.motion('skill', w) if hasattr(u, 'motion') else (engine.shoot if u.kind in ('magic', 'throw') else bows.skill)(u, w) if aims else rig.blow(u, w) if blow else poses(br, u, 'skill')

@@ -69,6 +69,11 @@ u('ub_duelyant', 'touch', 1, 'parry'); u('ub_fekhtovalshchik', 'blow', 1, 'lunge
 u('lov_zverolov', 'shot', 2, 'snare', [('slow', 1)], toss=20, trap='silok'); u('lov_kapkanshchik', 'shot', 2, 'trap', [('trap', 1)], toss=20, trap='kapkan'); u('lov_brakoner', 'shot', 2, 'traps', [('trap', 1)], toss=20, trap='rossyp')
 u('lov_setochnik', 'shot', 2, 'net', [('trap', 1), ('slow', 2)], toss=20, trap='set', net=3); u('lov_zhelezny', 'shot', 2, 'trap', [('trap', 1), ('slow', 2)], toss=20, trap='zhelezny'); u('lov_titanov', 'shot', 2, 'jawbig', [('trap', 1), ('crack', 0)], toss=20, trap='titan')
 
+# Шут Сергея (jester2): правила те же, что у shut_, отличается только показ. drift — добыча летит от врага к вору, где бы враг ни стоял
+for k in [k for k in S if k.startswith('shut_')]: S['s_' + k] = dict(S[k])
+for k, n in (('karmannik', 'coin'), ('master_vor', 'purse'), ('medvezhatnik', 'key')): u('s_shut_' + k, 'blow', 1, n, drift=int(k != 'medvezhatnik'))
+u('s_shut_plut', 'gaze', 3, 'crown'); u('s_shut_kanatokhodets', 'blow', 1, 'wind'); S['s_shut_shtorm_klinkov'].pop('each'); S['s_shut_ogneglotatel'].pop('fromxy'); S['s_shut_feyerverker']['toss'] = 18
+
 # Умения, которые боец сохранил от прошлых ступеней и применяет отдельной кнопкой: боец='от кого умение'. Движение рисует сам боец: branch.py берёт у предка только позу умения и эффект.
 # Остальные старые способности (Торг, Нежить, Бесплотный, Охота, Удача и такие же) работают сами, движения у них нет
 SECOND = dict(
@@ -85,6 +90,7 @@ SECOND = dict(
     shut_zhonglyor_klinkov='shut_fokusnik', shut_shtorm_klinkov='shut_fokusnik', shut_ogneglotatel='shut_fokusnik', shut_feyerverker='shut_fokusnik', shut_shuler='shut_plut', shut_korol_shulerov='shut_plut', shut_korol_vorov='shut_master_vor',
     medved_strazh='boevoy_medved', medved_shatun='boevoy_medved', ub_prizrak='ub_nochnoy', ub_naemnyy='ub_otravitel', ub_assasin='ub_naemnyy ub_otravitel', ub_master_gildii='ub_naemnyy ub_otravitel', ub_master_yadov='ub_alkhimik',
     ub_tantsuyushchiy='ub_master_klinka', lov_setochnik='lov_brakoner')
+SECOND.update({'s_' + k: ' '.join('s_' + x for x in v.split()) for k, v in SECOND.items() if k.startswith('shut_')})
 
 
 # обычный удар или выстрел, который сам накладывает эффект: имя способности -> эффект

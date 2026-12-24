@@ -8,11 +8,11 @@ from pathlib import Path
 ART = Path(__file__).resolve().parent
 OUT = ART.parent.parent / 'Тест способностей' / 'Тест способностей.html'
 COPY = ART.parent / OUT.parent.name / OUT.name                  # копия для гита
-MOD = dict(merchant='units', archer='archers', skeleton='skeletons', spirit='spirits', giant='giants', sorcerer='sorcerers', beast='beasts', jester='jesters', assassin='assassins', trapper='trappers')      # новую ветку дописать сюда и в branch.py
+MOD = dict(merchant='units', archer='archers', skeleton='skeletons', spirit='spirits', giant='giants', sorcerer='sorcerers', beast='beasts', jester='jesters', assassin='assassins', trapper='trappers', jester2='jesters2')      # новую ветку дописать сюда и в branch.py
 
-TREE = dict(merchant='MERCHANT', archer='ARCHER', skeleton='SKELETON', spirit='SPIRIT', giant='GIANT', sorcerer='SORCERER', jester='JESTER_A', beast='BEASTS2', assassin='ASSASSIN')
-NAME = dict(merchant='Купец', archer='Лучник', skeleton='Скелет', spirit='Дух', giant='Великан', sorcerer='Колдун', beast='Звери', jester='Шут', assassin='Убийца', trapper='Ловец')
-BETA = ('beast', 'jester', 'assassin', 'trapper')              # автор ещё обсудит эти модельки: под каждой стоит «бета»
+TREE = dict(merchant='MERCHANT', archer='ARCHER', skeleton='SKELETON', spirit='SPIRIT', giant='GIANT', sorcerer='SORCERER', jester='JESTER_A', jester2='JESTER_A', beast='BEASTS2', assassin='ASSASSIN')
+NAME = dict(merchant='Купец', archer='Лучник', skeleton='Скелет', spirit='Дух', giant='Великан', sorcerer='Колдун', beast='Звери', jester='Шут', assassin='Убийца', trapper='Ловец', jester2='Шут Сергея')
+BETA = ('beast', 'jester', 'assassin', 'trapper', 'jester2')              # автор ещё обсудит эти модельки: под каждой стоит «бета»
 
 
 PIX = {}

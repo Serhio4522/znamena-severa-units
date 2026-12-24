@@ -66,6 +66,10 @@ const RULES={
  // Ловец. max — сколько ловушек за бой, field — сколько стоит сразу, per — сколько за одно действие, big — во сколько раз сильнее по большим, hid — враг не видит
  lov_zverolov:{m:'act',trap:{max:1,st:[ST('slow',1,{move:-2})]}},lov_kapkanshchik:{m:'act',trap:{max:2,hid:1,dmg:15,st:[ST('trap',1,{move:-99})]}},lov_brakoner:{m:'act',trap:{per:2,field:4,hid:1,dmg:15,st:[ST('trap',1,{move:-99})]}},
  lov_setochnik:{m:'act',trap:{st:[ST('trap',1,{move:-99,dodge:-.3}),ST('slow',2,{move:-2})]}},lov_zhelezny:{m:'act',trap:{max:1,hid:1,dmg:30,st:[ST('trap',1,{move:-99}),ST('slow',2,{move:-2})]}},lov_titanov:{m:'act',trap:{max:1,hid:1,dmg:70,big:2,st:[ST('trap',1,{move:-99}),ST('crack',0,{def:-4})]}}};
+// Шут Сергея (art/jester2): те же правила. volley — сколько ножей в обычном броске, vault — прыжок рисует страница: на врага и за него
+for(const k in RULES)if(k.startsWith('shut_'))RULES['s_'+k]=RULES[k];
+Object.assign(RULES,{s_shut_shtorm_klinkov:{...RULES.shut_shtorm_klinkov,volley:7},s_shut_kanatokhodets:{...RULES.shut_kanatokhodets,vault:1}});
+const troupe=e=>base(e).branch.id==='jester2';
 const MODE={hit:'каждый удар',pass:'работает всегда',out:'вне боя'};
 // чем бьёт: стрелы и колющее слабее по нежити, дробящее сильнее; магия проходит сквозь бесплотность
 const ARROWS='bow xbow xbow_heavy xbow_long leaf bigbow poison poison_big viper curse harpoon tusk bonepoison bonebow deadbow light plague'.split(' '),STAB='throwknife rapier trident bigharpoon dagger snake quill bonespear pike knives manyknives'.split(' '),BLADE='bite claws dragonbite hydrabite katana rust boneaxe scythe hook'.split(' '),HEAVY=['kostyanoy_golem','kostyanoy_koloss','kostyanoy_titan'];
@@ -91,7 +95,7 @@ const inFront=(t,a)=>{const d=P(a)[0]-P(t)[0],f=t===me?face:t.f||1;return!d||Mat
 const behind=(t,c)=>!t.unit||c[0]!==P(t)[0]&&Math.sign(c[0]-P(t)[0])!==(t===me?face:t.f||1);
 const gain=(e,n)=>{if(e&&!e.dead&&!e.ill&&e.unit)e.xp=(e.xp||0)+n};
 // боец, которого бьют, показывает способность, которая сработала сама: парировал, отскочил, закрыл собой
-const react=(q,k)=>{const A=q!==me&&rl(q).length&&q.unit.ab.find(A=>A.r[k]!==undefined&&(A.c||!A.d));if(A)q.pose={t:clock,A}};
+const react=(q,k)=>{const A=q!==me&&rl(q).length&&q.unit.ab.find(A=>A.r[k]!==undefined&&(A.c||!A.d));if(A)q.pose={t:clock,A};const M=q!==me&&q.unit&&troupe(q)&&q.unit.ab.find(A=>A.r[k]!==undefined);if(M)float(q,M.n,'#ffd866')};
 
 // сколько урона нанесёт a по t: [от, до]
 function calc(a,t,o={}){const k=kindOf(a),far=dist(P(a),P(t))>1,shot=k==='arrow'||base(a).range>1&&k!=='magic';let x=o.x??1,def=armorOf(t)*(1-Math.max(o.pierce||0,o.strike?has(a,'pierce')||0:0));
@@ -148,7 +152,7 @@ function hitOn(a,t,o){if(t.dead||t.tmp)return false;const close=!o.area&&base(a)
  if(!o.area&&!o.inn&&base(t).branch.id==='trapper'){const b=live().find(e=>e!==t&&e!==a&&!foeOf(e,t)&&has(e,'warden')&&dist(P(e),P(t))===1);if(b){react(b,'warden');float(b,'закрыл собой','#8fd0ff');hitOn(a,b,{...o,inn:has(b,'warden')});return false}}
  if(close&&has(t,'slip')&&base(t).agi>base(a).agi){const c=ring(P(t),1).filter(c=>!same(c,P(t))&&free(c)).sort((x,y)=>dist(y,P(a))-dist(x,P(a)))[0];if(c){react(t,'slip');float(t,'отскочил','#cfd8dc');slide(t,c);reply(t,a,has(t,'slip'));return false}}
  if(close&&has(t,'parry')){const k=has(t,'parryAll')?a.uid:0;t.par=t.par||[];if(!t.par.includes(k)){t.par.push(k);react(t,'parry');float(t,'отбил удар','#cfd8dc');reply(t,a,has(t,'parry'));return false}}
- if(!o.area&&rnd()<Math.max(0,(has(t,'dodge')||0)+sum(t,'dodge'))+sum(a,'blind')){float(t,'мимо','#cfd8dc');react(t,has(t,'mock')?'mock':'laugh');if(has(t,'mock'))addSt(a,[ST('weak',2,{out:-.15})],t);if(has(t,'laugh')&&rnd()<has(t,'laugh'))addSt(a,[ST('stun',1,{stun:1})],t);return false}
+ if(!o.area&&rnd()<Math.max(0,(has(t,'dodge')||0)+sum(t,'dodge'))+sum(a,'blind')){float(t,'мимо','#cfd8dc');react(t,has(t,'mock')?'mock':has(t,'laugh')?'laugh':'dodge');if(has(t,'mock'))addSt(a,[ST('weak',2,{out:-.15})],t);if(has(t,'laugh')&&rnd()<has(t,'laugh'))addSt(a,[ST('stun',1,{stun:1})],t);return false}
  const[lo,hi]=calc(a,t,o),V=o.strike&&has(a,'vs')&&(base(t).branch.id==='sorcerer'||base(t).range>1),n=hurt(t,lo+rnd()*(hi-lo),a,V?'×'+has(a,'vs'):''),melee=base(a).range===1&&dist(P(a),P(t))===1;
  if(n&&!t.dead&&has(t,'rage')&&(t.fury||0)<has(t,'rage')[1]){t.fury=(t.fury||0)+1;t.atkUp=(t.atkUp||0)+has(t,'rage')[0];addSt(t,[ST('rage',0,{up:1})]);float(t,'+'+Math.round(t.fury*has(t,'rage')[0]*100)+'% урона','#ffb04a');react(t,'rage')}
  if(melee&&has(t,'thorns')&&n){react(t,'thorns');const k=hurt(a,Math.max(1,n*has(t,'thorns')),t,'шипы врага');if(k)say(`${base(a).name} укололся о шипы: ${base(t).name} вернул ${Math.round(has(t,'thorns')*100)}% урона`)}if(melee&&o.strike&&!t.dead&&has(t,'counter')&&!sum(t,'stun')&&!a.dead){react(t,'counter');reply(t,a,has(t,'counter'))}
@@ -173,10 +177,10 @@ function special(R,q,s,n){
  if(R.swap){const c=q.c;q.c=[...pos];pos=[...c];q.born=clock;wayKey='';snare(q);snare(me);return 1}
  if(R.strip){const l=q.st.filter(e=>GOOD.includes(e.i)&&(R.strip!==3||e.i==='shield'));q.st=q.st.filter(e=>!l.includes(e));float(q,l.length?'без усилений':'усилений нет','#ffd866');if(R.strip===2)for(const e of l.slice(0,1))me.st.push({...e,t:clock,fresh:true});return 1}
  if(R.later){const a=me.qi||0;me.qi=99;q.qi=-99;float(q,'ходит последним','#ffd866');return 1}
- if(R.ace){q.done=1;me.again=1;float(q,'теряет ход','#ffd866');return 1}
+ if(R.ace){stealCard(q);q.done=1;me.again=1;float(q,'теряет ход','#ffd866');return 1}
  if(R.order){pickCell={l:ring(q.c,R.order).filter(c=>free(c)),fn:c=>slide(q,c)};say('Куда шагнёт враг? Нажмите на жёлтую клетку');return 1}
  if(R.mimic){const L=lastFoe[me.ally?0:1];if(!L)return 1;const T=foes.filter(x=>foeOf(x,me)&&(x===q||(L.k.area&&dist(x.c,q.c)<=L.k.area)||(L.k.aim==='around'&&dist(x.c,pos)<=L.k.r)));for(const x of T){if(L.r.x||L.r.flat)hitOn(me,x,{x:(L.r.flat?1:L.r.x)*R.mimic,flat:L.r.flat,area:1});if(!x.dead)addSt(x,L.r.st,me)}float(me,L.n,'#ffd866');return 1}
- if(R.over){const c=[2*q.c[0]-pos[0],2*q.c[1]-pos[1]];if(hitOn(me,q,{x:R.x,strike:1}))onHit(q,0,1);if(free(c)){pos=c;wayKey=''}return 1}
+ if(R.over){const c=[2*q.c[0]-pos[0],2*q.c[1]-pos[1]];if(hitOn(me,q,{x:R.x,strike:1}))onHit(q,0,1);if(!R.vault&&free(c)){pos=c;wayKey=''}return 1}
  return 0}
 let pickCell=null;
 // способности на себя
@@ -258,7 +262,7 @@ function settled(j){settle();if(me.dead&&!me.gone){after=null;fell();return true
 // сколько стоит движение
 function pay(q,A,free){const acts=q.some(s=>s.a.startsWith('attack')||s.a==='skill'||s.pay),steps=q.filter(s=>s.a==='walk'&&!s.dash).length;me.undo={act:me.act,cd:{...me.cd},used:{...me.used},gold,xp:me.xp};me.ran=steps||(turns?me.ran:0);if(steps)me.st=me.st.filter(e=>!(e.v&&e.v.pavise));
  if(acts&&!free){const plain=q.some(s=>s.a.startsWith('attack')),R=plain?PLAIN:A.r;gain(me,1);if(!R.useMove){me.fought=1;me.amb=0;if(sum(me,'hide')&&me.st.some(e=>e.i==='hide')){me.amb=1;me.out=1;me.st=me.st.filter(e=>e.i!=='hide')}}if(turns&&!R.useMove){me.act=0;me.mv=0}else if(R.useMove)me.mv=0;
-  if(!plain){if(R.cd)me.cd[A.n]=R.cd+1;if(R.once)me.used[A.n]=1;if(R.trap&&R.trap.max)me.used[A.n]=(me.used[A.n]||0)+1;if(R.spend){me.spent=Math.round(gold*R.spend);gold-=me.spent;float(me,'−'+me.spent+' золота','#ffd866')}if(R.m==='act')lastFoe[me.ally?1:0]={r:R,k:A.k,n:A.n}}
+  if(!plain&&troupe(me))float(me,A.n,'#ffd866');if(!plain){if(R.cd)me.cd[A.n]=R.cd+1;if(R.once)me.used[A.n]=1;if(R.trap&&R.trap.max)me.used[A.n]=(me.used[A.n]||0)+1;if(R.spend){me.spent=Math.round(gold*R.spend);gold-=me.spent;float(me,'−'+me.spent+' золота','#ffd866')}if(R.m==='act')lastFoe[me.ally?1:0]={r:R,k:A.k,n:A.n}}
   if((plain||R.m==='hit'||R.strike)&&has(me,'reload'))me.cd.shot=2;if(cur.range>1&&sum(me,'hide')){me.seen=1}}
  else if(steps)me.mv=Math.max(0,me.mv-steps);wayKey=''}
 const mvLeft=()=>me.dead?0:turns?Math.max(0,me.mv):moveOf(me),canHit=()=>!me.dead&&(!turns||me.act>0)&&!(turns&&me.cd.shot);
@@ -288,6 +292,11 @@ function panel(){if(!cur||!$('#stats'))return;const u=base(me),n=(t,x,b)=>'<span
  if(document.activeElement!==$('#gold'))$('#gold').value=gold;
  $('#left').textContent=!turns?'Ходы выключены: бейте и ходите сколько угодно':me.dead?'Погиб':me.done?'Уже сходил в этом круге':me.act>0?'Может пройти '+mvLeft()+' и ударить'+(me.cd.shot?'. Оружие перезаряжается':''):'Сходил';$('#end').textContent='Новый круг (Enter)';
  cur.ab.forEach((A,i)=>{const b=document.querySelector('#abs [data-i="'+i+'"]');if(!b)return;const w=A.r.m==='act'?blocked(A):'';b.classList.toggle('off',!!w);b.querySelector('small').textContent=A.r.m==='act'?w||(A.r.cd?'перезарядка '+A.r.cd:A.r.once?'раз за бой':'можно применить'):MODE[A.r.m]});rail()}
-function rail(){const l=turns?[me,...order().filter(e=>e!==me&&!passive(e))].filter(e=>!e.dead):[],key=round+'|'+l.map(e=>e.uid+':'+e.ally).join();if(key===railKey)return;railKey=key;const box=$('#rail');box.replaceChildren();if(!turns)return;const t=document.createElement('b');t.textContent='Круг '+round;box.append(t);
- for(const e of l){const c=document.createElement('canvas');c.width=c.height=48;const g=c.getContext('2d'),u=base(e);g.imageSmoothingEnabled=false;const draw=()=>put(g,u,'idle',0,24,u===DUM?54:(u.scale||1)>1?56:52,1,1);if(u.img.complete&&u.img.width)draw();else u.img.onload=draw;c.title=u.name;c.className=(e.ally?'a':'f')+(e===me?' now':'');c.onclick=()=>{if(e!==me&&!job)take(e)};box.append(c)}}
+function rail(){const l=turns?[me,...(me.again?[me]:[]),...order().filter(e=>e!==me&&!passive(e))].filter(e=>!e.dead):[],key=round+'|'+l.map(e=>e.uid+':'+e.ally).join();if(key===railKey)return;railKey=key;const box=$('#rail');box.replaceChildren();if(!turns)return;const t=document.createElement('b');t.textContent='Круг '+round;box.append(t);
+ l.forEach((e,i)=>{const u=base(e),c=portrait(u);c.dataset.u=e.uid;c.title=u.name+(i&&e===me?': ещё один ход':'');c.className=(e.ally?'a':'f')+(e===me?i?' twice':' now':'');c.onclick=()=>{if(e!==me&&!job)take(e)};box.append(c)})}
+function portrait(u){const c=document.createElement('canvas');c.width=c.height=48;const g=c.getContext('2d');g.imageSmoothingEnabled=false;const draw=()=>put(g,u,'idle',0,24,u===DUM?54:(u.scale||1)>1?56:52,1,1);if(u.img.complete&&u.img.width)draw();else u.img.onload=draw;return c}
+// Козырь в рукаве: карта врага вылетает из очереди ходов в руку Короля, оттуда в очередь возвращается его собственная
+function stealCard(q){const box=$('#rail'),S=$('#stage').getBoundingClientRect(),old=box.querySelector('[data-u="'+q.uid+'"]'),b=(old||box.lastElementChild||box).getBoundingClientRect(),a=old?b:{left:b.right+6,top:b.top+(b.height||46)-46},H=[(ox+pos[0]*HW/2+18*face)*zoom,(oy+pos[1]*HR-54)*zoom],
+  fly=(u,cls,A,Z,ms)=>{const c=portrait(u);c.className='steal '+cls;$('#stage').append(c);const M=[(A[0]+Z[0])/2,Math.min(A[1],Z[1])-40],at=(p,s,r)=>`translate(${p[0]-23}px,${p[1]-23}px) scale(${s}) rotate(${r}deg)`;c.animate([{transform:at(A,1,0),opacity:1},{transform:at(M,1.7,200),opacity:1,offset:.55},{transform:at(Z,1,360),opacity:1}],{duration:ms/speed,fill:'both',easing:'ease-in-out'}).onfinish=()=>c.remove()},A0=[a.left-S.left+23,a.top-S.top+23];
+ if(old)old.style.visibility='hidden';fly(base(q),'f',A0,H,900);const m=base(me);setTimeout(()=>{const own=$('#rail .now');if(!own)return;const S=$('#stage').getBoundingClientRect(),n=own.getBoundingClientRect();fly(m,'a',H,[n.right-S.left+28,n.bottom-S.top-23],700)},950/speed)}      // место в очереди меряем в миг вылета: панель могла сдвинуть поле
 function about(q){const u=base(q);let t=u.name+(q.ill?' (иллюзия)':'')+': ОЗ '+q.hp+' из '+q.max+', атака '+Math.round(atkOf(q))+', броня '+armorOf(q)+', инициатива '+Math.round(iniOf(q))+', ловкость '+u.agi;if(foeOf(q,me)&&!me.dead){const H=cur.ab.find(A=>A.r.m==='hit'),r=calc(me,q,{x:H&&H.r.x||1,strike:1,pierce:H&&H.r.pierce});t+='. Ваш удар: '+r[0]+'–'+r[1]}return t}

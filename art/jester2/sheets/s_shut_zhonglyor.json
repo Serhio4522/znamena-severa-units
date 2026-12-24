@@ -1,0 +1,184 @@
+{
+ "id": "s_shut_zhonglyor",
+ "name": "Жонглёр",
+ "tier": 2,
+ "skill": "Бросок ножа",
+ "look": "Красно-жёлтый от рога до башмаков. Две булавы в воздухе, третья уже летит вам в лоб. А под рубахой припрятан нож.",
+ "parent": "s_shut_fokusnik",
+ "frame": 160,
+ "anchor": [
+  76,
+  108
+ ],
+ "attack": "throw",
+ "skill_kind": "shot",
+ "far": [
+  2
+ ],
+ "scale": 1,
+ "roll": false,
+ "lob": false,
+ "anims": {
+  "idle": {
+   "row": 0,
+   "frames": 6,
+   "fps": 7,
+   "loop": true,
+   "blink": {
+    "at": 4,
+    "col": 6
+   }
+  },
+  "walk": {
+   "row": 1,
+   "frames": 8,
+   "fps": 11,
+   "loop": true
+  },
+  "attack_side": {
+   "row": 2,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4
+  },
+  "attack_up": {
+   "row": 3,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4
+  },
+  "attack_down": {
+   "row": 4,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4
+  },
+  "skill": {
+   "row": 5,
+   "frames": 10,
+   "fps": 9,
+   "loop": false
+  },
+  "hurt": {
+   "row": 6,
+   "frames": 4,
+   "fps": 12,
+   "loop": false
+  },
+  "death": {
+   "row": 7,
+   "frames": 8,
+   "fps": 11,
+   "loop": false
+  },
+  "attack_upl": {
+   "row": 8,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4
+  },
+  "attack_downl": {
+   "row": 9,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4
+  },
+  "turn": {
+   "row": 10,
+   "frames": 4,
+   "fps": 18,
+   "loop": false
+  }
+ },
+ "arrow": {
+  "side": {
+   "col": 0,
+   "cell": 64,
+   "angle": 90,
+   "start": [
+    35,
+    -11
+   ]
+  },
+  "up": {
+   "col": 1,
+   "cell": 64,
+   "angle": 30,
+   "start": [
+    19,
+    -44
+   ]
+  },
+  "down": {
+   "col": 2,
+   "cell": 64,
+   "angle": 150,
+   "start": [
+    18,
+    4
+   ]
+  },
+  "upl": {
+   "col": 3,
+   "cell": 64,
+   "angle": -30,
+   "start": [
+    -9,
+    -56
+   ]
+  },
+  "downl": {
+   "col": 4,
+   "cell": 64,
+   "angle": 210,
+   "start": [
+    -5,
+    3
+   ]
+  }
+ },
+ "cast": {
+  "ways": [
+   "side",
+   "up",
+   "down",
+   "upl",
+   "downl"
+  ],
+  "land": 7,
+  "go": 5,
+  "blow": false,
+  "shot": [
+   34,
+   11
+  ],
+  "beam": null
+ },
+ "far_hit": 7,
+ "far_dummy": true,
+ "second": {
+  "s_shut_fokusnik": {
+   "cast": {
+    "ways": [
+     "side"
+    ],
+    "land": 4,
+    "go": 4,
+    "blow": false,
+    "shot": null,
+    "beam": null
+   },
+   "frames": 10,
+   "far_hit": 4
+  }
+ },
+ "box64": [
+  46,
+  48
+ ]
+}
