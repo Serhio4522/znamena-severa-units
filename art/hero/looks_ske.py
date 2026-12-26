@@ -1,0 +1,225 @@
+"""Скелет: холодный меч, войско мёртвых, проклятая корона"""
+from gearkit import *
+from gearkit import _at
+from heroes import SkeletHero, blegs
+from skeletons import helm, bonearmor, ghostskull
+from looks_pal import schalice, skite, stower, sround, brush, plates, spin, ram, _turn, ce, C
+from arms import *
+from arms import arm as arm_
+
+# ---- головы: череп и то, что на нём
+def kskull(eye='soul', mat='bone', crack=True, big=1.): return lambda a, p, u: skull(a, p, eye, mat, big, True, crack)
+def kcowl(m='night', trim=None): return lambda a, p, u: cowl(a, p, m, trim)
+def khelm(m='hiron', trim='dgold', nose=True): return lambda a, p, u: helm(a, m, trim, nose, -1)
+def kgreat(m='hiron', trim='dgold', eye='soul'):
+    """глухой шлем, из щели горят глаза, снизу торчит челюсть"""
+    def f(a, p, u):
+        skull(a, p, eye, u.bone_, 1.); a.S(m, 15.6, 28, 15.6, 14, 21, 5, 31, 1.4, 41, 5, 47, 14, 47, 28, 38, 30, 31, 28, 24, 30, vol=4); a.P(K, 20, 19, 31, 22, 45, 18.6, 44, 24, 32, 26.6, 21, 24.6, vol=0, ink=False)
+        if not (p.blink or p.hurt): [a.l(eye, 3, 2.4, x - 1.6, 22, x + 1.6, 22) or a.tone('white', 4, x, 21.6) for x in (26, 38.4)]
+        a.L(trim, 2.6, 16, 17, 31, 19.6, 47, 16.4, vol=1); a.P(trim, 31, 3, 34, 3, 34, 19, 32.4, 22, 31, 19, vol=1)
+    return f
+def kcrown(m='dgold', gem='soul', sp=FIVE, dy=-4): return lambda a, p, u: _at(a, p, u, 0, dy, circlet(m, gem, sp))
+def kfire(m='soul', s=1.6): return lambda a, p, u: flames(a, 31, 10, s, m, p.t, 5)
+def khair(m='grey'): return lambda a, p, u: a.S(m, 14 - p.sway, 44, 15, 24, 18, 9, 31, 2, 44, 9, 48, 24, 48 - p.sway, 44, 43, 38, 40, 44, 22, 44, 19, 38, vol=3) and None
+
+# ---- грудь
+def fribs(glow='soul', m='bone'): return lambda a, p, u: ribs(a, p, m, glow=glow)
+def fplate(m='hiron', trim='dgold', gem='soul'):
+    def f(a, p, u): a.S(m, 19, 35, 31, 32.4, 43, 35, 41.6, 45, 31, 48, 20.4, 45, vol=4); a.l(trim, 3, 1.4, 20, 36, 31, 41, 42, 36); a.l(trim, 3, 1.4, 31, 41, 31, 46); a.gem(gem, 31, 38.6, 2.8) if gem else 0
+    return f
+def fhalf(m='hiron', glow='soul'): return lambda a, p, u: (ribs(a, p, u.bone_, glow=glow), a.S(m, 18.6, 34, 29, 31.6, 28, 37, 30, 40, 26, 43, 27, 47, 20.6, 46, vol=3), a.S(m, 43.4, 34, 36, 31.6, 37, 37, 35, 41, 37.4, 46.4, 41.4, 46, vol=3)) and None
+def fbone(trim=None): return lambda a, p, u: bonearmor(a, p, u.bone_, trim)
+
+# ---- за спиной
+def bwings(m='night'): return wings(m, 1.05, 34, 'bat')
+def spikes(m='ice', hs=((-13, 24), (13, 24), (-19, 14), (19, 14), (-7, 30), (7, 30))): return lambda a, p, u: [a.P(m, 31 + x - 4, 40, 31 + x * 1.7, 34 - h, 31 + x + 4, 40, vol=2) for x, h in hs] and None
+def tombs(a, p, u): [(a.P('hstone', x - 7, 56, x - 7, 26 + y, x, 20 + y, x + 7, 26 + y, x + 7, 56, vol=3), a.L('hstone', 2.4, x, 27 + y, x, 37 + y, vol=0, ink=False, lift=-2), a.L('hstone', 2.4, x - 3.6, 30 + y, x + 3.6, 30 + y, vol=0, ink=False, lift=-2)) for x, y in ((6, 2), (57, -3))]
+def banners(m='night', sign='skull', col='bone'):
+    def f(a, p, u):
+        for k in (-1, 1):
+            x = 31 + k * 22; a.L('wood', 2.6, x, 50, x + k * 3, -12, vol=1); s = p.sway * 1.4; a.P(m, x + k * 3, -10, x + k * 3 - 14 * k, -9, x + k * 2 - 14 * k + s, 14, x + k * 2 - 8 * k + s, 9, x + k * 2 - 2 * k + s, 16, vol=3); _in2(a, x - 4 * k, 0, .55, sign, col)
+    return f
+def _in2(a, x, y, s, sign, col):
+    with a.at(x, y, 0, s): emblem(a, sign, col)
+def skel(x, s=.7, m='bone', eye='soul', y=60):
+    """поднятый мертвец стоит рядом"""
+    def f(a, p, u):
+        with a.at(x, y, 0, s):
+            [a.L(m, 2.6, k * 3, -14, k * 4, 0, vol=1) for k in (-1, 1)]; a.S(K, -6, -27, 6, -27, 5, -15, -5, -15, vol=0); [a.L(m, 1.8, -6 + i * .6, -25 + i * 3.4, 6 - i * .6, -25 + i * 3.4, vol=0) for i in range(4)]; smallskull(a, 0, -34 + p.sway, 1.5, 0, m, eye); a.L(m, 2.4, 6, -25, 10, -16, vol=1); a.L(m, 2.4, -6, -25, -10, -16, vol=1)
+    return f
+def skulls(n=5, eye='soul', s=1.1, r=29, y=30): return orbit(lambda a, p, u: smallskull(a, 0, 0, s, 0, 'bone', eye), n, r, 9, y)
+def snowf(m='white', n=8): return lambda a, p, u: [a.star(31 + 31 * d(i * 45 + p.t * 45)[0], 32 + 29 * d(i * 45 + p.t * 45)[1], m, 1) for i in range(n)] and None
+def rack(m='steel', n=5):
+    """за спиной строй копий его дружины"""
+    return lambda a, p, u: [(a.L('wood', 2.2, 31 + x * .5, 46, 31 + x, -6 + abs(x) * .5, vol=1), a.P(m, 31 + x - 2.6, -5 + abs(x) * .5, 31 + x * 1.08, -15 + abs(x) * .5, 31 + x + 2.6, -5 + abs(x) * .5, vol=1), a.S('wine', 31 + x, -3 + abs(x) * .5, 31 + x - 7 - p.sway, -1 + abs(x) * .5, 31 + x - 1, 3 + abs(x) * .5, vol=1)) for x in [(i - (n - 1) / 2) * 44 / (n - 1) for i in range(n)]] and None
+def iceskull(a, p, u):
+    """ледяной череп на ладони: глазницы горят, костяные пальцы держат его снизу"""
+    with a.at(0, -8 - p.sway * .4, -6, 1.12):
+        a.S('frost', -9.4, -1, -8.4, -8, -3, -12.4, 4, -12, 8.6, -7.4, 9, -.6, 6, 3.6, 5.4, 6, -4.6, 6.4, -5.6, 3.4, vol=4); a.P('ice', -5, -11.4, -3.4, -18, -1, -12.4, vol=1); a.P('ice', 0, -12.6, 2.6, -20, 4.4, -11.8, vol=1)
+        for x in (-3.8, 3.8): a.E(K, x, -2.6, 2.8, 3, vol=0, ink=False); a.E('ice', x, -2.6, 1.7, 1.9, vol=0, ink=False, lift=1); a.tone('white', 4, x - .5, -3.4)
+        a.P(K, -1.2, 2.6, 0, -.4, 1.2, 2.6, vol=0, ink=False); [a.l(K, 0, 1, x, 3.6, x, 6.4) for x in (-3, -1, 1, 3)]; a.l('white', 4, 1.2, -7, -6, -3.6, -10); a.l('ice', 1, 1, 3, -11, 5, -7, 3.6, -5.6)
+    [a.L('bone', 2.2, x * .5, 2, x, -1, x * 1.12, -6, vol=1) for x in (-7.6, 7.6)]; u.palm(a); [a.L('bone', 2, x, 1, x * 1.4, -3, vol=1) for x in (-2.6, 2.6)]
+def horn_(a, p, u):
+    """костяной рог, из которого идёт крик"""
+    u.palm(a)
+    with a.at(-1, -2, -24): a.S('bone', 3, 6, -1, 3, -5, -4, -11, -10, -14, -18, -3, -18, 1, -10, 4, -2, 6, 3, vol=3); a.E('dgold', -8.4, -18.4, 6.6, 2.8, vol=1); a.E('viol', -8.4, -18.6, 4.4, 1.6, vol=0, ink=False, lift=1); a.L('dgold', 2, -6.4, -5, 1, -7.4, vol=1); a.L('dgold', 2, 0, 2, 5, 0, vol=1); [a.l('viol', 3, 1.3, -8.4 + k * 3, -23 - p.sway, -8.4 + k * 6, -28 - p.sway) for k in (-1, 0, 1)]
+def shades(a, p, u):
+    """чёрные руки тянутся из-за спины, на пальцах светятся когти"""
+    for k in (-1, 1):
+        for (x, y, X, Y), s in zip(((13, 34, 27, 6), (15, 42, 32, 28)), (1, -1)):
+            X += p.sway * 1.4 * s; Y += p.sway * s; a.L('black', 5, 31 + k * 9, 42, 31 + k * x * 1.5, (y + Y) / 2 + 4, 31 + k * X, Y, vol=2)
+            for q in (-34, -10, 14, 38): e, f = d(k * (q + 18)); a.L('black', 2.6, 31 + k * X, Y, 31 + k * X + e * 7, Y + f * 7, vol=1); a.P('viol', 31 + k * X + e * 6 - f * 1.4, Y + f * 6 + e * 1.4, 31 + k * X + e * 12, Y + f * 12, 31 + k * X + e * 6 + f * 1.4, Y + f * 6 - e * 1.4, vol=0, lift=1)
+# ---- оружие
+def kblade(L=27, w=3.8, m='hiron', glow='soul', guard='bone'): return lambda a, p, u: notched(a, L, w, m, glow, guard)
+def kscythe(m='steel', edge='ruby', s=1.): return lambda a, p, u: (a.L('wood', 3.2, 0, 18, 0, -28, vol=1), _at2(a, 0, 4, s, hscythe(m, edge), p, u)) and None
+def _at2(a, x, y, s, fn, p, u):
+    with a.at(x, y, 0, s): fn(a, p, u)
+def warscythe(a, p, u):      # Косарь: коса с поля, перекованная на войну: гнутое древко, широкое полотно с ребром, красная заточка
+    a.L('wood', 3.4, 2, 20, -1.4, 6, vol=1); a.L('wood', 3.4, -1.4, 6, 0, -30, vol=1); a.L('wood', 2.6, -1, 11, -7, 9.6, vol=1)
+    a.S('steel', -5, -29, -1, -38, 9, -44, 22, -42, 32, -33, 36, -19, 28, -28, 18, -33.6, 8, -33, 2, -27, vol=2)
+    a.l('white', 4, 1.2, 2, -39, 10, -42, 21, -40, 30, -32); a.l('ruby', 3, 2, 5, -31.6, 10, -33, 18, -32.6, 27, -27.6, 34, -20.6)
+    a.L('hiron', 1.6, 2, -35.6, 20, -38, vol=0, ink=False); a.L('hiron', 4.6, -.4, -31, 0, -25, vol=1); a.P('blood', -2, -25, 2, -25, 1 + p.sway, -15, -3 + p.sway, -18, vol=1)
+def deathscythe(a, p, u):      # Смерть во плоти: древко из позвонков, череп на сгибе, чёрное зубчатое полотно с горящей кромкой
+    a.L('hiron', 2.6, 0, 20, 0, -32, vol=1); [a.E('bone', 0, y, 2.9, 2, vol=1) for y in range(-26, 20, 6)]; a.P('bone', -2, 19, 2, 19, 0, 26, vol=1)
+    a.P('black', -4, -31, -14, -40, -9, -29, -4, -26, vol=2)
+    a.P('black', -4, -29, -3, -39, 4, -46, 5, -52, 11, -47.6, 18, -48, 21, -54, 25, -46, 32, -41, 38, -43, 37, -35, 41, -24, 40, -10, 34, -22, 26, -30, 16, -33.6, 7, -32, 2, -26, vol=3)
+    a.l('silver', 4, 1.3, 1, -42, 8, -45.6, 20, -45.6, 30, -39.6, 36.6, -30); a.l('ruby', 3, 2.6, 5, -30.4, 10, -32, 17, -32, 26, -28.4, 33.6, -21, 39, -12); a.l('white', 4, .9, 12, -31.4, 20, -30.4, 28, -26)
+    [a.l('ruby', 3, 1.2, x, y, x + 3, y - 4, x + 6, y - 2) for x, y in ((8, -37), (18, -37.6), (27, -33))]
+    smallskull(a, 0, -31, 1.25, 0, 'bone', 'ruby')
+def wine(a, x, y, rx, ry, t, runs=()):      # вино до краёв: тёмная гладь, светлый край, блик; струйки через край, на конце капля
+    a.E('blood', x, y, rx, ry, vol=0, ink=False); a.E('ruby', x + .4, y + .5, rx - 1.3, ry - .8, vol=0, ink=False, lift=1)
+    a.L('white', 1, x - rx * .5, y - ry * .2, x - rx * .1, y - ry * .35, vol=0, ink=False)
+    for k, (q, n, h) in enumerate(runs):
+        a.L('ruby', 2, q, y + 1, q, y + n, vol=0, ink=False, lift=1); a.E('blood', q, y + n + .6, 1.7, 1.9, vol=0, ink=False)
+        z = (t + h) % 1; a.E('ruby', q, y + n + 3 + 12 * z, 1.1, 1.6, vol=0, ink=False, lift=1) if z < .8 else 0
+def bonecup(a, p, u):      # Пьющий жизнь: чаша из черепа в серебряной оправе, на витой ножке
+    u.palm(a); a.L('steel', 2.6, 0, -6, 0, 0, vol=1); a.S('steel', -4.6, 1.6, 4.6, 1.6, 2, -1.6, -2, -1.6, vol=1)
+    a.S('bone', -7.4, -17, 7.4, -17, 7.8, -11.5, 5, -7.6, 3.4, -4.6, -3.4, -4.6, -5, -7.6, -7.8, -11.5, vol=2)
+    [a.E('black', q, -11, 1.9, 2.1, vol=0, ink=False) for q in (-3, 3)]; a.P('black', -1, -7.6, 1, -7.6, 0, -9.4, vol=0, ink=False)
+    a.E('steel', 0, -17.4, 8.6, 3.4, vol=1); wine(a, 0, -17.6, 6.8, 2.2, p.t, ((6, 6, .2),))
+def feastcup(a, p, u):      # Ненасытный: тяжёлый золотой кубок с ушками и камнями, вино льётся через край
+    u.palm(a); a.L('gold', 3.2, 0, -7, 0, 0, vol=1); a.E('gold', 0, -3.4, 2.8, 1.8, vol=1); a.S('gold', -6.4, 2.4, 6.4, 2.4, 3, -1.4, -3, -1.4, vol=2)
+    for k in (-1, 1): a.L('dgold', 2, k * 8, -17, k * 12, -15, vol=1); a.L('dgold', 2, k * 12, -15, k * 6, -8.6, vol=1)
+    a.S('gold', -9, -20, 9, -20, 8.4, -12.6, 4.4, -7, -4.4, -7, -8.4, -12.6, vol=3); a.L('dgold', 1.6, -7.6, -10.6, 7.6, -10.6, vol=0, ink=False)
+    a.E('ruby', 0, -14.4, 1.7, 1.9, vol=1)
+    a.E('gold', 0, -20.4, 10.4, 4, vol=1); wine(a, 0, -20.6, 8.4, 2.6, p.t, ((-7.8, 6, .1),))
+def kbone(L=26): return lambda a, p, u: (a.L('bone', 4.4, 0, 8, 0, -L, vol=1), [a.E('bone', k * 3.4, -L - 1, 4, 4, vol=2) for k in (-1, 1)], [a.E('bone', k * 2.4, 9, 2.6, 2.6, vol=1) for k in (-1, 1)]) and None
+def kstaff(head, m='bone'): return lambda a, p, u: (a.L(m, 3.4, 0, 18, 0, -24, vol=1), head(a, p, u)) and None
+def bookd(cover='night', glow='soul'): return obook(cover, 'dgold', glow)
+
+class Ske(SkeletHero):
+    bone_, eye, cape_, trim, plate_, cloth, rag, padm, pad, padn = 'bone', 'soul', 'night', None, 'hiron', 'night', True, 'hiron', 1.02, 1
+    helm_ = staticmethod(kskull()); pre = top = backs = around = off_ = None; front = staticmethod(fhalf()); wpn = staticmethod(kblade()); light_ = 'soul'; power = None
+    @property
+    def bonemat(self): return self.bone_
+    def legs(self, a, p): blegs(a, p, self.bone_, w=3.8, plate=self.plate_)
+    def back(self, a, p):
+        if self.backs: self.backs(a, p, self)
+        if self.cape_: capes(self.cape_, self.trim, self.rag, 19 + self.tier * .4)(a, p, self)
+    def body(self, a, p):
+        s = p.sway; self.front(a, p, self); belt(a, 48, 11, 'leath', self.trim or 'rust'); a.P(self.cloth, 23, 49.6, 39, 49.6, 38 + s, 57, 35 + s, 54, 31 + s, 59, 28 + s, 54.6, 24 + s, 57.6, vol=2); a.l(self.trim, 2, 1.2, 38 + s, 56.4, 35 + s, 53.6, 31 + s, 58.4, 28 + s, 54, 24 + s, 57) if self.trim else 0
+        bonepads(a, self.padm, self.pad, self.padn)
+    def head(self, a, p):
+        for f in (self.pre, self.helm_, self.top):
+            if f: f(a, p, self)
+    def offhand(self, a, p): self.off_(a, p, self) if self.off_ else self.palm(a)
+    def weapon(self, a, p): self.wpn(a, p, self)
+    def aura(self, a, p):
+        if self.around: self.around(a, p, self)
+        k = getattr(p, 'light', 0)
+        if k: (self.power or (lambda a, p, u, k: flames(a, 31, 62, 2.4 * k, u.light_, p.f * .2, 7)))(a, p, self, k)
+    def fx(self, a, p):
+        if 3 <= p.f <= 8: (self.power(a, p, self, .4 + .08 * p.f) if self.power else flames(a, 31, 60, 1.5 + p.f * .06, self.light_, p.f * .2, 7))
+
+def kice(a, p, u, k):
+    for i in range(8): x = 31 + (i - 3.5) * 8.6; h = (12 + 20 * (i * 29 % 10) / 10) * k; a.P('ice', x - 3.4, 62, x + (i - 3.5) * 1.2, 60 - h, x + 3.4, 62, vol=1)
+def kblood(a, p, u, k):
+    for i in range(12): c, s = d(i * 30 + p.f * 20); r = 32 * k; a.S('blood', 31 + c * r, 26 + s * r - 3, 31 + c * r + 2, 26 + s * r + 1, 31 + c * r, 26 + s * r + 3, 31 + c * r - 2, 26 + s * r + 1, vol=0, ink=False, lift=1)
+def kbones(a, p, u, k):
+    for i in range(8): x = 31 + (i - 3.5) * 8.4; y = 60 - (10 + 30 * (i * 37 % 10) / 10) * k; _at(a, p, u, x, y, lambda a, p, u: smallskull(a, 0, 0, .9) if i % 3 == 0 else a.L('bone', 2.4, -4, -2, 4, 2, vol=1))
+def kfear(m='viol'):
+    def f(a, p, u, k): [ring(a, 31, 24, r * k, r * k, m, 3 - j, 2.4 - j * .5) for j, r in enumerate((20, 28, 36))]
+    return f
+
+# ---- критические удары
+def rise_(u):
+    """вонзает клинок в землю, и то, что внизу, отзывается"""
+    return C(u, dict(hand=(47, 34), wa=20, lean=-2), dict(hand=(46, 18), wa=150, off=(10, 32), lean=-6, bob=-2, away=True, light=.2), dict(hand=(46, 13), wa=170, off=(8, 24), lean=-8, bob=-2, dy=-4, away=True, light=.4, mouth=1), dict(hand=(48, 36), wa=178, off=(12, 34), lean=6, bob=5, light=.8), dict(hand=(48, 38), wa=178, off=(10, 32), lean=9, bob=7, light=1.2, mouth=1), dict(hand=(48, 38), wa=178, off=(10, 32), lean=9, bob=7, light=1), dict(hand=(48, 34), wa=170, lean=4, bob=3, light=.5), dict(hand=(48, 40), wa=30, bob=1, light=.2), {})
+def scream(u):
+    """откидывается и кричит: челюсть до груди, звук бьёт кругами"""
+    return C(u, dict(lean=4, bob=3, off=(18, 44), hand=(44, 45), wa=20), dict(lean=9, bob=6, off=(22, 45), hand=(42, 46), wa=24, light=.2), dict(lean=11, bob=7, off=(23, 45), hand=(41, 46), wa=26, light=.4), dict(lean=-10, bob=-1, off=(6, 26), hand=(54, 28), wa=30, mouth=1, light=.8, dy=-2, headx=-1), dict(lean=8, bob=0, off=(4, 28), hand=(57, 30), wa=50, mouth=1, light=1.1, dx=6, headx=3), dict(lean=9, bob=0, off=(4, 28), hand=(57, 30), wa=52, mouth=1, light=1.3, dx=6, headx=3), dict(lean=5, off=(9, 34), hand=(53, 36), wa=30, mouth=1, light=.7, dx=3), dict(hand=(49, 40), dx=1), {})
+def backup(u):
+    """падает замертво и тут же бьёт снизу"""
+    return C(u, dict(lean=-6, bob=2, hand=(48, 44), wa=60), dict(lean=-16, bob=7, dx=-4, hand=(46, 50), wa=110, off=(8, 50)), dict(lean=-24, bob=11, dx=-8, hand=(42, 53), wa=130, off=(4, 53), hurt=True), dict(lean=10, bob=6, dx=2, hand=(38, 52), wa=200, light=.8, stride=.4, behind=True), dict(lean=8, bob=-1, dx=12, hand=(56, 26), wa=48, smear=(190, 50), light=1.1, stride=.9, mouth=1), dict(lean=2, bob=-2, dx=12, hand=(53, 14), wa=14, away=True, smear=(80, 20), light=.7, stride=.8), dict(hand=(51, 26), wa=20, dx=7, light=.3), dict(hand=(49, 38), dx=2), {})
+def toss(u):
+    """бросает то, что держал в левой руке"""
+    return C(u, dict(off=(15, 38), lean=-3), dict(off=(10, 26), lean=-8, bob=1, dx=-3, hand=(47, 44)), dict(off=(9, 16), lean=-13, bob=2, dx=-5, away=True, hand=(46, 45), light=.4, mouth=1), dict(off=(30, 10), lean=4, dx=4, away=True, hand=(42, 46), light=.8), dict(off=(56, 28), lean=14, dx=11, bob=1, hand=(38, 45), wa=40, behind=True, stride=.9, light=1.1, mouth=1), dict(off=(56, 32), lean=13, dx=11, bob=1, hand=(38, 45), wa=40, behind=True, stride=.9, light=.8), dict(off=(36, 40), lean=6, dx=6, stride=.4, light=.3), dict(off=(18, 43), dx=2), {})
+ALL = []; CRIT = {}
+def add(i, name, tier, look, crit, **k):
+    k = arm_(k); k.setdefault('glove', k.get('bone_', 'bone')); k.setdefault('sleeve', k.get('bone_', 'bone')); k.setdefault('smear', k.get('light_', 'soul'))
+    for q in ('helm_', 'pre', 'front', 'top', 'backs', 'off_', 'around', 'wpn', 'power'):
+        if k.get(q): k[q] = staticmethod(k[q])
+    i = 'hero_skelet_' + i; ALL.append(type(i, (Ske,), dict(id=i, name=name, tier=tier, look=look, **k))); CRIT[i] = (crit, 5 if crit in (ce.leap, ce.verdict) else 4)
+
+# ================================================================== холодный меч
+co = dict(eye='ice', light_='ice', power=kice, bone_='dbone')
+add('mechnik', 'Мёртвый мечник', 1, 'Огонь в глазах из зелёного стал голубым. Меч обледенел, но держит заточку.', ce.crosscut, **co, pre=kcowl('navy'), helm_=kskull('ice', 'dbone'), cape_='navy', cloth='navy', front=fhalf('hiron', 'ice'), off_=sround('navy', 'hiron', 'gem', 'ice', 11.6), wpn=blade_('barbed', 33, 3, 'steel', 'hiron', 'ice', 'cross', 'ice'))
+add('stuzha', 'Рыцарь стужи', 2, 'Надел шлем северного воина и мех, хотя мёрзнуть ему нечему.', ce.crosscut, **co, helm_=kskull('ice', 'dbone'), top=SEQ(khelm('steel', 'silver'), horned('dbone', .8, 1, 13, 10)), cape_='navy', trim='ice', cloth='navy', front=SEQ(fplate('steel', 'silver', 'ice')), padm='steel', off_=skite('navy', 'silver', 'gem', 'ice'), wpn=blade_('broad', 37, 3, 'frost', 'silver', 'ice', 'cross', 'white'))
+add('sklep', 'Хозяин склепа', 3, 'Носит на плечах камень своего склепа. Рядом с ним пар идёт даже от мёртвых.', rise_, **co, pre=kcowl('hstone'), helm_=kskull('ice', 'dbone'), top=kcrown('hstone', 'ice', THREE), backs=tombs, cape_='black', trim='ice', cloth='black', front=fplate('hstone', 'silver', 'ice'), padm='hstone', pad=1.25, off_=stower('hstone', 'hiron', 'skull', 'dbone', .92), wpn=blade_('broad', 39, 3.8, 'hstone', 'hiron', 'ice', 'skull', 'ice', True))
+add('merzlota', 'Король мерзлоты', 4, 'Трон замёрз вместе с ним, и теперь он носит его обломки на спине. Земля под ногами белеет.', rise_, **co, helm_=kskull('ice', 'dbone'), top=kcrown('frost', 'ice', ((-2.3, 7), (-1.2, 11), (0, 17), (1.2, 11), (2.3, 7)), -4), backs=spikes('ice'), around=snowf(), cape_='white', trim='ice', cloth='navy', front=SEQ(fplate('frost', 'silver', 'ice'), nfur('white')), padm='frost', pad=1.35, padn=2, off_=stower('ice', 'silver', 'skull', 'white', .98), wpn=blade_('shard', 43, 4, 'ice', 'silver', 'ice', 'moon'))
+add('iney', 'Рыцарь инея', 3, 'Доспех покрыт инеем, и рука у него тяжёлая: кого коснётся, тот стоит столбом.', ce.leap, **co, helm_=kgreat('frost', 'silver', 'ice'), cape_='ice', trim='white', cloth='ice', front=fplate('frost', 'silver', 'ice'), padm='frost', pad=1.2, off_=skite('ice', 'silver', 'chevron', 'white', 1.02), wpn=maul(30, 'ice', 'silver', 'ice', 'white', .98))
+add('vechnyy_holod', 'Вечный холод', 4, 'Кости изо льда, на голове корона владыки холодов, на ладони ледяной череп. Если он бьёт, лёд поёт.', ce.leap, **{**co, 'bone_': 'ice'}, helm_=kskull('white', 'ice', False), top=kcrown('frost', 'ice', ((-2.7, 9), (-2, 15), (-1.1, 13), (0, 24), (1.1, 13), (2, 15), (2.7, 9)), -3), backs=bwings('frost'), around=snowf('ice', 8), cape_='navy', trim='ice', cloth='navy', plate_='frost', front=fribs('white', 'ice'), padm='frost', pad=1.3, padn=2, off_=iceskull, wpn=spear('ice', 38, 'ice', 'silver', 'ice', 'frost', 'white'))
+bl = dict(eye='ruby', light_='ruby', power=kblood)
+add('pyushchiy', 'Пьющий жизнь', 2, 'Нашёл старый красный плащ и чашу. Пьёт не вино.', ce.crosscut, **bl, pre=kcowl('wine'), helm_=kskull('ruby'), cape_='wine', cloth='wine', trim='blood', front=fhalf('hiron', 'ruby'), off_=bonecup, wpn=saber(36, 'steel', 'dgold', 'ruby', 'ruby'))
+def kite_blood(a, p, u):
+    """щит из крови в золотой оправе: по краю стекают капли"""
+    kite(a, 'blood', 'gold', 'none', 'ruby', 1.02); a.S('ruby', -5, -8, 0, -4, 5, -8, 6, -3, 1.6, 1, 0, 6, -1.6, 1, -6, -3, vol=2, ink=False); a.gem('ruby', 0, -3, 2.2)
+    for i, (x, y) in enumerate(((-7, 9), (0, 16), (7, 9))): t = (p.t + i / 3) % 1; a.S('blood', x, y - 1 + 7 * t, x + 1.8, y + 3 + 7 * t, x, y + 5 + 7 * t, x - 1.8, y + 3 + 7 * t, vol=0, lift=1)
+add('krov_knyaz', 'Кровавый князь', 3, 'Корона, рубины на пальцах, осанка прежнего хозяина замка. Щит у него жидкий.', ce.crosscut, **bl, helm_=kskull('ruby', crack=False), pre=khair('coal'), top=kcrown('dgold', 'ruby', ()), cape_='blood', rag=False, trim='gold', cloth='blood', front=fplate('black', 'gold', 'ruby'), padm='black', pad=1.15, off_=SEQ(kite_blood, None), wpn=saber(41, 'steel', 'gold', 'ruby', 'ruby', 2.7, 11))
+add('nenasytnyy', 'Ненасытный', 4, 'Крылья отросли, зубы тоже. Кубок в руке всегда полон, а ему всё мало.', spin, **bl, helm_=kskull('ruby', big=1.06), top=SEQ(horned('blood', 1.1, 1, 13, 9), lambda a, p, u: [a.P('white', x, 30, x + 3, 30, x + 1.6, 37, vol=0) for x in (26, 36)] and None), backs=bwings('blood'), cape_=None, trim='gold', cloth='blood', front=fribs('ruby'), padm='blood', pad=1.3, padn=3, plate_='blood', off_=feastcup, wpn=blade_('flame', 42, 3.8, 'blood', 'gold', 'ruby', 'thorn', 'ruby'))
+de = dict(eye='ruby', light_='ruby', power=kblood)
+add('kosar', 'Косарь', 3, 'Меч сменил на косу: так удобнее, когда врагов много.', spin, **de, pre=kcowl('black', 'blood'), helm_=kskull('ruby'), cape_='black', trim='blood', cloth='black', front=fhalf('hiron', 'ruby'), wpn=warscythe)
+add('smert', 'Смерть во плоти', 4, 'Чёрный саван, песочные часы на поясе и коса выше роста. Ходит без звука.', spin, **de, pre=kcowl('black', 'bone'), helm_=kskull('ruby', 'white', False), backs=halo('bone', 24, 14, 0, 1.6), around=skulls(5, 'ruby', .9), cape_='black', trim='bone', cloth='black', front=SEQ(fribs('ruby'), lambda a, p, u: a.S('black', 18, 34, 27, 32, 26, 46, 20, 50, vol=3) and a.S('black', 44, 34, 35, 32, 36, 46, 42, 50, vol=3) and None), padm='black', pad=1.15, padn=0, off_=lambda a, p, u: (u.palm(a), chain(a, 0, 2, p.sway, 7), a.P('dgold', -5 + p.sway, 7, 5 + p.sway, 7, 1 + p.sway, 13, 5 + p.sway, 19, -5 + p.sway, 19, -1 + p.sway, 13, vol=1), a.flat('ruby', 3, -3 + p.sway, 18, 3 + p.sway, 18, p.sway, 14.6)) and None, wpn=deathscythe)
+
+# ================================================================== войско мёртвых
+ho = dict(eye='soul', light_='soul', power=kbones)
+add('budyashchiy', 'Будящий мёртвых', 1, 'Нашёл книгу, которую похоронили вместе с ним, и прочёл вслух.', rise_, **ho, pre=kcowl('night'), helm_=kskull(), trim='soul', off_=bookd(), wpn=kstaff(hskull('bone', 'soul')))
+add('polkovodets', 'Мёртвый полководец', 2, 'Старый шлем с щёткой и командирский голос. За спиной копья тех, кто снова встал в строй.', rise_, **ho, helm_=kskull(), top=SEQ(khelm('rust', 'dgold'), brush('wine')), backs=rack('steel', 3), cape_='wine', trim='dgold', cloth='wine', front=fplate('rust', 'dgold', None), padm='rust', off_=sround('wine', 'rust', 'skull', 'bone', 11.6), wpn=blade_('falch', 36, 3, 'steel', 'dgold', 'soul', 'skull', None))
+add('druzhina', 'Князь дружины', 3, 'Ведёт дружину под чёрным знаменем. Приказы отдаёт молча: у остальных тоже нет ушей.', rise_, **ho, helm_=kskull(), top=SEQ(khelm('hiron', 'dgold'), kcrown('dgold', 'soul', THREE, -6)), backs=rack('steel', 5), cape_='wine', trim='dgold', cloth='wine', front=SEQ(fplate('hiron', 'dgold', 'soul'), nfur('dfur')), pad=1.2, off_=skite('night', 'dgold', 'skull', 'bone'), wpn=standard('night', 'dgold', 'skull', 'bone', 39, .98, 'hiron'))
+add('korol', 'Король мёртвых', 4, 'Корона вросла в череп, за плечами два знамени и войско, которое нельзя убить дважды.', rise_, **ho, helm_=kskull(big=1.02), top=kcrown('gold', 'soul', ((-2.2, 7), (-1.1, 10), (0, 15), (1.1, 10), (2.2, 7))), backs=banners(), around=skulls(5, 'soul', 1.15, 33, 31), cape_='purp', rag=False, trim='gold', cloth='purp', front=SEQ(fplate('hiron', 'gold', 'soul'), nfur('fur')), pad=1.35, padn=2, off_=skite('purp', 'gold', 'skull', 'bone', 1.08), wpn=blade_('fork', 44, 3.8, 'steel', 'gold', 'soul', 'skull', 'soul'))
+add('sobiratel', 'Собиратель костей', 3, 'Мешок с запасными частями за спиной, на поясе бечёвка и игла. Ничего не выбрасывает.', toss, **ho, helm_=kskull(), pre=kcowl('dfur'), backs=lambda a, p, u: (a.S('tan', -4, 52, -6, 32, 2, 20, 14, 20, 20, 34, 18, 54, vol=3), [a.L('bone', 2.6, x, 24, x + dx, 10, vol=1) or a.E('bone', x + dx, 9, 2.6, 2.4, vol=1) for x, dx in ((3, -5), (8, 0), (13, 4))]) and None, cape_='brown', trim='bone', cloth='brown', front=fbone(), padm='bone', padn=2, pad=1.15, off_=lambda a, p, u: smallskull(a, 0, -2, 1.7, p.sway * 5, 'bone', 'soul'), wpn=boneclub(28))
+def dragonhead(a, p, u):
+    """голова костяного дракона над плечом"""
+    y = p.sway * 1.6; [a.E('bone', 50 + i * 3 - (i > 2) * 3, 40 - i * 8 + y * i * .2, 4.4 - i * .3, 4.4 - i * .3, vol=1) for i in range(5)]
+    a.S('bone', 46, 4 + y, 48, -8 + y, 56, -13 + y, 64, -9 + y, 74, -3 + y, 73, 2 + y, 62, 3 + y, 54, 8 + y, vol=3); a.S('bone', 56, 5 + y, 70, 5 + y, 68, 9 + y, 57, 10 + y, vol=1); a.E(K, 57, -4 + y, 3, 2.8, vol=0, ink=False); a.E('soul', 57, -4 + y, 1.5, 1.5, vol=0, ink=False, lift=1); [a.P('bone', 50 - i, -8 + i * 4 + y, 43 - i * 2, -16 + i * 5 + y, 49 - i, -2 + i * 4 + y, vol=1) for i in range(2)]
+add('drakon', 'Хозяин костяного дракона', 4, 'Собрал то, что не решались собрать другие. Дракон смотрит через плечо и дышит холодом.', rise_, **ho, helm_=kskull(), top=SEQ(khelm('bone', 'dgold', False), horned('bone', 1.15, 1, 13, 8)), backs=SEQ(wings('bone', 1.05, 34, 'bone'), dragonhead), cape_='teal', trim='soul', cloth='teal', front=fbone('dgold'), padm='bone', padn=3, pad=1.3, off_=skite('dbone', 'bone', 'skull', 'soul', 1.02), wpn=spear('bone', 37, 'bone', 'dgold', 'soul', 'dbone', 'soul'))
+add('nosyashchiy', 'Носящий кости', 2, 'Каждый павший отдаёт ему по кости. Доспех растёт прямо на глазах.', ce.bash, **ho, helm_=kskull(), top=khelm('bone', 'dbone', False), cape_='night', cloth='brown', trim='bone', front=fbone(), padm='bone', padn=2, pad=1.2, off_=sround('dbone', 'bone', 'skull', 'bone', 12), wpn=boneclub(26, False))
+add('kurgan', 'Ходячий курган', 3, 'На плечах земля и трава, в спине чужие копья. Когда стоит, его принимают за холм.', ce.bash, **ho, helm_=kskull(), pre=kcowl('moss'), top=lambda a, p, u: [a.L('moss', 2, x, 6, x + dx + p.sway, -3 - abs(dx), vol=0, ink=False, lift=1) for x, dx in ((22, -3), (28, -1), (34, 1), (40, 3))] and None, backs=lambda a, p, u: (a.S('clay', -1, 58, 1, 32, 12, 14, 31, 6, 50, 14, 61, 32, 63, 58, vol=4), a.S('moss', 1, 32, 12, 13, 31, 5, 50, 13, 61, 32, 52, 25, 42, 28, 31, 20, 20, 28, 10, 24, vol=3, ink=False), a.L('wood', 2.4, 12, 18, 4, -8, vol=1), a.P('steel', 2, -8, 6, -10, 1.6, -18, vol=1), a.L('wood', 2.4, 51, 18, 57, -4, vol=1)) and None, cape_=None, cloth='moss', trim='bone', front=fbone(), padm='hstone', pad=1.35, off_=stower('hstone', 'bone', 'skull', 'bone', .95), wpn=maul(29, 'hstone', 'bone', 'skull', None, .96, 'face'))
+add('krepost', 'Костяная крепость', 4, 'Рёбра великана сомкнулись вокруг него, как стены. На плечах бойницы, в них горит свет.', ce.bash, **ho, helm_=kskull(), top=lambda a, p, u: (a.P('bone', 14.6, 18, 15.4, 4, 15.4, -3, 20.4, -3.6, 20.4, .6, 25, 0, 25, -4.6, 29.4, -5, 29.4, -.4, 33.6, -.4, 33.6, -5, 38, -4.6, 38, 0, 42.6, .6, 42.6, -3.6, 47.6, -3, 47.6, 4, 48.4, 18, 40, 14.6, 31.5, 17, 23, 14.6, vol=3), a.L('dgold', 2.6, 15.4, 14.6, 23, 11.4, 31.5, 13.4, 40, 11.4, 47.6, 14.6, vol=1), a.gem('soul', 31.5, 8, 2.8), [a.P('dbone', 31.5 + k * 16, 17, 31.5 + k * 17, 33, 31.5 + k * 12.6, 36, 31.5 + k * 12.4, 20, vol=2) for k in (-1, 1)]) and None, backs=lambda a, p, u: [(a.P('dbone', 31 + k * 15, 50, 31 + k * 15, 8, 31 + k * 13, 8, 31 + k * 13, 0, 31 + k * 17, 0, 31 + k * 17, 3, 31 + k * 21, 3, 31 + k * 21, 0, 31 + k * 25, 0, 31 + k * 25, 3, 31 + k * 28, 3, 31 + k * 28, 9, 31 + k * 26, 9, 31 + k * 28, 50, vol=3), a.S('soul', 31 + k * 19, 22, 31 + k * 19, 14, 31 + k * 21, 12, 31 + k * 23, 14, 31 + k * 23, 22, vol=0, lift=1)) for k in (-1, 1)] and None, cape_=None, cloth='night', trim='dgold', front=fbone('dgold'), padm='bone', padn=3, pad=1.45, off_=stower('dbone', 'bone', 'tower', 'soul', 1.05), wpn=mace('star', 28, 'bone', 'dgold', 'soul', 1.12))
+add('yozh', 'Костяной ёж', 3, 'Обниматься с ним пробовали. Рёбра растут наружу и ждут, кто замахнётся.', spin, **ho, helm_=kskull(), top=lambda a, p, u: [a.P('bone', 31 + x - 2.6, 9 + abs(x) * .3, 31 + x * 1.6, -9 + abs(x) * .7, 31 + x + 2.6, 9 + abs(x) * .3, vol=1) for x in (-13, -7, 0, 7, 13)] and None, backs=lambda a, p, u: [a.P('bone', 31 + c * 12 - s * 3, 34 + s * 12 + c * 3, 31 + c * 31, 32 + s * 28, 31 + c * 12 + s * 3, 34 + s * 12 - c * 3, vol=1) for c, s in [d(q) for q in (-100, -78, -56, -34, 34, 56, 78, 100)]] and None, cape_=None, cloth='brown', trim='bone', front=fbone(), padm='bone', padn=3, pad=1.25, off_=SEQ(lambda a, p, u: [a.P('bone', c * 8 - s * 2.4, s * 8 + c * 2.4, c * 17, s * 17, c * 8 + s * 2.4, s * 8 - c * 2.4, vol=1) for c, s in [d(q) for q in range(0, 360, 45)]] and None, sround('dbone', 'bone', 'gem', 'soul', 10)), wpn=mace('star', 27, 'bone', 'dbone', None, 1.))
+add('oskolki', 'Буря осколков', 4, 'Кости не держатся на нём, а кружат вокруг. Одно движение, и они летят во все стороны.', spin, **ho, helm_=kskull(), top=SEQ(kfire('soul', 1.5), kcrown('bone', 'soul', FIVE, -2)), around=orbit(lambda a, p, u: a.P('bone', 0, -9, 4, 2, 0, 7, -4, 2, vol=1), 9, 31, 13, 30), backs=halo('bone', 24, 18, 14, 1.6), cape_='night', cloth='night', trim='soul', front=fribs('soul'), padm='bone', padn=3, pad=1.35, off_=lambda a, p, u: [_shard(a, x, y - p.sway * 2, q) for x, y, q in ((-7, -8, -30), (0, -14, 0), (7, -8, 30), (-9, 3, -80), (9, 3, 80))] and flames(a, 0, 4, .7, 'soul', p.t, 3), wpn=lambda a, p, u: (a.L('bone', 3.4, 0, 8, 0, -8, vol=1), [_shard(a, (i % 2 * 2 - 1) * 1.6, -13 - i * 6, (i % 2 * 2 - 1) * 14, 1.2 - i * .08) for i in range(5)]) and None)
+def _shard(a, x, y, q, s=.9):
+    with a.at(x, y, q, s): a.P('bone', 0, -7, 3.4, 1, 0, 5, -3.4, 1, vol=1)
+
+# ================================================================== проклятая корона
+cr = dict(eye='viol', light_='viol', power=kfear())
+add('knyaz', 'Проклятый князь', 1, 'Вспомнил, что был князем, и нашёл свою корону. Она узнала его первой.', scream, **cr, helm_=kskull('viol'), top=kcrown('dgold', 'viol', THREE), cape_='purp', trim='dgold', cloth='purp', front=fhalf('hiron', 'viol'), off_=skite('purp', 'dgold', 'skull', 'bone', .95), wpn=blade_('barbed', 33, 3, 'steel', 'dgold', 'viol', 'cross', 'viol'))
+add('uzhas', 'Ужас ночи', 2, 'Плащ шевелится сам. Факелы гаснут раньше, чем он входит.', scream, **cr, pre=kcowl('black'), helm_=kskull('viol'), top=kcrown('hiron', 'viol', THREE), cape_='black', trim='viol', cloth='black', front=fplate('hiron', 'dgold', 'viol'), backs=lambda a, p, u: [a.S('black', 31 + k * 9, 40, 31 + k * 21, 28 + p.sway * k, 31 + k * 27, 12 + i * 12 + p.sway * k * 2, 31 + k * 23, 34, 31 + k * 16, 46, vol=1) for k in (-1, 1) for i in (0, 1)] and None, off_=lambda a, p, u: (u.palm(a), flames(a, 0, -5, 1.15, 'viol', p.t, 3)) and None, wpn=blade_('flame', 37, 3.2, 'black', 'dgold', 'viol', 'thorn', 'viol'))
+add('vopyashchiy', 'Вопящий', 3, 'Кричал ещё при жизни. Голоса не осталось, зато остался рог, и крик в нём не кончается.', scream, **cr, pre=khair('dusk'), helm_=kskull('viol', 'dbone'), top=kcrown('hiron', 'viol', FIVE), cape_='dusk', trim='viol', cloth='dusk', bone_='dbone', front=fribs('viol', 'dbone'), padm='dbone', padn=2, off_=horn_, wpn=blade_('barbed', 39, 3.2, 'steel', 'hiron', 'viol', 'skull', 'viol'))
+add('koshmar', 'Живой кошмар', 4, 'Во лбу третий глаз, из-за спины тянутся чёрные руки. Приходит, когда засыпаешь, и не уходит, когда проснулся.', scream, **cr, pre=kcowl('black', 'viol'), helm_=SEQ(kskull('viol', 'dbone', False, 1.02), lambda a, p, u: (a.S(K, 26, 10.6, 31.4, 6.4, 37, 10.6, 31.4, 14.4, vol=0), a.E('viol', 31.4, 10.4, 2.2, 2.8 if not p.blink else .7, vol=0, ink=False, lift=1), a.tone('white', 4, 31, 9.4)) and None), top=SEQ(horned('black', 1.25, 1, 14, 9), kcrown('hiron', None, ((-2, 5), (-1.2, 8), (1.2, 8), (2, 5)), -6)), backs=shades, cape_='black', trim='viol', cloth='black', bone_='dbone', front=fribs('viol', 'dbone'), padm='black', padn=3, pad=1.3, off_=lambda a, p, u: (u.palm(a), _at(a, p, u, 0, 20 - p.sway, heye('viol', 'black'))) and None, wpn=kscythe('black', 'viol', 1.))
+def _ghost(a, p, x, y, q, s=1.5):
+    with a.at(x, y + p.sway, q, s): a.S('lilac', -5, 2, -5, -4, 0, -7, 5, -4, 5, 2, 3, 8, 0, 5, -3, 8, vol=2); [a.E(K, k * 2, -2, 1.3, 1.7, vol=0, ink=False) for k in (-1, 1)]; a.E(K, 0, 2.4, 1.5, 2.2, vol=0, ink=False)
+st = dict(eye='glow', light_='glow', power=kfear('amber'))
+add('vzglyad', 'Мёртвый взгляд', 3, 'Один глаз больше другого и не моргает. Встретишься с ним взглядом, и ноги забудут, как ходить.', scream, **st, pre=kcowl('dusk'), helm_=SEQ(kskull('amber'), lambda a, p, u: (a.E(K, 38, 21, 6.4, 6.4, vol=0), a.E('white', 38, 21, 5, 5, vol=1, ink=False), a.E('amber', 38.6, 21, 3, 3, vol=0, ink=False, lift=1), a.l(K, 0, 1.6, 38.6, 19, 38.6, 23)) and None), top=kcrown('dgold', 'amber', THREE), cape_='dusk', trim='amber', cloth='dusk', front=fhalf('hiron', 'amber'), off_=lambda a, p, u: (u.palm(a), _at(a, p, u, 0, 23 - p.sway, heye('amber', 'dusk'))) and None, wpn=blade_('falch', 38, 3, 'steel', 'dgold', 'amber', 'moon', 'amber', True))
+def snakes(a, p, u):
+    for i, (x, L) in enumerate(((-15, 7), (-10, 13), (-4, 17), (4, 17), (10, 13), (15, 7))):
+        s = p.sway * (1 if i % 2 else -1); tx, ty = 31 + x * 1.7 + s * 2, 9 - L; a.L('moss', 3.4, 31 + x, 12, 31 + x * 1.15 - s * 2, 8 - L * .4, tx, ty, vol=1); a.S('moss', tx - 3.4, ty + 1, tx - 2, ty - 3.4, tx + 2.4, ty - 3.4, tx + 3.6, ty + 1, tx, ty + 3, vol=1); a.tone('ruby', 4, tx - 1.4, ty - 1.4, tx + 1, ty - 1.4)
+add('kamen_vzor', 'Каменящий взор', 4, 'На черепе проросли змеи. Вокруг него целый сад статуй, и все смотрят с удивлением.', scream, **{**st, 'light_': 'amber'}, helm_=kskull('amber', 'obone'), top=SEQ(snakes, kcrown('dgold', 'amber', (), -2)), bone_='obone', backs=lambda a, p, u: [(a.S('hstone', x - 7, 58, x - 8, 36, x - 5, 27, x, 25, x + 5, 27, x + 8, 36, x + 7, 58, vol=3), a.E('hstone', x, 18, 6.6, 7.4, vol=3), [a.E(K, x + k * 2.4, 17, 1.2, 1.4, vol=0, ink=False) for k in (-1, 1)], a.E(K, x, 21.6, 1.4, 1.7, vol=0, ink=False)) for x in (3, 60)] and None, cape_='moss', trim='amber', cloth='moss', front=fplate('dgold', 'gold', 'amber'), padm='dgold', pad=1.25, off_=sround('hstone', 'dgold', 'gem', 'amber', 12.6), wpn=spear('snake', 37, 'gold', 'dgold', 'amber', 'moss', 'amber'))
+un = dict(eye='soul', light_='soul')
+add('pokoy', 'Не знающий покоя', 2, 'Собран заново, и не всё на своих местах: ремни, скобы, одна рука чужая.', backup, **un, helm_=SEQ(kskull(), lambda a, p, u: (a.L('leath', 2.6, 19, 14, 43, 9, vol=1), [a.l('steel', 3, 1.4, x, 15 - (x - 19) * .2 - 2.4, x, 15 - (x - 19) * .2 + 1.6) for x in (24, 31, 38)]) and None), top=kcrown('rust', 'soul', THREE), cape_='green', cloth='green', trim='rust', front=SEQ(fribs('soul'), lambda a, p, u: [a.L('leath', 2.6, 20, 36 + y, 42, 40 + y, vol=1) for y in (0, 5)] and None), padm='rust', off_=sround('wood', 'rust', 'bars', 'rust', 11.6), wpn=kblade(27, 4, 'rust', 'soul', 'bone'))
+add('vechnyy_knyaz', 'Вечный князь', 3, 'Хоронили его трижды, и каждый раз с новыми почестями. Носит все награды сразу.', backup, **un, pre=khair('white'), helm_=kskull(), top=kcrown('gold', 'soul', FIVE), cape_='emer', rag=False, trim='gold', cloth='emer', front=SEQ(fplate('hiron', 'gold', 'soul'), lambda a, p, u: [a.E('gold', x, 43, 1.8, 2, vol=1) for x in (24, 27.6, 35, 38.6)] and None), pad=1.2, off_=skite('emer', 'gold', 'skull', 'bone', 1.02), wpn=blade_('broad', 40, 3.2, 'steel', 'gold', 'soul', 'heart', 'soul', True))
+add('ne_umiraet', 'Тот, кто не умирает', 4, 'Горит зелёным огнём от макушки до пят. Смерть приходила дважды и ушла ни с чем.', backup, **un, pre=lambda a, p, u: flames(a, 31, 22, 2.5, 'soul', p.t, 4), helm_=kskull('white', 'bone'), top=kcrown('gold', 'soul', FIVE, -3), backs=SEQ(halo('soul', 25, 16, 12, 2), lambda a, p, u: [flames(a, 31 + k * 20, 40, 1.1, 'soul', p.t + k * .2, 3) for k in (-1, 1)] and None), cape_='emer', trim='soul', cloth='black', front=fribs('soul'), padm='gold', padn=2, pad=1.35, plate_='gold', off_=lambda a, p, u: (u.palm(a), flames(a, 0, -5, 1.25, 'soul', p.t, 3)) and None, wpn=blade_('flame', 43, 3.6, 'soul', 'gold', 'soul', 'skull', 'white'))
+add('cherep', 'Говорящий с черепом', 3, 'Череп со щита даёт советы, чаще дурные. Зато кусается хорошо.', toss, **un, pre=kcowl('teal'), helm_=kskull(), top=kcrown('dgold', 'soul', THREE), cape_='teal', trim='dgold', cloth='teal', front=fhalf('hiron', 'soul'), off_=lambda a, p, u: (kite(a, 'hiron', 'dgold', 'gem', 'soul', 1.05), smallskull(a, 0, -3, 2.1, 0, 'bone', 'soul')) and None, wpn=blade_('barbed', 38, 3, 'steel', 'dgold', 'soul', 'skull', 'soul'))
+add('hor', 'Хор черепов', 4, 'Черепа летают вокруг и поют на разные голоса. Он дирижирует.', toss, **un, helm_=kskull(), top=SEQ(kcrown('gold', 'soul', FIVE), lambda a, p, u: [smallskull(a, 31 + k * 18, 33, 1.3, k * 8, 'bone', 'soul') for k in (-1, 1)] and None), backs=lambda a, p, u: [smallskull(a, x, y + p.sway * (1 if i % 2 else -1) * 1.4, 1.9, (x - 31) * .5, 'bone', 'soul') for i, (x, y) in enumerate(((3, 22), (9, 1), (23, -13), (40, -13), (54, 1), (60, 22)))] and None, cape_='teal', rag=False, trim='gold', cloth='teal', front=fplate('hiron', 'gold', 'soul'), pad=1.25, off_=lambda a, p, u: (u.palm(a), _at(a, p, u, 0, -11 - p.sway, tskull('bone', 'soul', 1.9))) and None, wpn=kstaff(hskull('bone', 'soul', True), 'dgold'))
+
+KICK = {U.id: (backhand, 4) for U in ALL if U.tier > 2 and getattr(U.wpn, 'how', '') == 'cut'}

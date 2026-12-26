@@ -15,7 +15,7 @@ def palette(mat):
 
 
 @lru_cache(None)
-def heat(w, h, k, seed, arch):
+def heat(w, h, k, seed, arch, cup=False):
     """ступени цвета 0–6 на кадре k из 48. w, h — ширина и высота пламени, arch — насколько края ниже середины. Опора: низ, середина"""
     t = k / 48; W = w + 10; H = h + 8; y, x = np.mgrid[0:H, 0:W]; X, Y = x + .5, y + .5; cx = W / 2; g = H - 3; F = np.zeros((H, W)) - 1; Q = np.ones((H, W))
     m = max(1, round(w / 9)); m += m > 1 and m % 2 == 0 and w > 20; gap = w / m                                                    # языков в ряд: немного, толстые и разные
@@ -25,6 +25,8 @@ def heat(w, h, k, seed, arch):
         bend = R * c * (.95 * np.sin(TAU * (t + z) - c * 3.0) + .35 * (1 if u < 0 else -1)); r = R * np.maximum(1e-3, (1 - c) ** .72 * (1 + .35 * np.sin(c * 3.14) * (c < .6)))      # язык гнётся волной снизу вверх
         f = np.where((q > -.2) & (q < 1), 1 - np.abs(X - cx - u - bend) / r, -1); Q = np.where(f > F, np.clip(q, 0, 1), Q); F = np.maximum(F, f)
     if m > 1: q = (g - Y) / (h * .30); f = 1 - np.sqrt(((X - cx) / (w * .5)) ** 4 + np.clip(q, 0, 9) ** 2); Q = np.where(f > F, np.clip((g - Y) / h, 0, 1), Q); F = np.maximum(F, f)      # общий жар у основания
+    if cup:                                                                                                                        # огонь в воздухе или на теле: снизу круглый, а не срезан по линейке
+        ry = min(w * .42, h * .34); z = g - ry; F = np.where((Y > z) & (((X - cx) / (w * .5 + .5)) ** 2 + ((Y - z) / (ry + .4)) ** 2 > 1), -1, F)
     v = F * .72 + .34 * (1 - Q) ** 1.3 - .06; lv = np.zeros((H, W), int); on = (F > .02) & (Y < g + .6)
     for i, z in enumerate((-9, .20, .40, .60, .80)): lv[on & (v > z)] = i + 2
     if arch < .2:                                                                                                                  # подол: тлеющая кромка вместо ровной светлой полосы
@@ -36,9 +38,9 @@ def heat(w, h, k, seed, arch):
     e = np.zeros_like(b); e[1:] |= b[:-1]; e[:-1] |= b[1:]; e[:, 1:] |= b[:, :-1]; e[:, :-1] |= b[:, 1:]; lv[e & ~b & (Y < g + .6)] = 1; return lv
 
 
-def fire(a, x, y, w, h, ph=0, mat='flame', seed=0, arch=.45, inside=False):
+def fire(a, x, y, w, h, ph=0, mat='flame', seed=0, arch=.45, inside=False, cup=False):
     """пламя шириной w и высотой h, низ в точке x, y. Всегда тянется вверх, даже если рука с ним наклонилась. inside — только поверх уже нарисованного"""
-    w, h = max(4, round(w)), max(5, round(h)); lv = heat(w, h, round((ph % 1) * 48) % 48, seed, arch); px, py = a.tr(x, y); x0 = round(px - lv.shape[1] / 2); y0 = round(py) - lv.shape[0] + 3; pal = palette(mat)
+    w, h = max(4, round(w)), max(5, round(h)); lv = heat(w, h, round((ph % 1) * 48) % 48, seed, arch, cup); px, py = a.tr(x, y); x0 = round(px - lv.shape[1] / 2); y0 = round(py) - lv.shape[0] + 3; pal = palette(mat)
     for r in range(lv.shape[0]):
         v = y0 + r
         if not 0 <= v < N: continue

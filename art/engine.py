@@ -19,7 +19,9 @@ M.update(
     wrath=ramp('38102c', '701c34', 'b83438', 'f0704c', 'ffc890'), amber=ramp('6c3418', 'b06c20', 'eeb044', 'ffe28c', 'fffbe0'), teal=ramp('0c3440', '146068', '2c9c98', '74dcc8', 'd8fff0'))
 HIT = 4
 DIRS = ('side', 'up', 'down', 'upl', 'downl')
-MORE = ('up2', 'down2')                                      # только у луков и арбалетов: под 60°, чтобы стрела сразу смотрела на дальнюю цель
+MORE = ('up2', 'down2')
+def more(u): return MORE + ('up3', 'down3') if u.id.startswith('hero_luchnik') else MORE if u.kind in ('bow', 'xbow') else ()      # up3 и down3: точно вверх и вниз
+#                                    # только у луков и арбалетов: под 60°, чтобы стрела сразу смотрела на дальнюю цель
 ROWS = [('idle', 7, True), ('walk', 11, True), ('attack_side', 12, False), ('attack_up', 12, False), ('attack_down', 12, False), ('skill', 9, False), ('hurt', 12, False), ('death', 11, False), ('attack_upl', 12, False), ('attack_downl', 12, False), ('turn', 18, False)]      # turn у зверей не рисуется: их картинку игра отражает сразу
 
 
@@ -140,10 +142,15 @@ def crits():
 
 
 def poses(u, a):
+    ks = _poses(u, a)
+    if (u.id.startswith('hero_') or u.id == 'ce_svyatoy_voitel') and a[:4] in ('atta', 'crit'): crits(); import crit_moves; crit_moves.fit(u, a, ks)
+    return ks
+def _poses(u, a):
     if hasattr(u, 'motion'): return u.motion(a)                # у зверей свой скелет
     if a.startswith('attack_'):
         ks = attack(u, a[7:]); [u.wind(k) for k in ks]; return ks
     if a == 'crit': ks = crits()[u.id][0](u); [u.wind(k) for k in ks]; return ks
+    if a.startswith('crit_'): import crit_moves; ks = crit_moves.aimed(u, a[5:], crits()); [u.wind(k) for k in ks]; return ks
     if a == 'kick': return kicks()[u.id][0](u)
     if a == 'idle': return u.still() if hasattr(u, 'still') else bows.idle(u)      # still: своя стойка, до 10 кадров (Ястребник)
     return dict(turn=rig.turn, walk=bows.walk, hurt=bows.hurt, death=death, skill=skill)[a](u)
@@ -263,7 +270,7 @@ def frame(u, p, arrows=True, view=0):
                 if arrows:
                     with a.at((p.hand[0] + p.off[0]) / 2, p.hand[1]) if u.lob else a.at(*p.hand, p.th if u.kind == 'throw' else p.wa): u.arrow(a, -u.muzzle - u.alen - 3)
             elif u.kind == 'beat': u.beatfx(a, p) if p.pose == 'attack' else None
-            elif p.pose == 'attack' and p.f == HIT and (not u.own or u.kind == 'swing'): rig.spark(a, u, p)
+            elif p.pose == 'attack' and p.f == HIT and (not u.own or u.kind == 'swing' or getattr(u, 'steel_', 0)): rig.spark(a, u, p)
         if c > .2:                                                 # кости раскатываются
             a.use('fx')
             for i in range(3 + u.tier):

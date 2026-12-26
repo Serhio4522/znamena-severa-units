@@ -47,9 +47,21 @@ def folk_units():
 
 
 def hero_units():
-    from heroes import HEROES
-    out = {}; snd = {}
-    for i, h in HEROES.items():
-        out[i] = dict(zip(('hp', 'atk', 'def', 'ini', 'agi', 'move', 'range'), h['stats'][0]), tier=0, note='Главный герой. Свои ветки и способности появятся позже.', skills=[], ab=[], hits=[], kind=h['kind'], cav=0, role='', folk=1)
-        snd[i] = dict(w=h['snd'][0], skill=[], body=h['snd'][1])
-    return {'hero': out}, snd
+    """начальные герои и все облики их веток: цифры и способности из generator/heroes_v8.py. Кнопки: правила в hero/rules.py, вид в hero/powers.js"""
+    from heroes import HEROES; import looks, rules, heroes_v8 as V; from voices import V as VOICES
+    U = {u.name: u for u in looks.ALL}; out = {}; snd = {}; lines = {}
+    for key, ident, _, title, L, _ in V.PAGES:
+        h = HEROES[ident]; out[key] = {}; by = {u[0]: u for u in L}; up = {u[2] for u in L}; lines[key] = []
+        for u in L:
+            way = [u]
+            while way[0][2]: way.insert(0, by[way[0][2]])
+            sk = {}
+            for q in way:
+                for op, sid, name, text in q[3]:
+                    if op == '-': sk.pop(sid, None)
+                    else: sk[sid] = dict(name=name, text=text, src=q[0], status=('new' if op == '+' else 'up') if q is u else 'old')
+            i = U[u[0]].id; st = V.stats(ident, u[1], u[4], V.price(u))
+            out[key][i] = dict(zip(('hp', 'atk', 'def', 'ini', 'agi', 'move', 'range'), st), tier=u[1], note='' if sk else 'Начало пути: бьёт обычной атакой, способностей ещё нет.', skills=sorted(sk.values(), key=lambda k: k['status'] == 'old'), ab=rules.abilities(sorted(sk.values(), key=lambda k: k['status'] == 'old'), u[0]), hits=[], kind=h['kind'], cav=0, role='', folk=1)
+            snd[i] = dict(w=i if i in VOICES else h['snd'][0], skill=[], body=h['snd'][1])
+            if u[0] not in up: lines[key].append([u[0], ' '.join(U[q[0]].id for q in way)])
+    return out, snd, lines

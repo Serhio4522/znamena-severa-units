@@ -107,9 +107,9 @@ wrap(trappers.Zhelezny, 'weapon', weapon); wrap(folk.Folk, 'offhand', offhand); 
 def poses(u): return [dict(k) for k in MOVES[u.id][0](u)]
 def bare(u): return [dict(k, nopet=1) for k in poses(u)]
 def perch(u): return [[round((q[0] - 30) * getattr(u, 'scale', 1)), round((q[1] - 60) * getattr(u, 'scale', 1))] for q in (k.get('petp') for k in poses(u)) if q]      # где питомец на каждом кадре, от точки ног
-def start(u):
+def start(u, a='crit'):
     """откуда вылетает снаряд на кадре удара, от точки ног. Считается по нарисованной кисти, поэтому верно и в прыжке, и на вздыбленном коне"""
-    p = engine.poses(u, 'crit')[engine.crits()[u.id][1]]; engine.frame(u, p, False); x, y = u.tip_ if 'tip' in p else u.at_; x -= OX + 30; y -= OY + 60
+    p = engine.poses(u, a)[engine.crits()[u.id][1]]; engine.frame(u, p, False); x, y = u.tip_ if 'tip' in p else u.at_; x -= OX + 30; y -= OY + 60
     if p.get('mir'): x = -x
     v = d(p['th']); m = 0 if u.tether else u.muzzle + (u.alen / 2 + 3 if u.kind == 'bow' or not u.own else 0)
     if 'tip' in p: m = 0      # камень срывается с конца шеста

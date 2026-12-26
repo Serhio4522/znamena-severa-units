@@ -208,6 +208,7 @@ def folk_pics(branch):        # страницы 4–7: картинки из ar
     return out
 PICS = {}
 BETA = '<div style="text-align:center;font-size:11px;font-weight:bold;color:#C05621;margin-top:2px">бета</div>'      # модельку автор ещё не утвердил: слово стоит под каждой картинкой
+DONE = ('Святой воитель',)      # утверждённые модельки на страницах с «бетой»: под ними слова нет
 BETAS = False      # на каких страницах под картинками стоит «бета»: сейчас 4–11
 SLOT = None        # страница Шута: рядом с нашей картинкой место для картинки второго разработчика
 def second_pics():      # картинки второго разработчика: generator/pics/jester/Имя бойца.png или sizes.json, как раньше. Чего нет, то пустая рамка
@@ -225,7 +226,7 @@ def with_pic(n, h_, height):
     if n['name'] not in PICS: return h_, height
     b, w, h = PICS[n['name']]
     return (f'<table style="border-collapse:collapse;width:100%"><tr><td style="width:237px;vertical-align:top;padding:0">{h_}</td>'
-            f'<td style="vertical-align:middle;text-align:center;padding:0 0 0 6px">{img_tag(b, w, h, n["name"])}{BETA if BETAS else ""}</td>{'<td style="width:134px;padding:0"></td>' if SLOT is not None else ""}</tr></table>'), max(height, h + 12 + 18 * BETAS)
+            f'<td style="vertical-align:middle;text-align:center;padding:0 0 0 6px">{img_tag(b, w, h, n["name"])}{BETA if BETAS and n["name"] not in DONE else ""}</td>{'<td style="width:134px;padding:0"></td>' if SLOT is not None else ""}</tr></table>'), max(height, h + 12 + 18 * BETAS)
 
 STYLE = 'rounded=1;whiteSpace=wrap;html=1;align=center;verticalAlign=top;arcSize=6;spacingLeft=4;spacingRight=4;fontColor=#1A202C;' + F
 NO_OVERLAP = True
@@ -700,6 +701,9 @@ mine_ = Path(HERE).parent / 'unit_trees_v7.drawio'
 mine_ = {d.get('id'): d for d in ET.parse(mine_).getroot().findall('diagram')} if mine_.exists() else {}
 for k_, (ident_, nm_, page_, pid_) in enumerate(BLANKS):
     root.append(mine_[pid_] if pid_ in mine_ else make_blank_page(Path(HERE).parent / 'art' / 'hero', ident_, nm_, page_, pid_)); names.append(page_); order[pid_] = 19 + k_
+# страницы, которые автор завёл сам («Копия 19. Герои»), остаются как есть, в конце
+for pid_, d_ in mine_.items():
+    if pid_ not in order: order[pid_] = len(names); names.append(d_.get('name')); root.append(d_)
 ds = sorted(root.findall('diagram'), key=lambda d: order[d.get('id')])
 for d in ds: root.remove(d)
 for d in ds: d.set('name', names[order[d.get('id')]]); root.append(d)

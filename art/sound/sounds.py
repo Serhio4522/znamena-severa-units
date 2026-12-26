@@ -248,9 +248,18 @@ def names(o):
     return set().union(*map(names, o.values() if isinstance(o, dict) else o)) if isinstance(o, (dict, list, tuple)) else set()
 
 
+def heroes():
+    """свои звуки обликов героев (hero/voices.py) и всё, что звучит в их способностях и критах"""
+    import sys; sys.path[:0] = [str(HERE.parent / 'hero')]; import voices as h
+    for i, v in h.V.items(): (SH if len(v) == 3 else W)[i] = v
+    js = ''.join((HERE.parent / 'hero' / f).read_text(encoding='utf8') for f in ('powers.js', 'critacts.js'))
+    return [r for l in h.CRY.values() for _, r in l] + [q for a in re.findall(r"sing\(([^;{}]+)\)", js) + re.findall(r"RUNE=\{[^\n]+", js) for q in re.findall(r"'([^']+)'", a) if q.split('*')[0].split('@')[0].split('+')[0] in STOCK()]
+def STOCK(): return {re.sub(r'_\d+$', '', p.stem) for p in [*(HERE / 'new').glob('*.wav'), *GAME.glob('*.ogg')]}
+
+
 def files():
     """имя -> файлы с вариантами. Проверяет, что все звуки на месте"""
-    out = {}; used = names([W, SH, SS, BODY, STRAW] + [x['skill'] for x in U.values()])
+    out = {}; more = heroes(); used = names([W, SH, SS, BODY, STRAW, more] + [x['skill'] for x in U.values()])
     for n in sorted(used):
         if n == 'pop': n0 = 'wood_hit'; f = sorted((HERE / 'new').glob(n0 + '_*.wav'))[:1]
         else: f = [p for p in sorted((HERE / 'new').glob(n + '_*.wav')) + sorted(GAME.glob(n + '_*.ogg')) + sorted(GAME.glob(n + '.ogg')) + sorted((HERE / 'new').glob(n + '.wav')) if re.fullmatch(re.escape(n) + r'(_\d+)?', p.stem)]
@@ -260,6 +269,7 @@ def files():
 
 
 def table():
+    heroes()
     for i, x in U.items(): assert x['w'] in W or x['w'] in SH, i
     assert not set(SS) - set(U)
     return dict(weapon=W, shot=SH, skillshot=SS, body=BODY, units=U, straw=STRAW, peak=PEAK, vol=VOL)

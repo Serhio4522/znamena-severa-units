@@ -105,6 +105,69 @@
    "fps": 12,
    "loop": false,
    "hit": 4
+  },
+  "attack_up3": {
+   "row": 13,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4
+  },
+  "attack_down3": {
+   "row": 14,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4
+  },
+  "crit": {
+   "row": 15,
+   "frames": 10,
+   "fps": 12,
+   "loop": false,
+   "hit": 6
+  },
+  "crit_up": {
+   "row": 16,
+   "frames": 10,
+   "fps": 12,
+   "loop": false,
+   "hit": 6
+  },
+  "crit_down": {
+   "row": 17,
+   "frames": 10,
+   "fps": 12,
+   "loop": false,
+   "hit": 6
+  },
+  "crit_up2": {
+   "row": 18,
+   "frames": 10,
+   "fps": 12,
+   "loop": false,
+   "hit": 6
+  },
+  "crit_down2": {
+   "row": 19,
+   "frames": 10,
+   "fps": 12,
+   "loop": false,
+   "hit": 6
+  },
+  "crit_up3": {
+   "row": 20,
+   "frames": 10,
+   "fps": 12,
+   "loop": false,
+   "hit": 6
+  },
+  "crit_down3": {
+   "row": 21,
+   "frames": 10,
+   "fps": 12,
+   "loop": false,
+   "hit": 6
   }
  },
  "arrow": {
@@ -169,6 +232,24 @@
    "start": [
     42,
     2
+   ]
+  },
+  "up3": {
+   "col": 7,
+   "cell": 64,
+   "angle": 2,
+   "start": [
+    8,
+    -82
+   ]
+  },
+  "down3": {
+   "col": 8,
+   "cell": 64,
+   "angle": 178,
+   "start": [
+    5,
+    24
    ]
   }
  },

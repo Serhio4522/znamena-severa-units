@@ -20,36 +20,68 @@ class Hero(Fighter):
     tall = True; tier = 1; skill = ''; dies = 'fall'; offfree = False
 
 
+def coif(a, mat='grey'):
+    """кольчужный ворот вокруг лица и на плечах"""
+    a.S(mat, 15.6, 33, 16, 19, 22, 11, 31, 8.6, 41, 11, 46, 19, 46, 32, 43, 39, 31, 41.6, 19, 39, vol=3)
+    for y in (27, 30, 33, 36): [a.tone(mat, 1, x + y % 2, y) for x in (17, 19.6, 42.6, 45)]
+def openhelm(a, mat='steel', trim='gold', nose=False):
+    """открытый шлем: купол, обод и нащёчники, лицо видно"""
+    a.S(mat, 15.6, 19, 17, 9, 23.6, 3, 31.6, 1.4, 40, 3.4, 45.6, 9.6, 46.6, 19, 31, 16.8, vol=4); a.S(mat, 14.6, 17, 19.6, 17, 20, 25, 18.6, 31, 15.4, 28, vol=2); a.S(mat, 43, 17, 47.4, 17, 47, 28, 44.4, 31, 43, 25, vol=2)
+    a.L(trim, 2.8, 15.4, 18.4, 23, 16.6, 31, 16, 39.6, 16.4, 46.8, 18, vol=1); a.l(trim, 3, 1.4, 31.4, 2.6, 32, 9, 32.2, 15)
+    if nose: a.P(mat, 31, 16, 34.6, 16, 34.4, 26, 32.6, 28, 31.4, 26, vol=1)
+def kite(a, mat='blue', trim='gold', sign='cross', col='white', s=1, y=0):
+    """щит каплей со знаком"""
+    with a.at(0, y, 0, s):
+        a.S(trim, -11, -12.6, 0, -15, 11, -12.6, 10.6, 3, 0, 15.6, -10.6, 3, vol=2); a.S(mat, -8.4, -10, 0, -12, 8.4, -10, 8, 2, 0, 12, -8, 2, vol=3); emblem(a, sign, col)
+def sword(a, L=26, w=3.2, mat='steel', guard='gold', gem='aqua', glow=None, gw=7.6):
+    a.L('leath', 3.4, 0, 6, 0, -3, vol=1); a.E(guard, 0, 8, 2.5, 2.5, vol=1); a.P(mat, -w, -5, w, -5, w * .86, -L + 5, 0, -L - 1, -w * .86, -L + 5, vol=2); a.l('white' if mat == 'steel' else mat, 4, 1.4, -w * .5, -7, -w * .5, -L + 5); a.l(glow or mat, 3 if glow else 1, 1.4 + .6 * bool(glow), .5, -7, .3, -L + 6)
+    a.S(guard, -gw, -6.4, 0, -4.6, gw, -6.4, gw - .8, -2.6, 0, -2, -gw + .8, -2.6, vol=1)
+    if gem: a.gem(gem, 0, -3.8, 1.8)
+def emblem(a, sign, col):
+    """знак на щите: середина в (0, -2)"""
+    if sign == 'cross': a.L(col, 3.2, 0, -8.6, 0, 7.4, vol=1); a.L(col, 3.2, -5.4, -3, 5.4, -3, vol=1)
+    elif sign == 'sun':
+        for i in range(8): x, y = d(i * 45); a.L(col, 1.8, x * 4, -2 + y * 4, x * 7.4, -2 + y * 7.4, vol=0)
+        a.E(col, 0, -2, 4, 4, vol=1)
+    elif sign == 'skull':
+        a.S(col, -6, -5, 0, -8.4, 6, -5, 6, 0, 3.4, 3, 3, 6.4, -3, 6.4, -3.4, 3, -6, 0, vol=2)
+        for x in (-2.8, 2.8): a.E(K, x, -1.6, 1.8, 2, vol=0, ink=False)
+        [a.l(col, 0, 1, x, 4, x, 6.4) for x in (-1.4, 1)]
+    elif sign == 'bars': [a.L(col, 2.6, x, -9, x, 7 - abs(x) * .8, vol=1) for x in (-5, 0, 5)]
+    elif sign == 'heart': a.S(col, 0, -4.6, 3, -8, 6.6, -5, 5, 0, 0, 6, -5, 0, -6.6, -5, -3, -8, vol=2)
+    elif sign == 'chevron': [a.L(col, 2.8, -6, y + 4, 0, y - 1, 6, y + 4, vol=1) for y in (-6, 0)]
+    elif sign == 'tower': a.P(col, -5, 6, -5, -3, -6, -3, -6, -8, -3.4, -8, -3.4, -5.6, -1.4, -5.6, -1.4, -8, 1.4, -8, 1.4, -5.6, 3.4, -5.6, 3.4, -8, 6, -8, 6, -3, 5, -3, 5, 6, vol=1); a.flat(K, 0, -1.6, 6, -1.6, 1, 1.6, 1, 1.6, 6)
+    elif sign == 'gem': a.gem(col, 0, -2, 4.4)
+def cowl(a, p, mat='night', trim=None):
+    """рваный капюшон, наброшенный на череп"""
+    s = p.sway; a.S(mat, 12.6, 38, 12, 22, 17, 9, 27, 2.6, 38, 3, 47, 11, 50, 23, 49, 38, 42, 40, 22, 40, vol=4); a.P(mat, 14, 32, 11 - s, 42, 16, 40, 18 - s, 45, 22, 39, vol=2); a.P(mat, 48, 32, 51 - s, 42, 46, 40, 44 - s, 45, 41, 39, vol=2)
+    a.S(K, 17, 32, 17.6, 18, 23, 9.6, 31, 7, 40, 9, 45.6, 18, 45.6, 31, 40, 37, 22, 37, vol=0, ink=False)
+    if trim: a.l(trim, 3, 1.4, 17, 31, 17.4, 18.6, 23, 9.6, 31, 6.8, 40, 9, 45.8, 18, 46, 30)
+def notched(a, L=27, w=3.8, mat='hiron', glow='soul', guard='bone'):
+    """старый меч с зазубринами, по клинку бежит холодный огонь"""
+    a.L('leath', 3.4, 0, 6, 0, -3, vol=1); a.gem(glow, 0, 8, 2); a.P(mat, -w, -5, w, -5, w * 1.05, -L + 8, w * .2, -L - 1, -w * .9, -L + 6, vol=2); a.l(mat, 4, 1.2, -w + 1, -6, -w + 1.2, -L + 7); a.l(glow, 3, 1.6, .4, -8, .4, -L + 6)
+    for y, k in ((-12, 1), (-19, -1), (-L + 9, 1)): a.flat(K, 0, k * (w + 1.2), y - 1.8, k * (w - 1.8), y, k * (w + 1.2), y + 1.8)
+    a.L(guard, 3, -7, -4, 0, -3.2, 7, -4, vol=1); [a.E(guard, k * 7.4, -4, 1.7, 1.7, vol=1) for k in (-1, 1)]
+
+
 class Paladin(Hero):
     id, name = 'hero_paladin', 'Паладин'; kind = 'swing'
-    size = 1.0; fat = 11; arm = 'sleeve'; aw = 8.4; sleeve = 'steel'; cuff = 'gold'; glove = 'steel'; hand = (49, 42); wa = 10; off = (12.5, 45); wlen = 28; swidth = 11; smear = 'aqua'
+    size = 1.0; fat = 11; arm = 'sleeve'; aw = 8.4; sleeve = 'steel'; cuff = 'gold'; glove = 'leath'; hand = (49, 42); wa = 12; off = (12.5, 45); wlen = 30; swidth = 11; smear = 'aqua'
     cast = dict(hand=(50, 28), wa=-2, off=(10, 40), lean=-2, bob=-1)
-    look = 'Глухой шлем с золотым крестом и большим синим пером, стальные латы, голубой плащ. Меч с камнем в рукояти, на щите белый крест.'
+    look = 'Открытый шлем с золотым ободом и коротким синим пером, русая борода, кольчужный ворот. Стальные латы, белая накидка с синим крестом, длинный меч и щит.'
 
     def legs(self, a, p): legs(a, p, 'steel', 'steel', wide=6, w=7.4, cuff='gold')
-    def back(self, a, p): cape(a, p, 'blue', 20, 59, trim='gold')
+    def back(self, a, p): cape(a, p, 'blue', 19, 59)
     def body(self, a, p):
-        torso(a, 'steel', 12); skirt(a, p, 'blue', w=14, hem=56, trim='gold')
-        a.S('white', 25, 34, 37, 34, 37.6, 52 + p.sway * .5, 31, 57, 24.4, 52 + p.sway * .5, vol=3); a.L('blue', 2.6, 31, 36, 31, 45, vol=0); a.L('blue', 2.6, 27, 39.4, 35, 39.4, vol=0)
-        a.l('steel', 4, 1.2, 22.6, 36, 22, 43); belt(a, 47, 12, 'leath', 'gold'); pads(a, 'steel', 'gold', 1.15)
+        s = p.sway; torso(a, 'steel', 12); skirt(a, p, 'grey', w=13, hem=54)
+        a.S('white', 23, 34, 39, 34, 39.6, 46, 40 + s, 57, 31 + s, 59, 22 + s, 57, 22.6, 46, vol=3); a.L('blue', 3, 31, 36, 31, 45, vol=0, ink=False); a.L('blue', 3, 26.6, 39.6, 35.4, 39.6, vol=0, ink=False); a.l('blue', 2, 1.8, 23 + s, 56, 31 + s, 57.8, 39 + s, 56)
+        belt(a, 47, 12, 'leath', 'gold'); pads(a, 'steel', 'gold', 1.1)
     def head(self, a, p):
-        s = p.sway * 1.6
-        a.S('blue', 27, 7, 30, -3, 22, -9 + s * .4, 11, -9 + s * .7, 2, -3 + s, -1, 6 + s, 1, 14 + s, 4, 7 + s, 10, 2 + s * .7, 18, 2 + s * .4, 23, 7, vol=4)
-        a.l('aqua', 3, 1.6, 27, 0, 19, -5 + s * .5, 9, -3 + s * .8, 3, 4 + s); a.l('blue', 1, 1.2, 25, 3, 17, -1 + s * .5, 9, 0 + s * .8)
-        a.S('hsilver', 16, 34, 15.6, 18, 20, 8, 30, 3.6, 41, 7, 46.4, 17, 46, 33, 39, 37.6, 24, 37.6, vol=4); a.l('white', 4, 1.8, 20, 18, 22, 11, 27, 7.4)
-        a.P(K, 20, 21, 31, 22, 45.6, 20.4, 45.4, 25.6, 32, 27.4, 20.4, 26, vol=0, ink=False)
-        if not (p.blink or p.hurt):
-            for x in (26, 38.6): a.flat('aqua', 3, x - 2, 23, x + 2, 23, x + 1.8, 24.9, x - 1.8, 24.9); a.tone('white', 4, x - .5, 23.6)
-        elif p.hurt: [a.l('aqua', 2, 1.2, x - 2, 24, x + 2, 24) for x in (26, 38.6)]
-        a.L('gold', 3.4, 16, 18.4, 31, 17.6, 46.4, 17.4, vol=1); a.L('gold', 3.6, 33, 5.4, 33.4, 36.4, vol=1); a.l('glow', 4, 1, 32.4, 6, 32.8, 35); a.gem('aqua', 33.2, 18, 2.4)
-        for x in (22, 25, 28, 37.6, 40.6, 43.4): a.l(K, 0, 1.1, x, 30, x, 33)
-    def offhand(self, a, p):
-        a.S('gold', -11, -12.6, 0, -15, 11, -12.6, 10.6, 3, 0, 15.6, -10.6, 3, vol=2); a.S('blue', -8.4, -10, 0, -12, 8.4, -10, 8, 2, 0, 12, -8, 2, vol=3)
-        a.L('white', 3.4, 0, -8.6, 0, 7.6, vol=1); a.L('white', 3.4, -5.6, -2.4, 5.6, -2.4, vol=1); a.gem('aqua', 0, -2.4, 1.8)
-    def weapon(self, a, p):
-        a.L('leath', 3.4, 0, 6, 0, -3, vol=1); a.E('gold', 0, 8, 2.6, 2.6, vol=1)
-        a.P('steel', -3.6, -5, 3.6, -5, 3.8, -22, 0, -29, -3.8, -22, vol=2); a.l('white', 4, 1.6, -2.2, -6, -2.4, -22, -.4, -26.6); a.l('aqua', 2, 1.2, .6, -7, .6, -21)
-        a.S('gold', -8, -7, -6.6, -3, 0, -2.2, 6.6, -3, 8, -7, 3, -5.4, 0, -6.4, -3, -5.4, vol=1); a.gem('aqua', 0, -4, 2.2)
+        coif(a); face(a, p, 'skin', 'blond'); beard(a, 'blond'); openhelm(a, 'steel', 'gold')
+        with a.at(29, 6): feather(a, 0, 0, 14, 'blue', .92, p.sway)
+        a.gem('aqua', 32.4, 12.6, 2)
+    def offhand(self, a, p): kite(a, 'blue', 'gold', 'cross', 'white')
+    def weapon(self, a, p): sword(a, 26, 3.2, 'steel', 'gold', 'aqua')
     def fx(self, a, p):
         if 3 <= p.f <= 8:
             x, y = p.hand; burst(a, x, y - 24, 8 + p.f, 'glow', 8, p.f * 12); a.E('white', x, y - 24, 3, 3, vol=0, ink=False)
@@ -126,30 +158,21 @@ class Luchnik(Hero):
 class SkeletHero(Bones):
     tall = True
     id, name, tier, skill = 'hero_skelet', 'Скелет', 1, ''
-    size = 1.0; aw = 8; wlen = 28; swidth = 11; smear = 'soul'; hand = (48, 42); wa = 10; off = (13, 44)
+    size = 1.0; aw = 8; wlen = 28; swidth = 11; smear = 'soul'; hand = (48, 42); wa = 12; off = (13, 45)
     cast = dict(hand=(50, 28), wa=-2, off=(9, 34), lean=-2, bob=-1)
-    look = 'Мёртвый князь: корона вросла в череп, глаза горят зелёным. Рваный тёмный плащ, меч с холодным огнём, на щите чужой череп.'
+    look = 'Павший воин, который забыл умереть. Рваный капюшон, треснувший череп с зелёным огнём в глазах, железный нагрудник пробит, внутри горит душа. Зазубренный меч и расколотый щит.'
 
     def legs(self, a, p): blegs(a, p, 'bone', w=3.8, plate='hiron')
-    def back(self, a, p): tatter(a, p, 'night', 20, 59, trim='soul', n=6)
+    def back(self, a, p): tatter(a, p, 'night', 19, 59, n=6)
     def body(self, a, p):
-        ribs(a, p, glow='soul'); a.S('hiron', 19, 34, 28, 31.4, 30, 39, 27.4, 46, 21, 44, vol=3); a.S('hiron', 43, 34, 34, 31.4, 32, 39, 34.6, 46, 41, 44, vol=3); a.l('dgold', 3, 1.4, 28.6, 32, 30.4, 39, 27.6, 45.6); a.l('dgold', 3, 1.4, 33.4, 32, 31.6, 39, 34.4, 45.6)
-        a.E('soul', 31, 38.6, 2.4, 3, vol=1); belt(a, 48, 11, 'leath', 'dgold'); a.P('night', 23, 49.6, 39, 49.6, 38 + p.sway, 58, 34 + p.sway, 54.6, 29 + p.sway, 59, 24, 55, vol=2); a.l('soul', 2, 1.2, 38 + p.sway, 57, 34 + p.sway, 54, 29 + p.sway, 58, 24, 54.6)
-        bonepads(a, 'hiron', 1.05, 2)
-    def head(self, a, p):
-        a.S('night', 14.6, 36, 14, 20, 20, 9, 31, 5, 42, 8, 48, 19, 47.6, 34, 40, 38, 23, 38.6, vol=3); skull(a, p, 'soul', big=1.02, crack=True)
-        a.P('dgold', 17, 13.4, 14.6, 1, 22, 6.4, 25.4, -4, 31.4, 5, 37.6, -4.6, 40.4, 6, 48, .6, 45.4, 13, 38, 10.8, 31, 10.4, 24, 11.6, vol=3); a.l('gold', 4, 1.2, 18, 12, 24, 10.4, 31, 9.4, 38, 9.6, 45, 11.6)
-        a.gem('soul', 31.4, 7.4, 2.2); a.gem('ruby', 22, 9, 1.4); a.gem('ruby', 41, 8.6, 1.4)
+        ribs(a, p, glow='soul'); a.S('hiron', 18.6, 34, 29, 31.6, 28, 37, 30, 40, 26, 43, 27, 47, 20.6, 46, vol=3); a.S('hiron', 43.4, 34, 36, 31.6, 37, 37, 35, 41, 37.4, 46.4, 41.4, 46, vol=3); a.l('hiron', 4, 1.2, 20.6, 35.4, 21.6, 44)
+        belt(a, 48, 11, 'leath', 'rust'); a.P('night', 23, 49.6, 39, 49.6, 38 + p.sway, 57, 35 + p.sway, 54, 31 + p.sway, 59, 28 + p.sway, 54.6, 24 + p.sway, 57.6, vol=2); bonepads(a, 'hiron', 1.02, 1)
+    def head(self, a, p): cowl(a, p, 'night'); skull(a, p, 'soul', big=1.0, crack=True)
     def offhand(self, a, p):
-        a.S('hiron', -11, -11, 0, -14, 11, -11, 11, 4, 0, 14, -11, 4, vol=3); a.l('dgold', 3, 1.8, -10, -10, 0, -13, 10, -10, 10, 3.6, 0, 13, -10, 3.6, -10, -10)
-        a.S('bone', -6, -5, 0, -8, 6, -5, 6, 0, 3.4, 3, 3, 7, -3, 7, -3.4, 3, -6, 0, vol=2)
-        for x in (-2.8, 2.8): a.E(K, x, -1.6, 1.8, 2, vol=0, ink=False); a.tone('soul', 4, x - .4, -1.8)
-        [a.l('bone', 0, 1, x, 4.4, x, 7) for x in (-1.4, 1)]
-    def weapon(self, a, p):
-        a.L('leath', 3.4, 0, 6, 0, -3, vol=1); a.gem('soul', 0, 8, 2.4)
-        a.P('black', -4, -5, 4, -5, 4.6, -20, 1.4, -30, -3.4, -23, vol=2); a.l('steel', 3, 1.2, -3.2, -7, -3, -22, 1, -28); a.l('soul', 3, 2, .4, -8, .6, -24); a.flat(K, 0, 5, -12, 2.6, -13, 5, -15)
-        a.S('bone', -9, -9, -7, -3.4, 0, -4.8, 7, -3.4, 9, -9, 4, -5.8, 0, -7.4, -4, -5.8, vol=1)
-        for y, k in ((-14, 1), (-21, -1), (-27, 1)): a.S('soul', k * 3, y + 2, k * (5.6 + p.sway * .5), y - 3, k * 1.6, y - 1, vol=0, ink=False, lift=1)
+        a.P('rust', -11.6, -9, -4, -13, 3, -13.4, 5.4, -9, 11.6, -8, 12, 3, 6, 11, 0, 13, -7, 11, -12, 3, vol=2); a.P('wood', -9.4, -7.4, -3.4, -10.6, 1.8, -11, 4.4, -6.8, 9.4, -6, 9.6, 2, 5, 8.6, 0, 10.4, -6, 8.6, -9.6, 2, vol=2)
+        for x in (-4.6, 0, 4.8): a.l('wood', 0, 1, x, -8 + abs(x) * .4, x, 8 - abs(x) * .4)
+        a.E('hiron', 0, 0, 4.2, 4.2, vol=2); a.l(K, 0, 1.4, 4.4, -7, 2.4, -3.4, 4.8, -1)
+    def weapon(self, a, p): notched(a)
     def fx(self, a, p):
         if 3 <= p.f <= 8:
             flames(a, 31, 60, 1.5 + p.f * .06, 'soul', p.f * .2, 7)

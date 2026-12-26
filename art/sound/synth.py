@@ -209,6 +209,7 @@ def build():
     put('dig_1', mix(.6, (0, 1, band(noise(.2), 700, 5200) * env(.2, (0, 0), (.3, 1), (1, 0))), (.01, .5, iron(1.6, 30)[:int(SR * .16)]), (.2, .8, band(noise(.26), 150, 1500) * ex(.26, 14)), (.24, .5, scatter(lambda k: thud(2 * k), 6, .2))))      # лопата в землю
     put('wings_1', mix(.75, *[(at, v, sweep(.13, [(0, 700), (.4, 1500), (1, 500)], .9) * env(.13, (0, 0), (.35, 1), (1, 0))) for at, v in ((0, 1), (.15, .9), (.3, .75), (.45, .55))], *[(at, .35 * v, thud(1.6)) for at, v in ((.03, 1), (.18, .9), (.33, .7))]))      # хлопки крыльев
     put('hawk_1', mix(1, (0, 1, tone(.8, [(0, 2100), (.08, 3150), (.3, 2900), (1, 1750)], .025, 34, (1, .55, .3, .12)) * env(.8, (0, 0), (.05, 1), (.45, .8), (1, 0))), (0, .35, sweep(.8, [(0, 2600), (.1, 4200), (1, 2300)], 3) * env(.8, (0, 0), (.06, 1), (1, 0)))), (.5, .22))      # крик ястреба
+    import synth_hero; synth_hero.s.S = S; synth_hero.more()
     OUT.mkdir(exist_ok=True); [f.unlink() for f in OUT.glob('*.wav')]; tot = 0
     for n, x in S.items():
         with wave.open(str(OUT / (n + '.wav')), 'wb') as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((np.clip(x, -1, 1) * 32767).astype('<i2').tobytes())

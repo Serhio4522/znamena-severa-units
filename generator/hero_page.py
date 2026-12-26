@@ -23,8 +23,8 @@ def make_hero_page(art, page_name):
     return d
 
 # ---------- страницы 20–23: заготовки веток главных героев. Автор заполняет их сам в draw.io, поэтому здесь только рамки и стрелки
-BLANKS = [("hero_mag","Маг","20. Маг (заготовка)","v8_hero_mag"), ("hero_paladin","Паладин","21. Паладин (заготовка)","v8_hero_paladin"),
-          ("hero_luchnik","Лучник","22. Лучник (заготовка)","v8_hero_luchnik"), ("hero_skelet","Скелет","23. Скелет (заготовка)","v8_hero_skelet")]
+BLANKS = [("hero_mag","Маг","20. Маг","v8_hero_mag"), ("hero_paladin","Паладин","21. Паладин","v8_hero_paladin"),
+          ("hero_luchnik","Лучник","22. Лучник","v8_hero_luchnik"), ("hero_skelet","Скелет","23. Скелет","v8_hero_skelet")]
 COL = {"hero_mag":("#F3E8FF","#7C3AED"),"hero_paladin":("#EEF4FF","#2B6CB0"),"hero_luchnik":("#F0FFF4","#2F855A"),"hero_skelet":("#E9EEF2","#4A5568")}
 def make_blank_page(art, ident, name, page_name, pid):
     import re

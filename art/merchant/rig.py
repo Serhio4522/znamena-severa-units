@@ -278,6 +278,7 @@ def smear(a, u, p):
     a0, a1 = p.smear; o = getattr(p, 'sh', (0, 0))
     cx, cy = SH[0] - 3 + o[0], SH[1] + 1 + o[1]
     R = 13 + u.wlen
+    if getattr(u, 'steel_', 0): x, y = d(p.wa); R = math.hypot(p.hand[0] + x * u.wlen - cx, p.hand[1] + y * u.wlen - cy) + 1      # след ровно по острию
     n = 14
     out, inn = [], []
     for i in range(n + 1):
@@ -294,6 +295,7 @@ def spark(a, u, p):
     x, y = d(p.th)
     R = 12 + u.wlen if u.kind == 'swing' else (15 + u.wlen if u.kind == 'thrust' else 23)
     o = getattr(p, 'sh', (0, 0)); bx, by = (SH[0] - 3 + o[0] + x * R, SH[1] + 1 + o[1] + y * R) if u.kind == 'swing' else (p.hand[0] + x * (u.wlen + 2), p.hand[1] + y * (u.wlen + 2))
+    if getattr(u, 'steel_', 0): z, v = d(p.wa); bx, by = p.hand[0] + z * (u.wlen - 5), p.hand[1] + v * (u.wlen - 5)
     a.hit = a.tr(bx, by)                                      # куда пришёлся удар: по этой точке сборка считает шаг к цели
     for q in range(0, 360, 45):
         r0, r1 = (3, 8) if q % 90 == 0 else (3, 5)

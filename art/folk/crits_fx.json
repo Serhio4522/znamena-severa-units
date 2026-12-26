@@ -59,5 +59,9 @@
 "ce_nabatchik": {"w": 260, "calm": 1, "k": [["fx", 0, "spark_gold"], ["fx", 90, "spark_gold", -1, 8, -14], ["fx", 60, "note_gold", 1, 18, -28], ["fling", 0, "nudge", 420], ["snd", 0, "gold_hit@.6+gold_heavy*.7@.6"]]},
 "ce_master_kolokolov": {"w": 320, "k": [["belldrop", 0], ["wave", 0, "wave_dust"], ["toll", 60, 2], ["quake", 0, 12], ["snd", 0, "gold_heavy@.5+giant*.5"], ["snd", 260, "gold_hit*.6@.6"]]},
 "ce_pevchiy": {"w": 260, "calm": 1, "k": [["fx", 40, "spark_aqua", 1, 0, -6], ["snd", 0, "gold_hit@1.9"]]},
-"ce_regent_khora": {"w": 340, "k": [["saints", 0, 1000, 3], ["toll", 0, 2], ["fx", 0, "star_gold"], ["snd", 0, "gold_hit@.9"], ["snd", 130, "gold_hit*.8@1.13"], ["snd", 260, "gold_hit*.8@1.35"]]}
+"ce_regent_khora": {"w": 340, "k": [["saints", 0, 1000, 3], ["toll", 0, 2], ["fx", 0, "star_gold"], ["snd", 0, "gold_hit@.9"], ["snd", 130, "gold_hit*.8@1.13"], ["snd", 260, "gold_hit*.8@1.35"]]},
+"hero_mag": {"w": 260, "size": 0.85, "k": [["fx", 0, "star_aqua"], ["wave", 0, "wave_dust"], ["fling", 0, "nudge", 380], ["snd", 0, "blunt_hit@.8+gold_hit*.6@1.6"]]},
+"hero_paladin": {"w": 260, "size": 0.85, "k": [["fx", 0, "cross_gold"], ["fx", 90, "star_gold"], ["fling", 0, "nudge", 360], ["snd", 0, "sword_clash@.9"]]},
+"hero_luchnik": {"w": 320, "size": 0.8, "shot": {"fast": 1.8, "flat": 1, "trail": "fff0b0", "big": 1.2}, "k": [["aim", -420], ["fx", 0, "star_gold"], ["fling", 0, "nudge", 340]]},
+"hero_skelet": {"w": 260, "size": 0.85, "k": [["fx", 0, "cross_steel"], ["fx", 90, "star_soul"], ["fling", 0, "nudge", 360], ["snd", 0, "sword_clash@.7"]]}
 }

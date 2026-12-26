@@ -3,7 +3,7 @@
  "name": "Паладин",
  "tier": 1,
  "skill": "",
- "look": "Глухой шлем с золотым крестом и большим синим пером, стальные латы, голубой плащ. Меч с камнем в рукояти, на щите белый крест.",
+ "look": "Открытый шлем с золотым ободом и коротким синим пером, русая борода, кольчужный ворот. Стальные латы, белая накидка с синим крестом, длинный меч и щит.",
  "parent": null,
  "frame": 160,
  "anchor": [
@@ -47,7 +47,7 @@
    "fps": 12,
    "loop": false,
    "hit": 4,
-   "step": 14
+   "step": 12
   },
   "attack_down": {
    "row": 4,
@@ -81,7 +81,7 @@
    "fps": 12,
    "loop": false,
    "hit": 4,
-   "step": 8
+   "step": 7
   },
   "attack_downl": {
    "row": 9,
@@ -89,19 +89,43 @@
    "fps": 12,
    "loop": false,
    "hit": 4,
-   "step": 16
+   "step": 14
   },
   "turn": {
    "row": 10,
    "frames": 4,
    "fps": 18,
    "loop": false
+  },
+  "crit": {
+   "row": 11,
+   "frames": 10,
+   "fps": 12,
+   "loop": false,
+   "hit": 4,
+   "step": 7
+  },
+  "crit_up": {
+   "row": 12,
+   "frames": 10,
+   "fps": 12,
+   "loop": false,
+   "hit": 4,
+   "step": 7
+  },
+  "crit_down": {
+   "row": 13,
+   "frames": 10,
+   "fps": 12,
+   "loop": false,
+   "hit": 4,
+   "step": 7
   }
  },
  "arrow": {},
  "second": {},
  "box64": [
-  44,
+  45,
   40
  ]
 }

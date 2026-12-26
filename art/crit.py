@@ -5,7 +5,8 @@ import numpy as np
 from PIL import Image
 HEX = lambda s: tuple(int(s[i:i + 2], 16) for i in (0, 2, 4))
 PAL = {k: [HEX(c) for c in v.split()] for k, v in dict(steel='16182c 42486b 7d8bb8 bcd0ee ffffff', gold='2a1420 8a4a1c d98a26 ffd45a fffbe0', red='22081a 7a1430 d02a3a ff7a5a ffe6c8', aqua='0a2230 14606e 26a8a8 7df0dc f2fffa',
-    dust='241a1e 5c4636 8e7050 c6a878 f0dcb0', green='0e2018 1f5a34 3c9a48 9ade6a f4ffd0', bone='221a22 6e5a54 a89478 dcc8a0 fffbe8', stone='181824 3c4058 666e8c 9aa6c0 dbe4f4', fire='2a0c18 8a2020 e2551f ffb33c fff4c4').items()}
+    dust='241a1e 5c4636 8e7050 c6a878 f0dcb0', green='0e2018 1f5a34 3c9a48 9ade6a f4ffd0', bone='221a22 6e5a54 a89478 dcc8a0 fffbe8', stone='181824 3c4058 666e8c 9aa6c0 dbe4f4', fire='2a0c18 8a2020 e2551f ffb33c fff4c4',
+    viol='1c0c30 5a1c8c a044e0 e09cff fbeaff', ice='0e2444 2c5c9c 58a8e0 b4e8ff ffffff', soul='0a2a28 14604a 34b07c 9cf4b8 f4ffe8').items()}
 rnd = lambda *k: (lambda v: v - math.floor(v))(math.sin(sum((i + 1) * 12.9898 * q for i, q in enumerate(k)) + 4.1) * 43758.5453)
 TAU = math.tau
 def grid(w, h): y, x = np.mgrid[0:h, 0:w]; return x + .5, y + .5
@@ -110,6 +111,23 @@ def pike(f, w=40, h=118):
     return lv
 
 
+def clock(f, w=112, h=112, N=10):
+    """огромные часы над целью: стрелки несутся назад, потом стекло лопается"""
+    X, Y = grid(w, h); c = w / 2; lv = np.zeros((h, w), int); r = np.hypot(X - c, Y - c); R = (22, 38, 46, 46, 46, 46, 47, 49, 52, 54)[f]; A = np.arctan2(Y - c, X - c); broken = f >= 7
+    gap = np.zeros((h, w), bool)
+    if broken:
+        for i in range(9): gap |= np.abs(((A / TAU * 9 + .3 * rnd(i)) % 1) - .5) > .5 - .12 * (f - 6)
+    for q, t, v in ((R, 3.4, 3), (R - 1, 1.4, 4), (R * .78, 1.2, 2)): m = (np.abs(r - q) < t) & ~gap; lv[m] = v
+    for i in range(12):
+        a = i / 12 * TAU; d, _ = seg(X, Y, c + R * .84 * math.cos(a), c + R * .84 * math.sin(a), c + R * .95 * math.cos(a), c + R * .95 * math.sin(a)); lv[(d < (2.2 if i % 3 == 0 else 1.1)) & ~gap] = 4
+    if f < 8:
+        for L, t, sp in ((.46, 2.8, 14), (.72, 1.9, 74)): a = -math.pi / 2 - math.radians(sp * f); d, _ = seg(X, Y, c, c, c + R * L * math.cos(a), c + R * L * math.sin(a)); lv[d < t] = 3; lv[d < t * .5] = 4
+        lv[r < 4] = 4
+    if broken:
+        for i in range(12): a = i / 12 * TAU + .2; k = R * .5 + (f - 6) * 9 * (.6 + .6 * rnd(i, 5)); x, y = c + k * math.cos(a), c + k * math.sin(a); d = np.abs((X - x) * math.cos(a * 3) + (Y - y) * math.sin(a * 3)) * 1.6 + np.abs(-(X - x) * math.sin(a * 3) + (Y - y) * math.cos(a * 3)); put(lv, d < 6 - (f - 6), 3); put(lv, d < 3, 4)
+    return lv
+
+
 def sheets():
     P = lambda fn, n, pal, **k: [paint(fn(f, **k), PAL[pal]) for f in range(n)]; out = {}
     for p in ('steel', 'gold', 'red', 'aqua', 'dust', 'green'): out['slash_' + p] = (P(slash, 6, p), (44, 52), 18)
@@ -122,13 +140,18 @@ def sheets():
     out['rock_big'] = (P(rock, 4, 'stone', w=74, h=74, R=32), (37, 37), 12)
     for p in ('stone', 'gold', 'fire'): out['shards_' + p] = (P(shards, 6, p), (50, 47), 14)
     for p in ('dust', 'gold'): out['wave_' + p] = (P(wave, 6, p), (75, 37), 14)
+    for p in ('viol', 'ice', 'soul', 'red'): out['star_' + p] = (P(star, 6, p), (44, 44), 16)          # для обликов героев
+    for p in ('viol', 'ice', 'soul'): out['slash_' + p] = (P(slash, 6, p), (44, 52), 18); out['wave_' + p] = (P(wave, 6, p), (75, 37), 14)
+    for p in ('viol', 'soul'): out['twist_' + p] = (P(twist, 8, p), (36, 96), 15)
+    for p in ('ice', 'bone', 'viol'): out['shards_' + p] = (P(shards, 6, p), (50, 47), 14)
+    out['clock'] = (P(clock, 10, 'aqua'), (56, 56), 12)
     import holy; out.update(holy.sheets())      # чудеса Церкви
     out['shaft'] = (P(shaft, 1, 'bone'), (8, 60), 1); out['pike'] = (P(pike, 1, 'bone'), (20, 115), 1)
     return out
 
 
 if __name__ == '__main__':
-    S = sheets(); L = [k for k in S if k.split('_')[-1] in ('steel', 'stone', 'aqua', 'big', 'red') or k in ('jaws', 'wave_dust', 'shaft', 'pike')]; W = 8 * 152; y = 0; im = Image.new('RGBA', (W, 3000), (58, 74, 58, 255))
+    S = sheets(); L = [k for k in S if k.split('_')[-1] in ('steel', 'stone', 'aqua', 'big', 'red') or k in ('jaws', 'clock', 'star_viol', 'star_soul', 'shards_ice', 'wave_viol', 'wave_dust', 'shaft', 'pike')]; W = 8 * 152; y = 0; im = Image.new('RGBA', (W, 3000), (58, 74, 58, 255))
     for n in L:
         l = S[n][0]; x = 0
         for a in l: im.alpha_composite(Image.fromarray(np.ascontiguousarray(a), 'RGBA'), (x, y)); x += a.shape[1] + 4

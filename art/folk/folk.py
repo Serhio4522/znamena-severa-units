@@ -234,6 +234,14 @@ def greatsword(a, p, u, L=52, w=2.7, m='steel', g='gold', gem='ruby'):
 
 
 # ---------------- замахи этих бойцов: 10 кадров, раскрутка на 1–5, бросок на 6
+def cleaved(u, way):
+    """палаш двумя руками: замах из-за головы, шаг и полная дуга (позы те же, что у мечей героев, hero/arms.py)"""
+    import arms; ks = arms._pose(u, way, arms.CUT[way]); r = rig.rest(u)
+    for i, k in enumerate(ks[:7]):
+        k['dx'] *= .6; k['hand'] = (k['hand'][0] - (0, 0, 0, 3, 7, 6, 4)[i] * (way in ('side', 'up')), k['hand'][1])
+        if way == 'side' and i in (1, 2): k['bob'] += 1
+    if way in ('side', 'down', 'up'): ks[0] = {**rig.mix(r, ks[1], .55), **{n: ks[0][n] for n in ('th', 't', 'f', 'pose')}, 'smear': None, 'stride': 0, 'away': 1, 'behind': 0}
+    return arms.gripped(u, ks)
 def spun(u, way):
     th, sgn = rig.DIRS[way]; ks = rig.swing_keys(u, th, sgn); r = rig.rest(u); fx = d(th)[0]; top = u.top; out = []
     def add(k, **kw): k = dict(k); k.update(kw); out.append(k)
@@ -596,6 +604,10 @@ def mantle(a, s):
         z = .82; X = lambda x: 31.6 + k * x * (1 if k < 0 else .92)
         a.S('white', X(9), 17, X(15), 17, X(19 * z), 23, X(24 * z), 22 + s, X(25 * z), 30 + s, X(21 * z), 28 + s, X(22 * z), 38 + s, X(15), 31, X(11), 30, vol=3)
         a.S('red', X(9), 14, X(16), 13, X(21 * z), 18, X(27 * z), 15 + s, X(28 * z), 22 + s, X(23 * z), 22 + s, X(20 * z), 28 + s, X(14), 23, X(10), 22, vol=3); a.l('red', 1, 1.2, X(12), 17, X(18 * z), 21, X(23 * z), 19 + s)
+def redscarf(a, s):
+    """красный шарф вокруг ворота, узел у плеча и два конца на ветру"""
+    a.S('red', 19, 35, 14, 38 + s * .4, 5 + s, 36 + s, -3 + s * 2, 39 + s * 1.6, 4 + s, 41 + s, 13, 42, 20, 39, vol=2); a.S('red', 19, 40, 13, 46, 8 + s, 51 + s, 5 + s * 1.6, 57 + s, 11 + s, 54.6, 16, 49, 21, 43, vol=2)
+    a.S('red', 17.6, 34, 24, 38.4, 31.6, 40.4, 39.6, 38.4, 45.8, 34, 46.8, 37.6, 41, 42, 31.6, 44, 22.4, 42, 16.6, 37.6, vol=3); a.l('red', 1, 1, 21, 39, 31.6, 42.2, 42, 39); a.E('red', 18.4, 38, 3, 2.8, vol=1)
 def plumewing(a, k, x, y, s=1., tip=None):
     """крыло на шлеме: три ряда длинных перьев вверх и назад"""
     with a.at(x, y, 0, k * s, s):
@@ -656,8 +668,9 @@ def hat(a, p, u):
         a.L(t, 1.8, 22.2, 29.6, 24.4, 33.8, 30, 36.6, vol=0); a.L(t, 1.8, 41.4, 29.6, 39.2, 33.8, 33.4, 36.6, vol=0); [a.tone(K, 0, x, y) for x in (25, 27, 36, 38) for y in (29, 31)]
         torse(a, 18.6, 45, 17.2, 8, 5.6); a.gem('aqua', 31.8, 13.6, 2.4)
     elif h == 'order3':                                       # Святой воитель: строгий серый топхельм, белый крест личины, самый толстый жгут, простой крест на темени
+        mantle(a, s); [plumewing(a, k, 31.8 + k * 9.6, 15, 1.06, 'gold') for k in (-1, 1)]
         a.S('grey', 20.2, 30, 43.2, 30, 45.4, 36.6, 40.8, 41.4, 31.6, 43.4, 22.6, 41.4, 17.8, 36.6, vol=3); [a.tone('silver', 3, x, y) for y in (36, 38, 40) for x in range(22 + (y // 2) % 2 + (y - 36) // 2, 42 - (y - 36) // 2, 3)]
-        cross(a, 'gold', 3, 31.6, -4.6, 9, 4.8, 0)
+        redscarf(a, s); cross(a, 'gold', 3, 31.6, -4.6, 9, 4.8, 0); a.gem('ruby', 31.6, 0, 2.2)
         a.S(m, 20.4, 27, 20, 16.2, 24.1, 10.2, 31.6, 7.6, 39.3, 10.2, 43.4, 16.2, 43, 27, 40.2, 34.2, 31.6, 38, 23.2, 34.2, vol=4)
         a.P(t, 21.2, 20.6, 42.4, 20.6, 42.4, 23.2, 21.2, 23.2, vol=1); a.P(t, 29.8, 18, 33.6, 18, 33.6, 35.6, 31.7, 37.4, 29.8, 35.6, vol=1); [a.R(K, x, 23.4, 6.4, 3.2, vol=0, ink=False) for x in (22.8, 34.4)]
         [a.tone(K, 0, x, y) for x in (24, 26, 28, 36, 38, 40) for y in (29, 31)]
@@ -929,7 +942,7 @@ F = dict(
   f('Храмовник', 1, 'Послушник', L(mace, 'steel', 16, False), body_='mail', main='white', trim='ruby', sleeve='grey', hat='kettle', hm='steel', ht='steel', off_='heater', om='white', ot='red', size=.97),
   f('Рыцарь ордена', 2, 'Храмовник', L(sword, 'steel', 30, 3.8), body_='mail', main='white', trim='ruby', sleeve='steel', hat='order', hm='steel', ht='gold', off_='heater', om='white', ot='red', cloak='white'),
   f('Паладин', 3, 'Рыцарь ордена', L(sword, 'steel', 24, 3.2, 'gold', 'aqua'), body_='plate', arm_='silver', main='blue', trim='gold', sleeve='steel', glove='steel', hair='blond', hat='order2', hm='steel', ht='gold', off_='kite', om='white', ot='gold', pad='gold', cloak='blue'),
-  f('Святой воитель', 4, 'Паладин', None, **{**HEAVY, 'hand': (50, 37), 'wa': -61, 'off': (14, 43)}, arms=A_(greatsword), wlen=39, body_='plate', arm_='silver', main='white', trim='gold', sleeve='steel', glove='steel', hair='blond', hat='order3', hm='steel', ht='gold', pad='silver', cloak='white', size=1.05),
+  f('Святой воитель', 4, 'Паладин', None, **{**HEAVY, 'hand': (50, 37), 'wa': -61, 'off': (14, 43), 'own': staticmethod(cleaved)}, arms=A_(greatsword), wlen=48, steel_=True, swidth=17, body_='plate', arm_='silver', main='white', trim='gold', sleeve='steel', glove='steel', hair='blond', hat='order3', hm='steel', ht='gold', pad='silver', cloak='white', size=1.05),
   f('Защитник веры', 3, 'Рыцарь ордена', L(mace, 'gold', 19), body_='plate', main='red', trim='gold', sleeve='steel', glove='steel', hair='hair', brd=3, hat='crest', hm='gold', ht='red', off_='tower', om='white', ot='gold', pad='steel', cloak='red'),
   f('Магистр ордена', 4, 'Защитник веры', L(sword, 'steel', 26, 3.4, 'gold', 'ruby'), body_='plate', arm_='white', main='red', trim='gold', sleeve='white', glove='gold', hair='white', brd=7, hat='crownhelm', hm='white', ht='gold', off_='kite', om='red', ot='gold', pad='gold', cloak='red', size=1.05),
   f('Охотник на ведьм', 2, 'Храмовник', L(sabre, 'silver', 'silver', 24), wa=22, body_='leather', main='coal', trim='silver', sleeve='white', hair='coal', hat='feather', hm='coal', ht='red', cloak='coal', evil=True),
