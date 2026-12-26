@@ -161,29 +161,7 @@
  },
  "far_hit": 7,
  "far_dummy": true,
- "second": {
-  "charodey": {
-   "cast": {
-    "ways": [
-     "side",
-     "up",
-     "down",
-     "upl",
-     "downl"
-    ],
-    "land": 7,
-    "go": 5,
-    "blow": false,
-    "shot": [
-     27,
-     14
-    ],
-    "beam": null
-   },
-   "frames": 10,
-   "far_hit": 7
-  }
- },
+ "second": {},
  "box64": [
   46,
   48

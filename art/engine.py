@@ -3,6 +3,7 @@ import math, sys
 from pathlib import Path
 from types import SimpleNamespace as NS
 import numpy as np
+from PIL import ImageChops, ImageOps
 ART = Path(__file__).resolve().parent
 for _d in ('merchant', 'archer'): sys.path.insert(0, str(ART / _d))
 import rig, bows
@@ -71,6 +72,7 @@ def lob(u, way):
 
 
 def attack(u, way):
+    if u.own: return u.own(u, way)                              # свой замах: праща, кнут, аркан (folk.py)
     if u.kind == 'throw' and u.lob: return lob(u, way)
     if u.kind == 'bow': return bows.attack(u, way)
     if u.kind == 'magic': return magic(u, way)
@@ -120,16 +122,30 @@ def shoot(u, way='side'):
 
 
 def skill(u):
-    ks = shoot(u) if u.kind == 'bow' or u.sk == 'shot' else rig.skill(u)
+    ks = u.act(u) if u.act else shoot(u) if u.kind == 'bow' or u.sk == 'shot' else rig.skill(u)
     for k in ks: u.tweak(k)
     return ks
+
+
+CRITS = None
+KICKS = {}
+def kicks(): crits(); return KICKS                          # второй вариант обычного удара: id -> (функция поз, кадр удара), строка kick в листе
+def crits():
+    """критические удары: id бойца -> (функция поз, кадр удара). Пишутся в folk/crits_*.py, каждая ветка в своём файле"""
+    global CRITS
+    if CRITS is None:
+        import importlib; CRITS = {}
+        for f in sorted((ART / 'folk').glob('crits_*.py')): m = importlib.import_module(f.stem); CRITS.update(m.MOVES); KICKS.update(getattr(m, 'KICKS', {}))
+    return CRITS
 
 
 def poses(u, a):
     if hasattr(u, 'motion'): return u.motion(a)                # у зверей свой скелет
     if a.startswith('attack_'):
         ks = attack(u, a[7:]); [u.wind(k) for k in ks]; return ks
-    if a == 'idle': return bows.idle(u)
+    if a == 'crit': ks = crits()[u.id][0](u); [u.wind(k) for k in ks]; return ks
+    if a == 'kick': return kicks()[u.id][0](u)
+    if a == 'idle': return u.still() if hasattr(u, 'still') else bows.idle(u)      # still: своя стойка, до 10 кадров (Ястребник)
     return dict(turn=rig.turn, walk=bows.walk, hurt=bows.hurt, death=death, skill=skill)[a](u)
 
 
@@ -184,7 +200,7 @@ def loosebone(a, mat='bone', L=8, w=2.4):
 
 
 # ------------------------------------------------------------------ кадр
-DEF = dict(f=0, th=90, k=0, hold=False, nock=False, bolt=False, vib=0, shot=0, pull=False, away=False, crumb=0, diss=0, gone=False, fo=180, fh=180, tilt=0, sv=1, cast=0, two=0, spin=0, sheer=0)
+DEF = dict(f=0, th=90, k=0, hold=False, nock=False, bolt=False, vib=0, shot=0, pull=False, away=False, crumb=0, diss=0, gone=False, fo=180, fh=180, tilt=0, sv=1, cast=0, two=0, spin=0, sheer=0, orb=None, loose=0, whip=0, ring_=0)
 
 
 HEX = (62, 54)                                              # шаг клетки поля: вправо и между рядами (ряды сдвинуты на полклетки)
@@ -243,11 +259,11 @@ def frame(u, p, arrows=True, view=0):
                         with a.at(x, y, p.th): u.arrow(a, -u.alen - 3)
                 elif p.charge > .2: orb(a, x, y, 5 * p.charge, u.smear, p.f)
             elif p.shot:
-                if not u.roll and not u.lob: bows.flash(a, u, p)
+                if not u.roll and not u.lob and not u.own: bows.flash(a, u, p)
                 if arrows:
                     with a.at((p.hand[0] + p.off[0]) / 2, p.hand[1]) if u.lob else a.at(*p.hand, p.th if u.kind == 'throw' else p.wa): u.arrow(a, -u.muzzle - u.alen - 3)
             elif u.kind == 'beat': u.beatfx(a, p) if p.pose == 'attack' else None
-            elif p.pose == 'attack' and p.f == HIT: rig.spark(a, u, p)
+            elif p.pose == 'attack' and p.f == HIT and (not u.own or u.kind == 'swing'): rig.spark(a, u, p)
         if c > .2:                                                 # кости раскатываются
             a.use('fx')
             for i in range(3 + u.tier):
@@ -266,6 +282,8 @@ def frame(u, p, arrows=True, view=0):
     if p.sheer:                                                  # невидимка: сам боец просвечивает, эффект нет
         for n, L in a.layers.items():
             if not n.startswith('fx'): L[..., 3] = (L[..., 3] * (1 - .8 * p.sheer)).astype(np.uint8)
+    if getattr(p, 'mir', 0):                                      # боец повернулся в другую сторону: весь кадр зеркально
+        plain = a.compose; a.compose = lambda *z: ImageChops.offset(ImageOps.mirror(plain(*z)), 2 * (OX + 30) - N, 0)
     return a
 
 
@@ -331,7 +349,7 @@ class Fighter:
     wlen = 22; swidth = 9; smear = 'linen'; sleeve = 'bone'; cuff = None; glove = 'bone'
     sk = 'cast'; cast = dict(hand=(49, 30), wa=-4, off=(10, 36), lean=-2, bob=-1)
     bd = 8; pull = 16; alen = 30; muzzle = 4; rest_draw = 0; fore = 9        # лук
-    folk = False
+    folk = False; own = None; act = None; hit = HIT
     def hand_free(self, th): return (16, 33) if th < 150 else (15, 38)
     def wind(self, k): pass                                  # поправить замах
     def tweak(self, k): self.wind(k)                         # поправить кадры умения
@@ -351,3 +369,17 @@ class Fighter:
             if g == self.sleeve and not self.cuff: a.E(g, 0, 3, 2.2, 2.6, ink=False, vol=0)
     def palm(self, a):
         a.S(self.glove, -3.5, -3, 0, -3.8, 3.5, -3, 4, 1, 2.5, 3.5, -2.5, 3.5, -4, 1, vol=2)
+
+
+def launch(u, way, frame=None):
+    """откуда вылетает снаряд, от точки ног"""
+    if hasattr(u, 'start_'): return u.start_
+    if u.own: return muzzle(u, way)
+    from PIL import ImageChops
+    p = attack(u, way)[HIT]; f = lambda q: (frame or globals()['frame'])(u, p, q).compose().convert('RGB'); b = ImageChops.difference(f(True), f(False)).getbbox(); return [round((b[0] + b[2]) // 2 - OX - 30), round((b[1] + b[3]) // 2 - OY - 60)]
+
+
+def muzzle(u, way):
+    """откуда вылетает снаряд у бойцов со своим замахом, от точки ног"""
+    if hasattr(u, 'start_'): return u.start_
+    p = attack(u, way)[u.hit]; x, y = d(p['th']); m = u.muzzle; return [round((p['hand'][0] + x * m - 30) * u.size + p['dx']), round((p['hand'][1] + y * m - 60 - u.long + p['bob']) * u.size + p['dy'])]

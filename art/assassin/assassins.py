@@ -5,13 +5,13 @@ _A = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(_A), str(_A / 'skeleton'), str(_A / 'spirit'), str(_A / 'sorcerer'), str(_A / 'jester')]
 import engine, bows, rig
 from engine import Fighter
-from kit import d, ramp, M, INK, N
+from kit import d, ramp, M, INK, N, OX, OY
 from units import face, beard, lip, torso, skirt, belt, cape, pads, furcollar, pouch, feather, burst, ring, legs, chain
 from archers import scarf, mask, hoodback, vial, eye, viper, snakehead
 from sorcerers import send
 from jesters import blade2, twin, puffs
 K = INK
-M.update(night=ramp('0e1230', '1c2450', '303e7c', '5068b0', '8ca8e0'), ash=ramp('20202e', '3a3c4e', '5c6074', '8a90a4', 'c0c6d2'), ivory=ramp('7a6660', 'b8a490', 'ece0c8', 'fffaea', 'ffffff'), blood=ramp('3c0c1c', '7a1424', 'be2034', 'ec5048', 'ff9a80'), tox=ramp('163c20', '2a7a28', '66c42c', 'b0f040', 'f0ffa0'), moon=ramp('5a6c9c', '94acd8', 'ccdcfa', 'f2f8ff', 'ffffff'))
+M.update(night=ramp('0e1230', '1c2450', '303e7c', '5068b0', '8ca8e0'), ash=ramp('20202e', '3a3c4e', '5c6074', '8a90a4', 'c0c6d2'), ivory=ramp('7a6660', 'b8a490', 'ece0c8', 'fffaea', 'ffffff'), blood=ramp('3c0c1c', '7a1424', 'be2034', 'ec5048', 'ff9a80'), tox=ramp('163c20', '2a7a28', '66c42c', 'b0f040', 'f0ffa0'), umoss=ramp('141c1c', '26342a', '44563a', '6a7c4c', '9cac74'), uiron=ramp('1a1e2c', '363e50', '606c80', '94a2b2', 'd6e0e6'), glass=ramp('2c4a60', '5c8ca4', '9cc8d8', 'cdeaf2', 'ffffff'), cuprum=ramp('4a1e24', '8a3e2c', 'c86e3c', 'f0a060', 'ffd8a4'), tox_=ramp('66c42c', 'b0f040', 'e0ffa0', 'f8ffdc', 'ffffff'), mist_=ramp('148890', '30d0c8', '84fff0', 'c8fff8', 'ffffff'), umbra=ramp('160c2c', '2a1848', '4a2c78', '7048a8', 'a484d8'), moon=ramp('5a6c9c', '94acd8', 'ccdcfa', 'f2f8ff', 'ffffff'))
 
 
 def dirk(a, L=18, mat='steel', w=2.4, grip='leath', guard='dgold', edge=None):
@@ -39,7 +39,26 @@ class Ubiytsa(Fighter):
     def legs(self, a, p): legs(a, p, 'ash', 'black', wide=5.8, w=6.4)
     def tweak(self, k):
         """растворяется: боец просвечивает, пока держится умение"""
+        self.wind(k)
         if self.hide and k.get('pose') == 'skill': k['sheer'] = self.hide[min(9, k['f'])]
+
+
+def aside(self, k):
+    """на замахе кулак уходит к плечу, а не на лицо"""
+    x, y = k['hand']
+    if k['f'] < (4 if k['pose'] == 'skill' else 3) and 22 < x < 45 and y < 38: k['hand'] = (x + (45 - x) * (.6 if k['f'] == 0 else 1), y)
+
+
+def outside(self, k):
+    """колба на замахе поднимается справа от маски, рука идёт за головой: клюв и стёкла видны всегда"""
+    if 'th' not in k:                                           # умение без броска
+        if k['hand'][1] < self.hand[1] - 6: k['away'] = True
+        return
+    j = (0, 1, 2, 2, 3, 4, 5, 5, 6, 7)[k['f']] if k['pose'] == 'skill' else k['f']; right = d(k['th'])[0] > 0
+    if j < 3 or j == 3 and right: k.update(hand=((58, 46), (60, 36), (59, 28), (60, 31))[j], away=j > 0)
+    elif j == 3: k.update(hand=(50, 14), away=True)
+    elif j in (4, 5) and d(k['th'])[1] < -.5: x, y = k['hand']; k.update(hand=(max(x, 57), min(y, 20)) if right else (x, y - 5), away=True)      # вверх: кисть над полями шляпы, а не перед лицом
+    elif j == 6: k['hand'] = (max(k['hand'][0], 50), max(k['hand'][1], 47))
 
 
 VANISH = (0, .2, .55, .85, 1, 1, 1, .8, .5, .2)
@@ -53,7 +72,8 @@ class Nayomnik(Ubiytsa):
     def body(self, a, p): torso(a, 'linen', 11); a.S('leath', 20, 34, 26, 32, 31, 36, 36, 32, 41, 34, 41, 48, 31, 50, 20, 48, vol=3); skirt(a, p, 'leath', w=12.6, hem=53); [a.l('leath', 4, 1, x, 38, x, 46) for x in (24, 37)]; a.L('ash', 5, 20, 35, 40, 46, vol=2); [a.l('leath', 0, 1.6, x, y - 3, x - 2, y + 3) for x, y in ((26, 38), (35, 43))]; belt(a, 48, 11.6, 'brown', 'steel'); a.l('brown', 0, 1, 28, 33, 31, 38, 35, 33); a.coin(31, 39.4, 2.2)
     def head(self, a, p):
         a.S('hair', 18, 31, 18, 15, 25, 9, 38, 9, 44, 15, 43, 29, 40, 20, 24, 21, vol=2); face(a, p, 'skin', 'hair'); [a.l('hair', 1, 1, x, y, x + 1, y + 1) for x, y in ((25, 30), (28, 32), (32, 33.6), (36, 32), (39, 29.6), (30, 29), (36.6, 29.4))]; a.l('blood', 3, 1.3, 38.6, 24, 40, 29)
-        a.S('leath', 18, 20, 20, 9, 31, 4, 42, 9, 44, 19, 31, 15.6, vol=3); a.L('steel', 2.4, 18, 20, 31, 16, 44, 19, vol=1); a.l('leath', 4, 1.4, 31, 5, 31, 14); [a.tone('steel', 4, x, y) for x, y in ((25, 10), (37, 10))]
+        a.S('uiron', 16.6, 20, 18, 10.4, 24, 5, 31.6, 1.4, 38.6, 5, 44, 10.4, 45.6, 19.4, 31, 16.6, vol=4); a.l('uiron', 1, 1.2, 31.8, 3, 31.8, 14); a.l('uiron', 1, 1.4, 22, 9.6, 24.6, 11.4, 23, 13.4); [a.l('rust', 2, 1.6, *q) for q in ((37, 8, 39, 10), (40.6, 12, 41, 14), (26, 5.6, 27, 6.4))]        # старый помятый шлем
+        a.L('uiron', 3, 16.6, 19.6, 31, 16.6, 45.6, 19, vol=1); a.P('uiron', 30.8, 17, 34.4, 17, 33.8, 27.6, 31.4, 27.6, vol=1); [a.tone('rust', 3, x, y) for x, y in ((21, 18), (27, 17), (38, 17), (42, 18))]
     def weapon(self, a, p): blade2(a, 25, 'steel', 2.8, 'leath', 'rust')
 
 
@@ -142,35 +162,55 @@ class Lovets(Ubiytsa):
 
 
 class OkoNochi(Ubiytsa):
-    id, name, tier, skill = 'ub_oko', 'Око ночи', 4, 'Ночное око'; far = (2,); size = .98; sleeve = 'night'; glove = 'gold'; cuff = 'gold'; wlen = 24; smear = 'glow'; aw = 8.4; kind = 'swing'; swidth = 9; cast = dict(hand=(50, 24), wa=0, off=(11, 24), lean=0, bob=-3)
-    look = 'Маска филина с горящими глазами, плащ из совиных перьев, и на каждом пере ещё по глазу. Ночью для него светло, а спрятаться негде.'
+    id, name, tier, skill = 'ub_oko', 'Око ночи', 4, 'Ночное око'; far = (2,); size = .98; sleeve = 'umbra'; glove = 'leath'; cuff = 'gold'; wlen = 25; smear = 'glow'; aw = 8.4; kind = 'swing'; swidth = 9; off = (11, 34); hand = (47, 41); cast = dict(hand=(51, 38), wa=30, off=(6, 6), lean=-2, bob=-3)
+    wind = aside
+    look = 'Тот же ловец теней, состарившийся в темноте. Фонарь стал больше, шляпа шире, а глаза он однажды зажёг от того же огня: теперь в самую чёрную ночь ему светло, как днём.'
     def back(self, a, p):
-        s = p.sway
-        for r, (y, n, w) in enumerate(((58, 7, 20), (50, 6, 18), (42, 5, 16))):
-            for i in range(n):
-                x = 31 - w + 2 * w * i / (n - 1) + s * (1 - r * .3); a.S('night' if (i + r) % 2 else 'purp', x - 4, y - 14, x + 4, y - 14, x + 4, y - 3, x, y + 3, x - 4, y - 3, vol=2); r < 2 and a.E('glow', x, y - 4, 1.8, 1.8, vol=0); r < 2 and a.tone(K, 0, x, y - 4)
-    def legs(self, a, p): legs(a, p, 'night', 'gold', wide=5.8, w=6.6)
-    def body(self, a, p): torso(a, 'night', 12); skirt(a, p, 'night', w=14, hem=56, open_=3, trim='gold'); a.S('gold', 22, 35, 31, 33, 40, 35, 37, 43, 31, 47, 25, 43, vol=2); eye(a, 31, 39, .86, 'glow'); belt(a, 48, 12, 'gold', 'aqua', 3.4); [a.S('purp', 31 + k * 9, 36, 31 + k * 12, 29, 31 + k * 22, 27, 31 + k * 24, 34, 31 + k * 18, 39, vol=3) for k in (-1, 1)]
+        s = p.sway * 1.4; a.P('umbra', 18, 33, 44, 33, 51 + s, 50, 50 + s, 60, 45 + s, 55, 41 + s, 60.6, 35 + s, 57, 30 + s, 60.6, 24 + s, 57, 19 + s, 60.6, 15 + s, 55, 10 + s, 60, 11 + s, 48, vol=3); [a.l('gold', 2, 1.2, 31 + k * 13.4, 38, 31 + k * 18 + s, 51) for k in (-1, 1)]
+    def legs(self, a, p): legs(a, p, 'black', 'leath', wide=5.8, w=6.6)
+    def body(self, a, p):
+        torso(a, 'black', 12); skirt(a, p, 'umbra', w=14.6, hem=57, open_=3, trim='gold'); [a.l('leath', 2, 3, *q) for q in ((22, 34, 39, 46), (40, 34, 23, 46))]; a.S('moon', 34, 37, 29.6, 36.6, 27.6, 40.4, 30, 44.4, 34.6, 44, 31.4, 42.4, 31, 39.6, vol=1); belt(a, 47.6, 12, 'leath', 'gold', 3.6); pads(a, 'umbra', 'gold', 1.1)
     def head(self, a, p):
-        a.S('night', 14, 36, 13, 16, 9, 2, 21, 7, 31, 5, 41, 7, 53, 2, 49, 16, 48, 36, 39, 39, 23, 39, vol=4); a.S('purp', 17, 20, 23, 14, 31, 19, 39, 14, 45, 20, 43, 31, 31, 37, 19, 31, vol=2)
-        for x in (24, 38): a.E('gold', x, 22, 7, 7, vol=1); p.blink or p.hurt or (a.E('glow', x, 22, 5, 5, vol=1, lift=1), a.E(K, x + .6, 22, 1.8, 2.4, vol=0, ink=False), a.tone('white', 4, x - 2, 20)); (p.blink or p.hurt) and (a.E('purp', x, 22, 5, 5, vol=1), a.l(K, 0, 1.4, x - 4, 23, x + 4, 23))
-        a.P('gold', 28, 25, 34, 25, 31, 33, vol=2); a.P('gold', 31, 6, 35, 12, 31, 17, 27, 12, vol=1); a.gem('aqua', 31, 11.6, 1.8)
-    def weapon(self, a, p): a.L('night', 3.2, 0, 8, 0, -3, vol=1); a.S('gold', -6, -3, 0, -5, 6, -3, 4, 0, 0, -1, -4, 0, vol=1); a.S('moon', -3, -5, -4, -15, 1, -25, 4, -27, 3.4, -14, 2.4, -5, vol=2); a.E('glow', 0, -10, 1.6, 1.6, vol=0)
-    def offhand(self, a, p): [a.P('moon', x - 1.6, 1, x + 1.6, 1, x * 1.6 - 2, 10, vol=1) for x in (-3, 0, 3)]; self.palm(a)
+        s = p.sway; [a.S('silver', 31 + k * 12, 18, 31 + k * 15, 22, 31 + k * 15.4 + s * .4, 32, 31 + k * 13 + s * .6, 39, 31 + k * 10.6, 34, 31 + k * 10, 22, vol=2) for k in (-1, 1)]      # седые волосы до плеч
+        a.S(K, 19.6, 29, 20, 18, 43, 18, 43, 29, 38, 36, 25, 36, vol=0, ink=False); a.S('dusk', 22.6, 20, 31, 18, 40, 19.4, 41, 25, 39, 30, 25, 30, 22, 26, vol=2, ink=False, lift=-1)      # лицо в тени шляпы
+        if p.fall > .4 or p.blink or p.hurt: [a.l('glow', 0, 1.2, x, 25, x + 4, 25) for x in (25, 34.6)]
+        else:                                                   # оба глаза горят тем же огнём, что фонарь
+            for x, k in ((26.8, 1), (36.8, -1)): a.P('flame', x - 3.4, 23.4 - .8 * k, x + 3.4, 23.4 + .8 * k, x + 2.4, 27, x - 2.4, 27, vol=0, ink=False); a.R('glow', x - 1.8, 23.8, 3.8, 2.4, vol=0, ink=False, lift=1)
+        a.S('umbra', 20.6, 29, 31, 30, 42, 28.6, 42, 33, 38, 37.4, 33, 40, 26, 38, 20.6, 34, vol=2); a.l('gold', 3, 1.3, 21, 29.8, 31, 31, 41.6, 29.4)      # тот же платок до носа, с каймой
+        a.S('silver', 27, 37, 31.6, 38.4, 37, 36.6, 35.6, 42, 32.4 + s * .4, 47, 29 + s * .3, 42, vol=2)      # из-под него седая борода
+        a.P('umbra', 2, 20.6, 9, 17.4, 18, 12.6, 31, 14, 44, 12, 55, 16, 62, 20, 56.6, 20.8, 54, 23, 49.6, 21, 45, 22, 31, 18.6, 18, 22.4, 12.6, 21.4, 9, 24, 7, 21, vol=2)      # поля шире прежних, истрёпаны
+        a.S('umbra', 19, 15, 20.4, 4.6, 24, -1.6, 28.6, -2, 31.6, .4, 35, -2.4, 39.6, -1.2, 42, 5, 43.4, 14, 31, 13, vol=3); a.l('umbra', 1, 1.4, 31.6, 1.4, 31, 7); a.S('gold', 20.4, 11.6, 31, 9, 42, 10.6, 42.6, 14.4, 31, 13, 19.8, 15.4, vol=1); a.E('gold', 33, 11.4, 3.2, 3.2, vol=1); a.E('flame', 33, 11.4, 1.5, 1.5, vol=0, ink=False, lift=1)
+    def weapon(self, a, p): a.L('umbra', 3.2, 0, 8, 0, -3, vol=1); a.E('gold', 0, 8.4, 2, 2, vol=1); a.S('gold', -6, -5, -4, -2, 0, -3, 4, -2, 6, -5, 3, -.6, -3, -.6, vol=1); a.S('moon', -2.4, -4, -3.4, -14, .6, -25, 3.6, -27.4, 3, -14, 2.4, -4, vol=2); a.l('white', 4, 1.2, -1, -6, -1.6, -14, 1.4, -23)
+    def offhand(self, a, p):
+        """фонарь Ловца теней, только больше: кованая клетка, четыре стекла, внутри живой огонь"""
+        w = p.sway * .5; h = p.pose == 'skill'; q = p.k if h else 0; a.l(K, 0, 2.6, 0, 0, w, 5); a.l('gold', 2, 1.4, 0, 0, w, 5)
+        a.S('gold', w - 7, 9, w - 4, 5.4, w, 3, w + 4, 5.4, w + 7, 9, vol=1); a.P('glow', w - 5.6, 9, w + 5.6, 9, w + 6.6, 14, w + 5, 21, w - 5, 21, w - 6.6, 14, vol=1, lift=0); a.S('flame', w - 3, 18.6, w - 3, 14, w, 9.4, w + 3, 14, w + 3, 18.6, w, 20, vol=0, ink=False); a.S('glow', w - 1.4, 18, w, 13, w + 1.4, 18, vol=0, ink=False, lift=2)
+        [a.l('gold', 1, 1.3, w + k * 5.4, 9, w + k * 6.4, 14, w + k * 4.8, 21) for k in (-1, 1)]; a.P('gold', w - 6, 20, w + 6, 20, w + 7, 23.4, w - 7, 23.4, vol=1); a.E('gold', w, 24.6, 1.6, 1.6, vol=0); self.palm(a)
+    def lamp(self, p): return p.off[0] - 1, p.off[1] + 14.5
     def fx(self, a, p):
-        X = bows.tx(self); f = p.f - 3
-        if p.cast != 2: q = min(1, (p.f + 1) / 3) * (1 if p.f < 8 else .7); burst(a, 31, -12, 30 * q, 'glow', 16, p.f * 5, 2.2); eye(a, 31, -12, 2.6 * q, 'glow'); [ring(a, 31, 60, 12 + (p.f * 6 + i * 15) % 40, 4 + (p.f * 6 + i * 15) % 40 * .3, 'glow', 3, 2) for i in range(2)]
-        if p.cast != 1 and f >= 0:                              # цель раскрыта: луч сверху и прицел вокруг
-            [a.l('glow', 3, 1.6, X + x * .35, -24, X + x, 58) for x in (-20, -10, 10, 20) if (f + x // 10) % 2]; [a.l('glow', 3, 2.4, X + k * 24, 34 + j * 26 - j * 8, X + k * 24, 34 + j * 26, X + k * 15, 34 + j * 26) for k in (-1, 1) for j in (-1, 1)]; ring(a, X, 60, 22, 7, 'glow', 3, 2)
+        X = bows.tx(self); f = p.f
+        if p.cast != 2 and f < 9:                               # поднял фонарь: лучи во все стороны, по земле расходится круг света
+            q = min(1, (f + 1) / 3) * (1 if f < 8 else .6); x, y = self.lamp(p); a.use('fxback')
+            for i in range(12):
+                u, v = d(i * 30 + f * 7); L = (30 if i % 2 else 21) * q; a.P('glow', x + v * 1.4 + u * 9, y - u * 1.4 + v * 9, x + u * L, y + v * L, x - v * 1.4 + u * 9, y + u * 1.4 + v * 9, vol=0, ink=False, lift=i % 2)
+            for i in range(2): r = 12 + (f * 6 + i * 15) % 40; ring(a, 31, 60, r, r * .32, 'glow', 3 if r < 34 else 1, 2.4)
+            a.use('fx'); ring(a, x, y, 13 * q, 13 * q, 'glow', 4, 1.4)
+        g = f - 4
+        if p.cast != 1 and g >= 0:                              # свет упал на цель: тьма, в которой она пряталась, рвётся клочьями
+            w = (10, 17, 20, 20, 18, 14)[g]; [a.P('glow', X + x * w / 20 * .8 - 1.2, -46 + abs(x) + g * 3, X + x * w / 20 * .8 + 1.2, -46 + abs(x) + g * 3, X + x * w / 20 + (1.6 if g < 4 else .8), 22 - abs(x) * .4, X + x * w / 20 - (1.6 if g < 4 else .8), 22 - abs(x) * .4, vol=0, ink=False, lift=(g < 4) - (abs(x) > 12)) for x in (-20, -9, 4, 16)]      # лучи фонаря сверху
+            ring(a, X, 60, w * 1.25, w * .4, 'glow', 3, 2.2)
+            for i in range(9):
+                u, v = d(i * 40 + 12); r = 9 + g * 7; s = (8.4, 7.4, 6, 4.4, 2.8, 1.2)[g]; a.S('umbra', X + u * r - s, 32 + v * r * .9, X + u * r, 32 + v * r * .9 - s * .8, X + u * r + s, 32 + v * r * .9, X + u * r + u * s * 1.4, 32 + v * r * .9 + s * .8, vol=1, ink=False, lift=-1 + i % 2)
+            if g >= 1: [a.l('glow', 4 if g < 4 else 3, 2, X + k * 23, 30 + j * 24 - j * 8, X + k * 23, 30 + j * 24, X + k * 14, 30 + j * 24) for k in (-1, 1) for j in (-1, 1)]
 
 
 # ================================================================== дорога увёрток
 class Uskolzayushchiy(Ubiytsa):
     id, name, tier, skill = 'ub_uskolzayushchiy', 'Ускользающий', 2, 'Отскок'; size = .94; sleeve = 'olive'; glove = 'linen'; cuff = 'linen'; wlen = 18; smear = 'lime'; offfree = True; ground = True; ghost = 'lime'
-    look = 'Болотный плащ, бинты на руках, шарф в полтора роста. Ловить его всё равно что ловить рыбу руками.'
-    def back(self, a, p): s = p.sway; [a.S('lime', 22, 32 + i, 10, 32 + i * 5 + s, 0 - i, 41 + i * 7 + s * 2, 3 - i, 45 + i * 7 + s * 2, 13, 38 + i * 4 + s, 23, 37 + i, vol=2) for i in (0, 1)]
+    look = 'Болотная куртка, бинты на руках, на шее старый зелёный платок. Ловить его всё равно что ловить рыбу руками.'
+    def back(self, a, p): s = p.sway; a.S('lime', 22, 30, 15, 27.6 + s * .4, 8.6, 29.6 + s, 6.6, 34 + s, 11, 33.4 + s, 16, 33 + s * .5, 22, 35, vol=2)
     def legs(self, a, p): legs(a, p, 'olive', 'linen', wide=5.8, w=6)
-    def body(self, a, p): torso(a, 'olive', 10.6); a.S('leath', 23, 36, 31, 34, 39, 36, 38, 46, 31, 48, 24, 46, vol=2); skirt(a, p, 'olive', w=11.6, hem=51); [a.l('linen', 3, 1.6, *q) for q in ((23, 40, 39, 44), (39, 40, 23, 44))]; belt(a, 47, 10.6, 'linen', 'steel'); scarf(a, 'lime', 33)
+    def body(self, a, p): torso(a, 'olive', 10.6); a.S('leath', 23, 36, 31, 34, 39, 36, 38, 46, 31, 48, 24, 46, vol=2); skirt(a, p, 'olive', w=11.6, hem=51); [a.l('linen', 3, 1.6, *q) for q in ((23, 40, 39, 44), (39, 40, 23, 44))]; belt(a, 47, 10.6, 'linen', 'steel')
     def head(self, a, p): a.S('ginger', 18, 31, 17, 15, 25, 7, 38, 7, 45, 15, 43, 29, 40, 20, 24, 21, vol=2); face(a, p, 'skin', 'ginger', evil=True); mask(a, 'lime', 28.6); a.S('ginger', 21, 19, 19, 10, 26, 11, 27, 4, 33, 9, 40, 5, 40, 11, 46, 12, 42, 19, 36, 15, 28, 17, vol=2)
     def weapon(self, a, p): dirk(a, 18, 'steel', 2.2, 'olive', 'steel')
     def tweak(self, k):
@@ -184,20 +224,24 @@ class Uskolzayushchiy(Ubiytsa):
 
 
 class Neulovimyy(Uskolzayushchiy):
-    id, name, tier, skill = 'ub_neulovimyy', 'Неуловимый', 3, 'Отскок с ударом'; size = .97; sleeve = 'aqua'; glove = 'black'; cuff = 'silver'; wlen = 22; smear = 'aqua'; ghost = 'aqua'; offfree = False; aw = 7.6
-    look = 'Лёгкие серебряные латы, крылатый шлем, на сапогах крылышки. Он не быстрее ветра, просто ветер вежливо уступает дорогу.'
-    def back(self, a, p): s = p.sway; [a.S('aqua', 24 + i * 4, 34, 15 + i, 40 + i * 4 + s, 3 + i * 4, 49 + i * 4 + s * 2, 7 + i * 4, 52 + i * 3 + s * 2, 20 + i * 2, 47 + i * 3 + s, 31 + i * 4, 38, vol=2) for i in range(3)]
-    def legs(self, a, p):
-        legs(a, p, 'black', 'silver', wide=5.8, w=6.2)
-        for k in (-1, 1): x = 30 + k * 5.8 + p.stride * k * 9; a.S('moon', x - 3, 54, x - 10, 49, x - 11, 53, x - 8, 56, x - 4, 58, vol=1)
-    def body(self, a, p): torso(a, 'black', 11); a.S('silver', 22, 35, 31, 32.6, 40, 35, 38, 43, 31, 47, 24, 43, vol=3); a.l('aqua', 3, 1.6, 24, 41, 31, 37, 38, 41); a.gem('aqua', 31, 41, 2); [a.S('aqua', x, 46, x + 5, 46, x + 4 + p.sway, 53, x + 1 + p.sway, 53, vol=1) for x in (21, 26, 31, 36)]; belt(a, 47, 11, 'silver', 'aqua', 3); pads(a, 'silver', 'aqua', 1)
+    id, name, tier, skill = 'ub_neulovimyy', 'Неуловимый', 3, 'Отскок с ударом'; size = .97; sleeve = 'olive'; glove = 'leath'; cuff = 'leath'; wlen = 22; smear = 'moon'; ghost = 'ash'; offfree = False; aw = 7.6
+    wind = aside
+    look = 'Рыжий вор в рваном плаще, из-под капюшона торчат чуб и бородка. На поясе срезанные кошельки, в каждой руке по ножу. За его голову дают золото, и половину этого золота он уже украл.'
+    def back(self, a, p):
+        s = p.sway * 1.4; a.P('umoss', 18, 33, 44, 33, 48 + s, 48, 45 + s, 58, 40 + s, 53, 35 + s, 60, 28 + s, 54, 20 + s, 61, 17 + s, 54, 7 + s * 1.4, 59, 8 + s, 50, 1 + s * 1.6, 48, 11 + s * .6, 41, vol=3)
+    def legs(self, a, p): legs(a, p, 'black', 'leath', wide=5.8, w=6.2, cuff='brown')
+    def body(self, a, p):
+        torso(a, 'black', 11); a.S('leath', 21, 35, 31, 33, 40, 35, 39.6, 46, 31, 49, 22, 46, vol=3); [a.tone('steel', 4, x, y) for x, y in ((25, 38), (30, 38), (35, 38), (27, 42), (33, 42))]; skirt(a, p, 'leath', w=11.6, hem=52); belt(a, 47, 11, 'brown', 'steel', 3)
+        for x, m in ((23.6, 'tan'), (39, 'wine')): a.S(m, x - 1.4, 48, x + 1.4, 48, x + 3.2, 52, x, 55, x - 3.2, 52, vol=1); a.l('gold', 3, 1.2, x - 1.4, 49, x + 1.4, 49)      # чужие кошельки
+        a.S('umoss', 17, 38, 20, 31.6, 31, 32, 42, 31.6, 45, 38, 38, 38.6, 31, 41.6, 24, 38.6, vol=2); a.E('steel', 31, 37.4, 2, 2, vol=1)
     def head(self, a, p):
-        a.S('black', 19, 31, 18, 16, 43, 16, 43, 30, vol=1); face(a, p, 'skin', 'coal', evil=True, glow='aqua'); mask(a, 'black', 28); a.S('silver', 17, 24, 18, 11, 27, 5, 36, 5, 43, 11, 45, 23, 40, 19, 32, 21, 24, 20, vol=4); a.P('silver', 30, 17, 34, 17, 32.4, 27, vol=1); a.l('aqua', 3, 1.8, 31, 6, 31.6, 16)
-        for k in (-1, 1): [a.S('moon', 31 + k * 12, 16 - i, 31 + k * (19 + i * 2), 10 - i * 5 + p.sway * .5, 31 + k * (24 + i * 1), 4 - i * 3 + p.sway * .5, 31 + k * (18 + i), 4 - i * 3, 31 + k * 12, 10 - i, vol=1) for i in range(2)]
-    def sai(self, a, L): a.L('black', 3, 0, 6, 0, -2, vol=0); a.S('silver', -7, -9, -6, -3, 0, -1, 6, -3, 7, -9, 4, -5, 0, -4, -4, -5, vol=1); a.L('silver', 2.4, 0, -3, 0, -L + 4, vol=1); a.P('silver', -1.4, -L + 5, 1.4, -L + 5, 0, -L, vol=0); a.l('aqua', 3, 1, 0, -6, 0, -L + 5)
-    def weapon(self, a, p): self.sai(a, 24)
+        a.P('umoss', 14.6, 35, 13.6, 24, 15.4, 15, 19.6, 8.6, 25, 4, 27, -1.6, 33, 3.4, 39.6, 7, 44.4, 13, 46.8, 21, 46, 30, 43.6, 36, 38, 38.6, 31, 37, 24, 39, vol=4); a.S(K, 20, 29, 20.6, 20, 27, 15, 34, 13.6, 42, 18, 43.4, 28, 38.6, 35, 25.6, 35, vol=0, ink=False); face(a, p, 'skin', 'ginger', evil=True)
+        a.S('ginger', 26.6, 29.4, 32, 28.4, 38.6, 29.2, 38, 33, 33.4, 39, 28.4, 33, vol=1); a.l(K, 0, 1.2, 31, 31, 35, 31); a.l('blood', 2, 1.3, 24, 26.4, 26, 31)      # бородка и шрам на щеке
+        a.P('ginger', 21, 25, 21.4, 19, 27, 15.6, 34, 14.6, 41.6, 18, 42.4, 22, 38.6, 19.4, 36, 22, 32, 18.6, 28, 21.6, 25, 19.6, vol=1); a.l('umoss', 3, 1.6, 19, 30, 19.4, 20, 26.4, 13.8, 34, 12.4, 42, 16.4)
+    def knife(self, a, L): a.L('leath', 3, 0, 6, 0, -2, vol=0); a.E('steel', 0, 6.6, 1.7, 1.7, vol=1); a.L('steel', 2.4, -4, -2.6, 4, -2.6, vol=1); a.P('steel', -2, -4, 2.2, -4, 2.2, -L * .66, -1.4, -L, vol=1); a.l('white', 4, 1, -1, -6, -1, -L * .8)
+    def weapon(self, a, p): self.knife(a, 23)
     def offhand(self, a, p):
-        with a.at(0, 0, -30): self.sai(a, 19)
+        with a.at(0, 0, -30): self.knife(a, 18)
         self.palm(a)
 
 
@@ -241,11 +285,15 @@ def mark(a, X, y, s, f, mat='blood'):
 
 class Assasin(Ubiytsa):
     id, name, tier, skill = 'ub_assasin', 'Ассасин', 3, 'Метка смерти'; far = (2,); size = .97; sleeve = 'ivory'; glove = 'leath'; cuff = 'steel'; wlen = 20; smear = 'blood'; aw = 7.8; offfree = True; cast = dict(hand=(53, 32), wa=70, off=(12, 40), lean=3, bob=0)
-    look = 'Светлый капюшон с острым клювом, алый кушак, из-под рукава выходит клинок. Он уже выбрал вас, просто вы ещё не знаете.'
-    def back(self, a, p): s = p.sway; [a.P('ivory', 31 + k * 2, 44, 31 + k * 12, 44, 31 + k * 15 + s, 56, 31 + k * 8 + s, 62, vol=2) for k in (-1, 1)]; a.S('blood', 22, 46, 13 + s, 51, 8 + s * 2, 60, 13 + s * 2, 61, 19 + s, 55, 26, 49, vol=2)
+    wind = aside
+    look = 'Светлый капюшон с острым клювом сидит по голове, на шее узкий алый платок, из-под рукава выходит клинок. Он уже выбрал вас, просто вы ещё не знаете.'
+    def back(self, a, p): s = p.sway; [a.P('ivory', 31 + k * 2, 44, 31 + k * 12, 44, 31 + k * 15 + s, 56, 31 + k * 8 + s, 62, vol=2) for k in (-1, 1)]
     def legs(self, a, p): legs(a, p, 'ivory', 'leath', wide=5.6, w=6.4)
-    def body(self, a, p): torso(a, 'ivory', 11); skirt(a, p, 'ivory', w=12, hem=54, open_=4); a.L('blood', 6, 21, 45.6, 41, 45.6, vol=3); a.l('leath', 2, 3, 22, 33, 38, 43); a.S('steel', 27, 44, 31, 42, 35, 44, 34, 49, 31, 51, 28, 49, vol=2); a.P(K, 31, 44.6, 33, 48, 29, 48, vol=0, ink=False); a.S('ivory', 17, 39, 20, 32, 31, 31, 42, 32, 45, 39, 31, 42, vol=2)
-    def head(self, a, p): a.S('ivory', 12, 36, 12, 19, 19, 9, 31, 5, 42, 9, 49, 19, 49, 35, 40, 38, 22, 38, vol=4); a.S(K, 19, 30, 21, 20, 31, 17, 42, 20, 44, 30, 38, 36, 25, 36, vol=0, ink=False); face(a, p, 'skin', 'coal', evil=True); a.S('ivory', 17, 25, 19, 14, 30, 11, 43, 14, 46, 24, 38, 19.6, 33, 25, 28, 20, vol=2); a.l('blood', 3, 1.4, 20, 21, 27, 17.4, 33, 21.6, 38, 17.4, 44, 21)
+    def body(self, a, p): torso(a, 'ivory', 11); skirt(a, p, 'ivory', w=12, hem=54, open_=4); a.L('blood', 5, 21, 45.8, 41, 45.8, vol=3); a.l('leath', 2, 3, 22, 34, 38, 43); a.S('steel', 27, 44, 31, 42, 35, 44, 34, 49, 31, 51, 28, 49, vol=2); a.P(K, 31, 44.6, 33, 48, 29, 48, vol=0, ink=False); s = p.sway * .5; a.P('blood', 23.6, 36, 27.6, 37, 26.6 + s, 44.6, 24.4 + s, 42.8, 22 + s, 44, vol=1)      # короткий конец платка
+    def head(self, a, p):
+        a.S('blood', 21.6, 34.4, 26, 33, 37, 33, 41.4, 34.4, 40, 38, 31.6, 39.6, 23, 38, vol=1)      # платок по шее
+        a.S('ivory', 16.6, 32, 16, 19, 20.6, 10, 30, 5.6, 40, 8.6, 45.6, 17, 45.4, 30, 41, 35, 24, 35.6, 19.6, 35, vol=3); a.S(K, 20.6, 29, 21.6, 20, 31, 17, 41.4, 19, 42.6, 28, 38.6, 34, 26, 34.4, vol=0, ink=False); face(a, p, 'skin', 'coal', evil=True)
+        a.P('ivory', 18.6, 22.4, 20.4, 14, 30, 9.6, 41, 13, 44.6, 21.4, 38, 18.6, 33, 24.6, 27, 19, vol=2); a.l('blood', 3, 1.3, 20.4, 20.4, 27, 17.4, 33, 22.4, 38.2, 17, 43, 19.4); a.l('ivory', 1, 1.2, 31.6, 8, 32.4, 14)
     def weapon(self, a, p): a.R('steel', -2.8, -4, 5.6, 7, vol=1); a.P('steel', -2, -4, 2, -4, 1.4, -17, 0, -21, -1.4, -17, vol=2); a.l('white', 4, 1, 0, -6, 0, -17)
     def offhand(self, a, p): a.R('steel', -3, -3, 6, 3, vol=1); self.palm(a)
     def fx(self, a, p):
@@ -256,6 +304,7 @@ class Assasin(Ubiytsa):
 
 class MasterGildii(Assasin):
     id, name, tier, skill = 'ub_master_gildii', 'Мастер гильдии', 4, 'Приговор'; size = .98; sleeve = 'black'; glove = 'gold'; cuff = 'gold'; wlen = 25; smear = 'gold'; aw = 8.6; offfree = False; off = (12, 40); cast = dict(hand=(53, 24), wa=20, off=(11, 34), lean=-1, bob=-2)
+    wind = Fighter.wind
     look = 'Чёрный шёлк с золотом, маска черепа, на плечах вороны. В левой руке свиток с приговором. Имена в нём вычёркивают один раз.'
     def back(self, a, p): cape(a, p, 'blood', 20, 60, trim='gold'); s = p.sway; [a.P('black', 31 + k * 13, 33, 31 + k * 19, 34, 31 + k * 25 + s, 50, 31 + k * 20 + s, 48, 31 + k * 21 + s, 57, 31 + k * 15 + s, 53, vol=2) for k in (-1, 1)]
     def legs(self, a, p): legs(a, p, 'black', 'black', wide=5.8, w=7, trim='gold')
@@ -279,52 +328,98 @@ class MasterGildii(Assasin):
 def mini(a, x, y): a.E('ivory', x, y, 3, 2.8, vol=1); a.tone(K, 0, x - 1, y, x + 1, y); a.tone('ivory', 1, x, y + 2)
 
 
-def flask(a, y0, s=1.5, mat='tox'):
-    with a.at(0, y0 + 7, 180, s): a.S(mat, -4, -2, 4, -2, 5, 3, 0, 5, -5, 3, vol=2); a.R('moon', -1.6, -6, 3.2, 4, vol=1); a.R('wood', -1.8, -8, 3.6, 2.4, vol=0); a.tone('white', 4, -2, 0)
+def flask(a, x=0, y=0, s=1, mat='tox', ang=0, t=0, tilt=0):
+    """стеклянная колба с ядом: круглое прозрачное дно, горлышко, пробка. x, y — середина дна; tilt — насколько жидкость накренилась"""
+    with a.at(x, y, ang, s):
+        a.R('wood', -2.2, -13.4, 4.4, 3.4, vol=1); a.R('glass', -1.8, -10.4, 3.6, 6, vol=0, lift=1); a.R('glass', -2.8, -10.6, 5.6, 1.6, vol=0, lift=2)
+        a.E('glass', 0, 0, 6.6, 6.6, vol=0, lift=1); P = []
+        for q in range(-84, 85, 12): u, v = d(180 + q); P += [u * 5.4, v * 5.4]
+        a.P(mat, *P, vol=1, ink=False); a.L(mat, 1.5, -5.2, -.6 - tilt, 5.2, -.6 + tilt, vol=0, ink=False, lift=1)      # яд налит до половины
+        a.E('coal', -1.2 + math.sin(t * 6), 3, 1, 1, vol=0, ink=False, lift=-1); a.E(mat, 2.4, 2.2 - 2 * (t % 1), 1.1, 1.1, vol=0, ink=False, lift=2); a.E(mat, -.4, .4 - 1.4 * (t % 1), .9, .9, vol=0, ink=False, lift=2)
+        a.l('white', 4, 1.6, -3.8, -3.2, -4.4, -.6); a.tone('white', 4, -2, -5)
+
+
+def hurl(a, y0, s=1.2, mat='tox', f=0):
+    """колба в полёте дном вперёд, за ней капли и зелёный дымок"""
+    [a.E(mat, x, y0 + y * s, r, r, vol=0, lift=1) for x, y, r in ((2.6, 24.6, 2.2), (-2.4, 28.6, 1.7), (1.6, 32, 1.2))]; flask(a, 0, y0 + 7 * s, s, mat, 180, .3 + f * .4, 1.4)
+
+
+def smash(a, X, f, y=34, mat='tox', s=1):
+    """колба разбилась: осколки стекла и брызги яда во все стороны"""
+    if f == 0: a.S(mat, *[c for i in range(16) for c in (X + d(i * 22.5)[0] * (19 if i % 2 else 10) * s, y + d(i * 22.5)[1] * (17 if i % 2 else 9) * s)], vol=1, ink=False, lift=1); a.E('white', X, y, 6 * s, 6 * s, vol=0, ink=False)
+    if f < 3:
+        for i in range(9):
+            u, v = d(i * 40 + 14); r = (15 + f * 8 + i % 3 * 3) * s; z = y + v * r * .8 + f * f * 2.4
+            with a.at(X + u * r, z, i * 71 + f * 50, s): a.P('glass', -2.6, 2.4, .4, -4, 2.8, 2, vol=0, lift=1 + i % 2); a.l('white', 4, 1, -1, 1, .4, -2)
+            i % 2 and a.E(mat, X + u * r * .7, y + v * r * .6 + f * f * 2, 2.4 - f * .5, 2.4 - f * .5, vol=1, lift=1)
 
 
 def poisoncloud(a, X, f, r=1, mat='tox', y=46):
-    """ядовитое облако стелется по земле"""
-    q = min(1, (f + 1) / 2)
-    for i in range(9): u, v = d(i * 40 + f * 14); a.E(mat, X + u * 25 * q * r, y + v * 13 * q * r, (8 - i % 3) * q, (6.4 - i % 3) * q, vol=1, ink=False, lift=(i + f) % 2 - 1)
-    a.E(mat, X, y, 13 * q, 9 * q, vol=1, ink=False); [a.E(mat, X + (i * 17) % 41 - 20, y - 6 - (f * 6 + i * 9) % 26, 1.8, 1.8, vol=0, lift=1) for i in range(5)]
+    """ядовитый туман: низкие рваные пласты стелются по земле, над ними поднимается череп из пара"""
+    q = min(1, (f + 1) / 2) * r
+    for t, L in ((-1, ((-15, 3, 15, 5.4), (13, 1, 16, 5.6), (0, 9, 20, 5.6), (-3, -4, 13, 7))), (0, ((-14, 1.6, 12, 3), (14, -.4, 12, 3.2), (2, 7.4, 15, 3), (-3, -5.4, 10, 5))), (1, ((-15, .6, 7, 1.3), (15, -1.4, 6.4, 1.4), (4, 6.4, 8, 1.2)))):
+        for i, (u, v, w, h) in enumerate(L):
+            z = X + (u + math.sin(f * 1.3 + i * 2) * 2.4) * q; k = y + v * q; w *= q; h *= q; a.S(mat, z - w, k + h * .5, z - w * .6, k - h * .5, z - w * .1, k - h, z + w * .5, k - h * .6, z + w * 1.1, k + h * .1, z + w * .5, k + h * .9, z - w * .3, k + h * .8, vol=0, ink=False, lift=t)
+    for i, x in enumerate((-17, 18, -8, 9)): s = math.sin(f * 1.6 + i * 2) * 2; a.L(mat, 2.4 - i % 2, X + x * q, y - 3, X + x * q + s, y - 10 - i * 2, X + x * q - s, y - 17 - f * 2 - i, vol=0, ink=False, lift=i % 2)      # струйки пара
+    if f >= 1:
+        with a.at(X + math.sin(f) * 1.2, y - 9 - f * 2, 0, .95 * r): a.S(mat, -8.6, -2, -7, -10, 0, -12.4, 7, -10, 8.6, -2, 5, 3.4, 3, 9, 0, 6, -3, 10, -5, 3.4, vol=0, ink=False); a.S('tox_', -7, -2, -5.6, -8, 0, -10, 5.6, -8, 7, -2, 4.4, 2, 3.6, 6, -3.6, 6, -4.4, 2, vol=0, ink=False, lift=1); [a.E(K, k * 3, -2, 2, 2.4, vol=0, ink=False) for k in (-1, 1)]; a.P(K, 0, .6, 1.2, 3, -1.2, 3, vol=0, ink=False); [a.l(K, 0, 1, x, 4, x, 7) for x in (-1.6, 1.4)]
 
 
 class Alkhimik(Ubiytsa):
-    id, name, tier, skill = 'ub_alkhimik', 'Алхимик ядов', 2, 'Ядовитое облако'; kind = 'throw'; sk = 'shot'; far = (2,); size = .95; sleeve = 'coal'; glove = 'leath'; cuff = 'tox'; alen = 16; muzzle = 2; smear = 'tox'; hand = (51, 44); wa = 16; off = (13, 42); land = 7
-    look = 'Маска с длинным клювом, полный пояс склянок. Лечит так же, как калечит: быстро и с пузырьками.'
+    id, name, tier, skill = 'ub_alkhimik', 'Алхимик ядов', 2, 'Ядовитое облако'; kind = 'throw'; sk = 'shot'; far = (2,); size = .95; sleeve = 'coal'; glove = 'leath'; cuff = 'tox'; alen = 16; muzzle = 2; smear = 'tox'; hand = (54, 54); wa = 16; off = (13, 42); land = 7
+    look = 'Маска с птичьим клювом, полный пояс склянок. Лечит так же, как калечит: быстро и с пузырьками.'
+    fl = 1; brew = 'tox'
+    wind = outside
     def legs(self, a, p): legs(a, p, 'coal', 'leath', wide=5.6, w=6)
     def body(self, a, p): torso(a, 'coal', 11); skirt(a, p, 'coal', w=14.6, hem=58, trim='tox'); a.l('leath', 2, 3.6, 22, 34, 39, 47); [vial(a, x, y, m, .76) for x, y, m in ((26, 38, 'tox'), (31, 41, 'purp'), (36, 44.6, 'jyel'))]; belt(a, 48, 11.6, 'leath', 'dgold'); [vial(a, x, 52, m, .84) for x, m in ((22, 'blood'), (28, 'tox'), (40, 'aqua'))]; a.S('coal', 17, 39, 20, 32, 31, 31, 42, 32, 45, 39, 31, 42, vol=2)
     def head(self, a, p):
-        a.S('coal', 16, 36, 16, 17, 24, 8, 38, 8, 46, 17, 45, 35, 38, 38, 23, 38, vol=3); a.S('ivory', 21, 20, 30, 17, 39, 19, 42, 25, 52, 32, 57, 39, 47, 36, 38, 34, 26, 33, 21, 27, vol=3); a.l('leath', 1, 1.2, 39, 28, 48, 34); [a.tone('leath', 1, x, y) for x, y in ((40, 31), (44, 34))]
-        for x, r in ((27.6, 3.6), (36.6, 4)): a.E('leath', x, 24, r, r, vol=1); a.E('tox', x, 24, r - 1.6, r - 1.6, vol=1, lift=1) if not (p.blink or p.hurt) else a.l('tox', 1, 1.4, x - 2, 24, x + 2, 24)
+        a.S('coal', 16, 36, 16, 17, 24, 8, 38, 8, 46, 17, 45, 35, 38, 38, 23, 38, vol=3); a.S('ivory', 21.6, 20.6, 30, 18, 38, 19.6, 41, 24.4, 46.4, 29, 50, 35, 44, 33.2, 37, 31.6, 27, 31, 22, 26.6, vol=3); a.l('leath', 1, 1.2, 39, 27, 45, 31.2); [a.tone('leath', 1, x, y) for x, y in ((39, 30), (42, 32))]
+        for x, r in ((27.6, 3.3), (36, 3.6)): a.E('leath', x, 24, r, r, vol=1); a.E('tox', x, 24, r - 1.6, r - 1.6, vol=1, lift=1) if not (p.blink or p.hurt) else a.l('tox', 1, 1.4, x - 2, 24, x + 2, 24)
         a.S('coal', 9, 19, 20, 13, 31, 14, 43, 13, 54, 18, 44, 21, 31, 18, 19, 22, vol=2); a.S('coal', 21, 15, 22, 5, 31, 3, 40, 5, 41, 15, 31, 13, vol=3); a.l('tox', 2, 2.2, 21, 13, 31, 10.6, 41, 13)
-    def weapon(self, a, p): flask(a, -15, 1.35)
-    def arrow(self, a, y0, y1=None): flask(a, y0 + 2, 1.35)
+    def weapon(self, a, p):
+        """колба всегда стоит горлышком вверх, как бы ни шла рука"""
+        q = -p.wa + (0 if p.pose in ('idle', 'walk') else 18 if p.pose != 'death' else 0)
+        with a.at(0, 0, q): flask(a, 1, -7.6 * self.fl + (0 if p.pose != 'turn' else 7 if p.f in (1, 2) else 4), self.fl, self.brew, 0, p.t)
+    def arrow(self, a, y0, y1=None): hurl(a, y0, self.fl, self.brew)
     def offhand(self, a, p): vial(a, 0, -4, 'purp', 1.4); self.palm(a)
     def fx(self, a, p):
-        X = bows.tx(self); f = p.f - 7; send(a, p, self, lambda a, y: (flask(a, y + 2, 1.9), a.E('tox', -3, y + 21, 2, 2, vol=0), a.E('tox', 3, y + 26, 1.6, 1.6, vol=0)), 24)
-        if p.cast != 1 and f >= 0: poisoncloud(a, X, f); f == 0 and burst(a, X, 40, 24, 'moon', 9, 10, 2)
+        X = bows.tx(self); f = p.f - 7; send(a, p, self, lambda a, y: hurl(a, y, 1.3, self.brew, p.f), 26)
+        if p.cast != 1 and f >= 0: poisoncloud(a, X, f); smash(a, X, f, 40)
 
 
 class MasterYadov(Alkhimik):
-    id, name, tier, skill = 'ub_master_yadov', 'Мастер ядов', 3, 'Противоядие'; sk = 'cast'; far = (); size = .98; sleeve = 'purp'; glove = 'tox'; cuff = 'gold'; aw = 8.6; smear = 'tox'; cast = dict(hand=(48, 25), wa=0, off=(12, 26), lean=0, bob=-2); alen = 18
-    look = 'За спиной стеклянные колбы с бурлящим зельем, на плечах живая гадюка, капюшон в чешуе. Каждый яд пробовал на себе, поэтому знает, от какого есть лекарство.'
+    id, name, tier, skill = 'ub_master_yadov', 'Мастер ядов', 3, 'Противоядие'; sk = 'cast'; far = (); size = .98; sleeve = 'dusk'; glove = 'leath'; cuff = 'cuprum'; aw = 8.6; smear = 'tox'; cast = dict(hand=(59, 34), wa=0, off=(10, 14), lean=0, bob=-2); alen = 18; hand = (54, 56); off = (12, 44); fl = 1.04
+    look = 'За спиной перегонный куб: яд булькает в большой колбе и по медной трубке стекает прямо в маску. Он дышит им столько лет, что сам стал противоядием.'
     def back(self, a, p):
-        for k, m in ((-1, 'tox'), (1, 'aqua')):
-            x = 31 + k * 14; a.S('moon', x - 6, 12, x + 6, 12, x + 7, 24, x + 6, 40, x - 6, 40, x - 7, 24, vol=2); y = 18 + 1.4 * math.sin(p.t * 6.28 + k); a.S(m, x - 5, y, x + 5, y + 1, x + 5.6, 39, x - 5.6, 39, vol=1, ink=False); a.L('gold', 3, x - 6, 11, x + 6, 11, vol=1); [a.E(m, x - 2 + i * 3, 36 - (p.t * 16 + i * 8) % 16, 1.4, 1.4, vol=0, ink=False, lift=2) for i in range(2)]
-        cape(a, p, 'purp', 17, 58, trim='tox')
-    def body(self, a, p): torso(a, 'purp', 11.8); skirt(a, p, 'purp', w=15, hem=59, trim='tox'); a.S('green', 24, 34, 38, 34, 36, 56, 31, 59, 26, 56, vol=3); [a.l('tox', 2, 1.2, 27, y, 31, y + 2.4, 35, y) for y in (37, 41, 51, 54)]; belt(a, 47, 12, 'gold', 'tox', 4); [vial(a, x, 52, m, .9) for x, m in ((21, 'blood'), (41, 'jyel'))]; pads(a, 'green', 'gold', 1.15)
+        s = p.sway * 1.4; a.P('dusk', 17, 33, 45, 33, 50 + s, 50, 48 + s, 60, 42 + s, 56, 37 + s, 61, 31 + s, 57, 24 + s, 61, 19 + s, 56, 13 + s, 60, 11 + s, 49, vol=3)
+        x, y = 8, 21                                            # большая колба на спине, над ней пар
+        a.R('cuprum', x - 5, y + 9, 10, 9, vol=1); a.R('glass', x - 2.6, y - 14, 5.2, 8, vol=0, lift=1); a.E('glass', x, y, 9.6, 9.6, vol=0, lift=1); P = []
+        for q in range(-94, 95, 12): u, v = d(180 + q); P += [x + u * 8.4, y + v * 8.4]
+        w = math.sin(p.t * math.tau) * .7; a.P('tox', *P, vol=2, ink=False); a.L('tox', 1.6, x - 8, y + w, x + 8, y - w, vol=0, ink=False, lift=1); [a.E('tox', x - 4 + i * 4, y + 6 - ((p.t + i / 3) % 1) * 6, 1.3, 1.3, vol=0, ink=False, lift=2) for i in range(3)]; a.l('white', 4, 1.8, x - 5.6, y - 5, x - 6.8, y - 1.4)
+        a.L('cuprum', 3.2, x, y - 14, x + 1, y - 19, x + 6, y - 21, x + 14, y - 18, vol=1); a.L('cuprum', 2.6, x - 4, y - 12.6, x + 4, y - 12.6, vol=1)      # трубка уходит под шляпу
+    def body(self, a, p):
+        torso(a, 'dusk', 12); skirt(a, p, 'dusk', w=15, hem=59, trim='tox'); a.S('leath', 23, 36, 39, 36, 38, 54, 31, 58, 24, 54, vol=3); [a.E('tox', x, y, r, r, vol=0, ink=False, lift=-1) for x, y, r in ((27, 51, 1.6), (34.6, 54, 1.4))]; a.l('leath', 0, 4.4, 41, 34, 22, 47); a.l('leath', 2, 2.6, 41, 34, 22, 47); belt(a, 48, 12, 'black', 'cuprum', 4)
+        [flask(a, x, 55.6, .52, m) for x, m in ((21, 'viol'), (41, 'blood'))]; mini(a, 32, 48)      # колбы на ремнях, череп на пряжке
     def head(self, a, p):
-        a.S('green', 13, 37, 12, 18, 20, 7, 31, 3, 42, 7, 50, 18, 49, 36, 39, 39, 23, 39, vol=4); [a.S('tox', x - 2.4, y, x, y - 3, x + 2.4, y, x, y + 2.4, vol=0, lift=-1) for x, y in ((17, 18), (22, 11), (31, 8), (40, 11), (45, 18), (15, 26), (47, 26))]; a.S(K, 19, 30, 21, 19, 31, 14.6, 42, 19, 44, 30, 38, 36, 25, 36, vol=0, ink=False); face(a, p, 'lime', 'black', evil=True, glow='jyel'); a.S('black', 23, 28, 31, 26.6, 41, 28, 39, 35, 32, 37.6, 25, 35, vol=2); [a.E('gold', x, 32, 3, 3, vol=1) for x in (27, 38)]; [a.tone(K, 0, x, 32) for x in (27, 38)]
-        s = p.sway * .6; a.L('tox', 5, 47, 38, 53, 34 + s, 52, 26 + s, 46, 24 + s, vol=2); a.S('tox', 47, 27 + s, 40 + 1, 26 + s, 39, 22.6 + s, 44, 19.6 + s, 50, 21 + s, 51, 25 + s, vol=2); a.tone('ruby', 3, 44, 22 + s); a.l('ruby', 3, 1, 40, 24.6 + s, 36, 25 + s)
-    def weapon(self, a, p): flask(a, -17, 1.6)
-    def arrow(self, a, y0, y1=None): flask(a, y0 + 2, 1.6)
-    def offhand(self, a, p): vial(a, 0, -5, 'aqua', 1.7); self.palm(a)
+        s = p.sway * .5; [a.S('silver', 31 + k * 11, 22, 31 + k * 15, 24, 31 + k * 16 + s, 33, 31 + k * 13.6 + s, 40, 31 + k * 11, 33, vol=1) for k in (-1, 1)]; a.S('black', 15.6, 36, 16, 17, 24, 9, 38, 9, 46.4, 17, 45.6, 35, 38, 39, 23, 39, vol=3)
+        a.S('ivory', 20.4, 20.4, 30, 17.4, 39, 19, 42, 24, 48.4, 29, 52.4, 36.4, 50.4, 36.2, 44.4, 34.6, 37.4, 33.4, 27, 32.4, 21, 27, vol=3); a.l('ivory', 0, 1.3, 40, 28.2, 45.6, 31, 50, 35); [a.l('leath', 0, 1.2, x, y, x + 1.2, y - 2) for x, y in ((40.4, 32.6), (43.4, 33.6), (46.2, 34.4))]; a.l('leath', 0, 1.1, 41, 26.6, 39.2, 28.6, 39.4, 31); a.l('ivory', 0, 1.1, 22.6, 28.4, 25.6, 29.6, 27, 31.6)      # костяной клюв на медном обруче, прошит нитками
+        for x, r in ((27, 4), (35.6, 4.3)):
+            a.E('cuprum', x, 24, r, r, vol=1); a.E('coal', x, 24, r - 1.4, r - 1.4, vol=0, ink=False, lift=-1)
+            if not (p.blink or p.hurt): a.E('tox', x + .4, 24, r - 2, r - 2, vol=0, ink=False, lift=1); a.tone('white', 4, x, 22.6)
+            else: a.l('tox', 1, 1.4, x - 2, 24, x + 2, 24)
+        a.P('black', 5, 20, 12, 15.6, 20, 12.4, 31, 13.6, 43, 12.4, 53, 15, 60, 20.6, 53, 20.4, 44, 21, 31, 17.6, 18, 21.8, 11, 21, vol=2); a.S('black', 19.6, 15, 21, 4.6, 25, -1.2, 31, -1.8, 38.6, -1.2, 41.4, 4.6, 43, 15, 31, 13, vol=3); a.S('cuprum', 20, 11.4, 31, 9, 42.4, 11, 42.8, 14.4, 31, 12.6, 19.6, 15, vol=1)
+        with a.at(24, 7, -14, .42): flask(a, 0, 0, 1, 'tox')
+        with a.at(29, 8, 8, .42): flask(a, 0, 0, 1, 'viol')      # пробирки за лентой шляпы
+    def offhand(self, a, p):
+        with a.at(0, 0, 0):
+            if p.pose == 'skill' and p.k > .3: flask(a, 0, -8, 1.1, 'aqua', 0, p.t)
+            else: vial(a, 0, -4, 'aqua', 1.5)
+        self.palm(a)
     def fx(self, a, p):
-        f = p.f; q = min(1, (f + 1) / 3)
+        f = p.f; q = min(1, (f + 1) / 3); x, y = p.off[0], p.off[1] - 8
+        if 2 <= f <= 7: burst(a, x, y, 17, 'aqua', 8, f * 13, 2); [a.S('mist_', x + math.sin(f + i * 1.7) * 6 - 4, y - 14 - i * 5, x + math.sin(f + i * 1.7) * 6, y - 18 - i * 5, x + math.sin(f + i * 1.7) * 6 + 4, y - 14 - i * 5, x + math.sin(f + i * 1.7) * 6, y - 11 - i * 5, vol=1, ink=False) for i in range(3)]
         for i in range(3): r = 10 + (f * 5 + i * 14) % 42; ring(a, 31, 60, r, r * .32, ('aqua', 'moon', 'aqua')[i], 3, 2.4)
-        with a.at(31, -10, 0, 1.5 * q): a.S('moon', -6, -7, 6, -7, 7, 3, 0, 9, -7, 3, vol=1); a.L('aqua', 3.4, 0, -4, 0, 5, vol=0, ink=False); a.L('aqua', 3.4, -4, 0, 4, 0, vol=0, ink=False)
+        with a.at(40, -17, 0, 1.3 * q): a.S('moon', -6, -7, 6, -7, 7, 3, 0, 9, -7, 3, vol=1); a.L('aqua', 3.4, 0, -4, 0, 5, vol=0, ink=False); a.L('aqua', 3.4, -4, 0, 4, 0, vol=0, ink=False)
         for i in range(7): t = (f / 7 + i / 7) % 1; x = 31 + (i - 3) * 9; a.L('aqua', 2, x, 58 - 38 * t - 3, x, 58 - 38 * t + 3, vol=0, ink=False, lift=1); a.L('aqua', 2, x - 3, 58 - 38 * t, x + 3, 58 - 38 * t, vol=0, ink=False, lift=1)
 
 
@@ -335,10 +430,10 @@ def rapier(a, L=28, guard='gold', mat='steel', grip='leath'): a.L(grip, 2.8, 0, 
 class Duelyant(Ubiytsa):
     id, name, tier, skill = 'ub_duelyant', 'Дуэлянт', 1, 'Парирование'; size = .92; sleeve = 'white'; glove = 'leath'; wlen = 27; smear = 'white'; offfree = True; off = (14, 38); wa = 40; far = (1,); land = 5; cast = dict(hand=(48, 32), wa=-14, off=(12, 30), lean=-3, bob=0)
     look = 'Белая рубаха с кружевом, хвостик на затылке, рапира отца. Вызывает на дуэль за косой взгляд, а смотрят на него часто.'
-    def back(self, a, p): s = p.sway; a.S('blond', 20, 22, 12, 25 + s, 8, 34 + s * 1.6, 13, 33 + s, 21, 28, vol=2)
+    def back(self, a, p): s = p.sway; a.S('hair', 20, 20, 13, 19 + s * .6, 8.4, 24 + s, 7, 31 + s * 1.6, 11, 27.6 + s, 14.6, 25.4 + s * .6, 21, 25, vol=2)
     def legs(self, a, p): legs(a, p, 'brown', 'black', wide=5.4, w=5.8, cuff='tan')
     def body(self, a, p): torso(a, 'white', 10.6); a.S('white', 28, 32, 34, 32, 35, 38, 31, 41, 27, 38, vol=1); a.l('linen', 1, 1, 31, 34, 31, 39); a.S('brown', 20, 41, 41, 41, 41, 48, 31, 50, 20, 48, vol=2); [a.l('gold', 3, 1, 28, y, 34, y) for y in (43, 45.6)]; belt(a, 48, 10.4, 'leath', 'gold')
-    def head(self, a, p): a.S('blond', 18, 30, 17, 14, 25, 6, 38, 6, 45, 14, 43, 25, 39, 17, 26, 18, vol=3); face(a, p, 'skin', 'blond'); a.S('blond', 20, 21, 19, 12, 29, 7, 41, 10, 44, 18, 36, 14, 27, 20, vol=2); a.L('blood', 2.4, 18, 22, 21, 25, vol=1)
+    def head(self, a, p): a.S('hair', 18, 30, 17, 14, 25, 6, 38, 6, 45, 14, 43, 25, 39, 17, 26, 18, vol=3); face(a, p, 'skin', 'hair'); a.S('hair', 20, 21, 19, 12, 29, 7, 41, 10, 44, 18, 36, 14, 27, 20, vol=2); a.L('blood', 2.4, 18, 22, 21, 25, vol=1); a.S('hair', 26, 29.4, 29.6, 28, 33.4, 28.4, 37, 27.8, 40.4, 29, 37, 30.4, 33.4, 29.8, 29.6, 30.6, vol=0, ink=False, lift=-1); [a.l('hair', 1, 1, x, y, x + 1, y + 1) for x, y in ((24, 30), (26.6, 32), (30, 33), (34.6, 33), (38, 31.4))]; a.l('blood', 3, 1.3, 39, 23, 40.4, 27)      # усики и щетина: он не моложе наёмника
     def weapon(self, a, p): rapier(a, 28)
     par = 'moon'; pw = 1
     def fx(self, a, p):
@@ -356,6 +451,7 @@ class Fekhtovalshchik(Ubiytsa):
     def head(self, a, p): a.S('hair', 17, 36, 17, 17, 43, 17, 45, 34, 40, 36, 39, 24, 24, 25, 23, 37, vol=3); face(a, p, 'skin', 'hair', evil=True); a.S('hair', 32, 28.6, 26, 29, 22, 26, 27, 26.8, 32.6, 27, vol=0, ink=False); a.S('hair', 34.6, 28.6, 39, 29, 43.6, 25.6, 39, 26.8, 34, 27, vol=0, ink=False); a.P('hair', 32, 33, 35, 33, 33.6, 38, vol=1); a.S('blue', 9, 18, 18, 13, 31, 14, 43, 12, 55, 15, 45, 20, 31, 18, 18, 22, vol=2); a.S('blue', 20, 15, 21, 6, 31, 4, 40, 6, 42, 14, 31, 13, vol=3); a.l('gold', 3, 1.8, 21, 13, 31, 11, 41, 13); feather(a, 24, 10, -62, 'white', .9, p.sway)
     def weapon(self, a, p): rapier(a, 30, 'gold')
     def tweak(self, k):
+        self.wind(k)
         if k.get('pose') == 'skill' and 3 < k['f'] < 7: k['dx'] = k.get('dx', 0) * 1.6 + 0; k['stride'] = 1.15
     def fx(self, a, p):
         X = bows.tx(self); g = p.f - 5; w = self.lw
@@ -379,31 +475,119 @@ class MasterKlinka(Fekhtovalshchik):
         if p.cast != 1 and 1 <= g <= 4: cut(a, X, 34, 58, 30, 'blood', max(1, 6 - g * 1.2)); [a.S('pink', X + (i * 13) % 50 - 24, 10 + (i * 11) % 30 + g * 5, X + (i * 13) % 50 - 21, 8 + (i * 11) % 30 + g * 5, X + (i * 13) % 50 - 20, 12 + (i * 11) % 30 + g * 5, vol=0) for i in range(6)]
 
 
+def slash(a, cx, cy, rx, ry, q0, q1, w, mat='gold', fade=0):
+    """росчерк клинка: гладкий полумесяц от q0 к q1, хвост тонкий, ярче всего у лезвия. fade 0–2: гаснет"""
+    n = 26; w *= (1, .55, .28)[fade]
+    def band(k, t0=0):
+        O, I = [], []
+        for i in range(n + 1):
+            t = t0 + (1 - t0) * i / n; u, v = d(q0 + (q1 - q0) * t); z = w * math.sin(math.pi * t ** 1.9) * k + .5; O += [cx + u * rx, cy + v * ry]; I.append((cx + u * (rx - z), cy + v * (ry - z * (1 if ry > rx * .7 else .62))))
+        return O + [c for q in I[::-1] for c in q]
+    a.flat(mat, (2, 1, 1)[fade], *band(1)); a.flat(mat, (3, 2, 2)[fade], *band(.72, .12)); fade < 2 and a.flat('white', 4 if not fade else 3, *band(.36, .3 if not fade else .5))
+
+
+def jian(a, L=36, bare=False):
+    """длинный тонкий прямой меч с алой кистью"""
+    a.L('blood', 1.8, 0, 9, -2.6, 13, -1.6, 17, vol=0); a.E('gold', 0, 8.4, 2, 2, vol=1); a.L('black', 3, 0, 7, 0, -2, vol=1); a.P('steel', -2, -4, 2, -4, 1.5, -L + 6, 0, -L, -1.5, -L + 6, vol=0, lift=1); a.l('white', 4, 1.1, -.5, -5, -.4, -L + 4); a.l('steel', 1, 1, 1, -5, .9, -L + 7); a.S('gold', -5.6, -5.4, -3, -2.6, 0, -3.4, 3, -2.6, 5.6, -5.4, 3.6, -.6, 0, 0, -3.6, -.6, vol=1)
+
+
 class Tantsuyushchiy(Ubiytsa):
-    id, name, tier, skill = 'ub_tantsuyushchiy', 'Танцующий клинок', 4, 'Стальной танец'; far = (1,); land = 4; size = .98; kind = 'swing'; swidth = 11; sleeve = 'tan'; glove = 'gold'; cuff = 'gold'; wlen = 28; smear = 'gold'; wa = 4; off = (12, 38); aw = 7.8; cast = dict(hand=(54, 34), wa=90, off=(6, 34), lean=0, bob=-2)
-    look = 'Алые шелка, золотая корона-полумесяц, две изогнутые сабли. Это не драка, а танец, и вокруг падают те, кто встал слишком близко.'
+    id, name, tier, skill = 'ub_tantsuyushchiy', 'Танцующий клинок', 4, 'Стальной танец'; far = (1,); land = 4; size = .98; kind = 'swing'; swidth = 11; sleeve = 'blood'; glove = 'skin'; cuff = 'gold'; wlen = 36; smear = 'gold'; hand = (50, 44); wa = 14; off = (11, 36); aw = 7.8; hit = 6
+    wind = aside
+    look = 'Древний мастер меча: борода по пояс, седой хвост в золотом кольце, брови до щёк. Удар у него похож на танец: два круга, один укол, и только потом падает шёлк.'
     def back(self, a, p):
-        s = p.sway; [a.S('blood', 31 + k * 8, 33, 31 + k * 20, 38 + s * k, 31 + k * 27, 50 + s, 31 + k * 24, 60 + s * .6, 31 + k * 19, 51 + s, 31 + k * 9, 42, vol=2) for k in (-1, 1)]; [a.S('gold', 31 + k * 10, 45, 31 + k * 15 + s, 52, 31 + k * 13 + s * 1.4, 61, 31 + k * 8 + s, 53, vol=1) for k in (-1, 1)]; a.S('coal', 18, 20, 11, 28 + s, 8, 42 + s * 1.5, 14, 44 + s * 1.2, 19, 32, vol=2)
-    def legs(self, a, p): legs(a, p, 'blood', 'gold', wide=6.6, w=9, cuff='gold')
-    def body(self, a, p): torso(a, 'tan', 10.4); a.S('blood', 21, 34, 31, 33, 41, 34, 39, 40, 31, 42, 23, 40, vol=3); a.l('gold', 3, 1.8, 22, 39.4, 31, 42, 40, 39.4); a.gem('aqua', 31, 38, 2.2); skirt(a, p, 'blood', w=14, hem=55, open_=5, trim='gold'); a.L('gold', 4, 21, 46.6, 41, 46.6, vol=2); [a.coin(x, 50 + abs(x - 31) * -.12, 1.8) for x in (23, 27, 31, 35, 39)]
+        s = p.sway; turned = getattr(p, 'turned', 0)
+        if not turned: h = getattr(p, 'hair', 0); a.S('white', 27, 4, 16 - h * .4, -2 + s + h * .3, 6 - h, 4 + s + h * .3, 1 - h * 1.6, 17 + s * 1.6 - h * .4, 2 - h * 2, 31 + s * 2 - h * 1.6, 7 - h * 2, 38 + s * 2 - h * 2, 7 - h, 26 + s - h, 11 - h * .4, 14 + s, 20, 10, vol=4); a.l('white', 1, 1.2, 20, 5 + s * .5, 11 - h * .6, 9 + s, 5 - h * 1.4, 22 + s * 1.5 - h * .6, 5 - h * 2, 32 + s * 2 - h * 1.6)
+        z = getattr(p, 'flare', 0)
+        for k in (-1, 1): a.S('blood', 31 + k * 5, 46, 31 + k * 13, 46, 31 + k * (19 + z) + s, 58 - z * .5, 31 + k * (11 + z * .6) + s, 61 - z * .3, vol=3); a.l('gold', 3, 1.4, 31 + k * (18.4 + z) + s, 57.4 - z * .5, 31 + k * (11 + z * .6) + s, 60.4 - z * .3)
+    def legs(self, a, p): legs(a, p, 'coal', 'leath', wide=5.6, w=7, cuff='gold')
+    def body(self, a, p):
+        torso(a, 'blood', 10.4)
+        if getattr(p, 'turned', 0): skirt(a, p, 'blood', w=12, hem=56, trim='gold'); a.l('blood', 1, 1.4, 31, 36, 31, 46); a.L('gold', 4.4, 21, 46.6, 41, 46.6, vol=2)
+        else:
+            a.P('coal', 27, 32, 35, 32, 31, 38, vol=0); a.l('gold', 3, 1.7, 26, 32.4, 31, 39, 24, 46); a.l('gold', 3, 1.7, 36, 32.4, 31, 39); skirt(a, p, 'blood', w=12, hem=56, trim='gold'); a.P('coal', 28.6, 49, 33.4, 49, 34.6, 57, 27.4, 57, vol=1); a.L('gold', 4.4, 21, 46.6, 41, 46.6, vol=2); a.gem('aqua', 31, 46.6, 2.4)
+        [a.S('gold', 31 + k * 8, 34, 31 + k * 13, 31.4, 31 + k * 16.4, 35, 31 + k * 13, 38, vol=2) for k in (-1, 1)]
     def head(self, a, p):
-        a.S('coal', 17, 32, 16, 14, 24, 6, 38, 6, 46, 14, 44, 30, 40, 19, 24, 20, vol=3); face(a, p, 'tan', 'coal', evil=True, glow='gold'); a.S('blood', 21, 28, 31, 27, 42, 27.6, 41, 34, 33, 40, 24, 35, vol=1); a.l('gold', 3, 1.4, 21, 28, 31, 27, 42, 27.4); [a.coin(x, 18.6 - abs(x - 31) * -.1, 1.5) for x in (24, 28, 32, 36, 40)]; a.S('gold', 18, 18, 31, 12.6, 44, 17, 44, 20, 31, 16, 18, 21, vol=1)
-        a.S('gold', 19, 4, 23, 11, 31, 13.6, 39, 11, 43, 4, 41, 14, 31, 18, 21, 14, vol=2); a.gem('ruby', 31, 14, 2.2)
-    def sabre(self, a, L): a.L('black', 3, 0, 6, 0, -2, vol=1); a.L('gold', 2.6, -4, -2, 4, -2, vol=1); a.S('steel', -1.6, -3, -2, -L * .5, 3, -L * .85, 10, -L, 6, -L * .72, 3, -L * .42, 2, -3, vol=2); a.l('white', 4, 1, -.6, -6, -.4, -L * .5, 4, -L * .82); a.L('blood', 1.6, 0, 7, 3 , 13, vol=0)
-    def weapon(self, a, p): self.sabre(a, 29)
+        s = p.sway
+        if getattr(p, 'turned', 0):                             # в кружении виден затылок: хвост летит следом
+            a.S('white', 18, 36, 17, 24, 18.6, 15, 24, 10, 31, 9, 39, 10, 44, 15, 45.4, 24, 44, 36, 40, 40, 36, 37, 31, 41, 26, 37, 22, 40, vol=4); [a.l('white', 1, 1.2, *q) for q in ((31, 13, 25, 18, 22.6, 27, 23, 36), (31, 13, 30, 22, 30, 38), (31, 13, 37, 18, 39.6, 27, 39.4, 36))]; a.S('skin', 23, 13.6, 26, 8.4, 31, 7, 36, 8.4, 39.4, 13.4, 31, 11.4, vol=2); a.S('white', 25, 9, 26, 3, 31, 1, 36, 3, 37.4, 9, 31, 10.4, vol=3)
+            a.S('white', 27, 6, 34, 0, 44, 1, 53, 8, 60, 15, 68, 16, 62, 21.6, 52, 20, 43, 12.4, 34, 11, vol=3); a.l('white', 1, 1.2, 35, 5, 45, 7, 53, 14, 62, 18); a.L('gold', 3.4, 27, 8.4, 34, 3, vol=2); return
+        a.S('white', 17.6, 33, 17, 18, 22, 13, 31, 14, 40, 13, 45, 18, 44.4, 32, 41, 24, 23, 25, vol=2); a.S('skin', 19, 22, 20, 12, 26, 7.4, 36, 7.4, 42.4, 12, 43.4, 22, vol=3); face(a, p, 'skin', 'silver')
+        a.S('white', 23.6, 11, 25, 5, 31, 2.6, 37, 5, 38.6, 11, 31, 9, vol=2); a.S('white', 25, 5, 26, 0, 31, -2, 35, 2, 34, 6, vol=3); a.L('gold', 3, 25.4, 5.4, 35, 5.4, vol=2)      # лысый лоб, волосы стянуты в хвост
+        [a.l('skin', 1, 1, *q) for q in ((26, 13.6, 31, 13, 37, 13.6), (27, 16, 32, 15.4, 37, 16), (24, 28, 25.6, 29.6), (40, 27.6, 39, 29))]
+        b = getattr(p, 'hair', 0) * .8; a.S('white', 23, 28.4, 28, 29.4, 32.4, 27.8, 37, 29.4, 41.4, 27.8, 42.4, 34, 40 - b * .4, 43, 36.4 + s * .6 - b, 52 - abs(b) * .3, 32.6 + s - b * 1.6, 58 - abs(b), 29 + s * .6 - b, 51 - abs(b) * .3, 25 - b * .4, 43, 22, 34, vol=3); [a.l('white', 1, 1.2, *q) for q in ((28, 36, 29.4 - b * .4, 44, 31 + s - b, 52 - abs(b) * .4), (36.4, 36, 35.4 - b * .4, 44, 33.6 + s - b, 51 - abs(b) * .4))]      # борода по пояс
+        a.S('white', 32.6, 28, 27, 28.6, 21.6, 34, 21, 40 + s * .4, 25, 35, 29, 32, 33, 31, 37, 32, 41, 35, 44.6, 40 + s * .4, 44, 33, 38.6, 28.6, vol=1); p.mouth and a.l('ruby', 0, 1.8, 31, 32.4, 35, 32.4)
+        a.S('white', 31, 21.4, 26, 18.6, 21, 21, 18.6, 29 + s * .3, 21.4, 28 + s * .3, 24, 23.4, 30, 23.2, vol=1); a.S('white', 34, 21.4, 38, 18.4, 43, 20.4, 46.4, 28.4 + s * .3, 43.4, 27.6 + s * .3, 41, 23, 35, 23.2, vol=1)      # брови до щёк
+    def weapon(self, a, p):
+        jian(a, 36); p.tip = [v - o for q in (-34, -44) for v, o in zip(a.tr(0, q), (OX, OY))]
+        if getattr(p, 'aimed', None): a.hit = p.aimed          # по этой точке сборка считает шаг к врагу
     def offhand(self, a, p):
-        with a.at(0, 0, -6, -1, 1): self.sabre(a, 26)
-        self.palm(a)
-    def tweak(self, k):
-        if k.get('pose') != 'skill': return
-        f = k['f']
-        if 1 <= f <= 7: q = f * 80; k['sq'] = [1, .72, .4, .72, 1, .72, .4, .8][f]; k['bob'] = -2 + math.sin(f)
+        q = getattr(p, 'silk', None); s = p.sway * 2
+        if q is None: q = (-1, 1, -4, 6, -9, 9 + s * .4, -6, 14 + s * .7, -10, 18 + s * .8, -6, 22 + s)
+        P = [(0, 0)] + list(zip(q[::2], q[1::2])); C = []       # шёлк одной плавной волной
+        for i in range(len(P) - 1):
+            p0, p1, p2, p3 = P[max(0, i - 1)], P[i], P[i + 1], P[min(len(P) - 1, i + 2)]
+            for j in range(4): t = j / 4; C += [.5 * (2 * m + (n - l) * t + (2 * l - 5 * m + 4 * n - o) * t * t + (3 * m - l - 3 * n + o) * t ** 3) for l, m, n, o in zip(p0, p1, p2, p3)]
+        C += P[-1]; a.L('blood', 3.8, *C, vol=2); a.l('blood', 3, 1.3, *C[:-4]); self.palm(a)
+    def own(self, u, way):
+        """удар-танец: взмах, полный оборот, замах и укол; главный росчерк приходит в цель на кадре 6"""
+        th = bows.DIRS[way]; fx, fy = d(th); fx_ = 1 if fx > 0 else -1; r = rig.rest(u); r['pose'] = 'attack'; up = way in ('up', 'upl'); left = fx < 0
+        def pose(h, wa, **kw): o = dict(r); o.update(hand=h, wa=wa, hang=180); o.update(kw); return o
+        S = (38 + (0 if not up else -2 + 3 * fx_), 40 - 14 * up)      # откуда выходит укол: вверх рука идёт над головой
+        end = (S[0] + fx * 14 - 4 * (way == 'downl'), S[1] + fy * (13 if up else 9)); back = (S[0] - fx * 7 + (6 if left else 0), S[1] - fy * 5 + (6 if up else -4))
+        C = (31, 38); T = (end[0] + fx * 30, end[1] + fy * 30); big = 46; sg = {'side': 1, 'up': -1, 'down': 1, 'upl': -1, 'downl': 1}[way]
+        off_ = (31 - fx * 21, 34 - (4 if not up else -6)); tail = lambda *q: q
+        k = [pose((40, 47), 118, off=(17, 31), lean=-4, bob=2, silk=tail(-5, -4, -11, 0, -15, 7, -20, 6, -25, 12), flare=1, hair=-1),
+             pose((47, 20), 28, off=(10, 42), lean=3, bob=-1, dy=-1, silk=tail(-6, 4, -9, 11, -17, 11, -21, 17, -29, 14), flare=3, hair=2, arcs=[('fx', C[0], C[1] - 2, 41, 40, 190, 34, 11, 'moon', 0)]),
+             pose((13, 37), -82, off=(47, 35), lean=-2, bob=-1, dy=-3, turned=1, silk=tail(7, -4, 14, 2, 20, 8, 29, 6, 34, 11), flare=6, arcs=[('fxback', C[0], C[1] - 2, 41, 40, 80, 24, 9, 'moon', 1), ('fx', C[0], C[1] + 3, 46, 16, 72, 268, 9, 'moon', 0)]),
+             pose((49, 38), 84, off=(12, 31), lean=2, bob=0, dy=-3, silk=tail(-7, 3, -12, -4, -19, -3, -25, 4, -32, 1), flare=6, hair=4, arcs=[('fx', C[0], C[1] + 3, 46, 16, 130, 262, 8, 'moon', 1), ('fxback', C[0], C[1] + 1, 47, 17, 272, 446, 9, 'gold', 0)]),
+             pose(back, th, off=(31 + fx * 17, 33 + fy * 9), lean=-7 * fx, dx=-3 * fx, bob=3, silk=tail(-1 * fx_, 6, -5 * fx_, 11, -3 * fx_, 17, -8 * fx_, 22, -7 * fx_, 27), flare=2, hair=1, glint=1, arcs=[('fxback', C[0], C[1] + 1, 47, 17, 330, 446, 8, 'gold', 1)]),
+             pose(rig.lerp(back, end, .55), th, off=(31 - fx * 4, 40), lean=4 * fx, dx=3 * fx, dy=2 * max(0, fy), bob=1, silk=tail(-8 * fx_, -3, -15 * fx_, 3, -23 * fx_, -2, -31 * fx_, 2), flare=4, hair=4 * fx_, arcs=[('fx', C[0], C[1] - 4, big, big, th - sg * 165, th - sg * 62, 9, 'gold', 0)]),
+             pose(end, th, off=off_, lean=8 * fx, dx=5 * fx, dy=3 * max(0, fy), bob=1, mouth=1, silk=tail(-7 * fx_, 4, -13 * fx_, -3, -22 * fx_, 1, -29 * fx_, -5, -36 * fx_, -2), flare=6, hair=6 * fx_, thrust=1, arcs=[('fx', C[0] + 4 * fx, C[1] - 4 + 3 * fy, big + 6, big + 6, th - sg * 132, th + sg * 6, 14, 'gold', 0)]),
+             pose((end[0] - fx, end[1] - fy), th, off=(off_[0], off_[1] + 3), lean=7 * fx, dx=5 * fx, dy=2 * max(0, fy), bob=1, silk=tail(-6 * fx_, 7, -13 * fx_, 5, -19 * fx_, 11, -28 * fx_, 8), flare=3, hair=3 * fx_, thrust=2, arcs=[('fx', C[0] + 4 * fx, C[1] - 4 + 3 * fy, big + 6, big + 6, th - sg * 90, th + sg * 6, 14, 'gold', 1), ('fx', T[0], T[1], 21, 21, th + sg * 150, th - sg * 40, 7, 'moon', 0)]),
+             pose((50, 37), 196, off=(12, 38), lean=1, bob=.6, silk=tail(-5, 4, -11, 6, -12, 13, -18, 15, -18, 21), flare=1, hair=1, arcs=[('fx', 50, 36, 27, 27, 40, 188, 6, 'moon', 1)]), dict(r)]
+        if way == 'upl':                                       # влево вверх рука и меч проходят над головой, лицо открыто
+            k[4].update(hand=(50, 30), wa=62, off=(20, 30)); k[5].update(hand=(43, 11), wa=22, off=(24, 44)); k[6].update(hand=(21, 7)); k[7].update(hand=(22, 8))
+        for i, o in enumerate(k):
+            o.update(t=i / 9, f={6: 4, 4: 40}.get(i, i + 20), th=th, smear=None, pose='attack', stride=[0, .3, 0, 0, -.3, .5, .9, .9, .3, 0][i] * max(.45, abs(fx)), sway=0)
+            if up and 5 <= i <= 7: o.update(away=True, headx=-1.5 * fx_)
+        return self.aimed(k)
+    def aimed(self, k):
+        k[4]['aimed'] = engine.frame(self, k[6]).hit; return k
+    def dance(self, u):
+        """умение: вихрь из трёх кругов. Клинок идёт вокруг бойца, шёлк встаёт спиралью, на кадре 4 росчерки разлетаются во все стороны"""
+        r = rig.rest(u); K_ = []
+        def pose(h, wa, off, **kw): o = dict(r); o.update(hand=h, wa=wa, off=off, pose='skill'); o.update(kw); return o
+        C = (31, 38); A = lambda l, h, rx, ry, q0, q1, w, m, f=0: (l, C[0], h, rx, ry, q0, q1, w, m, f)
+        right = dict(h=(50, 38), wa=82, off=(11, 33), hair=4); left = dict(h=(12, 38), wa=-82, off=(49, 33), turned=1)
+        K_.append(pose((40, 46), 120, (16, 32), bob=2, lean=-4, silk=(-5, -4, -11, 0, -15, 7, -20, 6)))
+        K_.append(pose(**right, dy=-1, silk=(-7, 3, -12, -4, -19, -3, -25, 4), arcs=[A('fx', 50, 40, 13, 262, 98, 8, 'moon')]))
+        K_.append(pose(**left, dy=-4, silk=(7, 4, 13, -3, 20, -1, 27, 5), arcs=[A('fx', 50, 40, 13, 250, 130, 8, 'moon', 1), A('fxback', 44, 44, 15, 92, -84, 9, 'moon'), A('fx', 42, 45, 15, 180, 268, 9, 'gold')]))
+        K_.append(pose(**right, dy=-6, silk=(-7, 5, -13, -1, -20, 3, -27, -2), arcs=[A('fxback', 38, 47, 16, 272, 446, 10, 'gold'), A('fx', 41, 46, 16, 92, 268, 10, 'moon', 1), A('fxback', 24, 38, 12, 80, -80, 7, 'moon')]))
+        K_.append(pose((52, 24), 48, (9, 26), dy=-7, hair=2, mouth=1, silk=(-6, -5, -13, -2, -18, -9, -26, -8), burst=1, arcs=[A('fx', 38, 50, 19, 100, 262, 12, 'gold'), A('fxback', 36, 50, 19, 276, 440, 12, 'gold')]))
+        K_.append(pose(**left, dy=-5, silk=(7, -4, 14, -1, 21, -7, 29, -3), burst=2, arcs=[A('fx', 38, 54, 21, 100, 262, 12, 'gold', 1), A('fxback', 36, 54, 21, 276, 440, 12, 'gold', 1), A('fx', 42, 44, 15, 88, 266, 9, 'moon')]))
+        K_.append(pose(**right, dy=-3, silk=(-7, 4, -13, -2, -20, 0, -27, 6), arcs=[A('fxback', 40, 45, 15, 272, 446, 9, 'moon'), A('fx', 46, 42, 14, 90, 266, 8, 'moon', 1)]))
+        K_.append(pose((48, 28), 24, (12, 40), dy=-1, hair=2, lean=2, silk=(-5, 5, -12, 5, -16, 12, -24, 11), arcs=[A('fx', 38, 43, 41, 190, 30, 8, 'moon', 1)]))
+        K_.append(pose((50, 38), 196, (12, 38), bob=1, silk=(-5, 4, -11, 6, -12, 13, -18, 15), arcs=[('fx', 50, 36, 27, 27, 40, 188, 6, 'moon', 1)])); K_.append(dict(r))
+        for i, o in enumerate(K_): o.update(pose='skill', f=i, t=i / 9, k=1 if 1 <= i <= 7 else .3, flare=[0, 4, 7, 7, 7, 7, 6, 3, 1, 0][i], stride=0, sway=0)
+        return K_
+    act = dance
+    def tweak(self, k): pass
+    def aura(self, a, p):
+        if p.cast == 2: return
+        for l, *q in getattr(p, 'arcs', ()): a.use(l); slash(a, *q)
+        if getattr(p, 'thrust', 0):                             # укол: луч света насквозь через цель
+            a.use('fx'); x, y, x1, y1 = p.tip; u, v = (x1 - x) / 9.8, (y1 - y) / 9.8; g = p.thrust; L0, L1, w = ((-30, 20, 3.4), (-8, 24, 1.6))[g - 1]; a.flat('gold', 3, x + u * L0, y + v * L0, x - v * w, y + u * w, x + u * L1, y + v * L1, x + v * w, y - u * w); a.flat('white', 4, x + u * L0 * .8, y + v * L0 * .8, x - v * w * .5, y + u * w * .5, x + u * L1 * .8, y + v * L1 * .8, x + v * w * .5, y - u * w * .5)
+        a.use('fxback')
     def fx(self, a, p):
         f = p.f; X = bows.tx(self); g = f - 4
-        if p.cast != 2 and 1 <= f <= 8:
-            for i in range(3): w = f * 52 + i * 120; [(a.use('fxback' if d(w + q)[1] < 0 else 'fx'), a.E(('gold', 'blood', 'steel')[i], 31 + d(w + q)[0] * 31, 40 + d(w + q)[1] * 14, 3.4 - q * .025, 2.8 - q * .02, vol=0, ink=False, lift=1)) for q in range(0, 100, 6)]
-            a.use('fx'); 2 <= f <= 5 and burst(a, 58, 28, 13, 'glow', 8, f * 13, 2)
-        if p.cast != 1 and 0 <= g <= 4: [cut(a, X, 34, q, 24 + g, m, max(1, 5 - g * 1.2)) for q, m in ((50, 'gold'), (130, 'blood'))]
+        if p.cast != 2 and getattr(p, 'burst', 0):              # росчерки разлетаются в шесть клеток
+            n = p.burst - 1
+            for i in range(6): u, v = d(30 + i * 60); a.use('fxback' if v < 0 else 'fxfront'); r0 = 33 + n * 14; L = 13 - n * 4; w = 3.2 - n; cx, cy = 31 + u * r0, 40 + v * r0 * .82; a.flat('gold', 3, cx - u * L, cy - v * L, cx - v * w, cy + u * w, cx + u * L, cy + v * L, cx + v * w, cy - u * w); n or a.flat('white', 4, cx - u * L * .7, cy - v * L * .7, cx - v * w * .5, cy + u * w * .5, cx + u * L * .8, cy + v * L * .8, cx + v * w * .5, cy - u * w * .5)
+            a.use('fx')
+        if p.cast != 1 and 0 <= g <= 5:                         # у цели: два встречных полумесяца и точка укола
+            slash(a, X - 3, 36, 27, 27, -150, 20, 11, 'gold', min(2, g // 2)); g and slash(a, X + 3, 32, 27, 27, 30, 205, 10, 'moon', min(2, (g - 1) // 2)); 1 <= g <= 3 and burst(a, X, 34, 9 + g * 5, 'glow', 8, g * 11, 3 - g * .7)
+            [a.S('blood', X + x + z * g, y + g * 4, X + x + z * g + 3.6, y + g * 4 - 3, X + x + z * g + 5.6, y + g * 4 + 2, vol=0, lift=1) for x, y, z in ((-20, 26, -1), (11, 12, 1), (-7, 8, -.6), (18, 30, 1.4), (-1, 36, .4))]      # лоскуты шёлка
 
 
 ALL = [Nayomnik, Ten, Nindzya, Nochnoy, UbPrizrak, Lovets, OkoNochi, Uskolzayushchiy, Neulovimyy, UbOtravitel, NaemnyyUbiytsa, Assasin, MasterGildii, Alkhimik, MasterYadov, Duelyant, Fekhtovalshchik, MasterKlinka, Tantsuyushchiy]

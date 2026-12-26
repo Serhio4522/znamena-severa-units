@@ -88,7 +88,7 @@ class Setochnik(Lovets):
     def legs(self, a, p): legs(a, p, 'tan', 'gold', wide=6.4, w=7.6, cuff='gold')
     def body(self, a, p): torso(a, 'tan', 12.6); [a.l('tan', 1, 1.3, *q) for q in ((23, 41, 30, 42, 38, 41), (31, 35, 31, 46))]; skirt(a, p, 'teal', w=14, hem=55, trim='gold'); a.S('gold', 34, 37, 36, 29, 44, 27, 51, 31, 51, 39, 42, 41, vol=3); [a.l('gold', 1, 1.3, 37, y, 50, y + 1) for y in (32, 36)]; a.l('leath', 2, 3.6, 38, 34, 22, 46); belt(a, 47, 12.6, 'gold', 'aqua', 5); a.E('gold', 28, 41, 3, 3, vol=1); [a.P('gold', x, 50, x + 4, 50, x + 3 + p.sway * .5, 57, x + 1 + p.sway * .5, 57, vol=1) for x in (22, 27, 32, 37)]
     def head(self, a, p):
-        face(a, p, 'tan', 'coal', evil=True, glow='aqua'); a.S('dgold', 16, 30, 16, 15, 24, 7, 38, 7, 46, 15, 45, 29, 41, 31, 39.6, 23, 32, 20.6, 22.6, 23, 21, 31, vol=4); [a.tone('gold', 1, x, y) for x, y in ((19, 26), (43, 26), (19, 30), (43, 30))]
+        face(a, p, 'tan', 'hair', evil=True, glow='aqua'); beard(a, 'hair', 2); lip(a, p, 'tan'); a.S('dgold', 16, 30, 16, 15, 24, 7, 38, 7, 46, 15, 45, 29, 41, 31, 39.6, 23, 32, 20.6, 22.6, 23, 21, 31, vol=4); [a.tone('gold', 1, x, y) for x, y in ((19, 26), (43, 26), (19, 30), (43, 30))]
         for i, (x, h) in enumerate(((18, 4), (23, 8), (29, 11), (35, 10), (41, 7), (45, 4))): a.S('aqua', x - 3.4, 13 - (3 - abs(i - 2.5)) * 1.6, x + 3.4, 13 - (3 - abs(i - 2.5)) * 1.6, x + 1 - p.sway * .5, 11 - h, vol=1)
         a.S('gold', 16, 15, 31, 6.6, 46, 15, 45, 18, 31, 10.4, 17, 18, vol=1); a.gem('ruby', 31, 10, 2); a.P('gold', 30, 18, 34, 18, 32.4, 28, vol=1)
     def tool(self, a, y): a.L('wood', 3, 0, y + 12, 0, y + 36, vol=1); a.S('gold', -7, y + 6, -5, y + 11, 0, y + 13, 5, y + 11, 7, y + 6, 8, y + 12, 0, y + 16, -8, y + 12, vol=1); [a.P('steel', x - 1.6, y + 10, x + 1.6, y + 10, x, y - (x == 0) * 3, vol=1) for x in (-6.4, 0, 6.4)]; a.L('aqua', 2.6, -1, y + 18, 3, y + 24, vol=0)
@@ -101,17 +101,62 @@ class Setochnik(Lovets):
         if p.cast != 1 and f >= 0: traps.set_(a, X, 60, (.7, 1, 1)[min(2, f)]); f < 2 and burst(a, X, 34, 27 + f * 4, 'rope', 9, f * 12, 1.8)
 
 
+M['ash_'] = ramp('343848', '5a6074', '8c92a4', 'bcc2cc', 'eceef0')      # волчий мех
+
+
+def openjaw(a, r, y=.86, n=4, tooth=.56):
+    """раскрытый железный капкан: зубастая пасть из двух толстых дуг на шарнирах"""
+    h = r * y; a.E('coal', 0, 0, r, h, vol=0, lift=-2)
+    for z in (-1, 1):                                           # зубья сверху и снизу стоят вперебежку, как в пасти
+        for i in range(n):
+            x = ((i + .5) / n * 2 - 1) * r * .86 + (r * .1 if z > 0 else -r * .1); e = z * h * math.sqrt(max(0, 1 - (x / r) ** 2)); w = r * .23; a.P('silver', x - w, e, x + w, e, x * .8, e - z * r * tooth, vol=0, ink=False, lift=2 if z > 0 else 1); a.l('silver', 1, 1, x + w, e, x * .8, e - z * r * tooth)
+        a.L('steel', 4, *[c for q in range(-80, 81, 10) for c in (d(q + (180 if z > 0 else 0))[0] * r, d(q + (180 if z > 0 else 0))[1] * h)], vol=1)
+    for k in (-1, 1): a.E('gold', k * r, 0, 3, 3, vol=1); a.tone(K, 0, k * r, 0)
+
+
 class Zhelezny(Lovets):
-    id, name, tier, skill = 'lov_zhelezny', 'Железный капкан', 3, 'Железный капкан'; size = .98; trap = 'zhelezny'; tk = .95; sleeve = 'iron'; cuff = 'gold'; glove = 'leath'; aw = 9; alen = 26
-    look = 'Сварил доспех из своих же капканов: на плечах зубастые челюсти, вместо забрала решётка. Обнимать его не советуют.'
-    def legs(self, a, p): legs(a, p, 'iron', 'iron', wide=6.4, w=8, trim='gold')
-    def jaw(self, a, k):
-        x = 31 + k * 16; a.S('iron', x - 9, 38, x - 8, 30, x, 26, x + 8, 30, x + 9, 38, vol=3); [a.P('steel', x + u - 1.8, 29 + abs(u) * .3, x + u + 1.8, 29 + abs(u) * .3, x + u * 1.3, 21 + abs(u) * .4, vol=1) for u in (-6, -2, 2, 6)]; a.E('gold', x - 8 * k, 37, 2, 2, vol=1)
-    def body(self, a, p): torso(a, 'iron', 13); a.S('leath', 24, 36, 38, 36, 38, 53, 31, 56, 24, 53, vol=3); traps.jaws(a, 31, 44, 'steel', 9, 4.4, 0, 0, 5, None, 3); a.gem('ruby', 31, 43, 2); belt(a, 49, 13, 'leath', 'gold', 4); chain(a, 20, 51, 42, 51, 'silver')
+    id, name, tier, skill = 'lov_zhelezny', 'Железный капкан', 3, 'Железный капкан'; size = .98; trap = 'zhelezny'; tk = 1; sleeve = 'ash_'; cuff = 'steel'; glove = 'leath'; aw = 9.4; alen = 26; offfree = False; off = (14, 43); hand = (48.4, 42); wa = 4
+    look = 'Тот же капканщик, только шапку сменил на железную, а куртку на волчий мех. Капкан носит перед собой, как щит: сам сковал, сам наточил, сам и кормит.'
+    def wind(self, k):
+        """на замахе кулак уходит к плечу, а не на лицо"""
+        x, y = k['hand']
+        if k['f'] < (4 if k['pose'] == 'skill' else 3) and 22 < x < 47 and y < 40: k['hand'] = (x + (48 - x) * (.6 if k['f'] == 0 else 1), y)
+    def tweak(self, k):
+        """берёт капкан двумя руками, поднимает над шляпой и бросает"""
+        f = k['f']; k['behind'] = False
+        if f < 5: x, y = ((29, 42), (29, 9), (29, 3), (28, 2), (36, 8))[f]; k.update(hand=(x + 12, y), off=(x - 12, y), away=f > 1, wa=0)
+    def legs(self, a, p): legs(a, p, 'leath', 'iron', wide=6.6, w=8.4, cuff='ash_')
+    def back(self, a, p):
+        s = p.sway; a.P('ash_', 14, 33, 46, 33, 50 + s, 50, 47 + s, 57, 42 + s, 53, 38 + s, 59, 32 + s, 54, 26 + s, 59, 21 + s, 53, 16 + s, 58, 11 + s, 50, vol=3)      # волчья шкура за спиной
+    def body(self, a, p):
+        torso(a, 'iron', 13); a.l('iron', 3, 1.4, 20, 41, 31, 43, 41, 41); [a.tone('silver', 4, x, y) for x, y in ((22, 38), (39, 38), (22, 44), (39, 44))]; skirt(a, p, 'leath', w=14.6, hem=55, trim='steel'); chain(a, 40, 34, 24, 47, 'silver'); belt(a, 48, 13, 'leath', 'gold', 4)
+        [a.S('iron', 31 + k * 9, 37, 31 + k * 11, 31, 31 + k * 18, 30.6, 31 + k * 22, 36, 31 + k * 20, 40, 31 + k * 13, 40, vol=3) for k in (-1, 1)]; [a.tone('silver', 4, 31 + k * 18, 37) for k in (-1, 1)]; furcollar(a, 'ash_', 15.6, 34.6, 5)
     def head(self, a, p):
-        [self.jaw(a, k) for k in (-1, 1)]; face(a, p, 'tan', 'coal', evil=True, glow='flame'); a.S('iron', 17, 33, 16, 16, 24, 7, 38, 7, 46, 16, 45, 32, 41, 35, 41, 27, 31, 26, 22, 27, 22, 36, vol=4); a.S('iron', 21, 20, 31, 17, 42, 20, 42, 28, 31, 30, 21, 28, vol=0, ink=False, lift=-2); [p.blink or p.hurt or a.S('flame', x - 2.4, 23.6, x, 22, x + 2.4, 23.6, x, 25, vol=0, ink=False, lift=1) for x in (27.4, 36.6)]
-        [a.P('steel', x - 1.8, 28, x + 1.8, 28, x, 34.6, vol=1) for x in (24.6, 29, 33.4, 37.8)]; [a.P('steel', x - 1.8, 38, x + 1.8, 38, x, 32.6, vol=1) for x in (27, 31, 35)]; a.S('iron', 22, 36, 31, 38, 40, 36, 39, 40, 31, 41.6, 23, 40, vol=2); a.L('gold', 2.4, 18, 18, 31, 13.6, 44, 17.6, vol=1); [a.P('steel', x - 2.4, 9, x + 2.4, 9, x + (x - 31) * .2, 1, vol=1) for x in (25, 31, 37)]
-    def tool(self, a, y): a.E('iron', 0, y + 8, 6.4, 6.4, vol=3); [a.P('steel', *[c for q in (-16, 0, 16) for c in (d(w + q)[0] * (6 if q else 11), y + 8 + d(w + q)[1] * (6 if q else 11))], vol=1) for w in range(0, 360, 45)]; a.E('gold', 0, y + 8, 2, 2, vol=1); links_(a, y)
+        a.S('hair', 17, 33, 17, 17, 44, 17, 45, 32, vol=1); face(a, p, 'tan', 'hair', evil=True); beard(a, 'hair', 3); [a.l('ash_', 3, 1.6, *q) for q in ((27, 32, 28, 36.4), (31.4, 34, 31.6, 41), (36.4, 32, 35.4, 36.4))]; lip(a, p, 'tan'); a.l('tan', 0, 1.2, 39.6, 26.4, 40.6, 29)      # седина в бороде, шрам
+        a.S('iron', 6.4, 21, 18, 14, 31, 15, 44, 13, 56, 19, 45, 22.4, 31, 19.6, 18, 23.6, vol=2); a.S('iron', 19, 16, 20.6, 7, 31, 2.6, 41, 7, 43, 15.4, 31, 14.4, vol=4); a.l('iron', 1, 1.4, 31.4, 4, 31.6, 13); a.L('gold', 2.4, 20, 14.4, 31, 12.4, 42, 14, vol=1); [a.P('silver', x - 2, 15.6 - (x > 25) * .6, x + 2, 15.4 - (x > 25) * .6, x, 21.4, vol=0, lift=1) for x in (24.6, 31, 37.4)]      # железная шляпа с зубьями
+    def hold(self, a, p): return p.pose == 'skill' and p.f < 9
+    def weapon(self, a, p):
+        if self.hold(a, p):
+            with a.at(-12, -2, -p.wa): openjaw(a, 13)
+        else: self.tool(a, -14)
+    def tool(self, a, y):
+        """малый капкан на цепи: летит раскрытой пастью вперёд"""
+        [a.E('iron', (i % 2) * .8 - .4, y + 17 + i * 3, 1.9 if i % 2 else 1.4, 1.4 if i % 2 else 1.9, vol=0, lift=1 + i % 2) for i in range(4)]
+        a.S('coal', 0, y + 14, -7, y + 7, -5, y, 0, y + 5, 5, y, 7, y + 7, vol=0, lift=-2)
+        for k in (-1, 1):
+            [a.P('silver', k * x - ux, yy - uy, k * x + ux, yy + uy, k * tx, ty, vol=0, lift=1) for x, yy, ux, uy, tx, ty in ((7.4, y + 1, 0, 2, 1.6, y + .6), (7.4, y + 6, 0, 2, 1.4, y + 6))]; a.L('steel', 3.6, k * 1, y + 13.4, k * 6, y + 11, k * 8.4, y + 6, k * 7.4, y + .6, k * 4.6, y - 3, vol=1)
+        a.E('gold', 0, y + 13.6, 2.8, 2.8, vol=1)
+    def offhand(self, a, p):
+        if self.hold(a, p): self.palm(a); return
+        with a.at(-2, 0, -14 + p.sway): openjaw(a, 12)
+        a.E(self.glove, 1, -10, 3.2, 3, vol=2)
+    def fx(self, a, p):
+        send(a, p, self, lambda a, y: openjaw_at(a, y + 12, p.f * 70), 22); q = p.cast; f = p.f - 7
+        q != 1 and f >= 0 and Lovets.fx(self, a, p)
+
+
+def openjaw_at(a, y, q):
+    with a.at(0, y, q): openjaw(a, 11.4)
 
 
 def links_(a, y): [a.E('iron', 0, y + 17 + i * 3, 1.8 if i % 2 else 1.2, 1.2 if i % 2 else 1.8, vol=0, lift=i % 2) for i in range(4)]

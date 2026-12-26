@@ -79,7 +79,7 @@ SECOND = dict(
     oderzhimyy_dukh='buynyy_dukh', plakalshchitsa='prizrak', velikiy_predok='predok', vestnitsa_smerti='prizrak', goliaf='gruda_myshts', gruda_myshts='shipasty_gromila', kamnekat='bouler', kostolom='zhelezny_krushitel',
     lavina='kamnekat', nesokrushimy='zhelezny_velikan stalnoy_titan', shipasty_gromila='ogromny_velikan', skalolom='metatel_valunov', stalnoy_titan='zhelezny_velikan', syn_gor='skalolom', zadira='ogromny_velikan',
     zemlekrushitel='kostolom', zhelezny_titan='zhelezny_velikan', chernoknizhnik='vedun', cherny_koldun='proklinatel', lich='povelitel_mertvykh', piromant='ogneduv', povelitel_plameni='piromant', proklinatel='chernoknizhnik',
-    shaman='vedun', stuzhnik='charodey', vladyka_stuzhi='charodey', zaklinatel_dukhov='vedun',
+    shaman='vedun', vladyka_stuzhi='stuzhnik', zaklinatel_dukhov='vedun',
     shut_skomorokh='shut_nasmeshnik', shut_korolevsky_shut='shut_provokator', shut_zadira='shut_nasmeshnik', shut_zuboskal='shut_nasmeshnik', shut_peresmeshnik='shut_nasmeshnik', shut_chrevoveshchatel='shut_nasmeshnik shut_peresmeshnik',
     shut_kukolnik='shut_nasmeshnik shut_peresmeshnik', shut_illyuzionist='shut_fokusnik', shut_fantom='shut_fokusnik', shut_master_mirazhey='shut_fokusnik', shut_naperstochnik='shut_illyuzionist', shut_zhonglyor='shut_fokusnik',
     shut_zhonglyor_klinkov='shut_fokusnik', shut_shtorm_klinkov='shut_fokusnik', shut_ogneglotatel='shut_fokusnik', shut_feyerverker='shut_fokusnik', shut_shuler='shut_plut', shut_korol_shulerov='shut_plut', shut_korol_vorov='shut_master_vor',
@@ -88,7 +88,7 @@ SECOND = dict(
 
 
 # обычный удар или выстрел, который сам накладывает эффект: имя способности -> эффект
-HIT = {'Ядовитая стрела': ('poison', 2), 'Смертельный яд': ('poison', 2), 'Неснимаемый яд': ('curse', 2), 'Чутьё следопыта': ('poison', 2), 'Костяная стрела': ('poison', 2), 'Залп мёртвых': ('poison', 2), 'Ледяное касание': ('frost', 1), 'Стужа': ('frost', 1)}
+HIT = {'Ядовитая стрела': ('poison', 2), 'Смертельный яд': ('poison', 2), 'Неснимаемый яд': ('curse', 2), 'Чутьё следопыта': ('poison', 2), 'Костяная стрела': ('poison', 2), 'Залп мёртвых': ('poison', 2), 'Ледяное касание': ('frost', 1), 'Стужа': ('frost', 1), 'Ледяная стрела': ('frost', 1)}
 
 
 def hits(skills):

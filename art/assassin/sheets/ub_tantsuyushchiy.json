@@ -3,7 +3,7 @@
  "name": "Танцующий клинок",
  "tier": 4,
  "skill": "Стальной танец",
- "look": "Алые шелка, золотая корона-полумесяц, две изогнутые сабли. Это не драка, а танец, и вокруг падают те, кто встал слишком близко.",
+ "look": "Древний мастер меча: борода по пояс, седой хвост в золотом кольце, брови до щёк. Удар у него похож на танец: два круга, один укол, и только потом падает шёлк.",
  "parent": "ub_master_klinka",
  "frame": 160,
  "anchor": [
@@ -37,27 +37,27 @@
   },
   "attack_side": {
    "row": 2,
-   "frames": 8,
+   "frames": 10,
    "fps": 12,
    "loop": false,
-   "hit": 4,
+   "hit": 6,
    "step": 7
   },
   "attack_up": {
    "row": 3,
-   "frames": 8,
+   "frames": 10,
    "fps": 12,
    "loop": false,
-   "hit": 4,
-   "step": 15
+   "hit": 6,
+   "step": 10
   },
   "attack_down": {
    "row": 4,
-   "frames": 8,
+   "frames": 10,
    "fps": 12,
    "loop": false,
-   "hit": 4,
-   "step": 8
+   "hit": 6,
+   "step": 7
   },
   "skill": {
    "row": 5,
@@ -79,19 +79,19 @@
   },
   "attack_upl": {
    "row": 8,
-   "frames": 8,
+   "frames": 10,
    "fps": 12,
    "loop": false,
-   "hit": 4,
-   "step": 9
+   "hit": 6,
+   "step": 17
   },
   "attack_downl": {
    "row": 9,
-   "frames": 8,
+   "frames": 10,
    "fps": 12,
    "loop": false,
-   "hit": 4,
-   "step": 16
+   "hit": 6,
+   "step": 7
   },
   "turn": {
    "row": 10,

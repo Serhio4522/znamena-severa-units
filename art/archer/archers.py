@@ -781,7 +781,7 @@ class Sledopyt(Archer):
         s = p.sway
         a.L('dfur', 7, 17, 14, 9, 20, 6 + s, 29, vol=2); a.L('fur', 5, 11, 18.4, 9.4, 20, vol=1); a.L('fur', 5, 7.4 + s * .5, 24, 6.6 + s * .7, 26, vol=1); a.E('coal', 5.6 + s, 31, 3, 3, vol=1)
         a.S('hair', 17, 31, 17, 18, 42, 18, 41, 23, 24, 23, 24, 34, vol=1)
-        face(a, p, 'tan', brow='hair', glow='aqua')
+        face(a, p, 'tan', brow='hair', glow='aqua'); beard(a, 'hair', -1); lip(a, p, 'tan')
         a.S('dfur', 15, 20, 16, 9, 24, 4, 36, 4, 43, 9, 44, 18, 30, 15.4, vol=2)
         a.S('fur', 14, 20, 30, 14.6, 44, 17.4, 43, 20.4, 30, 18, 16, 23, vol=1); a.l('coal', 1, 2.4, 24, 10, 28, 11.6); a.l('coal', 1, 2.4, 39, 10, 35, 11.4); a.tone('gold', 3, 26, 10, 37, 10)
 

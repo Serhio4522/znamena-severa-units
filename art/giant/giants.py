@@ -5,6 +5,7 @@ from contextlib import contextmanager
 from pathlib import Path
 _A = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(_A), str(_A / 'skeleton')]
+import fire
 from engine import Fighter
 from kit import d, ramp, M, INK
 from units import chain, burst, ring, feather, crown
@@ -271,7 +272,7 @@ class Zemlekrushitel(Giant):
     def fx(self, a, p):
         smash(a, p, self, 'flame', 1.25); f = p.f - 5; X = X1(self)
         if 0 <= f < 4 and p.cast != 1:
-            for i, x in enumerate((-15, 0, 15)): h = (16, 26, 18, 7)[f] * (1.2 if x == 0 else .8); a.S('flame', X + x - 5, 61, X + x - 3, 60 - h * .6, X + x, 60 - h, X + x + 3, 60 - h * .5, X + x + 5, 61, vol=2, ink=False)
+            for i, x in enumerate((-15, 0, 15)): h = (16, 26, 18, 7)[f] * (1.2 if x == 0 else .8); fire.fire(a, X + x, 61, 14, h + 3, p.f / 8 + i / 3, 'flame', 3 + i)
 
 
 # ================================================================== железо: кулак

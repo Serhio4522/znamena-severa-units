@@ -1,0 +1,155 @@
+{
+ "id": "ce_tselitel",
+ "name": "Целитель",
+ "tier": 2,
+ "skill": "",
+ "look": "",
+ "parent": "ce_lekar",
+ "frame": 160,
+ "anchor": [
+  76,
+  108
+ ],
+ "attack": "magic",
+ "skill_kind": "cast",
+ "far": [],
+ "scale": 1,
+ "roll": false,
+ "lob": false,
+ "anims": {
+  "idle": {
+   "row": 0,
+   "frames": 6,
+   "fps": 7,
+   "loop": true,
+   "blink": {
+    "at": 4,
+    "col": 6
+   }
+  },
+  "walk": {
+   "row": 1,
+   "frames": 8,
+   "fps": 11,
+   "loop": true
+  },
+  "attack_side": {
+   "row": 2,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4
+  },
+  "attack_up": {
+   "row": 3,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4
+  },
+  "attack_down": {
+   "row": 4,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4
+  },
+  "skill": {
+   "row": 5,
+   "frames": 10,
+   "fps": 9,
+   "loop": false
+  },
+  "hurt": {
+   "row": 6,
+   "frames": 4,
+   "fps": 12,
+   "loop": false
+  },
+  "death": {
+   "row": 7,
+   "frames": 8,
+   "fps": 11,
+   "loop": false
+  },
+  "attack_upl": {
+   "row": 8,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4
+  },
+  "attack_downl": {
+   "row": 9,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4
+  },
+  "turn": {
+   "row": 10,
+   "frames": 4,
+   "fps": 18,
+   "loop": false
+  },
+  "crit": {
+   "row": 11,
+   "frames": 10,
+   "fps": 12,
+   "loop": false,
+   "hit": 5
+  }
+ },
+ "arrow": {
+  "side": {
+   "col": 0,
+   "cell": 64,
+   "angle": 90,
+   "start": [
+    67,
+    -36
+   ]
+  },
+  "up": {
+   "col": 1,
+   "cell": 64,
+   "angle": 30,
+   "start": [
+    42,
+    -75
+   ]
+  },
+  "down": {
+   "col": 2,
+   "cell": 64,
+   "angle": 150,
+   "start": [
+    55,
+    15
+   ]
+  },
+  "upl": {
+   "col": 3,
+   "cell": 64,
+   "angle": -30,
+   "start": [
+    -25,
+    -87
+   ]
+  },
+  "downl": {
+   "col": 4,
+   "cell": 64,
+   "angle": 210,
+   "start": [
+    -29,
+    23
+   ]
+  }
+ },
+ "second": {},
+ "box64": [
+  0,
+  0
+ ]
+}

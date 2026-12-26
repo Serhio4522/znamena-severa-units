@@ -51,6 +51,7 @@ def target(a): a.E('ruby', 0, 0, 6.6, 6.6, vol=1); a.E('white', 0, 0, 4.4, 4.4, 
 def boot(a): a.S('leath', -3, -6.4, 2, -6.4, 2, 1, 6, 2.6, 6, 5.6, -3.4, 5.6, vol=2); a.l('white', 4, 1.2, -6.6, -1, -4.4, -1); a.l('white', 4, 1.2, -7, 2.4, -4.6, 2.4)
 
 
+def heavyboot(a): a.S('leath', -5, -6, .6, -6, 1, .4, 5.8, 1.8, 6.4, 5, -5, 5, vol=3); a.L('dfur', 1.8, -5, 5.8, 6.2, 5.8, vol=0); a.L('linen', 2.4, -5.2, -5, .8, -5, vol=1); a.l('gold', 3, 1.2, -4.4, .8, .4, .8); a.P('red', 3, -7, 6, -7, 6, -3.6, 7.6, -3.6, 4.5, .2, 1.6, -3.6, 3, -3.6, vol=1)
 def bubble(a): a.S('white', -6.4, -5.6, 6.4, -5.6, 6.6, 1.6, 1, 2.6, -3.4, 6.4, -2.6, 2.4, -6.4, 1.6, vol=0); a.L('red', 2, 0, -4, 0, -1.6, vol=0, ink=False); a.R('red', -1, .2, 2, 1.6, vol=0, ink=False)
 
 
@@ -267,7 +268,7 @@ def rocket(a):
 ICONS = dict(
     coin=scaled(lambda a: a.coin(0, 0, 6.2), 1), purse=scaled(lambda a: pouch(a, 0, 0, 1, 'tan'), .82, 0, 1), dice=lambda a: dice(a, 0, 0, 10.4, 5), clover=lambda a: clover(a, 0, -1, 1.25), shield=shield, sword=sword, weak=lambda a: sword(a, True),
     arrow=arrows(1), arrow2=arrows(2), arrow3=scaled(arrows(3), .92), pierce=arrows(1, 'gold'), eye=lambda a: eye(a, 0, 0, .56, 'aqua'), leaf=lambda a: a.S('green', -5.6, 5.6, -5, -2, 1, -6.4, 6.4, -6.6, 5.4, 0, 0, 5, vol=2).l('lime', 4, 1.2, -6, 6, 4, -4),
-    poison=flask('lime'), plague=flask('green', 'dot'), curse=flask('viol', 'chain'), paw=pawprint, trap=jaws, slow=scaled(boot, .92), frost=lambda a: flake(a, 0, 0, 6.6, 0, 'ice', 2), skull=lambda a: smallskull(a, 0, 0, 1.05),
+    poison=flask('lime'), plague=flask('green', 'dot'), curse=flask('viol', 'chain'), paw=pawprint, trap=jaws, slow=heavyboot, frost=lambda a: flake(a, 0, 0, 6.6, 0, 'ice', 2), skull=lambda a: smallskull(a, 0, 0, 1.05),
     fear=lambda a: smallskull(a, 0, 0, 1.05, 0, 'viol'), puppet=scaled(puppet, .92), ghost=ghost, mark=target, taunt=scaled(bubble, .92), fire=flame, scythe=scaled(scythe, .9), fist=fist, quake=quake, wind=wind, shout=shout, crown=crown, heart=heart,
     stun=stunned, crack=cracked, stone=stone, club=scaled(club, .95), belly=slam, spikes=spikes, icewall=icewall, drain=drop, soul=souls, down=down,
     blizzard=blizzard, debris=debris, tornado=scaled(tornado, .9), rolling=rolling, knock=knock, rocks=rocks, rockfall=rockfall, peak=peak, firering=firering, firerain=scaled(firerain, .9), army=army, mimic=scaled(mimic, .92), grimace=grimace, grin=grin, swap=swap, cup=cup, ace=scaled(ace, .92), key=scaled(key, .9), bonewall=bonewall)

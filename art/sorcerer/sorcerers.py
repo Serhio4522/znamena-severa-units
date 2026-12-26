@@ -4,7 +4,7 @@ from functools import lru_cache
 from pathlib import Path
 _A = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(_A), str(_A / 'skeleton'), str(_A / 'spirit')]
-import engine, bows
+import engine, bows, fire
 from engine import Fighter
 from kit import d, ramp, M, INK, N, OX, OY
 from units import face, beard, belt, burst, ring, feather, crown, furcollar, pads, chain, legs, tophat
@@ -46,9 +46,7 @@ def send(a, p, u, draw, L0=0):
 
 def blaze(a, x, y, s, f, n=5, mat='flame'):
     """костёр у ног"""
-    for i in range(n):
-        q = i - (n - 1) / 2; h = (15 - abs(q) * 3.4) * (1 + .25 * math.sin(f * 2.3 + i * 2)) * s; v = x + q * 5.4 * s; k = math.sin(f * 1.7 + i) * 1.6 * s
-        a.S(mat, v - 3.4 * s, y + 1, v - 2.8 * s + k * .4, y - h * .55, v + k, y - h, v + 2.8 * s + k * .4, y - h * .5, v + 3.4 * s, y + 1, vol=2, ink=False); a.S(mat, v - 1.4 * s, y + 1, v + k * .5, y - h * .55, v + 1.4 * s, y + 1, vol=0, ink=False, lift=2)
+    fire.fire(a, x, y + 1, (n * 5.4 + 3) * s, 20 * s, f / 8, mat, n)
 
 
 def boomfire(a, x, y, s, g):
@@ -134,7 +132,7 @@ class Charodey(Warlock):
     look = 'Синяя мантия со звёздами, острая шляпа, посох с огненным камнем. Первые чары, от которых враг горит.'
 
     def body(self, a, p):
-        robe(a, p, 'navy', 11, 15, 59, 'gold', 32, 4); [a.star(x, y, 'glow', 1) for x, y in ((23, 50), (38, 53), (27, 39), (37, 41))]; belt(a, 45, 11, 'leath', 'gold'); vial(a, 24, 49, 'flame', .7)
+        robe(a, p, 'navy', 11, 15, 59, 'gold', 32, 4, soft=True); [a.star(x, y, 'glow', 1) for x, y in ((23, 50), (38, 53), (27, 39), (37, 41))]; belt(a, 45, 11, 'leath', 'gold'); vial(a, 24, 49, 'flame', .7)
     def head(self, a, p): a.S('brown', 20, 28, 20, 18, 31, 15, 41, 18, 42, 28, vol=2); face(a, p, 'skin', 'brown'); beard(a, 'brown', 3); p.mouth and a.flat('ruby', 0, 31, 29, 36, 29, 36, 32, 31, 32); witchhat(a, 'navy', 'gold', 21, (7, 0), 17, 16, 'ruby')
     def weapon(self, a, p): rod(a, 21, 17, 'wood', 3.2, (-12, 6)); crystal(a, -26, 'flame', .9)
     def fx(self, a, p):
@@ -174,7 +172,7 @@ class Piromant(Around):
 
     def body(self, a, p):
         robe(a, p, 'black', 12, 17, 60, None, 32, 5); s = p.sway
-        for i in range(8): x = 15.6 + i * 4.5; a.S('flame', x - 3, 60, x - 1.6, 55, x + math.sin(p.t * 6.28 + i * 2) * 1.6 + s, 50 - i % 2 * 3, x + 1.8, 55, x + 3, 60, vol=1, ink=False)
+        fire.fire(a, 31 + s, 60.6, 38, 12.5, p.t, 'flame', 4, .15)
         a.P('ember', 27, 33, 35, 33, 34, 52, 31, 56, 28, 52, vol=2); a.l('flame', 3, 1.4, 31, 36, 29, 41, 33, 45, 31, 51); belt(a, 45, 11.6, 'ember', 'gold')
     def head(self, a, p):
         a.S('ember', 12, 35, 12, 19, 18, 8, 26, 2, 24, -5, 34, 1, 43, 8, 48, 19, 48, 32, 40, 38, 22, 38, vol=3); a.S(K, 18, 30, 19, 18, 28, 12, 38, 13, 43.6, 20, 43, 31, 37, 36, 24, 36, vol=0, ink=False)
@@ -201,10 +199,11 @@ class Povelitel(Warlock):
 
     def back(self, a, p): tatter(a, p, 'ember', 21, 60, trim='flame', n=7, tw=14)
     def headfire(self, a, p, k):
-        for i in range(7): x = 17 + i * 4.7; h = (15 + 9 * math.sin((i + .5) / 7 * 3.14)) * (1 + .16 * math.sin(p.t * 6.28 + i * 2.2)) * k; a.S('flame', x - 4, 17, x - 3, 14 - h * .4, x + math.sin(p.t * 6.28 + i) * 1.8, 15 - h, x + 3, 13 - h * .4, x + 4, 17, vol=2)
+        fire.fire(a, 31, 35, 31, 45 * k, p.t, 'flame', 1, .62)                    # волосы одним куском: корень за лицом, поэтому между огнём и короной нет просвета
+        fire.fire(a, 31, 18, 22, 29 * k, p.t + .3, 'flame', 4, .5)
     def body(self, a, p):
-        robe(a, p, 'red', 13, 17, 60, 'gold', 32, 5); a.P('gold', 26, 33, 36, 33, 34.6, 56, 31, 59, 27.4, 56, vol=2); a.P('ember', 28, 36, 34, 36, 33, 53, 31, 56, 29, 53, vol=1); [a.gem('ruby', 31, y, 1.8) for y in (40, 50)]; belt(a, 45, 12, 'gold', 'ruby', 4)
-        for k in (-1, 1): a.S('gold', 31 + k * 7, 35, 31 + k * 9, 29, 31 + k * 17, 27, 31 + k * 23, 33, 31 + k * 21, 40, 31 + k * 12, 38, vol=3); a.S('flame', 31 + k * 13, 28, 31 + k * 16, 21, 31 + k * 20 + p.sway, 16, 31 + k * 20, 23, 31 + k * 22, 30, vol=2)
+        robe(a, p, 'red', 13, 17, 60, None, 32, 5); fire.fire(a, 31 + p.sway, 60.6, 37, 10, p.t + .4, 'flame', 6, .15); a.P('gold', 26, 33, 36, 33, 34.6, 56, 31, 59, 27.4, 56, vol=2); a.P('ember', 28, 36, 34, 36, 33, 53, 31, 56, 29, 53, vol=1); [a.gem('ruby', 31, y, 1.8) for y in (40, 50)]; belt(a, 45, 12, 'gold', 'ruby', 4)
+        for k in (-1, 1): a.S('gold', 31 + k * 7, 35, 31 + k * 9, 29, 31 + k * 17, 27, 31 + k * 23, 33, 31 + k * 21, 40, 31 + k * 12, 38, vol=3); fire.fire(a, 31 + k * 17, 29.5, 11, 14, p.t + k * .2, 'flame', 2 + k)
     def head(self, a, p):
         face(a, p, 'tan', 'flame', evil=True, glow='flame')
         firebeard(a, p, 46, 'flame', 'ember')
@@ -319,8 +318,8 @@ class Chernoknizhnik(Warlock):
     def back(self, a, p): tatter(a, p, 'black', 18, 59, n=5, tw=12); [a.S('black', 31 + k * 6, 36, 31 + k * 17, 34, 31 + k * 20, 20, 31 + k * 17, 11, 31 + k * 12, 20, vol=2) for k in (-1, 1)]; [a.S('red', 31 + k * 6, 35, 31 + k * 14, 33, 31 + k * 17, 21, 31 + k * 15.6, 16, 31 + k * 11, 22, vol=1, ink=False) for k in (-1, 1)]
     def body(self, a, p): robe(a, p, 'wine', 11, 14, 59, None, 32, 4); a.P('black', 27, 33, 35, 33, 34, 55, 31, 58, 28, 55, vol=2); [a.E('ruby', 31, y, 1.4, 1.4, vol=0, ink=False, lift=1) for y in (37, 41, 50, 54)]; belt(a, 45.6, 11, 'black', 'ruby'); chain(a, 21, 47, 27, 50, 'silver')
     def head(self, a, p):
-        a.S('black', 20, 30, 19, 17, 25, 11, 36, 10, 42, 16, 43, 28, 40, 21, 23, 21, vol=2); face(a, p, 'pale', 'black', evil=True, glow='ruby'); a.S('black', 20, 22, 19.4, 13, 26, 7.6, 36, 7.4, 43, 13, 42.6, 21, 38, 16, 33, 20.6, 29, 15.6, 23, 17, vol=3); a.l('black', 4, 1.4, 25, 10.6, 35, 9.6)
-        a.S('black', 29, 32.6, 34, 32.6, 33, 37, 31.6, 40, 30, 37, vol=1); [a.P('white', x - 1, 30.4, x + 1, 30.4, x, 33, vol=0, ink=False) for x in (31.4, 35)]
+        a.S('grey', 20, 30, 19, 17, 25, 11, 36, 10, 42, 16, 43, 28, 40, 21, 23, 21, vol=2); face(a, p, 'pale', 'grey', evil=True, glow='ruby'); a.S('grey', 20, 22, 19.4, 13, 26, 7.6, 36, 7.4, 43, 13, 42.6, 21, 38, 16, 33, 20.6, 29, 15.6, 23, 17, vol=3); a.l('grey', 4, 1.4, 25, 10.6, 35, 9.6)
+        a.S('grey', 21.6, 28, 25, 31.4, 29, 32.6, 34, 32.6, 38, 31.4, 41.4, 27.6, 40, 34, 36, 39, 33.6 + p.sway * .6, 46, 30.6 + p.sway * .4, 40, 25, 36, vol=2); a.S('grey', 26, 29.6, 33.2, 28, 39.6, 29.4, 36, 30.6, 33, 29.8, 29.6, 30.8, vol=0, ink=False, lift=1); [a.P('white', x - 1, 30.4, x + 1, 30.4, x, 33, vol=0, ink=False) for x in (31.4, 35)]
     def offhand(self, a, p): b = 1.6 * math.sin(p.t * 6.28); a.star(-9, -13 + b, 'ruby', 1); a.star(7, -15 - b, 'ruby', 1); bookopen_at(a, b); self.palm(a)
     def weapon(self, a, p):
         rod(a, 17, 17, 'black', 3, (-9, 6), 'ruby')
@@ -400,6 +399,11 @@ class ChernyKoldun(Around):
         if p.f >= 4: g = p.f - 4; burst(a, 31, 34, 24 + g * 7, 'viol', 14, g * 9, 2.4 - g * .4 if g < 4 else .9); ring(a, 31, 60, 22 + g * 5, 7 + g * 1.4, 'viol', 3, 2)
 
 
+def wisp(a, x, y, ph, mat='soul'):
+    """летающий огонёк: целая капля с круглым низом, язычок качается"""
+    k = 1.8 * math.sin(ph * 12.566); a.S(mat, x - 4.6, y + .6, x - 3.6, y - 3.4, x - .6 + k * .4, y - 6.4, x + k, y - 11, x + 2.2 + k * .4, y - 5.6, x + 4.4, y - 1.6, x + 4, y + 2.6, x, y + 4.8, x - 3.8, y + 3, vol=2); a.E('white', x + .2, y + .8, 1.7, 2.1, vol=0, ink=False)
+
+
 def soul(a, x, y, s, k=1):
     """душа: круглая голова и хвостик"""
     with a.at(x, y, 0, s * k, s): a.S('soul', -14, 2, -8, -1, -5, -6, 1, -8, 6, -5, 7, 1, 3, 5, -3, 5, -8, 3, vol=2); a.E(K, 0, -2, 1.4, 2, vol=0, ink=False); a.E(K, 4.4, -2, 1.3, 1.9, vol=0, ink=False); a.E(K, 2.4, 2.4, 1.2, 1.5, vol=0, ink=False)
@@ -419,8 +423,8 @@ class Shaman(Around):
         for k in (-1, 1):
             pts = lambda *q: [v if i % 2 else 31 + k * v for i, v in enumerate(q)]
             a.L('wood', 3, *pts(9, 10, 16, 4, 22, 0, 23, -6), vol=1); a.L('wood', 2.4, *pts(15, 4, 13, -4), vol=1); a.L('wood', 2.4, *pts(21, 0, 27, -1), vol=1)
-        a.S('hair', 19, 34, 19, 18, 31, 14, 43, 18, 43, 34, 40, 24, 22, 24, vol=2); face(a, p, 'tan', 'hair'); a.l('white', 4, 1.8, 24, 27, 28, 28); a.l('white', 4, 1.8, 36, 28, 40, 27); a.l('white', 4, 1.6, 31, 19, 31, 22); a.l('aqua', 3, 1.4, 25, 30, 28, 31)
-        a.S('dfur', 16, 20, 17, 9, 25, 4, 37, 4, 45, 9, 46, 20, 39, 16.6, 31, 18, 23, 16.6, vol=4); [a.l('dfur', 3, 1.2, x, 8, x - .6, 13) for x in (22, 27, 32, 37, 41)]; [feather(a, 31 + k * 13, 20, 180 - k * 12, 'aqua' if k > 0 else 'red', .7, p.sway) for k in (-1, 1)]
+        a.S('grey', 19, 34, 19, 18, 31, 14, 43, 18, 43, 34, 40, 24, 22, 24, vol=2); face(a, p, 'tan', 'grey'); beard(a, 'grey', 4); a.l(K, 0, 1.2 + 1.6 * p.mouth, 31, 31.4, 35.6, 31.4); a.l('white', 4, 1.8, 24, 27, 28, 28); a.l('white', 4, 1.8, 36, 28, 40, 27); a.l('white', 4, 1.6, 31, 19, 31, 22); a.l('aqua', 3, 1.4, 25, 30, 28, 31)
+        a.S('dfur', 17.6, 19.6, 18.6, 11, 25, 7, 37, 7, 43.4, 11, 44.4, 19.6, 38.4, 16.8, 31, 18, 23.6, 16.8, vol=4); [a.l('dfur', 3, 1.2, x, 10, x - .6, 14) for x in (23, 27.4, 32, 36.4, 40)]
     def offhand(self, a, p):
         b = (p.f % 2) if p.pose == 'skill' and p.f < 7 else 0
         with a.at(0, 0, 0, 1 + .07 * b): a.E('wood', 0, 0, 9.6, 9.6, vol=1); a.E('paper', 0, 0, 7.6, 7.6, vol=1); a.l('red', 2, 1.6, -5, 0, 5, 0); a.l('red', 2, 1.6, 0, -5, 0, 5); a.E('aqua', 0, 0, 2.6, 2.6, vol=0, ink=False)
@@ -466,7 +470,7 @@ class Zaklinatel(Shaman):
         rod(a, 14, 17, 'wood', 3.6, (4, 9), 'red'); a.S('wood', -5, -14, -6, -22, -4, -30, 4, -30, 6, -22, 5, -14, vol=3); [a.E(K, x, -24, 1.6, 1.9, vol=0, ink=False) for x in (-2.4, 2.4)]; [a.tone('soul', 3, x, -24) for x in (-2, 3)]; a.S(K, -2.6, -19.6, 2.6, -19.6, 1.6, -16.8, -1.6, -16.8, vol=0, ink=False); a.L('red', 2, -5.6, -28, 5.6, -28, vol=0); flames(a, 0, -31, .7, 'soul', p.t, 3)
     def offhand(self, a, p): flames(a, 0, -5, .8, 'soul', p.t, 3); self.palm(a)
     def aura(self, a, p):
-        for i in range(3): q = i / 3 * 6.283 + p.t * 6.283 / 3; a.use('fxfront' if math.sin(q) > 0 else 'fxback'); x, y = 31 + 26 * math.cos(q), 50 + 7 * math.sin(q); flames(a, x, y, .55, 'soul', p.t + i / 3, 3); a.E('white', x, y, 1, 1.2, vol=0, ink=False)
+        for i in range(3): q = i / 3 * 6.283 + p.t * 6.283 / 3; a.use('fxfront' if math.sin(q) > 0 else 'fxback'); x, y = 31 + 26 * math.cos(q), 50 + 7 * math.sin(q); wisp(a, x, y - 1, p.t + i / 3)
         a.use('fxback')
     def calls(self): return [(62, 60, 0), (-57, 60, 0)]
 

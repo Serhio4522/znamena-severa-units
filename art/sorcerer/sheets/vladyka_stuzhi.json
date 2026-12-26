@@ -155,7 +155,7 @@
  "far_hit": 4,
  "far_dummy": true,
  "second": {
-  "charodey": {
+  "stuzhnik": {
    "cast": {
     "ways": [
      "side",
@@ -168,7 +168,7 @@
     "go": 5,
     "blow": false,
     "shot": [
-     93,
+     92,
      57
     ],
     "beam": null

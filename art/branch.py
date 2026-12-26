@@ -5,10 +5,10 @@ from pathlib import Path
 from concurrent.futures import ProcessPoolExecutor
 from PIL import Image, ImageChops, ImageOps
 ART = Path(__file__).resolve().parent
-sys.path[:0] = [str(ART), str(ART / 'skeleton'), str(ART / 'spirit'), str(ART / 'sorcerer'), str(ART / 'giant'), str(ART / 'beast'), str(ART / 'jester'), str(ART / 'assassin'), str(ART / 'trapper')]
+sys.path[:0] = [str(ART), str(ART / 'skeleton'), str(ART / 'spirit'), str(ART / 'sorcerer'), str(ART / 'giant'), str(ART / 'beast'), str(ART / 'jester'), str(ART / 'assassin'), str(ART / 'trapper'), str(ART / 'hero'), str(ART / 'folk')]
 import engine, bows, rig, skills
 from kit import Art, N, OX, OY
-MOD = dict(merchant='units', archer='archers', skeleton='skeletons', spirit='spirits', sorcerer='sorcerers', giant='giants', beast='beasts', jester='jesters', assassin='assassins', trapper='trappers')      # папка ветки -> файл бойцов
+MOD = dict(merchant='units', archer='archers', skeleton='skeletons', spirit='spirits', sorcerer='sorcerers', giant='giants', beast='beasts', jester='jesters', assassin='assassins', trapper='trappers', hero='heroes', folk='folk')      # папка ветки -> файл бойцов
 FRAME = dict(merchant=rig.frame, archer=bows.frame)                                         # остальные рисует engine
 GROUPS = dict(body=('hfire', 'wback', 'back', 'legs', 'body', 'head'), off_arm=('armL', 'off'), arm=('armR', 'arm'), weapon=('weapon',), hand=('hand',))
 A = 64                                                         # клетка картинки снаряда
@@ -77,17 +77,19 @@ def seconds(br, U, mod, frame, HERE):
 def make(job):
     br, i = job; mod = importlib.import_module(MOD[br]); HERE = ART / br; u = mod.ALL[i](); frame = FRAME.get(br, engine.frame); far = getattr(u, 'far', ())
     rows = [r for r in engine.ROWS if r[0] != 'turn' or not hasattr(u, 'motion')]      # звери поворачиваются без отдельных кадров
-    sheet = Image.new('RGBA', (N * 10, N * (len(rows) + 2 * (u.kind in ('bow', 'xbow'))))); cut = 0; shoots = u.kind in ('bow', 'xbow', 'throw', 'magic'); aims = engine.DIRS + engine.MORE * (u.kind in ('bow', 'xbow'))
-    meta = dict(id=u.id, name=u.name, tier=u.tier, skill=u.skill, look=u.look, parent=mod.PARENT.get(u.id), frame=N, anchor=[OX + 30, OY + 60], attack=u.kind, skill_kind=getattr(u, 'sk', 'cast'), far=list(far), scale=getattr(u, 'scale', 1), roll=getattr(u, 'roll', False), lob=getattr(u, 'lob', False), anims={}, arrow={})
-    for r, (a, fps, loop) in enumerate(rows + [('attack_' + w, 12, False) for w in aims[5:]]):
+    own = engine.crits().get(u.id) if br in ('folk', 'trapper') else None; boot = engine.kicks().get(u.id) if own else None; tail = ([('crit', 12, False)] if own else []) + ([('kick', 12, False)] if boot else [])      # свой критический удар, строка crit
+    sheet = Image.new('RGBA', (N * 10, N * (len(rows) + len(tail) + 2 * (u.kind in ('bow', 'xbow'))))); cut = 0; shoots = u.kind in ('bow', 'xbow', 'throw', 'magic'); aims = engine.DIRS + engine.MORE * (u.kind in ('bow', 'xbow'))
+    meta = dict(id=u.id, name=u.name, tier=u.tier, skill=u.skill, look=u.look, parent=mod.PARENT.get(u.id), frame=N, anchor=[OX + 30, OY + 60], attack=u.kind, skill_kind=getattr(u, 'sk', 'cast'), far=list(far), scale=getattr(u, 'scale', 1), roll=getattr(u, 'roll', False), lob=getattr(u, 'lob', False), anims={}, arrow={}, **(dict(round=u.round) if getattr(u, 'round', None) else {}), **(dict(fly=u.fly()) if getattr(u, 'fly', None) and u.fly() else {}))
+    for r, (a, fps, loop) in enumerate(rows + [('attack_' + w, 12, False) for w in aims[5:]] + tail):
         if a[7:] in getattr(u, 'noway', ()): continue          # звери назад не бьют: сначала разворачиваются
         ps = poses(br, u, a); wide = a == 'skill' and far; fps += a.startswith('attack') and br == 'merchant'; shut = [c for c, p in enumerate(ps) if p.get('blink')] if a == 'idle' else []
         ps += [dict(ps[c]) for c in shut]; [ps[c].update(blink=False) for c in shut]          # моргает отдельным кадром в конце строки: игра вставляет его раз в несколько секунд
-        meta['anims'][a] = dict(row=r, frames=len(ps) - len(shut), fps=fps, loop=loop, **(dict(blink=dict(at=shut[0], col=len(ps) - 1)) if shut else {}), **(dict(hit=engine.HIT) if a.startswith('attack') else {}))
+        meta['anims'][a] = dict(row=r, frames=len(ps) - len(shut), fps=fps, loop=loop, **(dict(blink=dict(at=shut[0], col=len(ps) - 1)) if shut else {}), **(dict(hit=own[1]) if a == 'crit' else dict(hit=boot[1]) if a == 'kick' else dict(hit=getattr(u, 'hit', engine.HIT)) if a.startswith('attack') else dict(hit=u.act_hit) if a == 'skill' and getattr(u, 'act_hit', None) else {}))
         for c, p in enumerate(ps):
             fr = frame(u, p); im = fr.compose(); b = im.getbbox()
             if a == 'turn' and c > 1: im = ImageChops.offset(ImageOps.mirror(im), 2 * (OX + 30) - N, 0)      # вторая половина разворота смотрит уже влево
             if a.startswith('attack') and c == engine.HIT and not shoots: meta['anims'][a]['step'] = step(u, fr, a[7:])
+            if (a == 'crit' and c == own[1] or a == 'kick' and c == boot[1]) and not shoots: meta['anims'][a]['step'] = step(u, fr, 'side')
             cut += b[0] == 0 or b[1] == 0 or b[2] == N and not wide or b[3] == N
             sheet.paste(im, (c * N, r * N))
         if a == 'skill' and wide and u.skill: meta['cast'], k = cast(br, u, frame, HERE); cut += k
@@ -106,13 +108,17 @@ def make(job):
             g = Art(); g.layers.clear(); g.order.clear(); g.use('weapon')
             with g.at(A / 2 - OX, A / 2 - OY, bows.DIRS[w], u.size): u.arrow(g, -u.alen / 2)
             arrows.paste(g.compose().crop((0, 0, A, A)), (c * A, 0)); p = poses(br, u, 'attack_' + w)[engine.HIT]
+            if getattr(u, 'own', None): meta['arrow'][w] = dict(col=c, cell=A, angle=bows.DIRS[w], start=engine.muzzle(u, w)); continue
             b = ImageChops.difference(frame(u, p).compose().convert('RGB'), frame(u, p, False).compose().convert('RGB')).getbbox()
             meta['arrow'][w] = dict(col=c, cell=A, angle=bows.DIRS[w], start=[round(meta['scale'] * v) for v in ((b[0] + b[2]) // 2 - OX - 30, (b[1] + b[3]) // 2 - OY - 60)])
         arrows.save(HERE / 'arrows' / (u.id + '.png'))
     fr = frame(u, poses(br, u, 'idle')[1]); im = fr.compose(('fxback', 'fxfront', 'hfire')); b = im.getbbox()
-    assert b[2] - b[0] <= 64 and b[3] - b[1] <= 64, (u.id, b)
-    x = max(b[2] - 64, min(b[0], OX)); y = max(b[3] - 64, min(b[1], OY)); meta['box64'] = [x, y]
-    im.crop((x, y, x + 64, y + 64)).save(HERE / 'idle64' / (u.id + '.png'))
+    if br == 'folk': meta['box64'] = [0, 0]                 # их портреты делает folk/pics.py, всадники шире клетки
+    else:
+        tall = getattr(u, 'tall', False)                       # герой выше клетки портрета: берём от макушки, ступни не видны
+        assert b[2] - b[0] <= 64 and (tall or b[3] - b[1] <= 64), (u.id, b)
+        x = max(b[2] - 64, min(b[0], OX)); y = b[1] if tall else max(b[3] - 64, min(b[1], OY)); meta['box64'] = [x, y]
+        im.crop((x, y, x + 64, y + 64)).save(HERE / 'idle64' / (u.id + '.png'))
     parts = Image.new('RGBA', (N * len(GROUPS), N))
     for c, ls in enumerate(GROUPS.values()): parts.paste(fr.compose([n for n in fr.order if n not in ls]), (c * N, 0))
     parts.save(HERE / 'parts' / (u.id + '.png')); sheet.save(HERE / 'sheets' / (u.id + '.png'), optimize=True)

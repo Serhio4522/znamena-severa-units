@@ -2,6 +2,7 @@
 import math, sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import fire
 from engine import Fighter, SH, SO, loosebone
 from kit import d, M, INK
 from units import skirt, belt, cape, pads, chain, feather, burst, ring, crown
@@ -84,9 +85,7 @@ def horn(a, k, x, y, L=1, mat='bone', up=1):
 
 def flames(a, x, y, s, mat, ph=0, n=5):
     """язычки призрачного огня"""
-    for i in range(n):
-        q = (i - (n - 1) / 2); h = (9 - abs(q) * 1.7) * (1 + .22 * math.sin(ph * 6.28 + i * 2.1))
-        a.S(mat, x + (q * 3.4 - 2.6) * s, y + 2 * s, x + (q * 3.4 - 1 + math.sin(ph * 6 + i)) * s, y - h * .6 * s, x + (q * 3.6 + math.sin(ph * 6.28 + i) * 1.2) * s, y - h * s, x + (q * 3.4 + 2.6) * s, y + 1 * s, vol=1, ink=False, lift=1 if abs(q) < 1 else 0)
+    fire.fire(a, x, y + 2 * s, (n * 3.1 + .5) * s, 12.5 * s, ph, mat, n)
 
 
 def handbones(a, mat='bone'):
@@ -349,7 +348,7 @@ class PovelitelUzhasa(Bones):
         a.P('black', 16.6, 18, 13, 4, 20, 9.6, 21.4, -1, 27, 8, 31.6, -3.4, 36, 8, 42, 0, 43, 9.6, 50, 3.4, 46, 17, 39, 14.6, 31, 14, 23, 15.6, vol=2)
         a.l('viol', 3, 1.4, 18, 16.4, 24, 13.6, 32, 12.2, 44, 14.6); a.gem('viol', 32, 9, 2.6)
     def offhand(self, a, p):
-        g = 1 + .5 * p.charge; self.palm(a); flames(a, 0, -4, .9 * g, 'viol', p.t, 5); a.E('white', 0, -7 * g, 2 * g, 2 * g, vol=0, ink=False); a.tone(K, 0, -1, -8 * g, 1, -8 * g)
+        g = 1 + .5 * p.charge; self.palm(a); flames(a, 0, -4, .9 * g, 'viol', p.t, 4); a.E('white', 0, -7 * g, 2 * g, 2 * g, vol=0, ink=False); a.tone(K, 0, -1, -8 * g, 1, -8 * g)
     def weapon(self, a, p):
         a.L('black', 3.6, 0, 18, 0, -26, vol=1)
         for y in (-18, -8, 8, 14): a.L('bone', 2, -2, y, 2, y, vol=0)
@@ -377,7 +376,7 @@ class BoneBow(Bones):
         if p.pose in ('idle', 'walk'):
             with a.at(0, 0, 212): self.arrow(a, -13, 5)
         self.palm(a)
-    def fly(self, a, p, ang=0, off=0): fly(a, p, self, ang, off)
+    def shaft_(self, a, p, ang=0, off=0): fly(a, p, self, ang, off)
 
 
 class SkeletLuchnik(BoneBow):
@@ -392,7 +391,7 @@ class SkeletLuchnik(BoneBow):
     def weapon(self, a, p): bow(a, p, 20, 8, 'bone', 3.2, 2, 'leath')
     def fx(self, a, p):
         if p.f <= 4: a.E('slime', *mz(p, 5), 1 + p.f * .7, 1 + p.f * .7, ink=False, vol=1)
-        self.fly(a, p)
+        self.shaft_(a, p)
         if 6 <= p.f <= 9:
             for i in range(8): a.E('slime', *splash(p, self, i), *(2 * [max(.7, 4.4 - (7 - i) * .4 - (p.f - 6))]), ink=False, vol=1)
 
@@ -418,7 +417,7 @@ class KostyanoyStrelok(BoneBow):
     def fx(self, a, p):
         if 2 <= p.f <= 4:
             with a.at(*p.hand, p.wa + 6): self.arrow(a, -14 + 3 * p.f)
-        for k in (-1, 1): self.fly(a, p, ang=k * 3, off=k * 4)
+        for k in (-1, 1): self.shaft_(a, p, ang=k * 3, off=k * 4)
         if 7 <= p.f <= 9:
             for k in (-1, 1):
                 for i in range(3): r = 4 - (p.f - 7) * 1; x, y = bows.tx(self) - 4, mz(p, 0)[1]; a.E('slime', x + i * 4 - 4, y + k * 9 + i % 2 * 3, r, r, ink=False, vol=1) if r > .5 else None
@@ -447,7 +446,7 @@ class MyortvyStrelok(BoneBow):
             if i: t = i / 7; a.P('bone', t * L - 1.4, D * abs(t) ** 1.7 - 1, t * L + 1.4, D * abs(t) ** 1.7 - 1, t * L, D * abs(t) ** 1.7 - 5, vol=0)
     def fx(self, a, p):
         if p.f <= 4: burst(a, *mz(p, 6), 3 + p.f * 2, 'ice', 8, p.f * 12, 1.3)
-        self.fly(a, p); i = p.f - 7
+        self.shaft_(a, p); i = p.f - 7
         if 0 <= i < 3:
             x, y = mz(p, 10); u, v = d(getattr(p, 'aim', (0, p.wa))[1]); w = (4, 2.4, 1)[i]; solo = getattr(p, 'cast', 0)
             if not solo: a.l('ice', 2, w + 2, x, y, x + u * 152, y + v * 152); a.l('ice', 4, w, x, y, x + u * 154, y + v * 154)
@@ -528,7 +527,7 @@ class ChumnoyStrelok(BoneBow):
         for i in range(5): q = p.t * 6.28 * (1 + i % 2) + i * 1.3; a.tone(K, 0, 30 + 27 * math.cos(q), 22 + 15 * math.sin(q * 1.3), 31 + 27 * math.cos(q), 22 + 15 * math.sin(q * 1.3))
     def fx(self, a, p):
         if p.f <= 4: burst(a, *mz(p, 5), 2 + p.f * 1.8, 'slime', 6, p.f * 14, 1.3)
-        self.fly(a, p); t = p.f - 7; X = bows.tx(self)
+        self.shaft_(a, p); t = p.f - 7; X = bows.tx(self)
         if t >= 0:                                                       # облако перекидывается на соседей
             for i, (x, y) in enumerate(((X, 38), (X - 24, 14), (X + 24, 14), (X - 26, 60), (X + 24, 60))):
                 r = (3 + 2.4 * t if i == 0 else 2.6 * max(0, t - .4)) if t < 3 else 2.4

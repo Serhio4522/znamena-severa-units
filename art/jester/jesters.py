@@ -164,7 +164,7 @@ class Provokator(Shut):
     def body(self, a, p):
         motley(a, p, 'black', 'jred', 11.4, 55, 'gold', 7, 14); [a.l('gold', 3, 1.2, 23, y, 29, y + 1) for y in (36, 39, 42)]; [a.l('gold', 3, 1.2, 32, y + 1, 38, y) for y in (36, 39, 42)]; belt(a, 46.4, 11.6, 'gold', 'ruby'); pads(a, 'black', 'gold', 1.05); ruff(a, 'white', 'cream', None, 33.6, 9, 4)
     def head(self, a, p):
-        a.S('coal', 19, 30, 19, 17, 43, 17, 43, 27, vol=1); face(a, p, 'skin', 'coal', evil=True); a.S('coal', 27, 29, 31, 30, 33.6, 29.4, 37, 30, 41, 27.6, 38, 32, 33.6, 31, 29, 32.4, 26, 31, vol=0, ink=False); a.P('coal', 32, 33, 35, 33, 33.4, 38, vol=1); lip(a, p, 'skin') if p.mouth else None
+        a.S('hair', 19, 30, 19, 17, 43, 17, 43, 27, vol=1); face(a, p, 'skin', 'hair', evil=True); beard(a, 'ginger', 2); lip(a, p, 'skin'); a.S('ginger', 33.4, 28, 29, 27.8, 24.6, 30, 22, 27.6, 23.6, 32, 29, 31, 33.4, 29.8, 38, 30.8, 42.6, 31.4, 44, 27, 41.4, 29.4, 38, 27.6, vol=1)
         cap(a, p, 'black', 'jred', .98, 'gold', 'gold', 'gold')
     def offhand(self, a, p):
         s = p.sway * 1.6 + (5 * math.sin(p.f * 1.5) if p.pose == 'skill' else 0); a.S('jred', 3, -3, -7, -2, -12 + s, 6, -9 + s * 1.4, 18, -3 + s, 16, 2 + s, 20, 6 + s * .5, 15, 5, 6, vol=3); a.l('jred', 1, 1.3, -2, 0, -6 + s, 14); a.l('gold', 3, 1.6, -9 + s * 1.4, 17, -3 + s, 15, 2 + s, 19, 6 + s * .5, 14); self.palm(a)
@@ -214,7 +214,7 @@ class Zadira(Shut):
     look = 'Перчатки размером с тыкву, под глазом синяк, и он этим гордится. Ударьте его, он только этого и ждёт.'
     def body(self, a, p): torso(a, 'white', 12); [a.l('jred', 2, 2.4, 19 + abs(y - 40) * .2, y, 42 - abs(y - 40) * .2, y) for y in (35.6, 40, 44.4)]; skirt(a, p, 'jred', w=14, hem=54, trim='gold'); belt(a, 46.4, 12.4, 'gold', 'ruby', 5); ruff(a, 'jred', 'jyel', 'gold', 33.6, 7, 4.4)
     def head(self, a, p):
-        a.S('ginger', 19, 30, 19, 17, 43, 17, 43, 27, vol=1); face(a, p, 'skin', 'ginger', evil=True); a.E('purp', 37.4, 25.6, 3.4, 2.4, vol=0, ink=False, lift=1); p.blink or p.hurt or a.tone(K, 0, 37, 25, 38, 25); a.R('white', 31, 29.6, 5, 2, vol=0) if not p.mouth else None; a.tone(K, 0, 33, 30)
+        a.S('ginger', 19, 30, 19, 17, 43, 17, 43, 27, vol=1); face(a, p, 'skin', 'ginger', evil=True); beard(a, 'ginger', 0); p.mouth and lip(a, p, 'skin'); a.E('purp', 37.4, 25.6, 3.4, 2.4, vol=0, ink=False, lift=1); p.blink or p.hurt or a.tone(K, 0, 37, 25, 38, 25); a.R('white', 31, 30.4, 5, 2, vol=0) if not p.mouth else None; a.tone(K, 0, 33, 31)
         cap(a, p, 'jred', 'white', .9, None, 'gold', 'gold')
     def offhand(self, a, p): glove(a, 8, 'jred', 'white')
     def fist(self, a, p): glove(a, 8.6, 'jred', 'white')
@@ -369,7 +369,7 @@ class Fantom(Illyuzionist):
     def legs(self, a, p): legs(a, p, 'black', 'black', wide=5.4, w=6)
     def body(self, a, p): torso(a, 'black', 11.2); a.P('white', 26, 32, 36, 32, 34, 45, 31, 47, 28, 45, vol=1); a.S('white', 28, 33, 34, 33, 36, 39, 33, 41, 31, 38, 29, 41, 26, 39, vol=1); a.gem('ruby', 31, 35, 1.8); belt(a, 46.4, 11, 'jred', 'silver'); a.S('black', 17, 35, 24, 31, 29, 34, 22, 40, vol=1); a.S('black', 45, 35, 38, 31, 33, 34, 40, 40, vol=1)
     def head(self, a, p):
-        a.S('coal', 19, 30, 19, 17, 43, 17, 43, 28, vol=1); face(a, p, 'skin', 'coal', evil=True); a.S('white', 31, 18, 42, 18, 43, 25, 40, 29, 35, 27.4, 32, 28, vol=1); p.blink or p.hurt or (a.S(K, 34.4, 23.6, 37, 21.4, 40, 23, 37.4, 25, vol=0, ink=False), a.tone('aqua', 3, 37, 23)); a.S('coal', 18, 19, 21, 14, 30, 14, 26, 19, 22, 22, vol=1)
+        a.S('coal', 19, 30, 19, 17, 43, 17, 43, 28, vol=1); face(a, p, 'skin', 'coal', evil=True); a.S('white', 31, 18, 42, 18, 43, 25, 40, 29, 35, 27.4, 32, 28, vol=1); p.blink or p.hurt or (a.S(K, 34.4, 23.6, 37, 21.4, 40, 23, 37.4, 25, vol=0, ink=False), a.tone('aqua', 3, 37, 23)); a.S('coal', 26, 28.8, 30, 28.6, 33.4, 29.4, 37, 28.8, 40.4, 28.4, 38.6, 31.2, 33.4, 30.8, 28.6, 31.8, 25, 30.4, vol=0, ink=False); a.P('coal', 29.6, 33, 36.4, 33, 33, 39.4, vol=1); a.S('coal', 18, 19, 21, 14, 30, 14, 26, 19, 22, 22, vol=1)
         tophat(a, 31, 15, 'black', 'jred', 13, 9, 17, -5)
     def weapon(self, a, p): a.E('silver', 0, 7, 2.8, 2.8, vol=1); a.L('black', 3.2, 0, 5, 0, -6, vol=1); a.L('silver', 2.2, -2.4, -6, 2.4, -6, vol=0); a.P('steel', -1.6, -7, 1.6, -7, 1, -26, 0, -31, -1, -26, vol=1)
 
@@ -402,7 +402,7 @@ class Naperstochnik(Shut):
         torso(a, 'cream', 11.6); a.S('jgre', 20, 34, 27, 32, 29, 47, 20, 47, vol=2); a.S('jgre', 41, 34, 35, 32, 33, 47, 41, 47, vol=2); [a.l('jyel', 2, 1, x, 35, x, 46) for x in (23, 38)]; [a.l('jyel', 2, 1, 20, y, 28, y) for y in (38, 42)]; [a.l('jyel', 2, 1, 34, y, 41, y) for y in (38, 42)]; scarf(a, 'jred', 32.6)
         a.l('leath', 1, 2, 22, 34, 18, 48); a.l('leath', 1, 2, 40, 34, 44, 48); a.P('wood', 14, 49, 47, 49, 45, 54, 16, 54, vol=1); t = p.t * 6.28 if p.pose == 'idle' else 0
         for i, x in enumerate((21, 30.6, 40)): cup(a, x, 47 - (max(0, math.sin(t + i * 2.1)) * 3 if p.pose == 'idle' else 0), .62, 'jred')
-    def head(self, a, p): a.S('ginger', 19, 30, 19, 17, 43, 17, 43, 28, vol=1); face(a, p, 'skin', 'ginger', wink=p.t > .55 and p.pose == 'idle'); [a.l('ginger', 1, 1, x, 31, x + 1, 32) for x in (27, 38)]; a.L('wood', 1.6, 36, 31, 43, 29, vol=0); a.S('jgre', 16, 18, 19, 9, 30, 5, 42, 8, 45, 16, 31, 14, vol=3); a.S('jgre', 28, 15, 42, 14, 51, 18, 46, 20.6, 32, 18.4, vol=1); a.l('jyel', 2, 1.2, 24, 8, 27, 15); a.l('jyel', 2, 1.2, 36, 7, 36, 14); a.E('jyel', 31, 5, 1.8, 1.4, vol=0)
+    def head(self, a, p): a.S('coal', 19, 30, 19, 17, 43, 17, 43, 28, vol=1); face(a, p, 'skin', 'coal', wink=p.t > .55 and p.pose == 'idle'); a.S('coal', 25.4, 29.4, 29.6, 28, 33.4, 28.6, 37, 27.8, 41, 28.8, 37, 30.6, 33.4, 30, 29.6, 31, vol=0, ink=False); a.P('coal', 29.6, 33, 36.4, 33, 33.2, 39.4, vol=1); [a.l('coal', 1, 1, x, 31, x + 1, 32) for x in (25, 39)]; a.L('wood', 1.6, 36, 31, 43, 29, vol=0); a.S('jgre', 16, 18, 19, 9, 30, 5, 42, 8, 45, 16, 31, 14, vol=3); a.S('jgre', 28, 15, 42, 14, 51, 18, 46, 20.6, 32, 18.4, vol=1); a.l('jyel', 2, 1.2, 24, 8, 27, 15); a.l('jyel', 2, 1.2, 36, 7, 36, 14); a.E('jyel', 31, 5, 1.8, 1.4, vol=0)
     def weapon(self, a, p): a.L('wood', 3, 0, 8, 0, -8, vol=1); cup(a, 0, -14, 1.05, 'jred')
     def fx(self, a, p):
         f = p.f
@@ -447,33 +447,71 @@ class ZhonglyorKlinkov(Zhonglyor):
         if p.cast != 1 and f >= 0: [a.l('white', 4, (3, 2, 1)[f], X + x - 9, 34 + x * .6 - 12, X + x + 9, 34 + x * .6 + 12) for x in (-9, 0, 9)]; burst(a, X, 34, (16, 24, 29)[f], 'steel', 9, f * 11, (3, 2, 1)[f])
 
 
+def fang(a, y0, L=24, trail=0, w=3.2):
+    """метательный клинок Шторма: гранёное лезвие, золотая гарда с синим камнем, острый хвостовик"""
+    e = y0 + L
+    if trail: a.P('aqua', -1.6, e - 2, 1.6, e - 2, .6, e + trail, -.6, e + trail, vol=0, ink=False, lift=0); a.l('white', 4, 1.2, 0, e, 0, e + trail * .55); [a.l('aqua', 3, 1.1, k * 3.4, e - 7, k * 2.6, e + trail * .6) for k in (-1, 1)]
+    a.L('navy', 2.6, 0, e - 7, 0, e - 1.6, vol=0, lift=1); a.P('gold', -1.8, e - 2, 1.8, e - 2, 0, e + 1.4, vol=0, lift=1); a.P('steel', -w, y0 + L * .34, 0, y0, w, y0 + L * .34, w * .5, e - 8, -w * .5, e - 8, vol=0, lift=0); a.P('steel', -w + .6, y0 + L * .34, 0, y0 + 1, 0, e - 8, -w * .4, e - 8, vol=0, ink=False, lift=2); a.l('steel', 1, 1, .6, y0 + 3, .6, e - 9)
+    a.S('gold', -5, e - 9.6, -2, e - 8.4, 2, e - 8.4, 5, e - 9.6, 3, e - 5.6, -3, e - 5.6, vol=1); a.E('aqua', 0, e - 7.2, 1.2, 1.2, vol=0, ink=False, lift=1)
+
+
 class Shtorm(Zhonglyor):
-    id, name, tier, skill = 'shut_shtorm_klinkov', 'Шторм клинков', 4, 'Шторм клинков'; sk = 'cast'; far = (2,); land = 4; size = .98; c1, c2 = 'navy', 'steel'; sleeve = 'navy'; cuff = 'gold'; glove = 'steel'; grip = 'gold'; aw = 8.6; alen = 20; cast = dict(hand=(53, 32), wa=90, off=(6, 32), lean=0, bob=-3); smear = 'aqua'
+    id, name, tier, skill = 'shut_shtorm_klinkov', 'Шторм клинков', 4, 'Шторм клинков'; sk = 'cast'; far = (2,); land = 4; shotframe = 3; size = .98; c1, c2 = 'navy', 'steel'; sleeve = 'navy'; cuff = 'gold'; glove = 'steel'; grip = 'gold'; aw = 8.6; alen = 24; smear = 'aqua'
     look = 'Плащ из клинков звенит на каждом шагу, вокруг него сами собой кружат ножи. Раскрутился, и сталь летит во все стороны света.'
+    def wind(self, k):
+        x, y = k['hand']
+        if k['pose'] == 'attack' and k['f'] < 3 and 22 < x < 47 and y < 38: k['hand'] = (x + (48 - x) * (.6 if k['f'] == 0 else 1), y)
     def back(self, a, p):
-        s = p.sway
-        for i in range(7): x = 11 + i * 6.4; a.P('steel', x - 3, 38, x + 3, 38, x + 2.6 + s + (i - 3) * .8, 54, x + s + (i - 3), 61, x - 2.6 + s + (i - 3) * .8, 54, vol=2); a.L('gold', 2, x - 3, 40, x + 3, 40, vol=0)
-    def body(self, a, p): torso(a, 'navy', 12); skirt(a, p, 'navy', w=14, hem=55, trim='gold'); a.S('steel', 23, 34, 31, 32, 39, 34, 38, 44, 31, 47, 24, 44, vol=3); a.l('gold', 3, 1.6, 24, 36, 31, 43, 38, 36); a.gem('aqua', 31, 38, 2.2); belt(a, 47, 12.4, 'gold', 'aqua', 4); pads(a, 'steel', 'gold', 1.3); [a.P('steel', 31 + k * 16, 31, 31 + k * 20, 33, 31 + k * 25, 22, vol=1) for k in (-1, 1)]
+        s = p.sway; z = getattr(p, 'flare', 0)
+        for i in range(7): x = 11 + i * 6.4; k = i - 3; a.P('steel', x - 3, 38, x + 3, 38, x + 2.6 + s + k * (.8 + z * .5), 54 - z * .6, x + s + k * (1 + z), 61 - z * abs(k) * .4, x - 2.6 + s + k * (.8 + z * .5), 54 - z * .6, vol=2); a.L('gold', 2, x - 3, 40, x + 3, 40, vol=0)
+    def body(self, a, p):
+        torso(a, 'navy', 12); skirt(a, p, 'navy', w=14, hem=55, trim='gold')
+        if getattr(p, 'turned', 0): [a.P('steel', 31 + k * 5 - 3, 35, 31 + k * 5 + 3, 35, 31 + k * 6, 53 - abs(k) * 2, vol=1) for k in (-2, 2, -1, 1, 0)]; a.L('gold', 2, 20, 37, 42, 37, vol=0); belt(a, 47, 12.4, 'gold', 'gold', 4)
+        else: a.S('steel', 23, 34, 31, 32, 39, 34, 38, 44, 31, 47, 24, 44, vol=3); a.l('gold', 3, 1.6, 24, 36, 31, 43, 38, 36); a.gem('aqua', 31, 38, 2.2); belt(a, 47, 12.4, 'gold', 'aqua', 4)
+        pads(a, 'steel', 'gold', 1.3); [a.P('steel', 31 + k * 16, 31, 31 + k * 20, 33, 31 + k * 25, 22, vol=1) for k in (-1, 1)]
     def head(self, a, p):
-        a.S('silver', 17, 33, 17, 15, 25, 7, 38, 7, 45, 15, 44, 32, 40, 20, 24, 21, vol=2); face(a, p, 'skin', 'silver', evil=True, glow='aqua'); a.S('navy', 21, 28, 31, 27.6, 42, 27.6, 40, 34, 33, 36.6, 25, 34, vol=2); a.l('gold', 3, 1.2, 22, 29, 41, 28.8)
+        if getattr(p, 'turned', 0): a.S('silver', 17, 35, 17, 15, 25, 7, 38, 7, 45, 15, 45, 35, 40, 38, 36, 35, 31, 39, 26, 35, 22, 38, vol=3); [a.l('silver', 1, 1.2, x, 20, x - (31 - x) * .2, 35) for x in (24, 31, 38)]      # в кружении виден затылок
+        else: a.S('silver', 17, 33, 17, 15, 25, 7, 38, 7, 45, 15, 44, 32, 40, 20, 24, 21, vol=2); face(a, p, 'skin', 'silver', evil=True, glow='aqua'); a.S('navy', 21, 28, 31, 27.6, 42, 27.6, 40, 34, 33, 36.6, 25, 34, vol=2); a.l('gold', 3, 1.2, 22, 29, 41, 28.8)
         for x, h in ((21, 9), (26, 13), (31.4, 17), (37, 13), (42, 9)): a.P('steel', x - 2.6, 17 - (4 - abs(x - 31.4) * .3), x + 2.6, 17 - (4 - abs(x - 31.4) * .3), x + (x - 31.4) * .4, 16 - h, vol=1)
         a.S('gold', 18, 20, 31, 12.6, 44, 19, 44, 22, 31, 16.6, 18, 23, vol=1); a.gem('aqua', 31.4, 14.6, 1.8)
+    def weapon(self, a, p):
+        if p.pose != 'skill' or p.f > 8: fang(a, -17, 22)
+    def arrow(self, a, y0, y1=None): fang(a, y0, 24, 13)
+    def ring_(self, a, turn, r, y, h, s=1, out=0, n=6, trail=0):
+        """кольцо ножей: дальние за спиной, ближние перед бойцом. out — насколько острия уже смотрят наружу"""
+        for i in sorted(range(n), key=lambda i: d(i * 360 / n + turn)[1]):
+            w = i * 360 / n + turn; u, v = d(w); x, z = 31 + u * r, y + v * h; f = 'fxback' if v < -.05 else 'fxfront'; a.use(f)
+            if trail: a.l('aqua', 3 if v > 0 else 2, 1.6, *[c for q in range(4, int(trail), 6) for c in (31 + d(w - q)[0] * r, y + d(w - q)[1] * h)])
+            tx, ty = d(w + 90)[0] * r, d(w + 90)[1] * h; e = math.degrees(math.atan2(tx, -ty)); b = math.degrees(math.atan2(u * r, -v * h)); e += ((b - e + 180) % 360 - 180) * out      # летит по кругу, перед броском разворачивается остриём наружу
+            with a.at(x, z, e, s): fang(a, -12, 24)
+        a.use('fxback')
     def aura(self, a, p):
-        if p.pose in ('idle', 'walk', 'attack'):
-            for i in range(6):
-                w = i * 60 + p.t * 360; u, v = d(w); a.use('fxback' if v < 0 else 'fxfront')
-                with a.at(31 + u * 25, 40 + v * 9, 90 if v > 0 else -90, .72): knife(a, -8, 16, 'steel', 'gold')
-            a.use('fxback')
+        if p.cast == 2: return
+        if p.pose in ('idle', 'walk', 'attack'): self.ring_(a, 30 + p.t * 60, 31, 7, 7, .66)
+        elif getattr(p, 'ring', None): self.ring_(a, *p.ring)
+    def act(self, u):
+        """раскручивается, ножи поднимаются в кольцо и на кадре 4 разом срываются во все шесть сторон. Полёт рисует игра"""
+        r = rig.rest(u); up = lambda **k: dict(r, **k); L = dict(hand=(12, 33), off=(50, 33), turned=1); R = dict(hand=(51, 33), off=(10, 33))
+        K_ = [up(hand=(38, 43), off=(24, 43), bob=3, lean=2, flare=0, ring=(50, 31, 14, 8, .74, 0, 6, 26)),
+              up(**R, bob=1, dy=-1, flare=4, ring=(105, 33, 24, 10, .86, 0, 6, 48)),
+              up(**L, bob=0, dy=-4, flare=7, ring=(205, 36, 32, 13, 1, 0, 6, 58)),
+              up(**R, bob=0, dy=-7, flare=9, ring=(330, 38, 35, 16, 1.12, .62, 6, 58)),
+              up(hand=(57, 28), off=(4, 28), dy=-8, flare=10, mouth=1, go=1), up(hand=(56, 30), off=(5, 30), dy=-6, flare=7, mouth=1, go=2),
+              up(hand=(53, 35), off=(9, 35), dy=-2, bob=1, flare=4), up(hand=(51, 38), off=(12, 38), bob=2, flare=2, ring=(-10, 22, 12, 5, .4, 0, 6, 0)), up(bob=1, ring=(12, 28, 13, 6, .56, 0, 6, 0)), dict(r, ring=(30, 31, 7, 7, .66, 0, 6, 0))]
+        for i, o in enumerate(K_): o.update(pose='skill', f=i, t=i / 9, k=1 if 1 <= i <= 6 else .3, sway=0, stride=0, wa=90 if i < 7 else u.wa)
+        return K_
     def fx(self, a, p):
-        f = p.f
-        if p.cast != 2:
+        f = p.f; X = bows.tx(self); g = f - 4; q = getattr(p, 'go', 0)
+        if p.cast != 2 and q:                                   # бросок: волна расходится от бойца, по шести лучам остаются светлые следы
             for i in range(6):
-                w = 30 + i * 60 if f >= 3 else i * 60 + f * 50; u, v = d(w); r = min(60, 20 + max(0, f - 2) * 13); a.use('fxback' if v < 0 else 'fx')
-                if f <= 6:
-                    with a.at(31 + u * r, 36 + v * r * .86, w): knife(a, -9, 22, 'steel', 'gold', 3.4); a.l('aqua', 3, 1.6, -2, 15, -2, 24); a.l('aqua', 3, 1.6, 2, 15, 2, 22)
-            a.use('fx'); 2 <= f <= 6 and ring(a, 31, 36, 20 + f * 5, 17 + f * 4, 'aqua', 3, 2)
-        X = bows.tx(self); g = f - 4
-        if p.cast != 1 and 0 <= g <= 4: [a.l('white', 4, max(1, 3.4 - g), X + x - 12, 34 + y - 9, X + x + 12, 34 + y + 9) for x, y in ((-3, -5), (3, 5))]; burst(a, X, 34, 15 + g * 5, 'steel', 9, g * 12, max(1, 3 - g))
+                u, v = d(30 + i * 60); v *= .87; a.use('fxback' if v < 0 else 'fxfront'); r0, r1, w = ((20, 46, 3), (34, 58, 1.5))[q - 1]; a.flat('aqua', 3, 31 + u * r0, 38 + v * r0, 31 + u * r1 * .8 - v * w, 38 + v * r1 * .8 + u * w, 31 + u * r1, 38 + v * r1, 31 + u * r1 * .8 + v * w, 38 + v * r1 * .8 - u * w); q == 1 and a.l('white', 4, 1.4, 31 + u * 26, 38 + v * 26, 31 + u * 42, 38 + v * 42)
+                if not p.cast:                                  # в общем листе ножи улетают сами
+                    with a.at(31 + u * (34 + q * 13), 38 + v * (34 + q * 13), 30 + i * 60): fang(a, -12, 24, 10)
+            a.use('fxback'); ring(a, 31, 52, 26 + q * 9, 9 + q * 3, 'white' if q == 1 else 'aqua', 4 if q == 1 else 3, 2.6 if q == 1 else 1.6); a.use('fx')
+        if p.cast == 2 and f == 3:                              # отсюда сборка берёт картинку летящего клинка
+            with a.at(X, 34, 90): fang(a, -14, 26, 14, 3.4)
+        if p.cast != 1 and 0 <= g <= 4:                         # клинок вонзился и прошёл насквозь: косой росчерк, искры, осколки света
+            w = (5, 3.6, 2.2, 1.2, .7)[g]; L = 24 + g * 2; a.flat('aqua', 3, X - L, 34 + 9, X - w * .4, 34 - w, X + L, 34 - 9, X + w * .4, 34 + w); g < 3 and a.flat('white', 4, X - L * .7, 34 + 6.4, X - w * .3, 34 - w * .5, X + L * .7, 34 - 6.4, X + w * .3, 34 + w * .5); burst(a, X, 34, 13 + g * 5, 'steel', 8, g * 12 + 10, max(1, 3 - g * .8)); g < 3 and burst(a, X, 34, 8 + g * 4, 'glow', 6, g * 20, 2)
 
 
 class Ogneglotatel(Shut):
