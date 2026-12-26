@@ -1,0 +1,182 @@
+"""Готовит всё для игры: данные бойцов и картинки.   python -B export.py [units|data|sound]
+Берёт бойцов из проекта рядом (../../znamena-severa-units): ветки, цифры, способности, спрайты, звуки. Бойцов без спрайтов рисует folk.py."""
+import sys, json, re, io, hashlib, importlib, shutil, struct
+from pathlib import Path
+from concurrent.futures import ProcessPoolExecutor
+from PIL import Image
+HERE = Path(__file__).resolve().parent; GAME = HERE.parent; REPO = GAME.parent / 'znamena-severa-units'; ART = REPO / 'art'
+sys.path[:0] = [str(HERE), str(REPO / 'generator'), str(ART / 'sound'), str(ART / 'folk')]
+import folk, engine, skills, oldrules, crits_pa
+from folk import Kata
+from trees import trees
+MOD = dict(merchant='units', archer='archers', skeleton='skeletons', spirit='spirits', giant='giants', sorcerer='sorcerers', beast='beasts', jester='jesters', assassin='assassins', trapper='trappers', hero='heroes')
+
+sys.path[:0] = [str(ART / b) for b in MOD]
+TREE = dict(merchant='MERCHANT', archer='ARCHER', skeleton='SKELETON', spirit='SPIRIT', giant='GIANT', sorcerer='SORCERER', jester='JESTER_A', beast='BEASTS2', assassin='ASSASSIN')
+TITLE = dict(peasant='Крестьянин', militia='Ополченец', church='Церковь', shepherd='Пастух', merchant='Купец', archer='Лучник', skeleton='Скелет', spirit='Дух', giant='Великан', sorcerer='Колдун', beast='Звери', jester='Шут', assassin='Убийца', trapper='Ловец', hero='Герой')
+N = 160; AX, AY = 76, 108
+
+
+def rules():
+    """таблица RULES из battle.js"""
+    s = (ART / 'battle.js').read_text(encoding='utf8'); s = s[s.index('const RULES={') + 12:]; s = s[:s.index('}};') + 2]
+    s = re.sub(r'//[^\n]*', '', s); s = s.replace("bad:q=>q.hp>=q.max*.5?'Нужен враг, у которого ОЗ ниже 50%':''", 'weakTo:.5'); s = re.sub(r'bad:merc\((\d)\)', r'merc:\1', s)
+    s = re.sub(r'([{,]\s*)([A-Za-z_]\w*):', r'\1"\2":', s)
+    return eval(s, dict(OUT={'m': 'out'}, ST=lambda i, n, v: [i, n, v], POISON=lambda n, v: ['poison', n, v], FIRE=lambda n: ['fire', n, {'burn': 1}]))
+
+
+def pack(anims):
+    """anims: имя -> [(картинка, dx, dy)], dx dy — где левый верхний угол картинки относительно точки на земле. Обрезает пустое и складывает в один лист"""
+    seen = {}; fr = []; out = {}
+    for n, l in anims.items():
+        out[n] = []
+        for im, dx, dy in l:
+            b = im.getbbox()
+            if not b: im = Image.new('RGBA', (1, 1)); b = (0, 0, 1, 1)
+            c = im.crop(b); k = (hashlib.md5(c.tobytes()).digest(), c.size, dx + b[0], dy + b[1])
+            if k not in seen: seen[k] = len(fr); fr.append((c, dx + b[0], dy + b[1]))
+            out[n].append(seen[k])
+    imgs = {}; pos = {}
+    for i, (c, _, _) in enumerate(fr): imgs.setdefault((c.tobytes(), c.size), []).append(i)
+    order = sorted(imgs, key=lambda k: -k[1][1]); W = 1024; x = y = h = 0
+    for k in order:
+        w, q = k[1]
+        if x + w + 2 > W: x = 0; y += h; h = 0
+        pos[k] = (x + 1, y + 1); x += w + 2; h = max(h, q + 2)
+    S = Image.new('RGBA', (W, y + h)); fl = [None] * len(fr)
+    for k, l in imgs.items():
+        S.paste(fr[l[0]][0], pos[k])
+        for i in l: fl[i] = [*pos[k], *k[1], fr[i][1], fr[i][2]]
+    return S, fl, out
+
+
+def cells(im, row, n, dx=-AX, dy=-AY, s=N): return [(im.crop((c * s, row * s, (c + 1) * s, (row + 1) * s)), dx, dy) for c in range(n)]
+
+
+def ready(job):
+    """боец со спрайтами: листы из art/ветка"""
+    b, i = job; D = ART / b; j = json.loads((D / 'sheets' / (i + '.json')).read_text(encoding='utf8')); im = Image.open(D / 'sheets' / (i + '.png')).convert('RGBA'); A = {}; meta = dict(scale=j['scale'], anims={}, casts={}, roll=j['roll'], lob=j['lob'], far_hit=j.get('far_hit'))
+    for n, a in j['anims'].items():
+        A[n] = cells(im, a['row'], a['frames']); meta['anims'][n] = [a['fps'], int(a['loop']), a.get('hit', 0), a.get('step', 0)]
+        if 'blink' in a: A['blink'] = [cells(im, a['row'], a['blink']['col'] + 1)[a['blink']['col']]]; meta['blink'] = a['blink']['at']
+    if j['arrow']:
+        if i in crits_pa.MOVES: from_ = crits_pa.start(next(U for U in importlib.import_module(MOD[b]).ALL if U.id == i)())
+        q = j['arrow']['side']; g = Image.open(D / 'arrows' / (i + '.png')).convert('RGBA'); A['arrow'] = [(g.crop((q['col'] * 64, 0, q['col'] * 64 + 64, 64)), -32, -32)]; meta['start'] = {w: v['start'] for w, v in j['arrow'].items()}; i in crits_pa.MOVES and meta['start'].update({'': from_})
+    for own, name, c in [(1, i, j.get('cast'))] + [(0, i + '-' + k, dict(v['cast'], frames=v['frames'])) for k, v in j.get('second', {}).items()]:
+        if not c: continue
+        f = c.get('frames') or j['anims']['skill']['frames']; g = Image.open(D / 'cast' / (name + '.png')).convert('RGBA'); key = '' if own else name.split('-')[1]
+        for r, w in enumerate(c['ways']): A[f'c{key}_{w}'] = cells(g, r, min(f, 10))
+        m = dict(ways=c['ways'], land=c.get('land', 0), go=c.get('go', 0), blow=bool(c.get('blow')), beam=c.get('beam'), shot=c.get('shot')); q = D / 'boom' / (name + '.png')
+        if c.get('land') and q.exists():
+            g = Image.open(q).convert('RGBA'); A[f'b{key}'] = cells(g, 0, 11, -64, -112, 128)[1:]
+            if c.get('shot'): A[f's{key}'] = [(g.crop((0, 0, 128, 128)), -64, -64)]
+        meta['casts'][key] = m
+    j.get('round') and meta.update(round=j['round']); S, fl, an = pack(A); S.save(GAME / 'art' / 'units' / (i + '.png'), optimize=True); P = Image.open(D / 'idle64' / (i + '.png')).convert('RGBA')
+    return i, dict(meta, fr=fl, an=an), P.tobytes(), 0
+
+
+def stub(job):
+    """боец без спрайтов: рисует folk.py"""
+    b, k = job; u = Kata() if b == 'kata' else folk.BR[b][k](); A = {}; cut = 0; meta = dict(scale=getattr(u, 'scale', 1), anims={}, casts={}, roll=False, lob=False, far_hit=None, stub=1); OX, OY = AX - 30, AY - 60
+    for a, fps, loop in engine.ROWS + [('attack_' + w, 12, False) for w in engine.MORE if u.kind == 'bow'] + [('crit', 12, False)] * (u.id in engine.crits()) + [('kick', 12, False)] * (u.id in engine.kicks()):
+        ps = engine.poses(u, a); l = []
+        shut = [c for c, p in enumerate(ps) if p.get('blink')] if a == 'idle' else []
+        for c, p in enumerate(ps):
+            p = dict(p); p.update(blink=False) if shut else 0; im = engine.frame(u, p, arrows=False).compose(); q = im.getbbox(); cut += bool(q) and (q[0] == 0 or q[1] == 0 or q[2] == N or q[3] == N)
+            if a == 'turn' and c > 1: from_ = im; im = Image.new('RGBA', (N, N)); im.paste(from_.transpose(Image.FLIP_LEFT_RIGHT), (2 * AX - N, 0))
+            l.append((im, -AX, -AY))
+        if shut: A['blink'] = [(engine.frame(u, ps[shut[0]]).compose(), -AX, -AY)]; meta['blink'] = shut[0]
+        A[a] = l; meta['anims'][a] = [fps, int(loop), engine.crits()[u.id][1] if a == 'crit' else engine.kicks()[u.id][1] if a == 'kick' else getattr(u, 'hit', engine.HIT) if a.startswith('attack') else 0, 9 if (a.startswith('attack') or a in ('crit', 'kick')) and u.kind in ('swing', 'thrust', 'punch') else 0]
+    if 'crit' in A and getattr(u, 'pet', None):                  # питомец сорвался с плеча: тот же удар без него
+        A['crit_bare'] = [(engine.frame(u, dict(p, nopet=1), arrows=False).compose(), -AX, -AY) for p in engine.poses(u, 'crit')]; meta['anims']['crit_bare'] = meta['anims']['crit']; meta['perch'] = crits_pa.perch(u)
+    if getattr(u, 'fly', None) and u.fly(): meta['fly'] = u.fly()
+    if u.kind in ('throw', 'magic', 'bow'):
+        from kit import Art; import bows
+        g = Art(); g.layers.clear(); g.order.clear(); g.use('weapon')
+        with g.at(32 - OX, 32 - OY, 90, u.size): u.arrow(g, -4 if u.kind != 'bow' else -u.alen / 2)
+        A['arrow'] = [(g.compose().crop((0, 0, 64, 64)), -32, -32)]; meta['start'] = {w: engine.launch(u, w) for w in engine.DIRS + engine.MORE * (u.kind == 'bow')}
+    if 'start' in meta and u.id in crits_pa.MOVES: meta['start'][''] = crits_pa.start(u)      # игра ищет по направлению удара, у crit его нет
+    if getattr(u, 'round', None): meta['round'] = u.round
+    if getattr(u, 'act_hit', None): meta['anims']['skill'][2] = u.act_hit
+    S, fl, an = pack(A); S.save(GAME / 'art' / 'units' / (u.id + '.png'), optimize=True)
+    im = A['idle'][1][0]; q = im.getbbox(); x = max(0, min(N - 64, (q[0] + q[2]) // 2 - 32)); y = q[3] - 64 if q[3] - q[1] <= 64 else q[1]; P = im.crop((x, y, x + 64, y + 64))
+    return u.id, dict(meta, fr=fl, an=an), P.tobytes(), cut
+
+
+def data(sprites):
+    from heroes import HEROES
+    V, T, resolve = trees(); R = rules(); import sounds; ST = sounds.table(); out = {}; ids = {}
+    for b, m in MOD.items():
+        for U in importlib.import_module(m).ALL: ids[b, U.name] = U.id
+    for b, l in folk.BR.items():
+        for U in l: ids[b, U.name] = U.id
+    own = lambda b, n: ids.get(('trapper', n)) if b == 'shepherd' and ('trapper', n) in ids else ids.get((b, n))
+    bad = []
+    for b, t in T.items():
+        by = {n['name']: n for n in t}
+        for n in t:
+            i = own(b, n['name']); s = V.stats(n['role'], n['tier'], n['over']); c = V.cost(n['role'], n['tier'], n['over']); ch = [n]
+            while ch[0]['parent'] in by: ch.insert(0, by[ch[0]['parent']])
+            assert i, (b, n['name']); br = 'trapper' if i.startswith('lov_') else b; ab = []
+            for k in resolve(ch):
+                src = own(b, k['src'])
+                if src[:3] in ('kr_', 'op_', 'ce_', 'pa_') or k['name'] in oldrules.X:
+                    r = oldrules.O.get(k['name']) or oldrules.X.get(k['name']); r is None and bad.append((n['name'], k['name'])); r = dict(r or dict(m='pass', aim='self', r=0, icon='sword')); a = dict(n=k['name'], t=k['text'], src=src, c=None)
+                    a.update(aim=r.pop('aim'), r=r.pop('r'), icon=r.pop('icon')); a.update({q: r.pop(q) for q in ('ally', 'area', 'line', 'burn', 'dash', 'summon', 'me') if q in r}); a['R'] = r
+                else:
+                    r = dict(R[src]); q = dict(skills.S[src]); a = dict(n=k['name'], t=k['text'], src=src, aim=q.pop('aim'), r=q.pop('r'), icon=q.pop('icon'), R=r); q.pop('st', 0)
+                    a.update({('cnt' if z == 'n' else z): v for z, v in q.items()}); sp = sprites.get(i, {}); own_ = src == i; a['c'] = ('' if own_ and '' in sp.get('casts', {}) else src if src in sp.get('casts', {}) else None); a['own'] = int(own_)
+                a['st'] = k['status']; ab.append(a)
+            sn = ST['units'].get(i, {}); w = sn.get('w'); par = by.get(n['parent'])
+            KIND = dict(peasant='blade', militia='blade', church='blunt', shepherd='blunt')
+            ARR = 'bow xbow xbow_heavy xbow_long leaf bigbow poison poison_big viper curse harpoon tusk bonepoison bonebow deadbow light plague'.split(); STAB = 'throwknife rapier trident bigharpoon dagger snake quill bonespear pike knives manyknives'.split(); BLADE = 'bite claws dragonbite hydrabite katana rust boneaxe scythe hook'.split()
+            kind = 'magic' if b in ('sorcerer', 'spirit') or w in ('fire', 'rocket', 'throwrocket') else 'arrow' if w in ARR else 'stab' if w in STAB else 'blade' if w in BLADE else KIND.get(b, 'blunt') if not w else 'blunt'
+            if not w and any(z in n['name'].lower() for z in ('копей', 'пик', 'алебард', 'лучник', 'налётчик', 'механик', 'инженер')): kind = 'stab'
+            if not w and any(z in n['name'].lower() for z in ('кузнец', 'подмаст', 'мастер-ор', 'бронник', 'молот', 'щитолом', 'стенолом', 'вышиб', 'голиаф', 'крестьянин', 'оборван')): kind = 'blunt'
+            if s['range'] > 2 and b == 'church': kind = 'magic'
+            kind = oldrules.KIND.get(i, kind)
+            out[i] = dict(id=i, name=n['name'].split('|')[0], branch=br, tree=b, tier=n['tier'], parent=own(b, n['parent']) if n['parent'] in by else ('kr_oborvanets' if n['name'] == 'Пастух' else None), hp=s['hp'], atk=s['atk'], **{'def': s['def']}, ini=s['ini'], agi=s['agi'], move=s['move'], range=s['range'], role=n['role'], hire=c[0], pay=c[1], wage=c[1], xp=(n['over'].get('bal') or [0] * 5)[4] or V.NEED.get(n['tier'], 0), tag=n.get('tag') or 0, note=n.get('note') or '', look=(sprites.get(i) or {}).get('look', ''), kind=kind, cav=int(n['role'].startswith('cav')), ab=ab, snd=[w or '', sn.get('body', 'human'), sn.get('skill', [])])
+    assert not bad, bad
+    for i, t in HEROES.items():
+        for lv in range(5):
+            s = dict(zip(('hp', 'atk', 'def', 'ini', 'agi', 'move', 'range'), t['stats'][lv])); k = i + (f'_{lv}' if lv else '')
+            out[k] = dict(id=k, name=t['name'], branch='hero', tree='hero', tier=lv, parent=(i + (f'_{lv - 1}' if lv > 1 else '')) if lv else None, **s, role='', hire=60 * (lv + 1), pay=0, tag=0, note='', look='', kind=t['kind'], cav=0, ab=[], snd=t['snd'], art=i, fam=t['fam'])
+    out['katapulta'] = dict(id='katapulta', name='Катапульта', branch='machine', tree='', tier=2, parent=None, hp=60, atk=24, **{'def': 4}, ini=5, agi=1, move=0, range=5, role='', hire=0, pay=0, tag=0, note='', look='', kind='blunt', cav=0, ab=[], snd=['stone', 'human', []])
+    return out, ST
+
+
+if __name__ == '__main__':
+    what = sys.argv[1:] or ['units', 'data', 'sound']; [(GAME / d).mkdir(parents=True, exist_ok=True) for d in ('art/units', 'data', 'sound')]; C = GAME / 'tools' / 'cache.json'
+    if 'units' in what:
+        jobs = [(ready, (b, U.id)) for b, m in MOD.items() for U in importlib.import_module(m).ALL]; st = [(stub, (b, k)) for b, l in folk.BR.items() for k in range(len(l))] + [(stub, ('kata', 0))]; sp = {}; pics = []
+        few = [w for w in what if w not in ('units', 'data', 'sound')]      # только эти бойцы: export.py units data kr_khuskarl katapulta
+        if few:
+            sp = json.loads(C.read_text(encoding='utf8')); P = Image.open(GAME / 'art' / 'portraits.png').convert('RGBA'); name = lambda f, j: j[1] if f is ready else 'katapulta' if j[0] == 'kata' else folk.BR[j[0]][j[1]].id; st = [q for q in st if name(*q) in few]; jobs = [q for q in jobs if name(*q) in few]
+        with ProcessPoolExecutor(8) as ex:
+            for r in [ex.submit(f, j) for f, j in st + jobs]:
+                i, m, p, cut = r.result(); old = sp.get(i, {}).get('pic'); sp[i] = m; pics.append((i, p));
+                if few: sp[i]['pic'] = old; P.paste(Image.frombytes('RGBA', (64, 64), p), (old % 17 * 64, old // 17 * 64)); P.save(GAME / 'art' / 'portraits.png', optimize=True)
+                cut and print(i, 'обрезано кадров', cut)
+        W = 17
+        if not few: P = Image.new('RGBA', (W * 64, -(-len(pics) // W) * 64))
+        for k, (i, p) in enumerate(pics if not few else []): P.paste(Image.frombytes('RGBA', (64, 64), p), (k % W * 64, k // W * 64)); sp[i]['pic'] = k
+        P.save(GAME / 'art' / 'portraits.png', optimize=True); C.write_text(json.dumps(sp), encoding='utf8'); print('бойцов', len(sp))
+    if 'data' in what:
+        sp = json.loads(C.read_text(encoding='utf8')); D, ST = data(sp)
+        for i, u in D.items(): u['sp'] = sp[u.get('art', i)]
+        ST.pop('units'); (GAME / 'data' / 'units.json').write_text(json.dumps(dict(units=D, titles=TITLE, sound={k: ST[k] for k in ('weapon', 'shot', 'skillshot', 'body', 'vol', 'peak')}), ensure_ascii=False, separators=(',', ':')), encoding='utf8'); print('данные', len(D), (GAME / 'data' / 'units.json').stat().st_size // 1024, 'КБ')
+        shutil.copy(ART / 'icons' / 'icons.png', GAME / 'art' / 'abicons.png'); shutil.copy(ART / 'icons' / 'icons.json', GAME / 'data' / 'abicons.json'); shutil.copy(ART / 'trapper' / 'traps.png', GAME / 'art' / 'traps.png'); shutil.copy(ART / 'trapper' / 'traps.json', GAME / 'data' / 'traps.json')
+    if 'sound' in what:
+        import sounds
+        for n, l in sounds.files().items():
+            for k, p in enumerate(l):
+                if p.suffix == '.wav' or not (GAME / 'sound' / f'{n}__{k}.wav').exists(): shutil.copy(p, GAME / 'sound' / f'{n}__{k}{p.suffix}')  # Opus Godot не читает: переведённый wav уже лежит
+        print('звуков', len(list((GAME / 'sound').glob('*__*'))))
+    if 'sound' in what:                                        # музыка и звуки кнопок из 6.2.0 (CC0), общий список
+        A6 = GAME.parent / 'Старая игра 6.2.0' / 'audio'
+        for n in 'title_nordic_wist map_day_exploration map_night_rising_moon battle_medieval battle_battlegrounds boss_strength_of_the_titans castle_bards_tale stinger_victory stinger_defeat'.split(): shutil.copy(A6 / 'music' / (n + '.ogg'), GAME / 'sound' / (n + '.ogg'))
+        for n in 'ui_tap_1 ui_tap_2 ui_tap_3 ui_back ui_tab ui_error ui_panel_open coin_cascade_end coin_single_1 hire_recruit level_up promotion new_day night_falls site_enter castle_captured chest_open footstep_road_1 footstep_road_2 footstep_road_3 purchase_big village_gate'.split(): shutil.copy(A6 / 'ui' / (n + '.ogg'), GAME / 'sound' / ('u_' + n + '.ogg'))
+        shutil.copy(A6 / 'music' / 'LICENSES.md', GAME / 'sound' / 'LICENSES.md'); L = {}
+        for p in sorted((GAME / 'sound').glob('*__*.*')):
+            if p.suffix in ('.wav', '.ogg'): L.setdefault(p.stem.rsplit('__', 1)[0], []).append(p.name)
+        (GAME / 'data' / 'sounds.json').write_text(json.dumps(L), encoding='utf8')

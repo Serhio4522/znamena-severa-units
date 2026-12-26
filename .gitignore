@@ -1,0 +1,10 @@
+.godot/
+__pycache__/
+*.tmp
+*.log
+*.apk
+*.idsig
+*.keystore
+*.jks
+# здесь пароль подписи; образец без него — export_presets.example.cfg
+export_presets.cfg

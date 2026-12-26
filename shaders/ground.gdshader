@@ -1,0 +1,73 @@
+shader_type canvas_item;
+// Земля карты: трава, снег, осень, дороги, вода. Дорогой шейдер: World печёт им картинку один раз и потом обновляет только воду
+uniform sampler2D noise : repeat_enable, filter_linear;
+uniform sampler2D mask : filter_linear;      // r вода (половина — берег), g дорога, b тень леса, a осень
+uniform sampler2D trail : filter_linear;     // r близость к середине тропинки, g насколько она протоптана, b река, a поперёк течения
+uniform vec2 world = vec2(1500.0, 2200.0);
+uniform vec2 shift = vec2(0.0);
+uniform float snow_y = 420.0;                // выше этой строки снег
+uniform float dark = 0.0;                    // подземелье
+uniform float clock = 0.0;                   // время воды: World меняет его 10 раз в секунду
+varying vec2 wp;
+#include "res://shaders/water.gdshaderinc"
+void vertex() { wp = VERTEX; }
+vec3 pick(vec3 a, vec3 b, vec3 c, float t) { return t < 0.5 ? mix(a, b, t * 2.0) : mix(b, c, t * 2.0 - 1.0); }
+// Тропинка: край рваный комьями, ширина гуляет, где мало ходят — трава посередине или одни колеи. Только целые точки, без размытия
+vec3 path(vec3 col, vec2 p, vec2 tr, vec4 mid, float grain, float s) {
+	float d = (1.0 - tr.r) * 32.0;
+	float wide = texture(noise, p / 150.0 + 0.21).g;
+	float clod = texture(noise, p / 52.0 + 0.63).g * 0.62 + texture(noise, p / 117.0 + 0.4).r * 0.18 + grain * 0.24;
+	float t = clamp(tr.g + (wide - 0.5) * 0.55 - s * 0.10, 0.0, 1.0);
+	float half_ = mix(8.0, 14.5, t) + (mid.g - 0.5) * 13.0 + (wide - 0.5) * 6.0;
+	float full = clamp(0.5 + (half_ - d) / 13.0, 0.0, 1.0);
+	float sway = texture(noise, p / 96.0 + 0.8).g - 0.5;    // колеи гуляют порознь
+	float rut = 1.0 - abs(d - 5.4 + (wide - 0.5) * 4.0 + sway * 7.0) / (3.6 + sway * 3.0);
+	float worn = smoothstep(0.16, 0.50, t + sway * 0.5);
+	float bare = mix(max(rut * 0.94, full * 0.50), full, worn) - (1.0 - smoothstep(1.2, 3.8, d)) * (1.0 - smoothstep(0.38, 0.74, t)) * 0.55;
+	// примятая трава по сторонам
+	float near = clamp(0.5 + (half_ + 5.0 - d) / 12.0, 0.0, 1.0);
+	if (near > clod) col = mix(col, mix(vec3(0.33, 0.31, 0.18), vec3(0.40, 0.46, 0.55), s), near > clod + 0.25 ? 0.66 : 0.38);
+	float v = bare - clod;
+	if (v < 0.0) return col;
+	float k = 0.40 + t * 0.22 + (mid.r - 0.5) * 0.7 + (grain - 0.5) * 0.34 - max(rut, 0.0) * 0.26 * (0.4 + wide);
+	k = v < 0.07 ? min(k, 0.22) : k;                       // комья по краю темнее
+	k = clamp(floor(k * 5.0) / 4.0, 0.0, 1.0);
+	vec3 earth = pick(vec3(0.27, 0.21, 0.15), vec3(0.42, 0.33, 0.23), vec3(0.58, 0.47, 0.34), k);
+	vec3 pack = pick(vec3(0.27, 0.27, 0.32), vec3(0.38, 0.41, 0.48), vec3(0.54, 0.60, 0.67), k);
+	pack = mix(pack, vec3(0.34, 0.29, 0.26), step(0.55, rut) * step(clod, 0.52) * 0.7);   // в колее сквозь снег видна земля
+	vec3 c = mix(earth, pack, smoothstep(0.35, 0.65, s + (grain - 0.5) * 0.3));
+	// камешки
+	vec2 cell = floor(p / 8.0);
+	vec4 h = texture(noise, (cell + 0.5) / 256.0 * 7.0 + 0.11);
+	float pick_ = fract(h.b * 91.7 + h.r * 37.3);
+	vec2 q = p - cell * 8.0 - 2.0 - floor(fract(vec2(pick_ * 53.0, pick_ * 97.0)) * 4.0);
+	if (pick_ > 0.90 && q.x >= 0.0 && q.x < 2.0 + step(0.96, pick_) && q.y >= 0.0 && q.y < 2.0) c = q.y < 1.0 ? vec3(0.60, 0.57, 0.52) : vec3(0.22, 0.20, 0.20);
+	return c;
+}
+void fragment() {
+	vec2 p = floor(wp) + shift;
+	vec4 big = texture(noise, p / 900.0);
+	vec4 mid = texture(noise, p / 256.0 + 0.37);
+	float grain = texture(noise, (floor(p) + 0.5) / 256.0).b;
+	vec4 m = texture(mask, floor(wp) / world);
+	float t = clamp(big.r * 0.7 + mid.g * 0.5 - 0.1 + (grain - 0.5) * 0.16, 0.0, 1.0);
+	vec3 col = pick(vec3(0.15, 0.23, 0.13), vec3(0.29, 0.36, 0.17), vec3(0.42, 0.47, 0.23), t);
+	vec3 fall = pick(vec3(0.23, 0.22, 0.13), vec3(0.38, 0.34, 0.17), vec3(0.51, 0.43, 0.23), t);
+	col = mix(col, fall, m.a * 0.75);
+	float s = smoothstep(-90.0, 90.0, snow_y - wp.y + (big.a - 0.5) * 340.0 + (mid.g - 0.5) * 90.0);
+	vec3 ice = pick(vec3(0.35, 0.45, 0.54), vec3(0.55, 0.64, 0.69), vec3(0.76, 0.82, 0.85), clamp(t * 1.15 + (grain - 0.5) * 0.12, 0.0, 1.0));
+	col = mix(col, ice, s * 0.92);
+	col = mix(col, vec3(0.06, 0.12, 0.11) + s * vec3(0.14, 0.18, 0.24), m.b * 0.72);
+	if (grain > 0.94) col *= 1.1;
+	if (grain < 0.06) col *= 0.9;
+	vec2 tr = texture(trail, floor(wp) / world).rg;
+	if (tr.r > 0.02) col = path(col, p, tr, mid, grain, s);
+	if (m.r > 0.02) {
+		vec2 uv = floor(wp) / world;
+		vec2 river = texture(trail, uv).ba;
+		col = water_land(noise, col, p, (m.r - 0.5) * 64.0, (texture(mask, uv - vec2(0.0, 6.0) / world).r - 0.5) * 64.0, vec2(step(0.5, river.x), (river.y - 0.5) * 128.0), s, clock, 1.0);
+	}
+	vec3 cave = pick(vec3(0.10, 0.09, 0.15), vec3(0.19, 0.18, 0.25), vec3(0.30, 0.28, 0.35), t);
+	col = mix(col, cave, dark);
+	COLOR = vec4(col, 1.0);
+}

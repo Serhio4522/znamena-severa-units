@@ -1,0 +1,46 @@
+config_version=5
+
+[application]
+
+config/name="Знамёна Севера"
+config/version="1.9.8"
+run/main_scene="res://main.tscn"
+config/features=PackedStringArray("4.8", "GL Compatibility")
+boot_splash/bg_color=Color(0.07, 0.06, 0.12, 1)
+boot_splash/show_image=false
+config/icon="res://icon.png"
+
+[autoload]
+
+D="*res://scripts/data.gd"
+Snd="*res://scripts/snd.gd"
+S="*res://scripts/state.gd"
+
+[display]
+
+window/size/viewport_width=320
+window/size/viewport_height=690
+window/size/window_width_override=440
+window/size/window_height_override=948
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation=1
+
+[input_devices]
+
+pointing/emulate_touch_from_mouse=false
+pointing/emulate_mouse_from_touch=true
+
+[rendering]
+
+textures/canvas_textures/default_texture_filter=1
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true
+environment/defaults/default_clear_color=Color(0.07, 0.06, 0.12, 1)
+
+[debug]
+
+gdscript/warnings/inference_on_variant=0
+gdscript/warnings/integer_division=0
+gdscript/warnings/shadowed_variable=0

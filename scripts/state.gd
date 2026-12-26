@@ -1,0 +1,1112 @@
+extends Node
+## Поход: отряд, золото, дни, места на карте, злодеи. Всё состояние лежит в словаре g, он же сохраняется.
+
+var SAVE := "user://pohod.json"
+var SETS := "user://settings.json"
+const POTIONS := {heal = ["Зелье лечения", "Возвращает бойцу 60% ОЗ.", 25, "potion_heal"], might = ["Зелье силы", "+25% атаки бойцу в следующем бою.", 40, "potion_might"], rise = ["Зелье воскрешения", "Поднимает павшего бойца. Работает только вне боя.", 45, "potion_rise"]}
+const FOES := [
+	{name = "Чёрный барон", short = "Барон", tint = Color(1.25, 0.62, 0.6), col = Color("e0604e"), boss = 1, army = ["ce_paladin", "op_sotnik", "ce_rytsar_ordena", "ce_rytsar_ordena", "ce_rytsar_ordena", "op_gvardeets", "op_gvardeets", "ce_tselitel"]},
+	{name = "Чёрный лучник", short = "Лучник", tint = Color(0.62, 0.62, 0.78), col = Color("8a8aa8"), army = ["snayper", "lesnoy_strelok", "lesnoy_strelok", "op_alebardist", "op_alebardist", "op_kopeyshchik"]},
+	{name = "Зелёный колдун", short = "Колдун", tint = Color(0.66, 1.2, 0.66), col = Color("6fc46a"), army = ["piromant", "stuzhnik", "stuzhnik", "shaman", "op_strazhnik", "op_strazhnik", "op_strazhnik"]},
+	{name = "Лиловый скелет", short = "Скелет", tint = Color(1.0, 0.68, 1.3), col = Color("b98cf0"), army = ["rytsar_smerti", "kostyanoy_latnik", "kostyanoy_latnik", "kostyanoy_latnik", "kostyanoy_strelok", "kostyanoy_strelok"]}]
+const HIRE := {castle = ["luchnik", "op_opolchenets", "kr_kuznets"], town = ["op_opolchenets", "kupets", "shut_ulichnyy", "kr_kuznets"], village = ["kr_krestyanin", "pa_pastukh", "ce_poslushnik", "oborvanets"], church = ["ce_poslushnik", "ce_lekar", "ce_khramovnik"], tavern = ["shut_ulichnyy", "kupets", "ub_nayomnik"], camp = ["ub_nayomnik", "op_kopeyshchik", "pa_kochevnik", "oborvanets"], hut = ["uchenik_kolduna", "ogonyok"], graves = []}
+const INCOME := {castle = 30, mine = 20, town = 12, mill = 8, field = 6, village = 5}
+const TAKE := ["castle", "town", "village", "church", "tavern", "camp", "tower", "gate", "mine", "mill", "field"]  # после победы место становится вашим
+const Ground := preload("res://scripts/ground.gd")
+const Chase := preload("res://scripts/chase.gd")
+const Items := preload("res://scripts/items.gd")
+const Names := preload("res://scripts/names.gd")
+const Lair := preload("res://scripts/lair.gd")
+const Mind := preload("res://scripts/mind.gd")
+const TRICK := {castle = 0.8, gate = 0.7, town = 0.6, camp = 0.6, tower = 0.45, village = 0.4, church = 0.3, dungeon = 0.4}  # как часто охрана места умеет приём вдвоём (scripts/mind.gd)
+static var TRICK_ON := true  # проверки выключают
+const GOODS := {town = 3, castle = 3, tavern = 2, church = 2}  # сколько вещей лежит в лавке
+const ROW := 4  # мест в ряду отряда
+# ---- золото: все числа в одном месте. Содержание каждого бойца лежит в units.json (wage). Проверка: bash tools/run.sh --gold
+const HOME := 10  # родная деревня даёт герою каждый день
+const PURSE := [6, 10, 16, 24, 36]  # сколько в день приносит купец по тирам
+const AID := {schetovod = 20, investor = 35, glavny_investor = 60}  # сверх того, пока он в строю
+const CUT := {schetovod = 0.15, investor = 0.3, glavny_investor = 0.5}  # на столько меньше содержание
+const LOOT := [10, 0.28]  # добыча с каждого побеждённого: столько и такая доля его цены найма
+const FREE := 6  # столько бойцов обходятся как обычно
+const EXTRA := 12  # не меньше стольких золотых в день за каждого сверх шести
+const MORE := 0.2  # и не меньше такой доли содержания всего отряда
+const CAMP := 0.75  # боец в лагере просит такую долю обычного
+
+var g := {}
+var map: MapGen
+var ground: Ground  # где можно ходить
+# куда герой идёт сейчас. В сохранение не попадает: после загрузки он просто стоит
+var trail := PackedVector2Array()  # точки впереди
+var dest := -1  # место, к которому идёт, или -1
+var flee := false  # уходит от врага: пока не отошёл, не ловят
+var chase := Chase.new()  # кто за кем гонится
+var track: Array = []  # следы за спиной, по ним и отступают
+var opt = {sound = true, music = true, speed = 1, shake = true}
+var log_: Array = []
+
+# туман войны: открытая земля клетками по 30 точек карты
+const FC := 30
+const FW := MapGen.W / FC
+const FH := MapGen.H / FC
+var fog := PackedByteArray()
+var fog_new := true  # карте пора обновить картинку тумана
+var now := PackedByteArray()  # что видно прямо сейчас
+var now_new := true
+var looked := [Vector2.INF, 0.0]
+
+func fog_reset() -> void:
+	fog = PackedByteArray()
+	fog.resize(FW * FH)
+	fog_new = true
+	now = PackedByteArray()
+	now.resize(FW * FH)
+	looked = [Vector2.INF, 0.0]
+## открыть круг земли
+func reveal(p: Vector2, r: float) -> void:
+	var c = p / FC
+	var q = r / FC + 1
+	for j in range(maxi(0, int(c.y - q)), mini(FH, int(c.y + q) + 1)):
+		for i in range(maxi(0, int(c.x - q)), mini(FW, int(c.x + q) + 1)):
+			var v = int(255 * clampf((r - Vector2(i * FC + FC / 2, j * FC + FC / 2).distance_to(p)) / 55.0, 0, 1))
+			if fog[j * FW + i] < v:
+				fog[j * FW + i] = v
+				fog_new = true
+## открыта ли эта земля
+func lit(p: Vector2) -> bool:
+	var i = clampi(int(p.y / FC), 0, FH - 1) * FW + clampi(int(p.x / FC), 0, FW - 1)
+	return g.get("clear", false) or fog[i] > 90
+## герой осматривает землю вокруг: деревья и горы мешают, вдоль тропинки видно дальше
+func gaze() -> void:
+	var h := hero_pos()
+	var r := sight()
+	if h.distance_to(looked[0]) < 11 and looked[1] == r:
+		return
+	looked = [h, r]
+	var far := r / 0.72
+	var tall := on_top()
+	now.fill(0)
+	now_new = true
+	for j in range(maxi(0, int((h.y - far) / FC)), mini(FH - 1, int((h.y + far) / FC)) + 1):
+		for i in range(maxi(0, int((h.x - far) / FC)), mini(FW - 1, int((h.x + far) / FC)) + 1):
+			var p := Vector2((i + 0.5) * FC, (j + 0.5) * FC)
+			if p.distance_to(h) > far:
+				continue
+			var s := ground.gaze(h, p, r, tall)
+			if s == INF:
+				continue
+			var v := int(255 * clampf((r - s) / 55.0, 0, 1))
+			var k := j * FW + i
+			now[k] = v
+			if fog[k] < v:
+				fog[k] = v
+				fog_new = true
+func on_top() -> bool:
+	return not out() and map.nodes[g.node].kind == "tower"
+## как далеко видит герой
+func sight() -> float:
+	if on_top():
+		return 680.0
+	return 215.0 if night() else 300.0
+func known(i: int) -> bool:
+	return g.get("clear", false) or i in g.chart
+## охрана места известна, только если его видели вблизи
+func scouted(i: int) -> bool:
+	return g.get("clear", false) or i in g.seen
+## видно ли это место прямо сейчас
+func sees(p: Vector2) -> bool:
+	if g.get("clear", false) or p.distance_to(hero_pos()) < sight() * 1.25 and ground.gaze(hero_pos(), p, sight() * 0.9, on_top()) < INF:
+		return true
+	for i in g.places.size():
+		if g.places[i].owner == 1 and map.nodes[i].p.distance_to(p) < 190:
+			return true
+	return false
+## герой осматривается: вызывается на каждом шагу
+func look_around() -> void:
+	var h = hero_pos()
+	var r = sight()
+	gaze()
+	reveal(h, 70)
+	for i in map.nodes.size():
+		if map.nodes[i].p.distance_to(h) < r * 1.25 and ground.gaze(h, map.nodes[i].p, r - 60, on_top()) < INF:
+			if not i in g.chart:
+				g.chart.append(i)
+				if map.nodes[i].kind != "cross":
+					say("Открыто: " + map.nodes[i].name)
+			if not i in g.seen:
+				g.seen.append(i)
+## на развилке видно, куда ведут тропинки
+func scout(i: int) -> void:
+	look_around()
+	for e in map.adj[i]:
+		var pts: PackedVector2Array = map.edges[e[1]].pts
+		for k in range(0, pts.size(), 5):
+			reveal(pts[k], 84)
+		reveal(map.nodes[e[0]].p, 128)
+		if not e[0] in g.chart:
+			g.chart.append(e[0])
+func own_look(i: int) -> void:
+	reveal(map.nodes[i].p, 230)
+	for l in [g.chart, g.seen]:
+		if not i in l:
+			l.append(i)
+
+func _ready() -> void:
+	if FileAccess.file_exists(SETS):
+		var o = JSON.parse_string(FileAccess.get_file_as_string(SETS))
+		if o is Dictionary:
+			opt.merge(o, true)
+	gold_words()
+	Snd.on = opt.sound
+	Snd.music_on = opt.music
+
+## способности вне боя, которые считает этот файл: слова и числа держим рядом
+func gold_words() -> void:
+	var t := {
+		"Торг": "После боя +25% золота. Вещи, зелья и наём на 15% дешевле.",
+		"Уход от налогов": "Содержание отряда −15% и +20 золота в день, пока он в строю. Для бойцов в лагере скидка вдвое меньше.",
+		"Вложения": "Содержание отряда −30% и +35 золота в день, пока он в строю. Для бойцов в лагере скидка вдвое меньше.",
+		"Доля в каждом деле": "Содержание отряда −50% и +60 золота в день, пока он в строю. Для бойцов в лагере скидка вдвое меньше.",
+		"Удача": "Шанс 20% нанять бойца, купить зелье или вещь бесплатно.",
+		"Большая удача": "Шанс 35% нанять бойца, купить зелье или вещь бесплатно.",
+		"Ограниченное предложение": "Среди нанимаемых больше нет новобранцев, только тир I.",
+		"Редкий товар": "Среди нанимаемых только тир I, и в каждой лавке на две вещи больше.",
+		"Ставка": "Сам ставит на вас 20% золота, если врагов трое или больше. Победа приносит половину ставки сверху, до 150 золота. Поражение забирает ставку.",
+		"Крупная ставка": "Сам ставит на вас 30% золота, если врагов трое или больше. Победа приносит 70% ставки сверху, до 300 золота. Поражение забирает ставку.",
+		"Воровская гильдия": "В лавках на две вещи больше. После боя отряд находит +15% золота."}
+	for id in D.units:
+		var own := "Не требует содержания и приносит %d золота в день, пока он в строю. Первый купец не в счёт шести бойцов." % PURSE[clampi(D.units[id].tier, 0, 4)]
+		for A in D.units[id].ab:
+			if A.n == "Сам себя кормит":
+				A.t = own
+			if t.has(A.n):
+				A.t = t[A.n]
+		if D.units[id].tree == "merchant" and not D.units[id].ab.any(func(A): return A.n == "Сам себя кормит"):
+			D.units[id].ab.push_front({n = "Сам себя кормит", t = own, icon = _coin(), st = "old", R = {m = "out"}})
+func _coin() -> String:
+	return D.units.kupets.ab[0].icon if D.units.kupets.ab.size() else "gold"
+
+func save_opt() -> void:
+	FileAccess.open(SETS, FileAccess.WRITE).store_string(JSON.stringify(opt))
+func has_save() -> bool:
+	return FileAccess.file_exists(SAVE)
+func save() -> void:
+	if not g.is_empty():
+		g.fog = Marshalls.raw_to_base64(fog)
+		FileAccess.open(SAVE, FileAccess.WRITE).store_string(JSON.stringify(g))
+
+func load_game() -> bool:
+	if not has_save():
+		return false
+	var o = JSON.parse_string(FileAccess.get_file_as_string(SAVE).replace("\"kr_goliaf\"", "\"kr_bogatyr\""))  # крестьянский Голиаф теперь Богатырь
+	if not o is Dictionary or not o.has("seed"):
+		return false
+	g = o
+	for k in ["seed", "day", "gold", "node", "unpaid"]:
+		g[k] = int(g[k])
+	for f in g.squad:
+		for k in ["hp", "xp", "max"]:
+			f[k] = int(f[k])
+		f.items = f.get("items", []).filter(func(id): return Items.ITEMS.has(id))
+		if f.has("row"):
+			f.row = int(f.row)
+	g.bag = g.get("bag", {})
+	for k in g.bag.keys():
+		if Items.ITEMS.has(k):
+			g.bag[k] = int(g.bag[k])
+		else:
+			g.bag.erase(k)
+	for f in g.squad:  # раньше можно было надеть три щита: лишнее уходит в сумку
+		var l: Array = Items.fit(f.items)
+		f.items = l[0]
+		for id in l[1]:
+			g.bag[id] = g.bag.get(id, 0) + 1
+	if not g.get("names", false):  # раньше имена были одни на всех
+		Names.settle(g.squad)
+		g.names = true
+	for p in g.places:
+		p.owner = int(p.owner)
+		p.stock = p.stock.filter(for_hire)  # раньше нанимались великаны и второй тир
+		p.goods = p.get("goods", []).filter(func(id): return Items.ITEMS.has(id))
+		if p.owner == 1:
+			p.guard = []  # в своём месте драться не с кем
+	for v in g.foes:
+		v.node = int(v.node)
+		v.next = int(v.next)
+		v.k = int(v.k)
+		v.at = v.get("at", [])
+	g.packs = g.get("packs", [])
+	for v in g.packs:
+		v.home = int(v.home)
+	for k in g.items:
+		g.items[k] = int(g.items[k])
+	map = MapGen.new(g.seed)
+	ground = Ground.new(map)
+	if not g.has("at"):
+		_from_old()
+	Lair.mend(self)
+	for v in g.foes:
+		unstack(v)
+	chase = Chase.new()
+	for v in enemies():  # после загрузки все сначала успокаиваются
+		v.mode = ""
+	g.calm = time() + 0.3
+	if out() and not ground.open(hero_pos()):  # карта стала другой, и на этом месте теперь дерево
+		var p = ground.near(hero_pos(), 200)
+		g.at = [p.x, p.y] if p != Vector2.INF else []
+	halt()
+	track.clear()
+	fog_reset()
+	for k in ["chart", "seen", "eyed"]:
+		g[k] = g.get(k, []).map(func(x): return int(x))
+	var old = Marshalls.base64_to_raw(g.get("fog", ""))
+	if old.size() == fog.size():
+		fog = old
+	if out():
+		look_around()
+	else:
+		scout(g.node)
+	log_.clear()
+	return true
+
+## поход из прежних версий: герой был на тропинке между местами, а города стояли без охраны
+func _from_old() -> void:
+	var n = int(g.get("next", -1))
+	g.at = []
+	if n >= 0:
+		var p = map.along(g.node, n, float(g.get("pos", 0.0)))
+		g.at = [p.x, p.y]
+	for k in ["next", "pos", "path", "goal", "halt"]:
+		g.erase(k)
+	for i in g.places.size():
+		var p: Dictionary = g.places[i]
+		if p.owner != 1 and p.guard.is_empty() and not p.done and i != g.node and held(i):
+			p.guard = guard(map.nodes[i].kind, i)
+
+func fresh(hero: String, creative := false, seed := 0) -> void:
+	seed = seed if seed else randi() % 1000000 + 1
+	map = MapGen.new(seed)
+	ground = Ground.new(map)
+	halt()
+	track.clear()
+	chase = Chase.new()
+	g = {seed = seed, creative = creative, day = 1, tod = 0.05, gold = 150, squad = [], items = {heal = 1, might = 0, rise = 0}, bag = {}, node = map.start, at = [], eyed = [], packs = [], calm = 0.0, unpaid = 0, names = true, places = [], foes = [], won = false, hero = hero, wins = 0, chart = [], seen = []}
+	fog_reset()
+	g.squad.append(man(hero, true))
+	g.squad.append(man("kr_krestyanin"))
+	g.squad.append(man("pa_pastukh"))
+	for i in map.nodes.size():
+		var k: String = map.nodes[i].kind
+		g.places.append({owner = 0, guard = guard(k, i) if held(i) else [], stock = [], day = 0, done = false, bless = 0})
+	var spots = [map.boss]
+	var far: Array = range(map.nodes.size()).filter(func(i): return i != map.boss and map.nodes[i].r <= 3 and map.nodes[i].kind in ["castle", "gate", "cross", "tower", "mine", "camp", "town"])
+	far.shuffle()
+	spots.append_array(far.slice(0, 3))
+	for k in FOES.size():
+		if k >= spots.size():
+			break
+		g.foes.append({k = k, node = spots[k], next = -1, pos = 0.0, at = [], mode = "", army = FOES[k].army.duplicate(), alive = true, wait = 0.6 + k * 0.4})
+		if map.nodes[spots[k]].kind in INCOME:
+			g.places[spots[k]].owner = k + 2
+	add_bands(true)
+	scout(g.node)
+	log_.clear()
+	save()
+
+func man(id: String, hero := false) -> Dictionary:
+	var n: String = Names.roll(id, g.get("squad", []).map(func(f): return f.name))
+	var u: Dictionary = D.units[id]
+	return {id = id, name = n, hp = u.hp, max = u.hp, xp = 0, camp = false, hero = hero, might = 0, items = []}
+
+func hero() -> Dictionary:
+	for f in g.squad:
+		if f.hero:
+			return f
+	return g.squad[0]
+## место бойца в списке отряда. Сравниваем самих бойцов, а не их числа: бывают двое одинаковых
+func at(f: Dictionary) -> int:
+	for i in g.squad.size():
+		if is_same(g.squad[i], f):
+			return i
+	return -1
+func front() -> Array:
+	return g.squad.filter(func(f): return not f.camp)
+func camp() -> Array:
+	return g.squad.filter(func(f): return f.camp)
+## в каком ряду бойцу место: стрелки, лекари и помощники сзади
+func own_row(id: String) -> int:
+	return int(D.units[id].range > 1 or D.units[id].role in ["support", "healer"])
+## [передний ряд, задний ряд]. Заодно раздаёт места тем, у кого их ещё нет
+func rows() -> Array:
+	var r := [[], []]
+	for f in front():
+		var k: int = f.row if f.has("row") else own_row(f.id)
+		if r[k].size() >= ROW:
+			k = 1 - k
+		if r[k].size() >= ROW:
+			f.camp = true
+			continue
+		f.row = k
+		r[k].append(f)
+	return r
+## почему бойца f нельзя поставить туда: в лагерь или в ряд row, на место бойца o (или на пустое). Пусто — можно
+func shift_no(f: Dictionary, to_camp: bool, row: int, o: Dictionary) -> String:
+	if to_camp and f.hero or o and o.hero and f.camp:
+		return "Герой всегда в строю"
+	if o.is_empty():
+		if to_camp and not f.camp and camp().size() >= 4:
+			return "В лагере только 4 места"
+		if not to_camp and (f.camp or f.row != row) and rows()[row].size() >= ROW:
+			return "Ряд полон"
+	return ""
+func shift(f: Dictionary, to_camp: bool, row: int, o: Dictionary) -> void:
+	if o and is_same(f, o) or shift_no(f, to_camp, row, o):
+		return
+	var i := at(f)
+	if o:
+		var j := at(o)
+		g.squad[i] = o
+		g.squad[j] = f
+		var c: bool = f.camp
+		var r: int = f.get("row", own_row(f.id))
+		f.camp = o.camp
+		f.row = o.get("row", own_row(o.id))
+		o.camp = c
+		o.row = r
+	else:
+		g.squad.remove_at(i)
+		g.squad.append(f)
+		f.camp = to_camp
+		if not to_camp:
+			f.row = row
+	save()
+func alive() -> Array:
+	return g.squad.filter(func(f): return not f.camp and f.hp > 0)
+func rich() -> bool:
+	return g.creative
+func can(n: int) -> bool:
+	return g.creative or g.gold >= n
+func pay(n: int) -> void:
+	if not g.creative:
+		g.gold = maxi(0, g.gold - n)
+func earn(n: int) -> void:
+	g.gold += n
+func night() -> bool:
+	return g.tod > 0.68
+
+# ---------------------------------------------------------------- вещи
+func bonus(f: Dictionary) -> Dictionary:
+	return Items.bonus(f.get("items", []))
+func stash(id: String, n := 1) -> void:
+	g.bag[id] = int(g.bag.get(id, 0)) + n
+	if g.bag[id] <= 0:
+		g.bag.erase(id)
+func equip_no(id: String, f: Dictionary) -> String:
+	if f.hp <= 0:
+		return "Пал, сначала поднимите"
+	if id in f.items:
+		return "Такая вещь на нём уже есть"
+	return ""
+## надеть вещь из сумки или с бойца from на её место. Что там лежало, уходит обратно: в сумку или тому же бойцу
+func equip(id: String, f: Dictionary, from := {}) -> bool:
+	if from and is_same(from, f) or equip_no(id, f) or (from.is_empty() and not g.bag.has(id)):
+		return false
+	var old := Items.worn(f.items, Items.ITEMS[id].slot)
+	if from:
+		from.items.erase(id)
+	else:
+		stash(id, -1)
+	if old:
+		f.items.erase(old)
+		if from and from.hp > 0:
+			from.items.append(old)
+		else:
+			stash(old)
+	f.items.append(id)
+	save()
+	return true
+func strip(id: String, f: Dictionary) -> void:
+	if id in f.items:
+		f.items.erase(id)
+		stash(id)
+		save()
+## всё, что на бойце, возвращается в сумку. Возвращает, сколько вещей вернулось
+func strip_all(f: Dictionary) -> int:
+	var n: int = f.get("items", []).size()
+	for id in f.get("items", []):
+		stash(id)
+	f.items = []
+	return n
+## боец уходит насовсем
+func dismiss(f: Dictionary) -> void:
+	strip_all(f)
+	g.squad.remove_at(at(f))
+## вещи в лавке: меняются раз в три дня
+func goods(i: int) -> Array:
+	var p: Dictionary = g.places[i]
+	var n: int = GOODS.get(map.nodes[i].kind, 0)
+	if n and (not p.has("gday") or g.day - int(p.gday) >= 3):
+		p.gday = g.day
+		p.goods = []
+		n += int(best({glava_gildii = 2, shut_korol_vorov = 2}))
+		while p.goods.size() < n:
+			var id := Items.roll(false, Items.SLOTS[p.goods.size() % 3])  # в лавке всегда есть вещи на разные места
+			if not id in p.goods:
+				p.goods.append(id)
+	return p.get("goods", [])
+func cheap() -> float:
+	return 0.85 if handy("Торг") else 1.0
+func item_price(id: String) -> int:
+	return roundi(Items.ITEMS[id].price * cheap())
+func potion_price(id: String) -> int:
+	return roundi(POTIONS[id][2] * cheap())
+## в строю есть живой боец с такой способностью
+func handy(ab: String) -> bool:
+	return g.squad.any(func(f): return not f.camp and f.hp > 0 and D.units[f.id].ab.any(func(A): return A.n == ab))
+
+# ---------------------------------------------------------------- зелья
+## сколько ОЗ станет у бойца после зелья
+func after_potion(id: String, f: Dictionary) -> int:
+	match id:
+		"heal":
+			return mini(f.max, f.hp + ceili(f.max * 0.6))
+		"rise":
+			return maxi(1, f.max / 2)
+	return f.hp
+## почему зелье сейчас не поможет, пусто — поможет
+func potion_no(id: String, f: Dictionary) -> String:
+	match id:
+		"heal":
+			return "Пал, лечение не поможет" if f.hp <= 0 else "Здоров, лечить не нужно" if f.hp >= f.max else ""
+		"might":
+			return "Пал, сначала поднимите" if f.hp <= 0 else "Уже выпил, силы хватит на бой" if f.might else ""
+		"rise":
+			return "Жив, поднимать не нужно" if f.hp > 0 else ""
+	return ""
+func potion_does(id: String, f: Dictionary) -> String:
+	match id:
+		"heal":
+			return "ОЗ станет %d из %d" % [after_potion(id, f), f.max]
+		"rise":
+			return "Встанет в строй, ОЗ %d из %d" % [after_potion(id, f), f.max]
+	return "+25% атаки в следующем бою"
+func drink(id: String, f: Dictionary) -> bool:
+	if potion_no(id, f) or (g.items[id] <= 0 and not g.creative):
+		return false
+	f.hp = after_potion(id, f)
+	if id == "might":
+		f.might = 1
+	if not g.creative:
+		g.items[id] -= 1
+	save()
+	return true
+
+## пассивные способности купцов вне боя
+func best(ids: Dictionary) -> float:
+	var m := 0.0
+	for f in g.squad:
+		if ids.has(f.id) and not f.camp and f.hp > 0:
+			m = maxf(m, ids[f.id])
+	return m
+func discount() -> float:
+	return best(CUT)
+func luck() -> float:
+	return 0.35 if handy("Большая удача") else 0.2 if handy("Удача") else 0.0
+func lucky() -> bool:
+	return randf() < luck()
+## ставка на победу: [доля золота, сколько от ставки приходит сверху, но не больше]
+func bet() -> Array:
+	return [0.3, 0.7, 300] if handy("Крупная ставка") else [0.2, 0.5, 150] if handy("Ставка") else []
+
+func trader(f: Dictionary) -> bool:
+	return D.units[f.id].tree == "merchant" and not f.camp and f.hp > 0
+func wage_of(id: String) -> int:
+	var w = D.units[id].get("wage")
+	return int(w) if w != null else D.units[id].pay
+func wage(f: Dictionary) -> int:
+	if f.hero or f.hp <= 0 or trader(f):
+		return 0
+	return ceili(wage_of(f.id) * (CAMP if f.camp else 1.0) * (1.0 - discount() * (0.5 if f.camp else 1.0)))
+func purse(f: Dictionary) -> int:
+	return PURSE[clampi(D.units[f.id].tier, 0, 4)] if trader(f) else 0
+## сколько ртов в отряде и лагере. Первый купец не в счёт
+func mouths() -> int:
+	return g.squad.filter(func(f): return f.hp > 0).size() - int(g.squad.any(trader))
+## надбавка за каждого сверх шести: четверть содержания всего отряда, но не меньше EXTRA
+func surcharge() -> int:
+	var k := maxi(0, mouths() - FREE)
+	return ceili(k * maxf(EXTRA * (1.0 - discount()), _wages() * MORE))
+func _wages() -> int:
+	return g.squad.reduce(func(s, f): return s + wage(f), 0)
+func wages() -> int:
+	return _wages() + surcharge()
+func income() -> int:
+	var s := HOME
+	for i in g.places.size():
+		if g.places[i].owner == 1:
+			s += INCOME.get(map.nodes[i].kind, 0)
+	for f in g.squad:
+		s += purse(f)
+	return s + int(best(AID))
+## сколько золота приносит победа над этими врагами, пока без надбавок
+func loot(foes: Array) -> float:
+	return foes.reduce(func(s, id): return s + LOOT[0] + D.units[id].hire * LOOT[1], 0.0)
+
+func tierless(b: String, t: int) -> String:
+	var l: Array = D.units.keys().filter(func(i): var u: Dictionary = D.units[i]; return u.branch == b and u.tier == t and not u.tag)
+	return l.pick_random() if l.size() else D.roots[b][0]
+
+## стоит ли на месте враг в начале похода. Свободны родная деревня, хутор рядом с ней,
+## хижина и святилище, изредка церковь, таверна, лагерь или башня
+func held(i: int) -> bool:
+	match map.nodes[i].kind:
+		"cross", "hut", "shrine":
+			return false
+		"field":
+			return map.hops(i) > 1
+		"church", "tavern", "camp", "tower":
+			return map.hops(i) > 1 and absi(hash([g.get("seed", 0), i, "held"])) % 3 > 0
+	return i != map.start
+
+## охрана места: чем севернее, тем сильнее
+func guard(kind: String, i: int) -> Array:
+	var l = _guard(kind, i)
+	if l.is_empty() or kind in ["dragon", "hydra"]:
+		return l
+	var army := fit_army(l, minf(budget(i) * {castle = 1.25, dungeon = 1.2, gate = 1.3, graves = 0.8, mine = 0.85, mill = 0.55, town = 1.1, village = 0.8, church = 0.85, tavern = 0.8, tower = 0.75, field = 0.6}.get(kind, 1.0), 99999.0 if cap(i) > 2 else budget(i) * 1.1), cap(i))
+	if TRICK_ON and map.hops(i) >= 2 and randf() < TRICK.get(kind, 0.0):  # не раньше второго перехода от деревни, силы столько же
+		for t in 4:
+			var pair := Mind.squad(kind, army, cap(i), kind == "castle" and absi(hash([g.get("seed", 0), i])) % 5 < 2)
+			if pair.size() and power(pair) < power(army) * 1.3:  # чтобы и надпись «сильнее вас» не врала
+				return pair
+	return army
+
+func hostile(i: int) -> bool:
+	return g.places[i].guard.size() > 0 and g.places[i].owner != 1
+
+# ---------------------------------------------------------------- ходьба
+## герой посреди карты, а не в каком-то месте
+func out() -> bool:
+	return g.at.size() > 0
+func halt() -> void:
+	trail = PackedVector2Array()
+	dest = -1
+	flee = false
+## герой теперь в этом месте
+func stand(i: int) -> void:
+	halt()
+	g.node = i
+	g.at = []
+	track = [map.nodes[i].p]
+func tread(p: Vector2) -> void:
+	if track.is_empty() or p.distance_to(track[-1]) > 14:
+		track.append(p)
+		if track.size() > 80:
+			track.pop_front()
+	g.at = [p.x, p.y]
+## как близко подпускает охрана: x — остановят точно, y — могут заметить
+func watch(i: int) -> Vector2:
+	match map.nodes[i].kind:
+		"cross":
+			return Vector2(56, 105)
+		"castle", "gate", "dragon", "hydra":
+			return Vector2(84, 165)
+	return Vector2(72, 135)
+## заметят ли, если пройти у них на виду
+func risk() -> float:
+	return 0.15 if night() else 0.4
+## путь отсюда до точки: известных врагов обходит стороной, если есть где. to — место, куда идём нарочно
+func plan(p: Vector2, to := -1) -> PackedVector2Array:
+	var z: Array = []
+	for i in map.nodes.size():
+		if i != to and scouted(i) and hostile(i):
+			var r = watch(i)
+			z.append([map.nodes[i].p, r.y + 8, 3.0])
+			z.append([map.nodes[i].p, r.x + 8, 40.0])
+	for v in enemies():
+		if not escaped(v) and sees(foe_pos(v)) and foe_pos(v).distance_to(p) > 90:
+			z.append([foe_pos(v), 90.0, 8.0])
+	return ground.path(hero_pos(), p, z)
+## герой шагнул из a в b: чья охрана его поймала? [место, вплотную ли] или []
+func caught(a: Vector2, b: Vector2) -> Array:
+	for i in map.nodes.size():
+		var p: Vector2 = map.nodes[i].p
+		var d = p.distance_to(b)
+		var r = watch(i)
+		if d > r.y + 12 or not hostile(i):
+			g.eyed.erase(i)
+		elif not flee and d < p.distance_to(a):  # кто уходит, того не трогают
+			if d < r.x:
+				return [i, true]
+			if d < r.y and i != dest and not i in g.eyed:
+				g.eyed.append(i)
+				if randf() < risk():
+					return [i, false]
+	return []
+## куда отступить от врага в точке p, чтобы стать дальше r: по своим следам, а без следов — где короче
+func flight(p: Vector2, r: float) -> PackedVector2Array:
+	var l = PackedVector2Array()
+	for k in range(track.size() - 1, -1, -1):
+		l.append(track[k])
+		if track[k].distance_to(p) > r:
+			return l
+	var best = PackedVector2Array()
+	var bc := INF
+	for k in 16:
+		var q = ground.near(p + Vector2.from_angle(k * TAU / 16) * (r + 24), 20)
+		if q != Vector2.INF:
+			var w = ground.path(hero_pos(), q)
+			var c = ground.cost(w)
+			if w.size() and c < bc:
+				bc = c
+				best = w
+	return best
+
+## сколько силы у врагов на этом поясе карты: у начала слабые, на севере настоящие армии
+func budget(i: int) -> float:
+	var h = MapGen.ROWS - 1 - int(map.nodes[i].r)
+	var soft: float = [58.0, 66.0, 86.0, 120.0, 175.0, 290.0][map.hops(i)] if map.hops(i) < 6 else INF
+	return minf(soft, _rows(h))
+func _rows(h: int) -> float:
+	return [62.0, 95.0, 170.0, 290.0, 440.0, 620.0, 800.0, 950.0][clampi(h, 0, 7)]
+
+## самый высокий тир, который можно встретить: рядом с деревней 0 и 1, чуть дальше бывает 2, потом любые
+func cap(i: int) -> int:
+	return [1, 1, 1, 2, 2, 3][map.hops(i)] if map.hops(i) < 6 else 4
+## подгоняет отряд под нужную силу: понижает и убирает лишних или повышает
+func fit_army(l: Array, want: float, top := 4) -> Array:
+	for j in l.size():
+		while D.units[l[j]].tier > top:
+			l[j] = D.units[l[j]].parent if D.units[l[j]].parent != null else ["volk", "kaban"].pick_random()
+		if top == 1 and D.units[l[j]].parent != null and D.units[l[j]].tier == 1 and randf() < 0.6:
+			l[j] = D.units[l[j]].parent
+	for n in 60:
+		var k = power(l)
+		if k > want * 1.08 and l.size() > 1:
+			var hi: Array = l.filter(func(q): return D.units[q].parent != null and D.units[q].tier > 0)
+			if hi.size() and randf() < 0.8:
+				hi.sort_custom(func(a, b): return D.units[a].tier > D.units[b].tier)
+				l[l.find(hi[0])] = D.units[hi[0]].parent
+			else:
+				l.pop_back()
+		elif k < want * 0.85:
+			var j: int = randi() % l.size()
+			var up: Array = D.kids_of(l[j]).filter(func(q): return not D.units[q].tag and D.units[q].tier <= mini(top, 3))
+			if l.size() < 8 and (up.is_empty() or randf() < 0.35):
+				l.append(l[j])
+			elif up.size():
+				l[j] = up.pick_random()
+		else:
+			break
+	return l
+
+## шайки на развилках: появляются заново, поэтому подраться и заработать можно всегда
+const BANDS := [["volk", "volk", "volk"], ["skelet", "skelet", "skelet_luchnik"], ["ub_nayomnik", "op_opolchenets", "luchnik"], ["kaban", "volk", "volk"], ["skelet_voin", "ogonyok"], ["ub_nayomnik", "shut_ulichnyy", "luchnik"], ["volk", "volk", "volk", "volk"]]
+const WEAK := [["kr_krestyanin", "pa_pastukh"], ["ub_nayomnik", "luchnik"], ["skelet", "skelet"], ["op_opolchenets", "luchnik"], ["ogonyok", "ogonyok", "ogonyok"], ["shut_ulichnyy", "ub_nayomnik"], ["volk"], ["kaban"], ["skelet", "skelet_luchnik"], ["pa_pastukh", "volk"]]
+func band(i: int) -> Array:
+	return (WEAK if cap(i) == 1 else BANDS).pick_random().duplicate()
+# ---------------------------------------------------------------- тихие места: после победы там никто не появляется
+func quiet(i: int) -> bool:
+	return float(g.day) + g.tod < float(g.places[i].get("quiet", 0.0))
+## вокруг точки p несколько дней спокойно. Кто туда шёл, поворачивает, и сразу второго боя не будет
+func hush(p: Vector2, r: float, days: float) -> void:
+	var t := time()
+	g.calm = maxf(g.calm, t + 0.4)
+	for i in map.nodes.size():
+		if map.nodes[i].p.distance_to(p) < r:
+			g.places[i].quiet = maxf(g.places[i].get("quiet", 0.0), t + days)
+		if hostile(i) and map.nodes[i].p.distance_to(hero_pos()) < watch(i).y + 12 and not i in g.eyed:
+			g.eyed.append(i)
+	for v in enemies():
+		if v.at.is_empty() and v.next >= 0 and quiet(v.next) and (not quiet(v.node) or map.nodes[v.node].p.distance_to(p) > map.nodes[v.next].p.distance_to(p)):
+			v.pos = map.edge(v.node, v.next).len - v.pos
+			var n: int = v.node
+			v.node = v.next
+			v.next = n
+		v.escape_until = maxf(v.get("escape_until", 0.0), t + 0.2)
+## место, в котором стоит злодей, или -1, если он в пути
+func foe_home(v: Dictionary) -> int:
+	return v.node if v.at.is_empty() and v.next < 0 else -1
+## злодей разбит. Шайки рядом уходят вместе с ним, гарнизоны остаются. Возвращает место, которое он держал, или -1
+func foe_falls(v: Dictionary) -> int:
+	var at = foe_home(v)
+	var p = foe_pos(v)
+	v.alive = false
+	for i in map.nodes.size():
+		if map.nodes[i].kind == "cross" and map.nodes[i].p.distance_to(p) < 230:
+			g.places[i].guard = []
+	g.packs = g.packs.filter(func(e): return foe_pos(e).distance_to(p) > 230)
+	hush(p, 230, 5)
+	return at if at >= 0 and map.nodes[at].kind != "cross" else -1
+## есть ли рядом с местом живой злодей: шайка туда не встанет
+func foe_near(i: int) -> bool:
+	return enemies().any(func(v): return v.get("node", -1) == i or v.get("next", -1) == i or v.get("home", -1) == i or foe_pos(v).distance_to(map.nodes[i].p) < 200)
+## шайка и злодей на одной развилке не стоят: шайка уходит к нему в отряд
+func unstack(v: Dictionary) -> void:
+	if v.alive and foe_home(v) >= 0 and map.nodes[v.node].kind == "cross":
+		g.places[v.node].guard = []
+
+func add_bands(first := false) -> void:
+	var near = reach()
+	var ok: Array = range(map.nodes.size()).filter(func(i): return map.nodes[i].kind == "cross" and i != g.node and map.nodes[i].p.distance_to(hero_pos()) > 200 and not quiet(i) and not foe_near(i))
+	var now: Array = ok.filter(hostile)
+	var idle: Array = ok.filter(func(i): return not hostile(i))
+	var mine = power(alive())
+	idle.shuffle()
+	# рядом всегда есть с кем справиться, иначе из разорения не выбраться
+	if not near.any(func(i): return hostile(i) and power(g.places[i].guard) < mine * 0.8):
+		var here = hero_pos()
+		var l: Array = idle.filter(func(i): return i in near)
+		if l.is_empty():
+			l = near.filter(hostile)
+		l.sort_custom(func(a, b): return map.nodes[a].p.distance_to(here) < map.nodes[b].p.distance_to(here))
+		if l.size():
+			idle.erase(l[0])
+			var k: String = map.nodes[l[0]].kind
+			g.places[l[0]].guard = fit_army(band(l[0]) if k == "cross" else _guard(k, l[0]), clampf(mine * 0.6, 24, maxf(30, budget(l[0]))), cap(l[0]))
+	while now.size() + g.packs.size() < 7 and idle.size() and (first or randf() < 0.6):
+		var i: int = idle.pop_back()
+		g.places[i].guard = fit_army(band(i), budget(i) * randf_range(0.7, 0.98), cap(i))
+		now.append(i)
+
+## куда можно дойти, не проходя сквозь чужие заставы (сами заставы на краю входят)
+func reach() -> Array:
+	var seen := {g.node: 1}
+	var q = [g.node]
+	while q.size():
+		var n: int = q.pop_back()
+		for e in map.adj[n]:
+			if not seen.has(e[0]):
+				seen[e[0]] = 1
+				if not hostile(e[0]):
+					q.append(e[0])
+	return seen.keys()
+
+func _guard(kind: String, i: int) -> Array:
+	# 0 у начала, до 2 на севере
+	var r: int = map.nodes[i].r
+	var h = MapGen.ROWS - 1 - r
+	var t = func(a: int) -> int: return clampi(a + int(h / 2.6), 0, 4)
+	match kind:
+		"castle":
+			return [tierless("militia", t.call(1)), tierless("militia", 1), tierless("militia", 1), tierless("archer", 1), tierless("archer", 1)]
+		"mine":
+			return [tierless("peasant", t.call(1)), tierless("peasant", 1), tierless("shepherd", 1), "kr_krestyanin"].slice(0, 3 + mini(1, h / 3))
+		"dungeon":
+			return [tierless("skeleton", t.call(2)), tierless("skeleton", 1), "skelet", "skelet", "skelet_luchnik"] + (["ogonyok"] if h > 3 else [])
+		"graves":
+			return ["skelet", "skelet", "skelet"] + (["skelet_voin"] if h > 1 else [])
+		"lair":
+			return (["volk", "volk", "volk", "kaban"] if h < 3 else ["medved", "staryy_volk" if D.units.has("staryy_volk") else "volk", "volk", "sekach"])
+		"dragon":
+			return Lair.pack("dragon", map.ice())
+		"hydra":
+			return Lair.pack("hydra", false)
+		"gate":
+			return [tierless("giant", 1), tierless("militia", 2), tierless("archer", 2), tierless("militia", 1), tierless("archer", 1)]
+		"mill", "field":
+			return ["kr_krestyanin", "kr_krestyanin"]
+		"town":
+			return [tierless("militia", t.call(1)), tierless("militia", 1), "ub_nayomnik", "ub_nayomnik", tierless("archer", 1)]
+		"village":
+			return ["ub_nayomnik", "ub_nayomnik", "luchnik"] + ([tierless("assassin", t.call(1))] if h > 2 else [])
+		"church":
+			return ["skelet", "skelet", "skelet_luchnik"] + (["prizrak"] if h > 2 else [])
+		"tavern":
+			return ["ub_nayomnik", "shut_ulichnyy", "ub_nayomnik", tierless("jester", t.call(0))]
+		"camp":
+			return [tierless("assassin", t.call(1)), "op_kopeyshchik", "ub_nayomnik", "pa_kochevnik"]
+		"tower":
+			return ["luchnik", tierless("archer", t.call(0)), "op_opolchenets"]
+	return []
+
+func power(l: Array) -> float:
+	var s := 0.0
+	for f in l:
+		var u: Dictionary = D.units[f.id if f is Dictionary else f]
+		var hp: float = f.hp if f is Dictionary else u.hp
+		var b: Dictionary = Items.bonus(f.get("items", [])) if f is Dictionary else {hp = 0, atk = 0, def = 0}
+		s += sqrt(maxf(0, hp + (b.hp if hp > 0 else 0)) * (1 + (u.def + b["def"]) * 0.07) * (u.atk + b.atk) * (1.15 if u.range > 1 else 1.0)) * (Lair.weight(f) if f is String else 1.0)
+	return s * sqrt(maxf(1, l.size()))
+func threat(l: Array) -> Array:
+	var k = power(l) / maxf(1.0, power(alive()))
+	if k < 0.6:
+		return ["слабее вас", D.GREEN]
+	if k < 1.0:
+		return ["равный", D.GOLD]
+	if k < 1.6:
+		return ["опасно", Color("ffb04a")]
+	return ["очень опасно", D.RED]
+
+## кого вообще можно нанять: новобранцы и первый тир, без великанов
+func for_hire(id: String) -> bool:
+	return D.units.has(id) and D.units[id].tier <= 1 and D.units[id].tree != "giant" and D.units[id].branch != "giant"
+func stock(i: int) -> Array:
+	var p: Dictionary = g.places[i]
+	var k: String = map.nodes[i].kind
+	if (p.stock.is_empty() and p.day == 0) or g.day - int(p.day) >= 3:
+		p.day = g.day
+		p.stock = []
+		var l: Array = HIRE.get(k, [])
+		var low = int(best({perekupshchik = 1, schastlivchik = 1, glava_gildii = 1}))
+		for n in (4 if l.size() > 2 else l.size() + 1):
+			if l.size():
+				var id: String = l.pick_random()
+				while D.units[id].tier < low or (randf() < 0.2 + g.day * 0.01 and D.units[id].tier == 0):
+					var kk: Array = D.kids_of(id).filter(func(q): return not D.units[q].tag and for_hire(q))
+					if kk.is_empty():
+						break
+					id = kk.pick_random()
+				p.stock.append(id)
+		if k == "village" and g.squad.size() < 3:
+			p.stock.append("oborvanets")
+	return p.stock
+
+func hire(i: int, n: int) -> String:
+	var p: Dictionary = g.places[i]
+	var id: String = p.stock[n]
+	var c = price(id)
+	if g.squad.size() >= 12:
+		return "Отряд полон: 12 бойцов"
+	if not can(c):
+		return "Не хватает золота"
+	if c and lucky():
+		c = 0
+		say("Удача! Боец пошёл за вами бесплатно")
+	pay(c)
+	p.stock.remove_at(n)
+	add(id)
+	return ""
+
+func add(id: String) -> void:
+	var f = man(id)
+	f.camp = front().size() >= 8
+	g.squad.append(f)
+	rows()
+
+func price(id: String) -> int:
+	if id == "oborvanets" and alive().size() <= 1 and g.gold < 30:
+		return 0
+	return roundi(D.units[id].hire * cheap())
+
+## сколько опыта до повышения, 0 — выше некуда
+func need(id: String) -> int:
+	if D.kids_of(id).is_empty():
+		return 0
+	var x = D.units[id].get("xp")
+	return int(x) if x != null else D.NEED.get(D.units[id].tier, 9999)
+func ready_up(f: Dictionary) -> bool:
+	return D.kids_of(f.id).size() > 0 and (g.creative or f.xp >= need(f.id))
+
+func allowed(id: String) -> String:
+	var u: Dictionary = D.units[id]
+	if not u.tag or g.creative:
+		return ""
+	var need: String = str(u.tag)
+	for f in g.squad:
+		var c: String = f.id
+		while c != "" and c != null:
+			if D.units[c].name == need:
+				return ""
+			c = D.units[c].parent if D.units[c].parent != null else ""
+	return "Нужен %s в отряде" % need
+
+func promote(f: Dictionary, id: String) -> void:
+	var n: Dictionary = D.units[id]
+	if not g.creative:
+		f.xp = maxi(0, f.xp - need(f.id))
+	if own_row(f.id) != own_row(id) and f.get("row", -1) == own_row(f.id):  # взял лук: теперь ему место сзади
+		f.erase("row")
+	var part = float(f.hp) / maxf(1, f.max)
+	f.id = id
+	f.max = n.hp
+	f.hp = maxi(1, roundi(n.hp * part)) if part > 0 else 0
+
+func heal_cost() -> int:
+	var s := 0.0
+	for f in g.squad:
+		if f.hp > 0:
+			s += (1.0 - float(f.hp) / f.max) * (6 + 5 * maxi(0, D.units[f.id].tier))
+	return ceili(s)
+func heal_all(k := 1.0) -> void:
+	for f in g.squad:
+		if f.hp > 0:
+			f.hp = mini(f.max, f.hp + ceili(f.max * k))
+
+func say(s: String) -> void:
+	log_.append([s, Time.get_ticks_msec()])
+	if log_.size() > 4:
+		log_.pop_front()
+
+## прошло dt дня
+func pass_time(dt: float) -> bool:
+	var was = night()
+	g.tod += dt
+	var fresh_day := false
+	if not was and night():
+		Snd.ui("night_falls", 0.6)
+		say("Наступила ночь")
+	if g.tod >= 1.0:
+		g.tod -= 1.0
+		fresh_day = true
+		new_day()
+	_foes(dt)
+	chase.step(dt)
+	return fresh_day
+
+## сидит ли на этом месте дракон: сначала на своей горе, а после поражения, может быть, в дальнем логове
+func perched(i: int) -> bool:
+	return not g.places[i].done and (map.nodes[i].kind == "dragon" or int(g.get("drake", {}).get("at", -1)) == i)
+## хозяин места, если он ещё жив: дракон или гидра. Пусто — обычная охрана
+func lord(i: int) -> String:
+	return g.places[i].guard[0] if not g.places[i].done and g.places[i].guard.size() and (map.nodes[i].kind == "hydra" or perched(i)) and Lair.LORD.has(g.places[i].guard[0]) else ""
+## дракона победили: он улетает. С горы — в дальние края и через несколько дней ещё вернётся, из логова — насовсем
+func drake_off(i: int) -> void:
+	g.drake = {from = i, at = -1, back = g.day + 6 + randi() % 4 if map.nodes[i].kind == "dragon" else 0, off = true}
+func drake_back() -> void:
+	var d: Dictionary = g.get("drake", {})
+	if d.is_empty() or d.get("off", false) or int(d.at) >= 0 or int(d.back) <= 0 or g.day < int(d.back):
+		return
+	var l: Array = range(map.nodes.size()).filter(func(i): return map.nodes[i].kind == "lair" and i != g.node and map.nodes[i].p.distance_to(hero_pos()) > 420)
+	if l.is_empty():
+		return
+	l.sort_custom(func(a, b): return map.nodes[a].p.distance_to(hero_pos()) > map.nodes[b].p.distance_to(hero_pos()))
+	var i: int = l[0]
+	d.at = i
+	d.back = 0
+	g.places[i].guard = Lair.pack("dragon", map.ice(), true)
+	g.places[i].done = false
+	say("Ходят слухи: дракона видели в дальних краях, «%s»" % map.nodes[i].name)
+
+func new_day() -> void:
+	g.day += 1
+	drake_back()
+	var inc = income()
+	var w = wages()
+	Snd.ui("new_day", 0.6)
+	if not g.creative:
+		g.gold += inc - w
+		if g.gold < 0:
+			g.gold = 0
+			g.unpaid += 1
+			say("Нечем платить отряду! День %d" % g.unpaid)
+			if g.unpaid >= 3:
+				var l: Array = g.squad.filter(func(f): return not f.hero)
+				l.sort_custom(func(a, b): return wage(a) > wage(b))
+				if l.size():
+					dismiss(l[0])
+					say("%s уходит: не заплатили" % l[0].name)
+				g.unpaid = 0
+		else:
+			g.unpaid = 0
+			say("День %d. Доход %d, отряду %d" % [g.day, inc, w])
+	for f in g.squad:
+		if f.hp > 0:
+			f.hp = mini(f.max, f.hp + ceili(f.max * 0.06))
+	add_bands()
+	if g.day % 8 == 0:  # злодеи крепнут
+		for v in g.foes:
+			if v.alive and not FOES[v.k].get("boss"):
+				var i: int = randi_range(1, maxi(1, v.army.size() - 1))
+				if i < v.army.size():
+					var k: Array = D.kids_of(v.army[i]).filter(func(q): return D.units[q].tier < 4)
+					if k.size():
+						v.army[i] = k.pick_random()
+	save()
+
+# Northern baron defends his territory; rival lords advance gradually.
+# Early progression cannot be cut off by an endgame army on the first roads.
+func patrol_row(v: Dictionary) -> int:
+	if FOES[v.k].get("boss"):
+		return maxi(2, int(map.nodes[v.node].r))
+	return maxi(int(map.nodes[v.node].r), mini(MapGen.ROWS - 2, 3 + int((g.day - 1) / 7)))
+
+func escaped(v: Dictionary) -> bool:
+	return float(g.day) + g.tod < float(v.get("escape_until", 0.0))
+
+func _foes(dt: float) -> void:
+	for v in g.foes:
+		if not v.alive or v.at.size():
+			continue
+		if v.next < 0:
+			v.wait -= dt
+			if v.wait <= 0:
+				if FOES[v.k].get("boss") and randf() < 0.55:
+					v.wait = 0.5
+					continue
+				var l: Array = map.adj[v.node].map(func(e): return e[0])
+				var limit = patrol_row(v)
+				l = l.filter(func(i): return i != map.start and map.nodes[i].kind != "dragon" and map.nodes[i].r <= limit and not quiet(i) and not g.foes.any(func(o): return o != v and o.alive and (o.node == i or o.next == i)))
+				if l.is_empty():
+					v.wait = 0.3
+					continue
+				var good = l.filter(func(i): return INCOME.has(map.nodes[i].kind) and g.places[i].owner != v.k + 2)
+				v.next = (good if good.size() and randf() < 0.6 else l).pick_random()
+				v.pos = 0.0
+		else:
+			var was = foe_pos(v)
+			v.pos += dt * 640.0 * Chase.pace(v.army)
+			var now = foe_pos(v)
+			for o in g.foes:  # дорогу занял другой злодей: поворачиваем
+				if o.alive and o.k != v.k and foe_pos(o).distance_to(now) < 50 and foe_pos(o).distance_to(now) < foe_pos(o).distance_to(was):
+					v.pos = map.edge(v.node, v.next).len - v.pos
+					var n: int = v.node
+					v.node = v.next
+					v.next = n
+					break
+			if v.pos >= map.edge(v.node, v.next).len:
+				v.node = v.next
+				v.next = -1
+				v.pos = 0.0
+				foe_comes(v)
+## злодей дошёл до места v.node
+func foe_comes(v: Dictionary) -> void:
+	v.wait = randf_range(0.4, 1.1)
+	unstack(v)
+	var p: Dictionary = g.places[v.node]
+	if INCOME.has(map.nodes[v.node].kind) and p.owner != v.k + 2:
+		if p.owner == 1:
+			say("%s отнял: %s" % [FOES[v.k].short, map.nodes[v.node].name])
+			Snd.ui("village_gate", 0.7)
+			p.lost = true  # было вашим: на странице места так и сказано
+		p.owner = v.k + 2
+		p.guard = guard(map.nodes[v.node].kind, v.node)  # уходит дальше, а своих людей оставляет
+
+func time() -> float:
+	return float(g.day) + g.tod
+## все, кто ходит по карте: злодеи и шайки, снявшиеся с развилок
+func enemies() -> Array:
+	return g.foes.filter(func(v): return v.alive) + g.packs
+func title(e: Dictionary) -> String:
+	return FOES[e.k].name if e.has("k") else "Стая" if chase.beast(e.army) else "Шайка"
+## быстрота отряда героя: средняя инициатива всех живых
+func pace() -> float:
+	return Chase.pace(g.squad.filter(func(f): return f.hp > 0))
+## фигурки врагов для карты: [где, кто, цвет, куда смотрит, идёт ли, 2 злодей или 1 шайка, hunt/flee/пусто]
+func walkers() -> Array:
+	var h = hero_pos()
+	var l: Array = []
+	for v in g.foes:
+		if v.alive:
+			var road: bool = v.at.is_empty() and v.next >= 0
+			l.append([foe_pos(v), v.army[0], FOES[v.k].tint, (1 if map.nodes[v.next].p.x > map.nodes[v.node].p.x else -1) if road else v.get("face", 1) if v.at.size() else 1, road or v.at.size() and v.get("going", false), 2, v.get("mode", "")])
+	for e in g.packs:
+		l.append([foe_pos(e), e.army[0], Color.WHITE, e.get("face", 1), e.get("going", false), 1, e.mode])
+	for n in map.nodes.size():
+		if map.nodes[n].kind == "cross" and hostile(n) and foe_at(n).is_empty():
+			l.append([map.nodes[n].p, g.places[n].guard[0], Color.WHITE, 1 if h.x > map.nodes[n].p.x else -1, false, 1, ""])
+	return l
+
+func foe_pos(v: Dictionary) -> Vector2:
+	if v.at.size():
+		return Vector2(v.at[0], v.at[1])
+	return map.nodes[v.node].p if v.next < 0 else map.along(v.node, v.next, v.pos)
+func hero_pos() -> Vector2:
+	return Vector2(g.at[0], g.at[1]) if out() else map.nodes[g.node].p
+
+## кто стоит на месте: злодей или охрана
+func foe_at(i: int) -> Dictionary:
+	for v in g.foes:
+		if v.alive and foe_home(v) == i and not escaped(v):
+			return v
+	return {}

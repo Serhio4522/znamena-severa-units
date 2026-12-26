@@ -1,0 +1,874 @@
+class_name World
+extends Node2D
+## Карта похода: земля, мосты, лес, дома, отряды, ночь и туман
+
+var map: MapGen
+var cam := Vector2(700, 1900)
+var zoom := 0.62
+var strips: Array = []
+var ground := Node2D.new()  # живой шейдер земли: пока картинка не готова и за краем карты
+var bare := Node2D.new()  # готовая картинка земли
+var bake := SubViewport.new()  # земля точка в точку: рисуется один раз, потом обновляется только вода
+var pen := Node2D.new()
+var bands: Array = []  # какие полосы земли ещё не нарисованы
+var ready_ := false
+var pools: Array = []  # полосы с водой
+var flow := 0.0
+var veil := SubViewport.new()  # туман в треть размера: его клубы и так из крупных точек
+var puff := Node2D.new()
+var puff_t := 0.0
+var veil_at := Vector2.ZERO  # левый верхний угол картинки тумана на карте
+var puff_at := Vector3.ZERO
+var flat := Node2D.new()  # мосты: лежат на земле, под деревьями и отрядами
+var under := Node2D.new()  # дальняя половина обводки: за домами и деревьями
+var top := Node2D.new()
+var embers := Node2D.new()  # тлеющие угольки: докуда видит охрана
+var ember_l: Array = []  # [середина, радиус]
+var ember_t := 1.0
+var ember_pic: ImageTexture
+var beat := 0.0
+var dark := Node2D.new()
+var mist := Node2D.new()
+var gm: ShaderMaterial
+var nm: ShaderMaterial
+var fm: ShaderMaterial
+var fog_tex: ImageTexture
+var now_tex: Array = []  # прошлый и нынешний взгляд героя: один плавно переходит в другой
+var now_t := 0.0
+var decks: Array = []  # [картинка, где рисовать]
+var birds: Array = []
+var pick := -1
+var hover := -1
+var route: Array = []
+var dot := Vector2.INF  # точка тропинки под курсором
+var face := 1
+var walking := false
+const FIG := 0.7  # рост фигурок на карте. В бою они прежние
+var tall := {}  # клетка 64x64 -> деревья, горы и дома, за которыми фигурку может быть не видно
+var aside := Vector2.ZERO  # у места герой встаёт сбоку, чтобы не закрывать дом
+
+func _ready() -> void:
+	gm = ShaderMaterial.new()
+	gm.shader = load("res://shaders/ground.gdshader")
+	gm.set_shader_parameter("noise", load("res://art/noise.png"))
+	ground.material = gm
+	ground.draw.connect(_ground)
+	add_child(ground)
+	var bm = ShaderMaterial.new()
+	bm.shader = load("res://shaders/bed.gdshader")
+	bare.material = bm
+	bare.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	bare.draw.connect(func(): bare.draw_texture(bake.get_texture(), Vector2.ZERO))
+	bare.visible = false
+	ground.add_child(bare)
+	for q in [[bake, pen, Vector2i(MapGen.W, MapGen.H)], [veil, puff, Vector2i(192, 384)]]:
+		q[0].size = q[2]
+		q[0].disable_3d = true
+		q[0].gui_disable_input = true
+		q[0].render_target_clear_mode = SubViewport.CLEAR_MODE_NEVER
+		q[0].render_target_update_mode = SubViewport.UPDATE_DISABLED
+		q[0].add_child(q[1])
+	pen.material = gm
+	pen.draw.connect(_pen)
+	veil.transparent_bg = true
+	add_child(flat)
+	flat.draw.connect(_decks)
+	add_child(under)
+	under.draw.connect(_under)
+	add_child(top)
+	top.draw.connect(_top)
+	embers.show_behind_parent = true
+	embers.material = ShaderMaterial.new()
+	embers.material.shader = load("res://shaders/ember.gdshader")
+	embers.draw.connect(_embers)
+	top.add_child(embers)
+	add_child(dark)
+	nm = ShaderMaterial.new()
+	nm.shader = load("res://shaders/night.gdshader")
+	dark.material = nm
+	dark.draw.connect(_fill.bind(dark))
+	add_child(mist)
+	fm = ShaderMaterial.new()
+	fm.shader = load("res://shaders/fog.gdshader")
+	fm.set_shader_parameter("noise", load("res://art/noise.png"))
+	fm.set_shader_parameter("world", Vector2(MapGen.W, MapGen.H))
+	puff.material = fm
+	puff.draw.connect(func(): puff.draw_rect(Rect2(veil_at, Vector2(veil.size) * 3), Color.WHITE))
+	mist.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	mist.draw.connect(func(): mist.draw_texture_rect(veil.get_texture(), Rect2(veil_at, Vector2(veil.size) * 3), false))
+	add_child(bake)
+	add_child(veil)
+	RenderingServer.frame_post_draw.connect(_drawn)
+	for i in 9:
+		birds.append([randf() * MapGen.W, randf() * MapGen.H, randf_range(26, 44), randf() * 9])
+
+func _fill(n: Node2D) -> void:
+	n.draw_rect(Rect2(-700, -700, MapGen.W + 1400, MapGen.H + 1400), Color.WHITE)
+
+## что сейчас на экране, в точках карты
+func _seen(more := 0.0) -> Rect2:
+	var v = get_viewport_rect().size
+	return Rect2((-position / zoom).floor(), (v / zoom).ceil()).grow(more)
+## земля: пока картинка не готова, рисует живой шейдер; потом он остаётся только за краем карты
+func _ground() -> void:
+	if not ready_:
+		_fill(ground)
+		return
+	for r in [Rect2(-700, -700, MapGen.W + 1400, 700), Rect2(-700, MapGen.H, MapGen.W + 1400, 700), Rect2(-700, 0, 700, MapGen.H), Rect2(MapGen.W, 0, 700, MapGen.H)]:
+		ground.draw_rect(r, Color.WHITE)
+func _pen() -> void:
+	if bands.size():
+		pen.draw_rect(bands[0], Color.WHITE)
+		return
+	var see := _seen(6)
+	for q in pools:
+		var c: Rect2 = q.intersection(see)
+		if c.has_area():
+			pen.draw_rect(c, Color.WHITE)
+## земля печётся полосами, по одной за кадр: карта открывается без рывка
+func _bake() -> void:
+	ready_ = false
+	bare.visible = false
+	ground.queue_redraw()
+	bands.clear()
+	for i in 8:
+		bands.append(Rect2(0, MapGen.H / 8.0 * i, MapGen.W, MapGen.H / 8.0))
+	pen.queue_redraw()
+func _drawn() -> void:
+	if bands.is_empty() or bake.render_target_update_mode == SubViewport.UPDATE_DISABLED or not visible:
+		return
+	bake.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	bands.pop_front()
+	if bands.is_empty():
+		ready_ = true
+		bare.visible = true
+		ground.queue_redraw()
+		bare.queue_redraw()
+	else:
+		pen.queue_redraw()
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_RESUMED and map:  # телефон мог забыть картинку, пока игра была свёрнута
+		_bake()
+## где на карте вода: полосы по 32 точки, соседние слиты
+func _wet() -> void:
+	pools.clear()
+	var im: Image = map.mask.get_image()
+	var b := im.get_data()
+	var mw := im.get_width()
+	var mh := im.get_height()
+	for j in range(0, mh, 8):
+		var from := -1
+		for i in range(0, mw + 8, 8):
+			var on := false
+			if i < mw:
+				for z in 16:
+					var u := mini(mw - 1, i + z % 4 * 2 + 1)
+					var v := mini(mh - 1, j + z / 4 * 2 + 1)
+					if b[(v * mw + u) * 4] > 34:
+						on = true
+						break
+			if on and from < 0:
+				from = i
+			elif not on and from >= 0:
+				pools.append(Rect2(from * 4, j * 4, (i - from) * 4, 32).intersection(Rect2(0, 0, MapGen.W, MapGen.H)))
+				from = -1
+
+func build(m: MapGen, mat: Material) -> void:
+	map = m
+	_wet()
+	hover = -1
+	for s in strips:
+		s.hide()
+		s.queue_free()
+	strips.clear()
+	gm.set_shader_parameter("mask", m.mask)
+	gm.set_shader_parameter("trail", m.trail)
+	gm.set_shader_parameter("world", Vector2(MapGen.W, MapGen.H))
+	for q in [top, flat]:
+		q.material = mat
+		q.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	gm.set_shader_parameter("shift", Vector2(S.g.seed % 997, S.g.seed % 613))
+	_bake()
+	fog_tex = ImageTexture.create_from_image(Image.create_from_data(S.FW, S.FH, false, Image.FORMAT_L8, S.fog))
+	fm.set_shader_parameter("fog", fog_tex)
+	var im = Image.create_from_data(S.FW, S.FH, false, Image.FORMAT_L8, S.now)
+	now_tex = [ImageTexture.create_from_image(im), ImageTexture.create_from_image(im)]
+	S.now_new = true
+	decks.clear()
+	for b in m.bridges:
+		var stone = m.snowy(b[0]) or m.nodes.any(func(q): return q.kind in ["castle", "town", "gate", "church"] and q.p.distance_to(b[0]) < 230)
+		decks.append(deck(b[0], b[1], b[2], m.snowy(b[0]), stone, int(b[0].x) % 997))
+	flat.queue_redraw()
+	tall.clear()
+	for p in m.props:
+		if D.land[p[0]][3] * p[3] > 24:
+			_tall(p[0], Vector2(p[1], p[2]), p[3], p[2], -1)
+	for i in m.nodes.size():
+		if m.nodes[i].kind != "cross":
+			_tall(m.look(i, 1 if m.ROOM.has(m.nodes[i].kind) else 0), m.nodes[i].p + Vector2(0, 18), 1.0, m.nodes[i].p.y + 12, i)
+	var n := 26
+	var hh = MapGen.H / float(n)
+	var lists: Array = []
+	for i in n:
+		lists.append([])
+	for p in m.props:
+		lists[clampi(int(p[2] / hh), 0, n - 1)].append([p[2], p])
+	for i in m.nodes.size():
+		if m.nodes[i].kind != "cross":
+			lists[clampi(int(m.nodes[i].p.y / hh), 0, n - 1)].append([m.nodes[i].p.y + 12, i])
+	for i in n:
+		var l: Array = lists[i]
+		l.sort_custom(func(a, b): return a[0] < b[0])
+		var s = Node2D.new()
+		s.material = mat
+		s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		s.draw.connect(_strip.bind(s, _pack(l)))
+		strips.append(s)
+		add_child(s)
+		move_child(s, 3 + i)
+
+## мост точка в точку вдоль тропинки. Старый деревянный или каменный (у городов и в снегах): толщина, опоры в воде, перила, тень на реке
+func deck(c: Vector2, way: Vector2, L: float, snow: bool, stone: bool, no: int) -> Array:
+	const N := 250
+	var im = Image.create(N, N, false, Image.FORMAT_RGBA8)
+	var d = way if way.y <= 0 else -way
+	var n = d.orthogonal()
+	if n.y < 0 or absf(n.y) < 0.02 and n.x < 0:
+		n = -n  # n смотрит к зрителю: этот бок видно
+	var side = absf(n.y)  # насколько видно бок
+	var half = 15.0 if stone else 14.0
+	var o = Vector2(N / 2.0, N / 2.0 + 10).round()
+	var r = RandomNumberGenerator.new()
+	r.seed = no * 977 + 5
+	var h = func(a: float, b: float) -> float: return fposmod(sin(a * 12.9898 + b * 78.233 + no * 3.7) * 43758.5453, 1.0)
+	var put = func(p: Vector2, col: Color) -> void:
+		if p.x >= 0 and p.y >= 0 and p.x < N and p.y < N:
+			im.set_pixelv(Vector2i(p), col)
+	var arc = 9.0 if stone else 5.0
+	var lift = func(s: float) -> float: return 5.0 + arc * cos(PI * clampf(s / L, -0.5, 0.5))
+	var ink = Color("0e0b10")
+	var wood: Array = ["241a18", "38291f", "4d3a2a", "635038", "7d6a4c", "94835f"].map(func(q): return Color(q))
+	var rock: Array = ["1a1a20", "2c2c33", "424248", "5a5a5c", "747370", "918f86"].map(func(q): return Color(q))
+	if snow:
+		wood = ["241f22", "3a3234", "524a4a", "6b6462", "86807c", "a19d98"].map(func(q): return Color(q))
+	var white: Array = [Color("8ea4b4"), Color("b9cad3"), Color("dbe6ea")]
+	var P: Array = rock if stone else wood
+	var wet = L / 2 - 17  # дальше этого уже берег
+	# тень на воде: рваная снизу
+	for y in N:
+		for x in N:
+			var q = Vector2(x + 0.5, y + 0.5) - o - Vector2(7, 9)
+			var s = q.dot(d)
+			var t = q.dot(n)
+			if absf(s) < wet and absf(t) < half + 2 + 2.5 * sin(s * 0.33 + y * 0.9) and (x + y) % 2 + int(absf(t) < half - 2) > 0:
+				im.set_pixel(x, y, Color(0.01, 0.03, 0.06, 0.55))
+	# опоры стоят в воде
+	var spans = maxi(2, int(L / 46.0))
+	for i in range(1, spans + (1 if stone else 1)):
+		var s = -L / 2 + L * i / float(spans + 1) * 1.0
+		if absf(s) > wet - 2:
+			continue
+		for e in [-1, 1]:
+			var top: Vector2 = o + d * s + n * (half - (1 if stone else 2)) * e - Vector2(0, lift.call(s) - 3)
+			var w = 7 if stone else 3
+			var foot = int(lift.call(s)) + (9 if e > 0 or side < 0.5 else 5)
+			for y in range(0, foot + 1):
+				for x in range(-w, w + 1):
+					var edge = absi(x) == w
+					var v = 3.4 - (x + w) / float(w) * 1.5 - (1.3 if y > foot - 4 else 0.0) - (1.0 if y < 4 else 0.0) + (h.call(x * 0.31 if not stone else floorf((x + (y / 4) % 2 * 3) / 6.0), floorf(y / 4.0) if stone else x) - 0.5) * 1.3
+					if stone and (y % 4 == 3 or posmod(x + (y / 4) % 2 * 3, 6) == 0):
+						v -= 1.2
+					put.call(top + Vector2(x, y), ink if edge else P[clampi(int(v), 0, 5)])
+			for x in range(-w - 4, w + 5):  # вода вокруг опоры
+				var y = foot + (1 if absi(x) < w else 0) - (1 if absi(x) > w + 1 else 0)
+				if h.call(x, s) > 0.28:
+					put.call(top + Vector2(x, y), Color(0.42, 0.50, 0.48))
+				if h.call(x + 9, s) > 0.5 and absi(x) < w + 2:
+					put.call(top + Vector2(x, y + 3), Color(0.24, 0.33, 0.34))
+	# бок настила: балка под досками или каменная стенка с арками
+	for i in int(L / 0.5):
+		var s = -L / 2 + i * 0.5
+		var low = (lift.call(s) + 4 if stone else 5.0) if side > 0.12 else 3.0
+		low *= clampf((L / 2 - absf(s)) / 12.0, 0.0, 1.0)  # к берегу бок уходит в землю
+		var bay = fposmod((s / L + 0.5) * (spans + 1), 1.0)
+		var hole = stone and absf(s) < wet and side > 0.3
+		for y in range(-1, int(low) + 1):
+			var p: Vector2 = o + d * s + n * half - Vector2(0, lift.call(s) - y)
+			var v = 2.6 - y * 0.16 + (h.call(floorf(s / 7.0 + (floorf(y / 4.0) if stone else 0.0) * 0.5), floorf(y / 4.0)) - 0.5) * 1.5
+			if stone and (posmod(y, 4) == 3 or fposmod(s + floorf(y / 4.0) * 3.5, 7.0) < 0.8):
+				v -= 1.1
+			if hole and y > 4 + 9 * pow(absf(bay - 0.5) * 2.0, 2.2):
+				continue
+			if hole and y > 3 + 9 * pow(absf(bay - 0.5) * 2.0, 2.2):
+				v = 0.0
+			if not stone and y > 3:
+				v = 0.0
+			put.call(p, P[clampi(int(v), 0, 5)])
+	# настил: каждая точка экрана ищет своё место на мосту
+	for y in N:
+		for x in N:
+			var q = Vector2(x + 0.5, y + 0.5) - o
+			var s = q.dot(d)
+			if absf(s) > L / 2 + 12 or absf(q.dot(n)) > half + 18:
+				continue
+			for z in 2:
+				s = (q + Vector2(0, lift.call(s))).dot(d)
+			var t = (q + Vector2(0, lift.call(s))).dot(n)
+			var col = ink
+			if stone:
+				if absf(t) > half or absf(s) > L / 2 - 2 + 4 * h.call(floorf(t / 5.0), 3.0):
+					continue
+				var row = floorf(s / 5.0)
+				var u = t + (4.0 if int(row) % 2 else 0.0) + h.call(row, 1.0) * 3
+				var a = fposmod(s, 5.0)
+				var b = fposmod(u, 8.0)
+				var v = 2.3 + h.call(row, floorf(u / 8.0)) * 1.9 - (0.9 if absf(t) > half - 5 else 0.0)
+				if a < 1.0 or b < 1.0:
+					v = 1.0
+				elif a > 3.8 and d.y < -0.5 or b < 2.0:
+					v += 0.7
+				col = rock[clampi(int(v), 0, 5)]
+				if h.call(row * 1.3, floorf(u / 8.0) + 40) > 0.90:
+					col = col.lerp(Color("35452a"), 0.6)
+			else:
+				var k = floorf(s / 6.0)
+				var a = fposmod(s, 6.0)
+				var rag = half + 1.6 - 3.4 * h.call(k, 11.0 + signf(t))
+				if absf(t) > rag or absf(s) > L / 2 - 1:
+					continue
+				var gone = h.call(k, 23.0) > 0.93 and absf(s) < wet
+				if gone and t * (1 if h.call(k, 5.0) > 0.5 else -1) > -2:
+					if a > 1.0 and a < 5.5:
+						col = Color(0.03, 0.06, 0.08)
+				elif a >= 1.0:
+					var v = 1.7 + h.call(k, 2.0) * 1.9 + (h.call(k * 7.0 + floorf(a), floorf(t / (4.0 + 5 * h.call(k, 8.0)))) - 0.5) * 1.1
+					v += 0.8 if a < 2.0 else -0.7 if a > 5.0 else 0.0
+					v -= 0.8 if absf(t) > half - 4 else 0.0
+					col = wood[clampi(int(v), 0, 5)]
+					if absf(absf(t) - half + 5) < 0.6 and a > 2.5 and a < 3.6:
+						col = ink  # гвозди
+					elif h.call(floorf(s / 3.0), floorf(t / 3.0)) > 0.965:
+						col = col.lerp(Color("3c4c2c"), 0.7)
+			if snow and col != ink:
+				var f = h.call(floorf(s / 4.0 + t * 0.21), floorf(t / 4.0)) * 0.5 + 0.5 * absf(t) / half
+				if f > 0.66:
+					col = white[clampi(int((f - 0.66) * 9), 0, 2)]
+			# у берегов на мост нанесло земли
+			var bank = (absf(s) - L / 2 + 13) / 13.0
+			if bank > h.call(x * 0.37, y * 0.61) + 0.1:
+				col = (Color("4b5766") if snow else Color("4a3a28")).lerp(Color("6b7887") if snow else Color("6b5539"), h.call(x, y))
+			im.set_pixel(x, y, col)
+	# перила: сперва дальние
+	for e in [-1, 1]:
+		var hi = 6.0 if stone else 11.0
+		var posts = maxi(3, int(L / (30.0 if stone else 19.0)))
+		var at = func(s: float) -> Vector2: return o + d * s + n * (half - 1) * e - Vector2(0, lift.call(s))
+		if stone:  # низкая стенка из блоков
+			var steep = absf(d.y) > 0.7
+			for i in int(L / 0.5):
+				var s = L / 2 - i * 0.5 if steep else -L / 2 + i * 0.5  # от дальнего конца к ближнему
+				if h.call(floorf(s / 9.0), 60.0 + e) > 0.93:
+					continue
+				var p: Vector2 = at.call(s)
+				var wide = 2 + int(2.5 * absf(d.y))
+				for y in range(-int(hi) - 2, 2):
+					for x in range(-wide, wide + 1):
+						if absf(d.x) > 0.7 and x != 0:
+							continue
+						var cap = y < -int(hi) + 1
+						var v = (4.0 if cap else 2.4 - (x + wide) * 0.22) + (h.call(floorf(s / 9.0), 7.0 + e) - 0.5) * 1.3 - (1.3 if fposmod(s, 9.0) < 1.0 else 0.0)
+						var rim = y == 1 or (absi(x) == wide if steep else y == -int(hi) - 2)
+						put.call(p + Vector2(x, y), ink if rim else white[mini(2, 1 + int(v > 4))] if snow and cap else rock[clampi(int(v), 0, 5)])
+		else:
+			for lev in [hi - 1, hi - 6]:  # жерди чуть провисают и идут вкривь
+				for i in posts:
+					if h.call(i, 30.0 + e + lev) > 0.90:
+						continue  # жердь потеряли
+					var a: Vector2 = at.call(-L / 2 + 2 + (L - 4) * i / posts) - Vector2(0, lev + h.call(i, 31.0 + e) * 2 - 1)
+					var b: Vector2 = at.call(-L / 2 + 2 + (L - 4) * (i + 1) / posts) - Vector2(0, lev + h.call(i + 1, 31.0 + e) * 2 - 1)
+					var m = int(a.distance_to(b) * 1.5) + 1
+					for z in m + 1:
+						var p = a.lerp(b, float(z) / m) + Vector2(0, 1.3 * sin(PI * z / m))
+						var flat_ = absf(d.x) > absf(d.y)
+						for w in [[-1, ink], [2, ink], [0, wood[4] if not snow else white[2]], [1, wood[2]]]:
+							put.call(p + (Vector2(0, w[0]) if flat_ else Vector2(w[0], 0)), w[1])
+		for i in posts + 1:
+			var s = -L / 2 + 2 + (L - 4) * i / posts
+			if stone and i > 0 and i < posts and i % 2:
+				continue
+			var p: Vector2 = at.call(s)
+			var big = i == 0 or i == posts
+			var w = (5 if big else 4) if stone else (3 if big else 2)
+			var top = int(hi) + (6 if stone else 4) + (3 if big else 0) + int(h.call(i, 50.0 + e) * 3)
+			var lean = (h.call(i, 51.0 + e) - 0.5) * 3.0 if not stone else 0.0
+			for y in range(-top, 4):
+				for x in range(-w, w + 1):
+					var rim = absi(x) == w or y == -top or y == 3
+					var cap = y < -top + (4 if stone else 3)
+					var v = (4.6 if cap else 3.5) - (x + w) / float(w) * 1.4 - (1.0 if y > 0 else 0.0) + (h.call(x if not stone else floorf(y / 4.0), 70.0 + i) - 0.5) * 1.2
+					if stone and posmod(y, 4) == 0 or stone and y == -top + 4:
+						v -= 1.4
+					put.call(p + Vector2(x + lean * -y / top, y), ink if rim else white[clampi(int(v - 2), 0, 2)] if snow and cap else P[clampi(int(v), 0, 5)])
+	return [ImageTexture.create_from_image(im), (c - o).round()]
+
+func _decks() -> void:
+	for b in decks:
+		flat.draw_texture(b[0], b[1])
+
+func _tall(name: String, p: Vector2, k: float, y: float, i: int) -> void:
+	var a: Array = D.land[name]
+	var r = Rect2(p.x - a[4] * k, p.y - a[5] * k, a[2] * k, a[3] * k)
+	var q = [y, name, r, i]
+	for v in range(floori(r.position.y / 64), floori(r.end.y / 64) + 1):
+		for u in range(floori(r.position.x / 64), floori(r.end.x / 64) + 1):
+			tall.get_or_add(Vector2i(u, v), []).append(q)
+## чужой отряд у дома стоит рядом с ним, а не на крыше
+func stand(p: Vector2) -> Vector2:
+	for n in map.nodes:
+		if n.kind != "cross" and n.p.distance_to(p) < 24:
+			return p + Vector2(-46, 16)
+	return p
+## всё, что стоит ближе к зрителю, чем фигурка в прямоугольнике r, рисуется поверх неё
+func _cover(r: Rect2, y: float) -> bool:
+	var l: Array = []
+	for v in range(floori(r.position.y / 64), floori(r.end.y / 64) + 1):
+		for u in range(floori(r.position.x / 64), floori(r.end.x / 64) + 1):
+			for q in tall.get(Vector2i(u, v), []):
+				if q[0] > y and q[2].intersects(r) and not q in l and (q[3] < 0 or map.nodes[q[3]].p.distance_to(r.get_center() + Vector2(0, 27)) > 34):  # у ворот стоят перед домом
+					l.append(q)
+	l.sort_custom(func(a, b): return a[0] < b[0])
+	for q in l:
+		var a: Array = D.land[q[1] if q[3] < 0 else art(q[3])]
+		var o: Rect2 = q[2]
+		var c = o.intersection(r)
+		var k = a[2] / o.size.x
+		top.draw_texture_rect_region(D.t_land, c, Rect2(Vector2(a[0], a[1]) + (c.position - o.position) * k, c.size * k))
+	return l.size() > 0
+
+## деревья и горы между домами склеены в одну сетку: тысячи картинок рисуются за один раз
+func _pack(l: Array) -> Array:
+	var out: Array = []
+	var v = PackedVector3Array()
+	var u = PackedVector2Array()
+	var n = PackedInt32Array()
+	var size = Vector2(D.t_land.get_size())
+	for i in l.size() + 1:
+		if i == l.size() or l[i][1] is int:
+			if v.size():
+				var m = ArrayMesh.new()
+				var a: Array = []
+				a.resize(Mesh.ARRAY_MAX)
+				a[Mesh.ARRAY_VERTEX] = v
+				a[Mesh.ARRAY_TEX_UV] = u
+				a[Mesh.ARRAY_INDEX] = n
+				m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+				out.append(m)
+				v = PackedVector3Array()
+				u = PackedVector2Array()
+				n = PackedInt32Array()
+			if i < l.size():
+				out.append(l[i][1])
+			continue
+		var q: Array = l[i][1]
+		var a: Array = D.land[q[0]]
+		var o = Vector2(q[1] - a[4] * q[3], q[2] - a[5] * q[3])
+		var k = v.size()
+		for c in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]:
+			var z = Vector2(a[2], a[3]) * c
+			v.append(Vector3(o.x + z.x * q[3], o.y + z.y * q[3], 0))
+			u.append((Vector2(a[0], a[1]) + z) / size)
+		n.append_array([k, k + 1, k + 2, k, k + 2, k + 3])
+	return out
+
+## картинка места. Драконья гора и топь пустые: сам дракон и гидра шевелятся и рисуются отдельно
+func art(i: int) -> String:
+	return map.look(i, 1 if map.ROOM.has(map.nodes[i].kind) else S.g.places[i].owner)
+func _strip(s: Node2D, l: Array) -> void:
+	for q in l:
+		if q is int:
+			var p: Vector2 = map.nodes[q].p
+			D.land_at(s, art(q), p.x, p.y + 18, 1.0)
+		else:
+			s.draw_mesh(q, D.t_land)
+
+func refresh() -> void:
+	for s in strips:
+		s.queue_redraw()
+
+## точка, от которой рисуется дракон: на горе или на крыше логова
+func drake_at(i: int) -> Vector2:
+	return map.nodes[i].p + (Vector2(0, 18) if map.nodes[i].kind == "dragon" else Vector2(26, 27))
+## огненный дракон или ледяной: у ледяного картинки начинаются с i
+func coat() -> String:
+	return "i" if map.ice() else ""
+## побеждённый дракон поднимается и улетает. Начинается, когда игрок вернулся на карту
+var fly_at := -1.0
+const FLY := 7.0
+func drake_go() -> void:
+	var t := Time.get_ticks_msec() / 1000.0
+	if fly_at < 0:
+		fly_at = t
+		cam = map.nodes[int(S.g.drake.from)].p - Vector2(60, 60)
+		Snd.sting("roar_hydra__0")
+	elif t - fly_at > FLY:
+		fly_at = -1.0
+		S.g.drake.off = false
+		S.save()
+func _drake_fly(t: float) -> void:
+	var d: Dictionary = S.g.get("drake", {})
+	if not d.get("off", false):
+		return
+	var p := drake_at(int(d.from))
+	var s := clampf(t - fly_at, 0, FLY) if fly_at >= 0 else 0.0
+	if s < 0.5:  # напоследок сидит и смотрит
+		D.land_at(top, coat() + "drake%d" % (int(t * 3.6) % 8), p.x, p.y, 1.0)
+		return
+	s -= 0.5
+	var u := maxf(0, s - 1.1)
+	var o := Vector2(-u * u * 26 - u * 20, -30 * smoothstep(0.0, 1.3, s) - u * u * 11 - u * 14)
+	var n := coat() + "fly%d" % (int(s * 11) % 8)
+	var a: Array = D.land[n]
+	top.draw_set_transform(p + Vector2(-a[4] + 48 + o.x, 6 + o.y * 0.72), 0, Vector2(1, 0.4))  # тень по земле
+	top.draw_circle(Vector2.ZERO, 26, Color(0.02, 0.02, 0.06, 0.30 * minf(1, s)))
+	top.draw_set_transform(Vector2.ZERO)
+	D.land_at(top, n, roundf(p.x + o.x), roundf(p.y + o.y + sin(s * 11 * TAU / 8.0) * 3), 1.0)
+
+func _process(dt: float) -> void:
+	if not visible or map == null:
+		return
+	var v = get_viewport_rect().size
+	cam.x = clampf(cam.x, minf(v.x / 2 / zoom, MapGen.W / 2.0), maxf(MapGen.W - v.x / 2 / zoom, MapGen.W / 2.0))
+	cam.y = clampf(cam.y, v.y / 2 / zoom - 60 / zoom, MapGen.H - v.y / 2 / zoom + 120 / zoom)
+	scale = Vector2(zoom, zoom)
+	position = (v / 2 - cam * zoom).round()
+	for b in birds:
+		b[0] += b[2] * dt
+		b[1] += sin(b[3] + b[0] * 0.01) * 9 * dt
+		if b[0] > MapGen.W + 60:
+			b[0] = -60.0
+			b[1] = randf() * MapGen.H
+	_tread(S.hero_pos())
+	var at: Dictionary = map.nodes[S.g.node]
+	aside = aside.lerp(Vector2(50, 16) if not S.out() and at.kind != "cross" and not walking else Vector2.ZERO, minf(1, dt * 7))
+	# фигурки и следы: на ходу каждый кадр, на месте 30 раз в секунду
+	beat += dt
+	if walking or beat > 0.03:
+		beat = 0.0
+		top.queue_redraw()
+		under.queue_redraw()
+	ember_t += dt
+	if ember_t > 0.2:
+		ember_t = 0.0
+		_watchers()
+	var t: float = S.g.tod
+	var a = smoothstep(0.62, 0.74, t) * (1.0 - smoothstep(0.93, 1.0, t))
+	dark.visible = a > 0.01
+	nm.set_shader_parameter("power", a)
+	nm.set_shader_parameter("hero", S.hero_pos())
+	mist.visible = not S.g.get("clear", false)
+	if S.fog_new:
+		S.fog_new = false
+		fog_tex.update(Image.create_from_data(S.FW, S.FH, false, Image.FORMAT_L8, S.fog))
+	now_t = minf(1, now_t + get_process_delta_time() / 0.16)
+	if S.now_new and now_t >= 1:
+		S.now_new = false
+		now_t = 0.0
+		now_tex.reverse()
+		now_tex[1].update(Image.create_from_data(S.FW, S.FH, false, Image.FORMAT_L8, S.now))
+		fm.set_shader_parameter("was", now_tex[0])
+		fm.set_shader_parameter("now", now_tex[1])
+	fm.set_shader_parameter("turn", now_t)
+	var eyes = PackedVector3Array()
+	for i in S.g.places.size():
+		if S.g.places[i].owner == 1 and eyes.size() < 14:
+			eyes.append(Vector3(map.nodes[i].p.x, map.nodes[i].p.y, 215))
+	fm.set_shader_parameter("count", eyes.size())
+	eyes.resize(14)
+	fm.set_shader_parameter("eyes", eyes)
+	if bands.size():
+		bake.render_target_update_mode = SubViewport.UPDATE_ONCE
+	else:
+		flow += dt
+		if flow >= 0.1 and ready_:  # вода течёт 10 раз в секунду
+			flow = 0.0
+			gm.set_shader_parameter("clock", fmod(Time.get_ticks_msec() / 1000.0, 3600.0))
+			pen.queue_redraw()
+			bake.render_target_update_mode = SubViewport.UPDATE_ONCE
+	# туман: каждый кадр только пока карта едет или открывается новое, иначе 12 раз в секунду
+	puff_t += dt
+	var here := Vector3(position.x, position.y, zoom)
+	if mist.visible and (puff_t > 0.08 or here != puff_at or now_t < 1):
+		puff_t = 0.0
+		puff_at = here
+		var need := Vector2i((v / zoom / 3).ceil()) + Vector2i(12, 12)
+		if veil.size.x < need.x or veil.size.y < need.y:
+			veil.size = Vector2i((need.x / 32 + 1) * 32, (need.y / 32 + 1) * 32)
+		veil_at = ((-position / zoom - Vector2(12, 12)) / 3).floor() * 3
+		veil.canvas_transform = Transform2D(0, Vector2(1 / 3.0, 1 / 3.0), 0, -veil_at / 3)
+		mist.queue_redraw()
+		puff.queue_redraw()
+		veil.render_target_update_mode = SubViewport.UPDATE_ONCE
+
+func to_screen(p: Vector2) -> Vector2:
+	return position + p * zoom
+func to_world(p: Vector2) -> Vector2:
+	return (p - position) / zoom
+func sees(p: Vector2) -> bool:
+	return S.sees(p)
+
+## обводка на земле. Дальняя половина уходит за дом (рисует under), ближняя остаётся перед ним
+func ring(p: Vector2, r: float, col: Color, w := 5.0) -> void:
+	_arc(top, 0, p, r, col, w)
+func _arc(n: Node2D, a: float, p: Vector2, r: float, col: Color, w: float) -> void:
+	n.draw_set_transform(p + Vector2(0, 14), 0, Vector2(1, 0.45))
+	n.draw_arc(Vector2.ZERO, r, a, a + PI, 24, Color(D.INK, col.a), w + 4)
+	n.draw_arc(Vector2.ZERO, r, a, a + PI, 24, col, w)
+	n.draw_set_transform(Vector2.ZERO)
+## все обводки сейчас: [где, радиус, цвет, толщина]
+func rings() -> Array:
+	var t = Time.get_ticks_msec() / 1000.0
+	var l: Array = []
+	if hover >= 0 and hover != pick:
+		l.append([_mid(hover), _wide(hover) - 4, Color(1, 1, 1, 0.75), 3.0])
+	if pick >= 0:
+		l.append([_mid(pick), _wide(pick) + 2 + 3 * sin(t * 4), Color(1, 0.85, 0.35, 0.95), 5.0])
+	if dot != Vector2.INF:
+		l.append([dot - Vector2(0, 14), 17.0, Color(1, 1, 1, 0.8), 3.0])
+	return l
+## дом целиком внутри обводки: у Драконьей горы она шире
+func _wide(i: int) -> float:
+	return {"cross": 36.0, "dragon": 106.0, "hydra": 122.0}.get(map.nodes[i].kind, 62.0)
+func _mid(i: int) -> Vector2:
+	return map.nodes[i].p - Vector2(0, 46 if map.nodes[i].kind == "hydra" else 0)
+func _under() -> void:
+	_steps()
+	for q in rings():
+		_arc(under, PI, q[0], q[1], q[2], q[3])
+
+## след сапога: подошва и каблук. a — куда идут, side — левый или правый
+func print_(q: Vector2, a: float, side: int, col: Color, k := 1.0) -> void:
+	var o := q + Vector2.from_angle(a + PI / 2) * Vector2(1, 0.7) * 4.6 * side
+	under.draw_set_transform_matrix(Transform2D(Vector2(1, 0), Vector2(0, 0.72), o) * Transform2D(a + 0.12 * side, Vector2.ZERO))
+	for z in SOLE:
+		under.draw_rect(Rect2(z[0] * k, z[1] * k, z[2] * k, z[3] * k), col)
+const SOLE := [[-6.0, -2.0, 4.0, 4.0], [-1.0, -2.0, 2.0, 4.0], [1.0, -3.0, 5.0, 6.0], [6.0, -2.0, 1.0, 4.0]]
+const STRIDE := 15.0
+var been: Array = []  # следы за героем: [где, угол, нога, когда]
+var gone := 0.0
+var last_p := Vector2.INF
+var foot := 1
+## герой прошёл ещё немного: за ним остаются отпечатки и поднимается пыль
+func _tread(p: Vector2) -> void:
+	if last_p == Vector2.INF or last_p.distance_to(p) > 90:  # новый поход или перенос
+		last_p = p
+		been.clear()
+		return
+	var d := last_p.distance_to(p)
+	if d < 0.5:
+		return
+	gone += d
+	if gone >= STRIDE:
+		gone = fmod(gone, STRIDE)
+		foot = -foot
+		been.append([p, (p - last_p).angle(), foot, Time.get_ticks_msec()])
+		if been.size() > 40:
+			been.pop_front()
+	last_p = p
+## следы ложатся на землю, под деревья и дома: впереди светятся те, по которым предстоит пройти, позади гаснут пройденные
+func _steps() -> void:
+	var now := Time.get_ticks_msec()
+	been = been.filter(func(q): return now - q[3] < 7000)
+	for q in been:
+		var f: float = 1.0 - (now - q[3]) / 7000.0
+		var snow: bool = map.snowy(q[0])
+		print_(q[0], q[1], q[2], Color(Color("5f7f9c") if snow else Color("120c0a"), 0.62 * minf(1, f * 1.6)))
+		var u: float = (now - q[3]) / 620.0
+		if u < 1:  # пыль или снег из-под сапога
+			under.draw_set_transform(q[0] - Vector2.from_angle(q[1]) * 5 * u - Vector2(0, 7 * u), 0, Vector2(1, 0.7))
+			for z in [Vector2(-4, 0), Vector2(4, 1), Vector2(0, -3)]:
+				under.draw_circle(z * (1 + u), 2.5 + 3.5 * u, Color(Color("dcebf4") if snow else Color("a08a68"), 0.34 * (1 - u)))
+	var way: Array = [S.hero_pos()] + (Array(S.trail) if S.trail.size() else route)
+	if way.size() > 1:
+		var all := 0.0
+		for i in way.size() - 1:
+			all += way[i].distance_to(way[i + 1])
+		var u := STRIDE * 1.2  # считаем от цели: пока герой идёт, следы стоят на месте
+		var n := 0
+		var back := 0.0
+		for i in range(way.size() - 1, 0, -1):
+			var L: float = way[i].distance_to(way[i - 1])
+			var a: float = (way[i] - way[i - 1]).angle()
+			while u < L:
+				var ahead := all - back - u
+				if ahead > 12:
+					var glow := pow(maxf(0, cos((ahead - now * 0.11) * TAU / 210)), 6)  # тёплый свет бежит от героя к цели
+					var q: Vector2 = way[i].move_toward(way[i - 1], u)
+					var side := 1 if n % 2 else -1
+					var near := clampf((ahead - 12) / 20, 0, 1)
+					print_(q, a, side, Color(0.05, 0.03, 0.04, 0.8 * near), 1.7)
+					print_(q, a, side, Color(Color("dcb264").lerp(Color("fff6cc"), glow), (0.86 + 0.14 * glow) * near), 1.18)
+				u += STRIDE
+				n += 1
+			u -= L
+			back += L
+	under.draw_set_transform(Vector2.ZERO)
+## угольки вокруг охраны: рисуются только когда круг сменился, мерцают в шейдере
+func _embers() -> void:
+	if ember_pic == null:
+		var im := Image.create(11, 7, false, Image.FORMAT_RGBA8)
+		var rows := ["...kkkkk...", ".kkkrrrkkk.", "kkrrrrrrrkk", "kkrrrwrrrkk", "kkrrrrrrrkk", ".kkkrrrkkk.", "...kkkkk..."]
+		for y in 7:
+			for x in 11:
+				var c: String = rows[y][x]
+				if c != ".":
+					im.set_pixel(x, y, Color(0, 0, 0, 0.55) if c == "k" else Color(1, 1 if c == "w" else 0, 0, 0.9))
+		ember_pic = ImageTexture.create_from_image(im)
+	for q in ember_l:
+		var n := int(q[1] / 4.5)
+		for k in n:
+			var p: Vector2 = q[0] + Vector2.from_angle(k * TAU / n) * q[1]
+			embers.draw_texture(ember_pic, (p - Vector2(5, 3)).round(), Color(fposmod(k * 1.7, TAU) / TAU, 0, 0))
+func _watchers() -> void:
+	var hp := S.hero_pos()
+	var l: Array = []
+	for i in map.nodes.size():
+		if map.nodes[i].p.distance_to(hp) < 420 and S.hostile(i) and S.scouted(i) and sees(map.nodes[i].p):
+			l.append([map.nodes[i].p, S.watch(i).y])
+	if l != ember_l:
+		ember_l = l
+		embers.queue_redraw()
+
+func _man(q: Array, p: Vector2, col: Color, t: float) -> void:
+	if q[4]:
+		var n: int = D.units[q[1]].sp.an.walk.size()
+		D.frame(top, q[1], "walk", int(t * 11) % n, p, FIG, q[3] < 0, col)
+	else:
+		D.idle(top, q[1], p, FIG, q[3] < 0, col)
+## над ледяной горой позёмка: ветер сдувает снег с вершины
+func _frost(o: Vector2, t: float) -> void:
+	for j in 8:
+		var u := fposmod(t * 0.13 + j / 8.0, 1.0)
+		var q := (o + Vector2(u * 74 - 10, sin(t * 0.6 + j * 2.4) * 5 + u * u * 26 - 4)).round()
+		var r := 2 + int(u * 7)
+		top.draw_rect(Rect2(q - Vector2(r * 2, r), Vector2(r * 4, r * 2)), Color(0.86, 0.94, 1.0, 0.24 * (1 - u) * minf(1, u * 8)))
+	for j in 12:
+		var u := fposmod(t * 0.24 + j * 0.37, 1.0)
+		top.draw_rect(Rect2((o + Vector2(sin(j * 5.0) * 26 + u * 60, 6 + cos(j * 3.0) * 12 + u * 40)).round(), Vector2(2, 2)), Color(0.94, 0.98, 1.0, 0.9 * (1 - u)))
+## топь живёт: гидра шевелит головами, пузыри лопаются, по воде тянется туман
+const POOL := [Vector2(-52, -34), Vector2(-24, -12), Vector2(18, -16), Vector2(44, -28), Vector2(62, -44), Vector2(-66, -46), Vector2(2, -6), Vector2(34, -8)]
+func _mire(i: int, t: float) -> void:
+	var o: Vector2 = map.nodes[i].p
+	var full: bool = S.lord(i) != ""
+	if full:
+		D.land_at(top, "hydra%d" % (int(t * 4.2) % 8), o.x, o.y + 18, 1.0)
+	for j in POOL.size():
+		var u := fposmod(t * 0.42 + j * 0.383, 1.0)
+		var k := floorf(t * 0.42 + j * 0.383)
+		var q: Vector2 = (o + POOL[j] + Vector2(sin(k * 7.3 + j) * 9, cos(k * 5.1 + j) * 3)).round()
+		if u < 0.55:
+			var r := 1.0 + floorf(u * 5.5)
+			for z in [[r + 1, r, "22380f"], [r, r + 1, "22380f"], [r, r - 1, "6f9a34"], [r - 1, r, "6f9a34"]]:
+				top.draw_rect(Rect2(q - Vector2(z[0], r + z[1]), Vector2(z[0], z[1]) * 2), Color(z[2]))
+			top.draw_rect(Rect2(q - Vector2(r - 1, r * 2 - 2), Vector2.ONE), Color("d8f07a"))
+		elif u < 0.8:
+			var r := 3.0 + (u - 0.55) * 20
+			for z in 6:
+				top.draw_rect(Rect2((q + Vector2.from_angle(z * TAU / 6) * Vector2(r, r * 0.5) - Vector2(0, 2)).round(), Vector2(2, 1)), Color(0.62, 0.84, 0.30, (0.8 - u) * 4))
+	if Field.spot:
+		for j in 6:
+			var u := fposmod(t * 0.035 + j / 6.0, 1.0)
+			var q := o + Vector2(-120 + u * 240, -46 + (j * 29) % 56 + sin(t * 0.5 + j) * 4)
+			top.draw_texture_rect(Field.spot, Rect2(q - Vector2(52, 15), Vector2(104, 30)), false, Color(0.62, 0.80, 0.52, 0.34 * sin(u * PI)))
+func _top() -> void:
+	var t = Time.get_ticks_msec() / 1000.0
+	var hp = S.hero_pos()
+	# дым из труб
+	for i in map.nodes.size():
+		var k: String = map.nodes[i].kind
+		if k in ["village", "town", "tavern", "hut", "field"] and S.known(i):
+			for j in 4:
+				var u = fposmod(t * 0.22 + j * 0.25 + i * 0.37, 1.0)
+				var q: Vector2 = map.nodes[i].p + Vector2(8 + sin(t + j * 2.0 + i) * 3 + u * 14, -34 - u * 34)
+				var r = 3 + int(u * 4)
+				top.draw_rect(Rect2((q - Vector2(r, r)).round(), Vector2(r * 2, r * 2)), Color(0.86, 0.86, 0.9, 0.34 * (1 - u)))
+		elif k == "hydra" and S.known(i):
+			_mire(i, t)
+		elif k == "dragon" and map.ice() and S.known(i):
+			_frost(map.nodes[i].p + Vector2(6, -100), t)
+		elif k == "dragon" and S.known(i):  # дым и искры над Драконьей горой
+			var o: Vector2 = map.nodes[i].p + Vector2(6, -100)
+			for j in 7:
+				var u = fposmod(t * 0.11 + j / 7.0, 1.0)
+				var q = o + Vector2(sin(t * 0.7 + j * 2.4) * 4 + u * u * 46, -u * 62)
+				var r = 3 + int(u * 9)
+				top.draw_rect(Rect2((q - Vector2(r, r)).round(), Vector2(r * 2, r * 2)), Color(0.13, 0.10, 0.13, 0.42 * (1 - u) * minf(1, u * 8)))
+			for j in 5:
+				var u = fposmod(t * 0.35 + j * 0.21, 1.0)
+				var q = (o + Vector2(sin(j * 5.0 + t) * 9 + u * 16, 4 - u * 44)).round()
+				top.draw_rect(Rect2(q, Vector2(2, 2)), Color(1.0, 0.62 - u * 0.3, 0.2, 1 - u))
+	# Visible frontier beacons distinguish charted roads from unexplored fog.
+	for i in map.nodes.size():
+		if S.known(i) and not S.scouted(i) and map.nodes[i].kind == "cross":
+			var q: Vector2 = map.nodes[i].p - Vector2(0, 9 + sin(t * 3 + i) * 2)
+			var pts = PackedVector2Array([q + Vector2(0,-9), q + Vector2(6,0), q + Vector2(0,9), q + Vector2(-6,0)])
+			top.draw_colored_polygon(pts, Color("d8a84c"))
+			top.draw_polyline(PackedVector2Array([pts[0],pts[1],pts[2],pts[3],pts[0]]), D.INK, 3)
+	for q in rings():
+		ring(q[0], q[1], q[2], q[3])
+	# куда идём: следы рисует _steps, здесь только обводка цели
+	var way: Array = [hp] + (Array(S.trail) if S.trail.size() else route)
+	if way.size() > 1:
+		if pick < 0:
+			ring(way[-1] - Vector2(0, 14), 22 + 3 * sin(t * 4), Color(1, 0.85, 0.35, 0.95), 4)
+			_arc(top, PI, way[-1] - Vector2(0, 14), 22 + 3 * sin(t * 4), Color(1, 0.85, 0.35, 0.95), 4)
+	# отряды: [где, кто, цвет, куда смотрит, идёт ли, враг ли]
+	var l: Array = []
+	for q in S.walkers():
+		if sees(q[0]):
+			l.append([stand(q[0]), q[1], q[2], q[3], q[4] and walking, q[5], q[6]])
+	l.append([hp + aside, S.hero().id, Color.WHITE, face, walking, 0])
+	l.sort_custom(func(a, b): return a[0].y < b[0].y)
+	for q in l:
+		var p: Vector2 = q[0]
+		var f: Array = D.units[q[1]].sp.fr[D.units[q[1]].sp.an.idle[0]]
+		top.draw_set_transform(p + Vector2(0, 1), 0, Vector2(1, 0.42))
+		top.draw_circle(Vector2.ZERO, 15, Color(0, 0.01, 0.04, 0.5))
+		if q[5] == 0:  # своего героя видно сразу
+			top.draw_arc(Vector2.ZERO, 19, 0, TAU, 28, D.INK, 5)
+			top.draw_arc(Vector2.ZERO, 19, 0, TAU, 28, Color("d8b060"), 2.5)
+		top.draw_set_transform(Vector2.ZERO)
+		_man(q, p, q[2], t)
+		if _cover(Rect2(p.x - 26, p.y - 54, 52, 55), p.y) and q[5] == 0:
+			_man(q, p, Color(1, 1, 1, 0.4), t)  # герой за деревом чуть просвечивает
+		if q[5]:
+			var n = "s_battle" if q[5] == 1 else "s_flagfoe"
+			var a: Array = D.ui[n]
+			D.spr(top, n, roundf(p.x - a[2] * 0.6), roundf(p.y + f[5] * FIG - a[3] * 1.2 - 3 + sin(t * 3 + p.x) * 1.5), 1.2)
+			if q[6]:  # «!» — гонится за героем, белый флажок — убегает
+				var c = (p + Vector2(15, f[5] * FIG - 13 - absf(sin(t * 6)) * 3)).round()
+				var hunt: bool = q[6] == "hunt"
+				for r in ([[0, 0, 4, 9], [0, 11, 4, 4]] if hunt else [[0, 0, 2, 15], [2, 0, 10, 7]]):
+					top.draw_rect(Rect2(c + Vector2(r[0] - 2, r[1] - 2), Vector2(r[2] + 4, r[3] + 4)), D.INK)
+				for r in ([[0, 0, 4, 9], [0, 11, 4, 4]] if hunt else [[0, 0, 2, 15], [2, 0, 10, 7]]):
+					top.draw_rect(Rect2(c + Vector2(r[0], r[1]), Vector2(r[2], r[3])), Color("ff5a3c") if hunt else Color("f4f0e4") if r[0] else Color("a87444"))
+	for i in map.nodes.size():  # дракон на своей горе: спокойно дышит, из ноздрей дымок
+		if S.perched(i):
+			var n = coat() + "drake%d" % (int(t * 3.6) % 8)
+			var a: Array = D.land[n]
+			var p: Vector2 = drake_at(i)
+			D.land_at(top, n, p.x, p.y, 1.0)
+			for j in 3:
+				var u = fposmod(t * 0.42 + j / 3.0, 1.0)
+				if fposmod(t, 6.0) < 3.6:
+					var q = (p - Vector2(a[4], a[5]) + Vector2(1 - u * 13, a[3] * 0.56 - u * 7 + sin(t * 2 + j) * 1.5)).round()
+					var r = 1 + int(u * 3)
+					top.draw_rect(Rect2(q - Vector2(r, r), Vector2(r * 2, r * 2)), Color(Color(0.78, 0.90, 0.96) if map.ice() else Color(0.55, 0.52, 0.52), 0.4 * (1 - u)))
+	_drake_fly(t)
+	# птицы
+	for b in birds:
+		var w = int(t * 7 + b[3]) % 4
+		for e in [-1, 1]:
+			var y = [-3, 0, 2, 0][w]
+			top.draw_rect(Rect2(roundf(b[0]) + (2 if e > 0 else -6), roundf(b[1]) + y, 4, 2), Color(0.12, 0.12, 0.2, 0.75))
+			top.draw_rect(Rect2(roundf(b[0]) + (6 if e > 0 else -9), roundf(b[1]) + y * 1.8, 3, 2), Color(0.12, 0.12, 0.2, 0.75))
+		top.draw_rect(Rect2(roundf(b[0]) - 2, roundf(b[1]), 4, 3), Color(0.12, 0.12, 0.2, 0.75))

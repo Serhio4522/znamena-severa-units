@@ -1,0 +1,17 @@
+[remap]
+
+importer="font_data_bmfont"
+type="FontFile"
+uid="uid://b1noge0jybgst"
+path="res://.godot/imported/boldp.fnt-105ab7fb8fcac2bf5c59ea7557a7fcb1.fontdata"
+
+[deps]
+
+source_file="res://art/boldp.fnt"
+dest_files=["res://.godot/imported/boldp.fnt-105ab7fb8fcac2bf5c59ea7557a7fcb1.fontdata"]
+
+[params]
+
+fallbacks=[]
+compress=true
+scaling_mode=2
