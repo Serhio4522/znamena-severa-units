@@ -382,7 +382,14 @@ func battle_tap(p: Vector2) -> void:
 		hint(q, "Это не цель для «%s»" % sel_A.n if bt.foe(q, e) == sel_A.has("ally") else "Не достать: подойдите ближе")
 		return
 	if not bt.foe(q, e):
+		var no: String = "" if q == e else bt.trade_no(e, q, bt.way)
+		if q != e and no == "":  # на своего: меняются местами
+			Snd.tap()
+			bt.chosen.emit({t = "swap", q = q})
+			return
 		peek(q)
+		if no and q != e:
+			hint_.s += ". Местами не поменяться: " + no
 		return
 	if not bt.can_hit(e):
 		hint(q, "Оружие перезаряжается" if e.cd.has("shot") else "%s уже бил" % e.name)
@@ -822,7 +829,7 @@ func battle_paint() -> void:
 	if bt.waiting and e.ally:
 		btn(Rect2(W - 108, y + 38, 34, 34), "", skip_ask, "stone", "glass")
 	var here = "В укрытии: броня +3, стрелы слабее" if bt.cover.has(e.c) else "На высоте: стреляет на клетку дальше" if bt.high.has(e.c) and e.u.range > 1 else "На высоте: удар вниз сильнее" if bt.high.has(e.c) else ""
-	var tip = bt.note if bt.clk - bt.note_t < 2600 else ("Ход врага" if not e.ally else here if here else sel_A.n + ": нажмите на цель" if sel_A.size() else "Нажмите на клетку или на врага" if bt.waiting else here)
+	var tip = bt.note if bt.clk - bt.note_t < 2600 else ("Ход врага" if not e.ally else here if here else sel_A.n + ": нажмите на цель" if sel_A.size() else ("Нажмите на клетку, врага или своего" if bt.own.size() else "Нажмите на клетку или на врага") if bt.waiting else here)
 	T(10, y + 65, tip if D.width(tip) < 196 else tip.left(38) + "…", D.GOLD if bt.clk - bt.note_t < 2600 else D.DIM)
 	if info:
 		fighter_info(info)

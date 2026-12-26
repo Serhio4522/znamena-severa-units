@@ -167,6 +167,40 @@ func _spline(a: Vector2, b: Vector2, straight := false) -> PackedVector2Array:
 		pts.append(a + d * t + n * o)
 	return pts
 
+## рядом уже есть мост: вторая тропинка сворачивает к нему, а не строит свой вплотную. Пусто — свой мост нужен
+func _share(pts: PackedVector2Array) -> PackedVector2Array:
+	var none := PackedVector2Array()
+	if _cross_river(pts) != 1:
+		return none
+	var k := 0
+	while (pts[k].y - ry(pts[k].x)) * (pts[k + 1].y - ry(pts[k + 1].x)) >= 0:
+		k += 1
+	for b in bridges:
+		if b[0].distance_to(pts[k]) > 175:
+			continue
+		var a := pts[0]
+		var z := pts[-1]
+		var w: Vector2 = b[1]
+		if (a.y - ry(a.x)) * ((b[0] - w * 60).y - ry((b[0] - w * 60).x)) < 0:
+			w = -w
+		var p1: Vector2 = b[0] - w * (b[2] / 2 + 8)
+		var p2: Vector2 = b[0] + w * (b[2] / 2 + 8)
+		var r := PackedVector2Array()
+		var d1 := a.distance_to(p1) * 0.4
+		var d2 := p2.distance_to(z) * 0.4
+		var n := maxi(2, int(a.distance_to(p1) / 7))
+		for i in n:
+			r.append(a.bezier_interpolate(a + (pts[mini(4, pts.size() - 1)] - a).normalized() * d1, p1 - w * d1, p1, float(i) / n))
+		n = int(p1.distance_to(p2) / 7)
+		for i in n:
+			r.append(p1.lerp(p2, float(i) / n))
+		n = maxi(2, int(p2.distance_to(z) / 7))
+		for i in n + 1:
+			r.append(p2.bezier_interpolate(p2 + w * d2, z + (pts[maxi(0, pts.size() - 5)] - z).normalized() * d2, z, float(i) / n))
+		if _cross_river(r) == 1:
+			return r
+	return none
+
 func _cross_river(pts: PackedVector2Array) -> int:
 	var c := 0
 	for i in pts.size() - 1:
@@ -217,6 +251,9 @@ func _roads() -> void:
 				if _cross_river(pts) == 1:
 					break
 				pts = _spline(a, b, tries > 5)
+		var same := _share(pts)
+		if same.size():
+			pts = same
 		var L := 0.0
 		for i in pts.size() - 1:
 			L += pts[i].distance_to(pts[i + 1])
@@ -229,7 +266,8 @@ func _roads() -> void:
 			if (pts[i].y - ry(pts[i].x)) * (pts[i + 1].y - ry(pts[i + 1].x)) < 0:
 				var way = (pts[mini(i + 5, pts.size() - 1)] - pts[maxi(i - 5, 0)]).normalized()
 				var flow = Vector2(60, ry(pts[i].x + 30) - ry(pts[i].x - 30)).normalized()
-				bridges.append([(pts[i] + pts[i + 1]) / 2, way, clampf(80.0 / maxf(0.4, absf(way.cross(flow))) + 26, 104, 176)])
+				if same.is_empty():
+					bridges.append([(pts[i] + pts[i + 1]) / 2, way, clampf(80.0 / maxf(0.4, absf(way.cross(flow))) + 26, 104, 176)])
 	for n in nodes:
 		dab(n.p.x, n.p.y, 34, 1)
 

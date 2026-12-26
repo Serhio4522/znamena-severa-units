@@ -959,7 +959,7 @@ func ware(id: String, potion: bool) -> void:
 	var pr: int = S.potion_price(id) if potion else S.item_price(id)
 	var pic: String = S.POTIONS[id][3] if potion else S.Items.icon(id)
 	var have: int = S.g.items[id] if potion else S.g.bag.get(id, 0)
-	var text: String = S.POTIONS[id][1] if potion else "%s: %s.\nНадеть можно на экране «Отряд»." % [S.Items.SLOT_NAME[S.Items.ITEMS[id].slot], S.Items.words(id)]
+	var text: String = S.POTIONS[id][1] if potion else "%s: %s.\nНадеть можно на экране «Отряд»." % [S.Items.title(id), S.Items.words(id)]
 	modal = {title = name_, ph = 52.0, paint = func(y): D.nine(ui, "cell", Rect2(W / 2 - 24, y + 2, 48, 46)); D.ico(ui, pic, W / 2, y + 25, 1.0), text = text + ("\nУ вас уже есть: %d" % have if have else ""), btns = [["Взять" if S.rich() else "Купить за %d" % pr if S.can(pr) else "Нужно %d золота" % pr, func(): modal = {}; take_ware(id, potion, pr), "green" if S.can(pr) else "dark", "gold"], ["Закрыть", func(): modal = {}, "stone"]]}
 func take_ware(id: String, potion: bool, pr: int) -> void:
 	if S.can(pr) and S.lucky():
@@ -1047,11 +1047,11 @@ func s_squad() -> void:
 	sel = clampi(sel, 0, g.squad.size() - 1)
 	var y = TOP + 47
 	var rich: bool = S.rich()
-	var rs: Array = S.rows()
-	var cm: Array = S.camp()
+	var rs := [S.spots(0), S.spots(1)]
+	var cm: Array = S.spots(2)
 	var ph := 176.0 if rich else 193.0
 	panel(Rect2(4, y, 312, ph))
-	T(24, y + 9, "В бою %d из 8" % (rs[0].size() + rs[1].size()), D.GOLD)
+	T(24, y + 9, "В бою %d из 8" % S.front().size(), D.GOLD)
 	if g.squad.any(can_rise):
 		D.ico(ui, "up", 118, y + 13 + sin(now * 5) * 1.5, 0.75)
 		T(128, y + 9, "можно повысить", D.GREEN)
@@ -1061,15 +1061,12 @@ func s_squad() -> void:
 		var ry = y + 22 + k * 67
 		D.ico(ui, "range" if k else "def", 15, ry + 22, 0.7, Color(0.85, 0.82, 0.9))
 		for i in 4:
-			man_slot(rs[k][i] if i < rs[k].size() else {}, Rect2(24 + i * 48, ry, 46, 46), false, k, i, rs[k].size(), was)
-		if rs[k].size() <= 2 or carry and carry.what.has("man") and rs[k].size() < 4:
-			var x0 = 24 + maxi(rs[k].size(), 0) * 48
-			P(x0, ry + 14, 216 - x0, "Задний ряд" if k else "Передний ряд", Color("8f84a0"), 1, true, 2)
+			man_slot(rs[k][i], Rect2(24 + i * 48, ry, 46, 46), false, k, i, was)
 	ui.draw_rect(Rect2(218, y + 8, 2, 146 if not rich else 140), D.INK)
 	D.ico(ui, "camp", 238, y + 20, 1.0)
 	T(254, y + 16, "Лагерь", D.GOLD)
 	for i in 4:
-		man_slot(cm[i] if i < cm.size() else {}, Rect2(225 + i % 2 * 44, y + 34 + i / 2 * 60, 40, 40), true, 0, i, cm.size(), was)
+		man_slot(cm[i], Rect2(225 + i % 2 * 44, y + 34 + i / 2 * 60, 40, 40), true, 0, i, was)
 	if rich:
 		march_strip(Rect2(9, y + 155, 302, 16))
 	else:
@@ -1145,23 +1142,19 @@ func tap_man(f: Dictionary) -> void:
 		risen = {}
 
 ## ячейка отряда или лагеря. Потянуть — поднять бойца, сюда же кладут бойца, вещь или зелье.
-## i — какая она в ряду, n — сколько в ряду занято, was — над кем держали на прошлом кадре
-func man_slot(f: Dictionary, r: Rect2, camp: bool, row: int, i: int, n: int, was: Dictionary) -> void:
+## i — какая она в ряду, was — над кем держали на прошлом кадре
+func man_slot(f: Dictionary, r: Rect2, camp: bool, row: int, i: int, was: Dictionary) -> void:
 	var c: Dictionary = carry.what if carry else {}
-	var on := land(r.grow(2), slot_no.bind(f, camp, row), slot_put.bind(f, camp, row))
+	var on := land(r.grow(2), slot_no.bind(f, camp, row), slot_put.bind(f, camp, row, i))
 	var far: bool = carry and carry.far
 	if f.is_empty():
 		D.nine(ui, "slot_0", r, Color(0.6, 0.6, 0.7))
-		if c.has("man") and far:  # сюда встанет поднятый: первое свободное место ряда
-			var here: bool = c.man.camp == camp and (camp or c.man.row == row)
-			if i == n - int(here) or here and i == n:
-				var t = 0.55 + 0.35 * sin(now * 7)
-				ui.draw_rect(r.grow(-2), Color(D.GREEN, t * 0.35), true)
-				ui.draw_rect(r.grow(-1), Color(D.GREEN, t), false, 1)
-			if on > 0 and not here and i == n:
-				D.pic(ui, c.man.id, r.grow(-4), Color(1, 1, 1, 0.6))
-			elif on > 0 and i != n:  # палец над дальней пустой ячейкой: боец ляжет в ближнюю
-				over_man = {}
+		if c.has("man") and far and S.shift_no(c.man, camp, row, f) == "":  # встать можно на любое свободное место
+			var t = 0.55 + 0.35 * sin(now * 7)
+			ui.draw_rect(r.grow(-2), Color(D.GREEN, 0.5 if on > 0 else t * 0.35), true)
+			ui.draw_rect(r.grow(-1), Color(D.GREEN, t), false, 1)
+			if on > 0:
+				D.pic(ui, c.man.id, r.grow(-4), Color(1, 1, 1, 0.7))
 		return
 	if on and c.has("man"):
 		over_man = f
@@ -1209,9 +1202,9 @@ func slot_no(w: Dictionary, f: Dictionary, camp: bool, row: int) -> String:
 	if w.has("item"):
 		return "-" if w.of and is_same(w.of, f) else S.equip_no(w.item, f)
 	return S.potion_no(w.potion, f)
-func slot_put(w: Dictionary, f: Dictionary, camp: bool, row: int) -> void:
+func slot_put(w: Dictionary, f: Dictionary, camp: bool, row: int, col := -1) -> void:
 	if w.has("man"):
-		S.shift(w.man, camp, row, f)
+		S.shift(w.man, camp, row, f, col)
 		sel = S.at(w.man)
 	elif w.has("item"):
 		S.equip(w.item, f, w.of)
@@ -1241,6 +1234,8 @@ func carry_paint() -> void:
 func fighter(f: Dictionary, y: float, h: float) -> void:
 	var u: Dictionary = D.units[f.id]
 	panel(Rect2(4, y, 312, h))
+	# куда бы на карточке бойца ни отпустили вещь или зелье, они сами найдут своё место
+	over_card = land(Rect2(4, y, 312, h), slot_no.bind(f, f.camp, 0), slot_put.bind(f, f.camp, 0)) if carry and not carry.what.has("man") else 0
 	ui.draw_set_transform(Vector2(56, y + 90), 0, Vector2(1, 0.35))
 	ui.draw_circle(Vector2.ZERO, 28, Color(0, 0, 0, 0.4))
 	ui.draw_set_transform(Vector2.ZERO)
@@ -1282,15 +1277,15 @@ func fighter(f: Dictionary, y: float, h: float) -> void:
 	btn(Rect2(198, by, 110, 36), "Отпустить", func(): modal = {title = "Отпустить?", enter = 1, text = "%s уйдёт навсегда." % f.name + (" Его вещи останутся у вас." if f.items.size() else ""), btns = [["Отпустить", func(): modal = {}; S.dismiss(f); sel = 0; S.save(), "red"], ["Оставить", func(): modal = {}, "green"]]}, "red", "", not f.hero)
 	sip_paint(f, Vector2(56, y + 90))
 
+var over_card := 0  # поднятую вещь держат над карточкой бойца: 1 — ляжет, −1 — нельзя
 ## место для вещи на бойце: 0 оружие, 1 защита, 2 сувенир. Пустое показывает силуэт
 func worn(f: Dictionary, i: int, r: Rect2) -> void:
 	var slot: String = S.Items.SLOTS[i]
-	var on := land(r.grow(1), func(w): return "-" if not w.has("item") or w.of else S.equip_no(w.item, f) if S.Items.ITEMS[w.item].slot == slot else wrong_slot(w.item, slot), func(w): S.equip(w.item, f); bag_pick = {})
 	var id: String = S.Items.worn(f.items, slot)
 	D.nine(ui, "cell", r, Color.WHITE if id else Color(0.72, 0.7, 0.8))
 	if id == "":
 		hit(r, func(): bag_pick = {}; slot_pick = "" if slot_pick == slot else slot)
-		D.ico(ui, "it_" + S.Items.SHAPE[slot], r.get_center().x, r.get_center().y, 1.0, Color(0.3, 0.27, 0.38, 0.9))
+		D.ico(ui, "it_" + S.Items.shape(f.id, slot), r.get_center().x, r.get_center().y, 1.0, Color(0.3, 0.27, 0.38, 0.9))
 		if slot_pick == slot:
 			ui.draw_rect(r.grow(-1), D.GOLD, false, 2)
 	else:
@@ -1300,12 +1295,12 @@ func worn(f: Dictionary, i: int, r: Rect2) -> void:
 		if bag_pick and bag_pick.id == id and bag_pick.of:
 			ui.draw_rect(r.grow(-1), D.GOLD, false, 2)
 	var want: String = carry.what.item if carry and carry.what.has("item") and carry.what.of.is_empty() else bag_pick.id if bag_pick and bag_pick.of.is_empty() else ""
-	if on:
-		ui.draw_rect(r, D.GREEN if on > 0 else D.RED, false, 2)
-	elif want and S.Items.ITEMS[want].slot == slot and f.hp > 0:  # сюда ляжет вещь из сумки
-		ui.draw_rect(r.grow(-1), Color(D.GREEN, 0.55 + 0.35 * sin(now * 7)), false, 1)
-func wrong_slot(id: String, slot: String) -> String:
-	return "%s сюда не положить: это место для %s" % [{weapon = "Оружие", armor = "Защиту", charm = "Сувенир"}[S.Items.ITEMS[id].slot], {weapon = "оружия", armor = "защиты", charm = "сувенира"}[slot]]
+	if want and S.Items.ITEMS[want].slot == slot and f.hp > 0:  # сюда ляжет вещь из сумки
+		var good: bool = S.Items.suits(want, f.id)
+		if over_card and carry and carry.what.has("item"):
+			ui.draw_rect(r, D.GREEN if over_card > 0 else D.RED, false, 2)
+		elif good:
+			ui.draw_rect(r.grow(-1), Color(D.GREEN, 0.55 + 0.35 * sin(now * 7)), false, 1)
 ## первое нажатие рассказывает о вещи, второе надевает или снимает
 func tap_item(id: String, f: Dictionary) -> void:
 	var of: Dictionary = f if f else {}
@@ -1332,17 +1327,23 @@ func note(f: Dictionary, r: Rect2) -> void:
 	var y = r.position.y
 	if bag_pick.is_empty():
 		if slot_pick:
-			T(x, y + 3, "Место для %s" % {weapon = "оружия", armor = "защиты", charm = "сувенира"}[slot_pick], D.GOLD)
-			var some: bool = S.g.bag.keys().any(func(id): return S.Items.ITEMS[id].slot == slot_pick)
+			T(x, y + 3, S.Items.place_word(f.id, slot_pick), D.GOLD)
+			var some: bool = S.g.bag.keys().any(func(id): return S.Items.ITEMS[id].slot == slot_pick and S.Items.suits(id, f.id))
 			P(x, y + 13, r.size.x - 10, "Подходящие вещи в сумке подсвечены." if some else "В сумке таких вещей нет. Ищите в лавках и после боёв.", D.CREAM, 0, true, 2)
 		else:
-			P(x, y + 7, r.size.x - 10, "Три места: оружие, защита и сувенир. Нажмите на вещь или на место.", D.DIM, 0, true, 2)
+			P(x, y + 7, r.size.x - 10, S.Items.hint(f.id), D.DIM, 0, true, 2)
 		return
 	var it: Dictionary = S.Items.ITEMS[bag_pick.id]
 	T(x, y + 3, it.n, D.GOLD)
+	var old: String = S.Items.worn(f.items, it.slot)
+	var no: String = "" if bag_pick.of else S.equip_no(bag_pick.id, f)
+	if it.has("t") or no:  # вещь со своей силой: две строки о ней, что делать — справа от имени
+		var w: String = "" if no else "снять" if bag_pick.of else "надеть" if old == "" else "сменить"
+		T(r.end.x - 5, y + 3, w, D.GREEN, 1, 2)
+		P(x, y + 13, r.size.x - 9, no if no else S.Items.words(bag_pick.id), D.RED if no else D.CREAM, 0, true, 2)
+		return
 	T(r.end.x - 5, y + 3, S.Items.SLOT_NAME[it.slot].to_lower(), D.DIM, 1, 2)
 	T(x, y + 13, S.Items.words(bag_pick.id), D.CREAM)
-	var old: String = S.Items.worn(f.items, it.slot)
 	T(x, y + 23, "Ещё раз: снять" if bag_pick.of else "Ещё раз: надеть" if old == "" else "Ещё раз: сменить (%s)" % S.Items.words(old) if D.width("Ещё раз: сменить (%s)" % S.Items.words(old)) < r.size.x - 10 else "Ещё раз: сменить", D.GREEN)
 
 ## зелья в один ряд: значок, сколько есть и что будет с этим бойцом
@@ -1381,7 +1382,7 @@ func potion_cell(id: String, f: Dictionary, r: Rect2) -> void:
 func bag(_f: Dictionary, r: Rect2, rows_: int) -> void:
 	land(r.grow(6), func(w): return "" if w.has("item") and w.of else "-", func(w): S.strip(w.item, w.of); bag_pick = {})
 	var l: Array = S.g.bag.keys()
-	l.sort_custom(S.Items.before)
+	l.sort_custom(func(a, b): return S.Items.before(a, b) if S.Items.suits(a, _f.id) == S.Items.suits(b, _f.id) else S.Items.suits(a, _f.id))  # сперва то, что ему подходит
 	for i in rows_ * 8:
 		var q = Rect2(r.position.x + i % 8 * 37, r.position.y + i / 8 * 37, 35, 35)
 		var id: String = l[i] if i < l.size() else ""
@@ -1393,7 +1394,7 @@ func bag(_f: Dictionary, r: Rect2, rows_: int) -> void:
 		if carry and carry.far and carry.what.get("item") == id and carry.what.of.is_empty():
 			n -= 1
 		if n > 0:
-			D.ico(ui, S.Items.icon(id), q.get_center().x, q.get_center().y + int(p), 1.0, Color(0.4, 0.38, 0.48) if slot_pick and S.Items.ITEMS[id].slot != slot_pick else Color.WHITE)
+			D.ico(ui, S.Items.icon(id), q.get_center().x, q.get_center().y + int(p), 1.0, Color(0.4, 0.38, 0.48) if slot_pick and S.Items.ITEMS[id].slot != slot_pick or not S.Items.suits(id, _f.id) else Color.WHITE)
 		if n > 1:
 			B(q.end.x - 4, q.position.y + 21, str(n), Color.WHITE, 2)
 		if bag_pick and bag_pick.id == id and bag_pick.of.is_empty():
@@ -1782,7 +1783,7 @@ func after(win: bool, b: Battle, foes: Array, town := false, lord := false) -> A
 			loot.append(S.POTIONS[it][3])
 			L.append("Найдено: " + S.POTIONS[it][0])
 		if not fell and randf() < (1.0 if lord else 0.45 if town else 0.2):
-			var it: String = S.Items.roll(lord)
+			var it: String = S.Items.roll(lord, "", S.kinds())
 			S.stash(it)
 			loot.append(S.Items.icon(it))
 			L.append("Найдена вещь: " + S.Items.ITEMS[it].n)

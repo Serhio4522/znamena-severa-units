@@ -18,6 +18,9 @@ const COVER := 3  # броня за укрытием
 const HILL := 1.15  # удар с высоты вниз
 const WAYS: Array[Vector2i] = [Vector2i(2, 0), Vector2i(-2, 0), Vector2i(1, -1), Vector2i(-1, -1), Vector2i(1, 1), Vector2i(-1, 1)]
 const BURN := 0.05  # горение за ход
+const HERD := 0.5  # больше этого звери от своих укротителей не получают
+const BRITTLE := 1.3  # дробящий удар по замёрзшему
+const BLAZE := 2.0  # горение отравленного
 const CLOSE := 0.7  # лук вплотную
 const SPREAD := 0.15
 const STEP := 210.0  # мс на клетку
@@ -51,6 +54,8 @@ class F:
 	var gone := false
 	var left := false  # ушёл с поля живым
 	var bon := {}  # прибавки от предметов
+	var owe := 0  # столько шагов уже отдал, меняясь местами: вычтутся из его хода
+	var traded := 0  # в каком круге менялся местами
 	var tow: F = null  # кого тащит на аркане
 	var flew := Vector2.ZERO  # с какого и по какое мгновение питомец не на плече
 	var fling := {}  # цель дёрнули или подбросили, scripts/crit.gd
@@ -210,6 +215,15 @@ func add_man(id: String, c: Vector2i, ally: bool, man := {}) -> F:
 		e.hp = clampi(man.hp, 1, man.max)
 		e.name = man.name
 		e.bon = Items.bonus(man.get("items", []))
+		for r in Items.rules(man.get("items", [])):
+			for k in r:  # своя такая же способность складывается с силой вещи
+				if k in Items.STACK:
+					for a in u.ab:
+						if a.R.m != "out" and a.R.get(k) is float:
+							r[k] = maxf(r[k], a.R[k] + r[k])
+			e.rules.append(r)
+			if r.has("open"):
+				add_st(e, r.open)
 		e.mx += int(e.bon.get("hp", 0))
 		e.hp += int(e.bon.get("hp", 0))
 		if man.get("might", 0):
@@ -257,8 +271,13 @@ func setup(mine: Array, foes: Array, seed := 0, tint := Color.WHITE) -> void:
 			var row: Array = near if k == 0 else far
 			var y = (ROWS - 2 + k - gap) if side == 0 else (1 - k + mini(gap, 1))
 			var n = row.size()
+			var free_: bool = side == 0 and row.all(func(m): return m is Dictionary and m.has("col"))  # как расставил игрок, с пустыми местами
+			if free_:
+				row.sort_custom(func(a, b): return a.col < b.col)
 			for i in n:
 				var x = roundi(COLS - n + i * 2 + (1 if n % 2 == 0 else 0))
+				if free_:
+					x = COLS - 3 + int(row[i].col) * 2
 				if (x + y) % 2 != 0:
 					x += -1 if x >= COLS else 1
 				var c = closest(Vector2i(clampi(x, y % 2, COLS * 2 - 2 + y % 2), y), 12)
@@ -272,6 +291,12 @@ func setup(mine: Array, foes: Array, seed := 0, tint := Color.WHITE) -> void:
 			for a in men:
 				if a.ally == e.ally:
 					a.hp += roundi(a.mx * v)
+	for e in men.duplicate():
+		for z in arr(e, "pets"):
+			var q := spawn(z, e.c + Vector2i(1 if e.f > 0 else -1, -1 if e.ally else 1), e.ally, 0, e)
+			if q:
+				q.done = false
+				q.tint = Color.WHITE
 	Mind.setup(self)
 	settle()
 	for e in men:
@@ -540,9 +565,11 @@ func attack(e: F) -> float:
 			if not foe(a, e) and has(a, "spirits"):
 				k = maxf(k, 1.0 + has(a, "spirits"))
 	if beast(e):
+		var hd := 0.0
 		for a in men:
 			if not foe(a, e) and has(a, "herd"):
-				k = maxf(k, 1.0 + has(a, "herd"))
+				hd += has(a, "herd")
+		k += minf(hd, HERD)
 	return (e.u.atk + e.bon.get("atk", 0)) * (1.0 + e.atk_up) * k
 func ini(e: F) -> float:
 	return maxf(0, e.u.ini + e.bon.get("ini", 0) + sum(e, "ini") + aura(e, "ini")) * (0.5 if sum(e, "iniHalf") else 1.0)
@@ -553,6 +580,7 @@ func reach_r(e: F, c := Vector2i(-9, -9)) -> int:
 	if r > 1:
 		if high.has(e.c if c.x < -8 else c):
 			r += 1
+		r += int(e.bon.get("range", 0))
 		for a in men:
 			if a != e and not foe(a, e) and arr(a, "scope").size() and dist(a.c, e.c) <= arr(a, "scope")[0]:
 				r += 1
@@ -798,6 +826,10 @@ func calc(a: F, t: F, o := {}) -> Array:
 			x *= 1.3
 		if has(a, "vs") and (caster(t) or t.u.range > 1):
 			x *= has(a, "vs")
+		if has(a, "smite") and t.u.branch in ["skeleton", "spirit"]:
+			x *= 1.0 + has(a, "smite")
+		if has(a, "fell") and (big(t) or t.u.branch == "giant"):
+			x *= 1.0 + has(a, "fell")
 		if has(a, "beast") and beast(t):
 			x *= 1.0 + has(a, "beast")
 		if has(a, "cav") and t.u.cav:
@@ -808,7 +840,9 @@ func calc(a: F, t: F, o := {}) -> Array:
 			x *= has(a, "back")
 		if has(a, "surprise") and (a.amb or sum(a, "hide")):
 			x *= has(a, "surprise")
-		if has(a, "prey") and stun(t):  # оглушённого добивают
+		if k == "blunt" and t.st.any(func(s): return s.i == "frost"):
+			x *= BRITTLE
+		if has(a, "prey") and (stun(t) or sum(t, "daze") > 0):  # оглушённого добивают
 			x *= has(a, "prey")
 		if snared(t):
 			var sn := 1.0
@@ -835,12 +869,12 @@ func calc(a: F, t: F, o := {}) -> Array:
 	n = maxf(1, n - def)
 	if has(t, "undead"):
 		n *= 0.7 if k in ["arrow", "stab"] else 1.3 if k == "blunt" else 1.0
-	if has(t, "ether") and k != "magic" and not holy(a):  # металл проходит сквозь духа
+	if has(t, "ether") and k != "magic" and not holy(a) and not has(a, "smite"):  # металл проходит сквозь духа
 		n *= 0.25
 	if has(t, "iron") and k != "magic":
 		n *= 1.0 - has(t, "iron")
 	if k == "magic":
-		n *= 1.0 - aura(t, "mag")
+		n *= (1.0 - aura(t, "mag")) * (1.0 - has(t, "spell"))
 	if not past and has(t, "front") and in_front(t, a):
 		n *= 1.0 - has(t, "front")
 	if shot:
@@ -938,9 +972,11 @@ func die(t: F, src: F, why := "") -> void:
 			src.extra = true
 		if has(src, "killstep") and src == cur:
 			src.chain = true
-		if has(src, "frenzy") and src.hp < src.mx * 0.25 and not src.used.has("frenzy%d" % round_):
-			src.used["frenzy%d" % round_] = 1
-			src.again = true
+		if has(src, "frenzy"):
+			for q in men.duplicate():
+				if q != t and not q.dead and foe(q, src) and dist(q.c, src.c) == 1 and not hidden(q, src):
+					hit_on(src, q, {x = 1.0, strike = 1})
+					break
 		if has(src, "terror") and why == "казнь":
 			for e in men:
 				if not foe(e, t) and dist(e.c, t.c) == 1:
@@ -1296,7 +1332,7 @@ func pull_to(a: F, q: F, p: Vector2i) -> Vector2i:
 	var bs := 99.0
 	for d in WAYS:
 		var c := p + d
-		var z := dist(c, q.c) - (0.5 if pools.has(c) else 0.3 if trap_at(c) and trap_at(c).ally == a.ally else 0.0)
+		var z := dist(c, q.c) - (0.5 if pools.has(c) else 9.0 if trap_at(c) and trap_at(c).ally == a.ally else 0.0)
 		if z < bs and (vacant(c) or c == a.c and inside(c) or open_pit(c) and not ghost(q)):
 			bs = z
 			b = c
@@ -1520,6 +1556,51 @@ func path(w: Dictionary, c: Vector2i) -> Array:
 		l.push_front(c)
 		c = w[c].from
 	return l
+## почему e не может поменяться местами со своим q. Пусто — может. Как в 6.2.0: шаги тратят оба
+func trade_no(e: F, q: F, w: Dictionary) -> String:
+	if q.done:
+		return "уже ходил"
+	if q.traded == round_ or e.traded == round_:
+		return "в этом круге уже менялись"
+	if q.ill or q.windup or q.leap or e.tow or stun(q) or snared(q) or sunk(q) or sunk(e) or chaining or moves(q) <= 0 or men.any(func(a): return a.tow == q):
+		return "сейчас не меняется"
+	if pools.has(e.c) and pit() != "bog" and not ghost(q) or pools.has(q.c) and pit() != "bog" and not ghost(e):
+		return "там не устоять"
+	var n: int = trade(e, q, w).get("n", 99)
+	return "далеко" if n > e.mv else "ему не хватит хода" if n > moves(q) - q.owe else ""
+## дорога до своего q и её цена в шагах: {n, p}
+func trade(e: F, q: F, w: Dictionary) -> Dictionary:
+	var b := {}
+	for d in WAYS:
+		var c: Vector2i = q.c + d
+		if w.has(c) and (c == e.c or not w[c].busy and not zoned(e, c)):
+			var n: int = w[c].n + (2 if pools.has(q.c) and not ghost(e) else 1)
+			if b.is_empty() or n < b.n:
+				b = {n = n, p = path(w, c)}
+	return b
+func partners(e: F, w: Dictionary) -> Array:
+	return men.filter(func(q): return q != e and not foe(q, e) and trade_no(e, q, w) == "")
+func swap_with(e: F, q: F) -> void:
+	var T := trade(e, q, route(e))
+	var home := e.c
+	if T.p.size() and not await walk(e, T.p):
+		return
+	var to := q.c
+	e.traded = round_
+	q.traded = round_
+	q.owe += T.n
+	e.mv = maxi(0, e.mv - (2 if pools.has(to) and not ghost(e) else 1))
+	var ms: float = 170.0 + 90.0 * T.n
+	play(e, "walk", true)
+	play(q, "walk", true)
+	slide(q, home, ms)
+	slide(e, to, ms)
+	noise(body(q, 0), 0.5)
+	await wait(ms)
+	for a in [e, q]:
+		if not a.dead:
+			play(a, "idle")
+	settle()
 ## рядом с врагом ближнего боя приходится остановиться
 func zoned(e: F, c: Vector2i) -> bool:
 	return not ghost(e) and not e.u.cav and not has(e, "jump") and not sum(e, "hide") and men.any(func(q): return foe(q, e) and not q.ill and not sunk(q) and q.u.range <= 2 and (dist(q.c, c) <= 1 or has(q, "zone") and dist(q.c, c) <= has(q, "zone") and ahead(q, c)))
@@ -1927,7 +2008,7 @@ func perform(e: F, A: Dictionary, q: F, t: Vector2i) -> void:
 	var saver: F = guard_for(e, q) if hard else null
 	if saver:
 		await step_in(saver, q, e)
-	var crit_: Dictionary = Crit.LIST[e.id] if Crit.can(self, e, A) and (q or looped) and foe_or(q, e) and (crit_all or randf() < Crit.CHANCE) else {}
+	var crit_: Dictionary = Crit.LIST.get(Crit.key(e.id), {n = "", w = 0, k = []}) if Crit.can(self, e, A) and (q or looped) and foe_or(q, e) and (crit_all or randf() < Crit.CHANCE) else {}
 	if crit_.size() and an.begins_with("attack") and sp.an.has("crit"):  # своя атака всем телом, строка crit в листе бойца
 		an = "crit"
 		hit_ms = (sp.anims.crit[2] + 0.3) * k
@@ -2135,7 +2216,7 @@ func perform(e: F, A: Dictionary, q: F, t: Vector2i) -> void:
 					shots[-1].crit = crit_.get("shot", {})
 					if q or H.size():
 						q = q if q else H[0].q
-						big_.call(clk + leg * (1.0 if H.any(func(z): return z.k == 1.0) else H[0].k))
+						big_.call(clk + leg * (1.0 if H.is_empty() or H.any(func(z): return z.k == 1.0) else H[0].k))
 						crit_ = crit_.merged({done = 1})
 				g.foes = H.map(func(z): return z.q)
 				g.mul = H.map(func(z): return z.x)
@@ -2432,7 +2513,8 @@ func upkeep(e: F) -> bool:
 	e.ran = 0
 	e.line = 0
 	e.fought = false
-	e.mv = moves(e)
+	e.mv = maxi(0, moves(e) - e.owe)
+	e.owe = 0
 	if e.cd.has("shot"):
 		float_(e, "перезаряжает", Color("cfd8dc"))
 	for a in near(e, "chill", true):
@@ -2456,7 +2538,7 @@ func upkeep(e: F) -> bool:
 	for g in gases:
 		if g.c == e.c and g.ally != e.ally:
 			add_st(e, g.st, g.by)
-	var rg = aura(e, "regen") + sum(e, "regen")
+	var rg = aura(e, "regen") + sum(e, "regen") + has(e, "mend")
 	if rg and e.hp < e.mx:
 		heal(e, e.mx * rg)
 	var safe = near(e, "antidote", false).size() > 0
@@ -2479,8 +2561,8 @@ func upkeep(e: F) -> bool:
 				float_(e, "яд не берёт", D.GREEN)
 			else:
 				hurt(e, (s.v.flat if s.v.has("flat") else e.mx * s.v.pct) * (0.5 if weak else 1.0), s.by, "яд")
-		if s.v.has("burn") and not e.dead:
-			hurt(e, e.mx * BURN, s.by, "огонь")
+		if s.v.has("burn") and not e.dead and not has(e, "fireproof"):
+			hurt(e, e.mx * BURN * (BLAZE if e.st.any(func(z): return z.v.has("pct") or z.v.has("flat")) else 1.0), s.by, "огонь")
 	if e.dead:
 		return true
 	var skip := false
@@ -2489,6 +2571,11 @@ func upkeep(e: F) -> bool:
 			skip = true
 	if stun(e) or skip:
 		float_(e, "боится" if skip and not stun(e) else "пропускает ход", D.GOLD)
+		for s in e.st:
+			if s.v.has("stun"):
+				s.v = {daze = 1}
+				s.n = 1
+				s.fresh = true
 		e.mv = 0
 		e.act = 0
 		return true
@@ -2733,6 +2820,11 @@ func turn(e: F) -> void:
 					if a.has("ran"):  # отбежал: назад в этот ход не лезет
 						e.mv = 0
 					if human(e) and e.act > 0 and not can_do(e):
+						break
+			"swap":
+				if trade_no(e, a.q, route(e)) == "":
+					await swap_with(e, a.q)
+					if human(e) and not e.dead and e.act > 0 and e.mv <= 0 and not can_do(e):
 						break
 			"hit":
 				if a.c != e.c:
@@ -2984,6 +3076,7 @@ func decide(e: F) -> Dictionary:
 var all: Array = []  # все клетки поля
 var _way: Variant = null  # для какого хода посчитаны go и red
 var go: Array = []
+var own: Array = []  # клетки своих, с кем можно поменяться местами
 var red: Array = []
 func _draw() -> void:
 	if fast:
@@ -3022,9 +3115,12 @@ func _draw() -> void:
 			if not is_same(_way, way):  # считается один раз за ожидание, а не каждый кадр
 				_way = way
 				go = way.keys().filter(func(c): return not way[c].busy or c == cur.c)
+				own = partners(cur, way).map(func(q): return q.c) if cur.ally and not auto else []
 				red = men.filter(func(q): return foe(q, cur) and not hidden(q, cur) and hit_from(cur, q, way) != null).map(func(q): return q.c)
 			if go.size() > 1 and not chaining:
 				zone(go, Color(0.22, 0.58, 1.0, 0.20 + 0.04 * pulse), Color(0.72, 0.90, 1.0, 0.24), Color(0.66, 0.90, 1.0, 0.95), 0.28)
+			if own.size() and not chaining:  # с этими своими можно поменяться местами
+				zone(own, Color(0.35, 1.0, 0.75, 0.22 + 0.08 * pulse), Color(0.7, 1.0, 0.9, 0.4), Color(0.55, 1.0, 0.82, 0.95), 0.3)
 			if can_hit(cur):
 				zone(red, Color(1.0, 0.22, 0.18, 0.24 + 0.08 * pulse + (0.14 + 0.1 * pulse if chaining else 0.0)), Color(1, 0.55, 0.45, 0.6), Color(1, 0.5, 0.42, 0.95), 0.3)
 			if cur.tow and cur.act > 0:  # куда забросить пойманного

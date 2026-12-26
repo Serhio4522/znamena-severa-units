@@ -1221,16 +1221,16 @@ func _boil(t: float) -> void:
 			var m := 3.0 + h % 3 * 1.5
 			if u < 0.6:
 				var r := roundf(m * minf(1, u * 2.2)) + 1
-				air.draw_circle(p - Vector2(0, r * 0.5), r + 1, Color("17260f"))
-				air.draw_circle(p - Vector2(0, r * 0.5), r, Color("587d2a"))
-				air.draw_circle(p - Vector2(0.5, r * 0.5 + 0.5), r - 1.5, Color("86b03a"))
-				air.draw_rect(Rect2(p - Vector2(r * 0.5, r + 0.5).round(), Vector2(2, 1)), Color("e4f79a"))
+				air.draw_circle(p - Vector2(0, r * 0.5), r + 1, Color("17150c"))
+				air.draw_circle(p - Vector2(0, r * 0.5), r, Color("47482f"))
+				air.draw_circle(p - Vector2(0.5, r * 0.5 + 0.5), r - 1.5, Color("6d7050"))
+				air.draw_rect(Rect2(p - Vector2(r * 0.5, r + 0.5).round(), Vector2(2, 1)), Color("d3d6b4"))
 			elif u < 0.85:
 				var k := (u - 0.6) * 4
 				for z in 8:
-					air.draw_rect(Rect2((p + Vector2.from_angle(z * TAU / 8) * Vector2(1, 0.5) * (m + 9 * k)).round(), Vector2(2, 1)), Color(0.70, 0.90, 0.36, 1 - k))
+					air.draw_rect(Rect2((p + Vector2.from_angle(z * TAU / 8) * Vector2(1, 0.5) * (m + 9 * k)).round(), Vector2(2, 1)), Color(0.62, 0.64, 0.48, 1 - k))
 				for z in 3:
-					air.draw_rect(Rect2((p + Vector2((z - 1) * 6 * k, -10 * k + 9 * k * k - 2)).round(), Vector2(2, 2)), Color(0.72, 0.94, 0.36, 1 - k))
+					air.draw_rect(Rect2((p + Vector2((z - 1) * 6 * k, -10 * k + 9 * k * k - 2)).round(), Vector2(2, 2)), Color(0.72, 0.74, 0.58, 1 - k))
 static func fire(n: Node2D, p: Vector2, _t: float) -> void:  # язык пламени из art/fx.png, у каждого огня свой кадр
 	Battle.fx_at(n, "fire_s", Battle.loop_at("fire_s", int(p.x * 3 + p.y * 5)), p)
 

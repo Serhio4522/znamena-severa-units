@@ -1,7 +1,7 @@
 extends RefCounted
 ## Экран прокачки. Раскладка со страницы «11. Повышение» в unit_trees_v7_visual:
 ## внизу боец сейчас, над ним карточки тех, кем он станет, а за их спиной
-## стоят маленькие квадратики с вопросами. К ним идут короткие стрелочки: видно, какая ветка куда растёт.
+## стоят маленькие квадратики с вопросами, а кем игрок уже бывал — силуэтом. К ним идут короткие стрелочки: видно, какая ветка куда растёт.
 
 const W := 320.0
 const SIZES := [[30.0, 24.0, 19.0, 16.0], [20.0, 15.0, 14.0, 13.0]]  # вторая строка: мельче уже нельзя, дальше стопка
@@ -360,6 +360,11 @@ static func _behind(m, id: String, cx: float, cw: float, y: float, on: bool) -> 
 					m.ui.draw_rect(Rect2(r.position + Vector2(d / 2, -d), Vector2(s - d, 2)), line.darkened(0.15 + d * 0.08))
 			m.ui.draw_rect(r.grow(1), D.INK)
 			D.nine(m.ui, "slot_4" if on else "slot_0", r, dark.darkened(z * 0.07))
+			var met: Array = rows[z][i][0].filter(func(q): return S.met(q))
+			if met.size():  # этой веткой игрок уже ходил: вместо вопроса силуэт
+				m.ui.draw_rect(r.grow(-2), (Color("7d6038") if on else Color("565069")).darkened(z * 0.05))
+				D.pic(m.ui, met[0], r.grow(-2 if s >= 24 else -1), Color(0.05, 0.03, 0.08))
+				continue
 			var k := 2 if s >= 24 else 1
 			m.T(roundf(xs[i]) + k, top + roundf((s - 8 * k) / 2), "?", (Color("d8ac5c") if on else Color("9d94a8")).darkened(z * 0.05), k, 1)
 		from = xs

@@ -446,3 +446,18 @@ func shot_windup() -> void:
 	b.chosen.emit({t = "use", A = A, q = q[0], c = e.c})
 	strip(await film(b, e.c, 20, 330, 420, 330), "windup")
 	print(b.stats)
+
+## обмен местами со своим
+func shot_swap() -> void:
+	var b = await stage(["op_strazhnik", "kr_viking"], ["op_latnik"])
+	var m: Array = b.men.filter(func(x): return x.ally)
+	put(b, m[0], Vector2i(4, 6))
+	put(b, m[1], Vector2i(7, 5))
+	put(b, b.men.filter(func(x): return not x.ally)[0], Vector2i(8, 0), 900)
+	print("ход игрока ", await turn_of(b, m[0]))
+	m[1].done = false
+	b.way = b.route(m[0])
+	print("цена ", b.trade(m[0], m[1], b.way).n, " нельзя: «", b.trade_no(m[0], m[1], b.way), "»")
+	b.chosen.emit({t = "swap", q = m[1]})
+	strip(await film(b, Vector2i(5, 5), 8, 110), "swap")
+	print(m[0].c, m[1].c, " ходит ещё ", b.cur == m[0], " шагов ", m[0].mv, " долг ", m[1].owe)

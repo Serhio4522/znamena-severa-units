@@ -68,14 +68,22 @@ const LIST := {
 	ce_master_kolokolov = {n = "Колокол с неба", w = 320, k = [["belldrop", 0], ["wave", 0, "wave_dust"], ["toll", 60, 2], ["quake", 0, 12], ["snd", 0, "gold_heavy@.5+giant*.5"], ["snd", 260, "gold_hit*.6@.6"]]},
 	ce_pevchiy = {n = "Высокая нота", w = 260, calm = 1, k = [["fx", 40, "spark_aqua", 1, 0, -6], ["snd", 0, "gold_hit@1.9"]]},
 	ce_regent_khora = {n = "Хор святых", w = 340, k = [["saints", 0, 1000, 3], ["toll", 0, 2], ["fx", 0, "star_gold"], ["snd", 0, "gold_hit@.9"], ["snd", 130, "gold_hit*.8@1.13"], ["snd", 260, "gold_hit*.8@1.35"]]},
+	hero_mag = {n = "Полный оборот", w = 260, size = 0.85, k = [["fx", 0, "star_aqua"], ["wave", 0, "wave_dust"], ["fling", 0, "nudge", 380], ["snd", 0, "blunt_hit@.8+gold_hit*.6@1.6"]]},
+	hero_paladin = {n = "Крест паладина", w = 260, size = 0.85, k = [["fx", 0, "cross_gold"], ["fx", 90, "star_gold"], ["fling", 0, "nudge", 360], ["snd", 0, "sword_clash@.9"]]},
+	hero_luchnik = {n = "Меткий выстрел", w = 320, size = 0.8, shot = {fast = 1.8, flat = 1, trail = "fff0b0", big = 1.2}, k = [["aim", -420], ["fx", 0, "star_gold"], ["fling", 0, "nudge", 340]]},
+	hero_skelet = {n = "Две зарубки", w = 260, size = 0.85, k = [["fx", 0, "cross_steel"], ["fx", 90, "star_soul"], ["fling", 0, "nudge", 360], ["snd", 0, "sword_clash@.7"]]},
 }
 
+## hero_mag_2 — тот же герой с другой способностью
+static func key(id: String) -> String:
+	return id.left(id.rfind("_")) if id.begins_with("hero_") and id.right(1).is_valid_int() else id
+
 static func can(b: Battle, e: Battle.F, A: Dictionary) -> bool:
-	return LIST.has(e.id) and (A.is_empty() or A.R.get("strike", 0) and not A.has("area") and A.aim != "around")
+	return LIST.has(key(e.id)) and (A.is_empty() or A.R.get("strike", 0) and not A.has("area") and A.aim != "around")
 
 ## что происходит в миг удара T по цели q
 static func go(b: Battle, e: Battle.F, q: Battle.F, T: float) -> void:
-	var P: Dictionary = LIST[e.id]
+	var P: Dictionary = LIST[key(e.id)]
 	b.float_(q, "Критический удар", D.GOLD)
 	b.floats[-1].big = 1
 	b.floats[-1].t = maxf(b.clk, T - 60)

@@ -7,7 +7,11 @@ func run(a: Array) -> void:
 	S.SAVE = "user://test%s.json" % OS.get_process_id()
 	S.SETS = "user://test_set%s.json" % OS.get_process_id()
 	S.opt.music = false
-	if a[0] == "--test":
+	if a[0] == "--duel":
+		var du = preload("res://scripts/duel.gd").new()
+		add_child(du)
+		du.run(a)
+	elif a[0] == "--test":
 		go(int(a[1]), int(a[2]))
 		get_tree().quit()
 	elif a[0] == "--rules":  # ум и связки врагов: scripts/test_rules.gd
@@ -1997,14 +2001,17 @@ func find_grab(key: String, id: String, worn := false) -> Vector2:
 	return Vector2(-1, -1)
 
 func who(row: int, i: int) -> String:
-	var l: Array = S.camp() if row == 2 else S.rows()[row]
-	return l[i].id if i < l.size() else ""
+	return S.spots(row)[i].get("id", "")
 
 func party(l: Array, gold := 300) -> void:
 	S.fresh("hero_paladin", false, 12)
 	S.g.gold = gold
 	for i in l:
 		S.add(i)
+	for k in 2:  # ряды плотно слева: проверкам так проще целиться
+		var q: Array = S.rows()[k]
+		for i in q.size():
+			q[i].col = i
 	main.open_map()
 	main.go("squad")
 
@@ -2021,19 +2028,29 @@ func ui_checks() -> void:
 	var b := who(0, 1)
 	await swipe(cell_at(0, 0), cell_at(0, 1))
 	ok("обмен в ряду пальцем", who(0, 0) == b and who(0, 1) == a)
-	ok("бой получит тот же порядок", S.alive().filter(func(f): return f.row == 0).map(func(f): return f.id).slice(0, 2) == [b, a])
+	ok("бой получит тот же порядок", S.rows()[0].map(func(f): return f.id).slice(0, 2) == [b, a])
 	a = who(0, 1)
 	var c := who(1, 0)
 	await swipe(cell_at(0, 1), cell_at(1, 0), 0.4)
 	ok("подержать и поменять ряды", who(1, 0) == a and who(0, 1) == c)
 	a = who(0, 2)
 	await swipe(cell_at(0, 2), cell_at(2, 3))
-	ok("в лагерь, в дальнюю пустую ячейку", who(2, 0) == a and S.camp().size() == 1)
-	await swipe(cell_at(2, 0), cell_at(1, 3))
-	ok("из лагеря в пустую ячейку заднего ряда", a in S.rows()[1].map(func(f): return f.id) and S.camp().is_empty())
+	ok("в лагерь, в дальнюю пустую ячейку: там и встал", who(2, 3) == a and S.camp().size() == 1)
+	await swipe(cell_at(2, 3), cell_at(1, 3))
+	ok("из лагеря в дальнюю ячейку заднего ряда: там и встал", who(1, 3) == a and S.camp().is_empty())
+	var bt_ := Battle.new()
+	bt_.setup(S.alive(), ["kr_krestyanin"], 5)
+	var xs: Array = bt_.men.filter(func(m): return m.ally and m.man.row == 1).map(func(m): return [m.man.col, m.c.x])
+	xs.sort()
+	ok("в бою стоят с теми же пустыми местами: %s" % [xs], xs.size() < 2 or absi((xs[-1][1] - xs[0][1]) - (xs[-1][0] - xs[0][0]) * 2) <= 2)
+	bt_.free()
+	var hole: int = S.spots(0).rfind({})
+	await swipe(cell_at(1, 3), cell_at(0, hole))
+	ok("в дальнюю пустую ячейку переднего ряда, на своём месте дыра", who(0, hole) == a and who(1, 3) == "")
+	await swipe(cell_at(0, hole), cell_at(1, 3))
 	var h := S.at(S.hero())
 	var hr: int = S.hero().row
-	await swipe(cell_at(hr, S.rows()[hr].find(S.hero())), cell_at(2, 0))
+	await swipe(cell_at(hr, S.hero().col), cell_at(2, 0))
 	ok("герой в лагерь не уходит", not S.hero().camp and S.at(S.hero()) == h)
 	var was = S.g.squad.map(func(f): return f.name)
 	await swipe(cell_at(0, 0), Vector2(160, main.H - 120))
@@ -2057,15 +2074,15 @@ func ui_checks() -> void:
 	await ui_click(find_grab("item", "ring"))
 	ok("второго такого же нельзя", f.items == ["ring"])
 	await swipe(find_grab("item", "axe"), slot_at(1))
-	ok("топор на место защиты не ложится: «%s»" % main.toast, not "axe" in f.items and main.toast.contains("Оружие"))
-	await swipe(find_grab("item", "axe"), slot_at(0))
-	ok("топор на место оружия", "axe" in f.items)
+	ok("топор бросили на защиту, он сам лёг в оружие", "axe" in f.items and S.Items.worn(f.items, "weapon") == "axe")
 	ok("числа: " + str(S.bonus(f)), S.bonus(f).hp == 18 and S.bonus(f).atk == 7 and S.bonus(f).ini == -1)
 	await swipe(find_grab("item", "axe", true), find_grab("item", "boots"))
 	ok("сняли в сумку перетаскиванием", not "axe" in f.items and S.g.bag.axe == 1)
 	await swipe(find_grab("item", "ring", true), cell_at(1, 0))
 	ok("с бойца на бойца", f.items.is_empty() and "ring" in S.rows()[1][0].items)
 	await item_slots()
+	kind_checks()
+	await power_checks()
 	await rise_taps()
 	name_checks()
 	# 4. зелье перетаскиванием на раненого
@@ -2141,9 +2158,17 @@ func until(fn: Callable, sec := 20.0) -> void:
 
 ## снимки новых экранов: --shots папка/ ui
 func shot_ui() -> void:
+	S.opt.met = {}
+	for q in ["kr_viking", "op_gvardeets", "luchnik"]:  # этими ветками уже ходили
+		var c: Variant = q
+		while c:
+			S.opt.met[c] = 1
+			c = D.units[c].parent
 	party(["op_shchitnik", "luchnik", "ce_lekar", "kupets", "ce_khramovnik"], 180)
 	S.g.bag = {sword = 1, ring = 2, axe = 1, boots = 1, mail = 1, fang = 1, cloak = 3, helm = 1, gloves = 1, shield = 2}
 	S.g.squad[3].items = ["sword", "shield", "ring"]
+	for id in ["flame", "phoenix", "spikes", "b_claws", "vamp"]:
+		S.g.bag[id] = 1
 	S.g.squad[4].hp = 0
 	S.g.squad[5].hp = 20
 	S.g.squad[1].xp = 60
@@ -2160,6 +2185,13 @@ func shot_ui() -> void:
 	main.bag_pick = {id = "mail", of = {}}
 	S.g.squad[3].items = ["sword", "shield", "ring"]
 	await snap("u_note")
+	main.bag_pick = {id = "flame", of = {}}
+	await snap("u_note2")
+	S.g.squad[3] = S.man("volk")
+	S.g.squad[3].items = ["b_claws"]
+	main.bag_pick = {id = "sword", of = {}}
+	await snap("u_wolf")
+	S.g.squad[3] = S.man("op_shchitnik")
 	main.bag_pick = {id = "boots", of = {}}
 	main.say("Тихон теперь Юный викинг!")
 	await snap("u_toast", 0.4)
@@ -2235,6 +2267,107 @@ func item_slots() -> void:
 	main.sel = 0
 	await frames()
 
+## зверям, духам и машинам — свои вещи, людям — людские
+func kind_checks() -> void:
+	var keep: Dictionary = S.g.duplicate(true)
+	S.add("volk")
+	S.add("prizrak" if D.units.has("prizrak") else "ogonek")
+	var w: Dictionary = S.g.squad[-2]
+	var h: Dictionary = S.hero()
+	S.g.bag = {sword = 1, b_claws = 1}
+	ok("меч волку нельзя: «%s»" % S.equip_no("sword", w), S.equip_no("sword", w) != "" and not S.equip("sword", w))
+	ok("когти герою нельзя: «%s»" % S.equip_no("b_claws", h), S.equip_no("b_claws", h) != "")
+	ok("когти волку можно", S.equip("b_claws", w) and w.items == ["b_claws"])
+	ok("меч на волке из старого похода уходит в сумку", S.Items.fit(["sword", "b_claws"], "volk") == [["b_claws"], ["sword"]])
+	var n := {}
+	for i in 400:
+		n[S.Items.ITEMS[S.Items.roll(false, "", S.kinds())].get("who", "man")] = 1
+	ok("в добыче вещи для всех, кто в отряде: %s" % [n.keys()], n.size() >= 2 and not n.has("machine"))
+	S.g = keep
+	main.sel = 0
+## сила каждой вещи в бою: стенд из двоих
+func power_checks() -> void:
+	var tested := []
+	for id in S.Items.ITEMS:
+		var it: Dictionary = S.Items.ITEMS[id]
+		if not it.has("t"):
+			continue
+		var who_: String = {man = "op_strazhnik", beast = "volk", spirit = "prizrak", machine = "katapulta"}[it.get("who", "man")]
+		if not D.units.has(who_):
+			print("нет бойца ", who_)
+			continue
+		if it.has("range"):
+			who_ = "luchnik" if who_ == "op_strazhnik" else who_
+		var b := Battle.new()
+		b.fast = true
+		b.ground_plan = {w = 8, h = 8}
+		var m: Dictionary = S.man(who_)
+		m.items = [id]
+		var e = b.add_man(who_, Vector2i(6, 4), true, m)
+		var R: Dictionary = it.get("R", {})
+		var foe_: String = "skelet" if R.has("smite") else "goliaf" if R.has("fell") else "op_strazhnik"
+		var q = b.add_man(foe_, Vector2i(8, 4), false)
+		var plain = b.add_man(who_, Vector2i(6, 4), true, S.man(who_))
+		var good := true
+		if R.has("st"):
+			b.on_hit(e, q, 0, 5)
+			good = q.st.any(func(s): return s.i == R.st[0][0]) or b.has(q, "undead")
+		elif it.has("range"):
+			good = b.reach_r(e) == b.reach_r(plain) + 1
+		elif R.has("smite") or R.has("fell") or R.has("pierce"):
+			good = b.calc(e, q, {x = 1.0, strike = 1})[1] > b.calc(plain, q, {x = 1.0, strike = 1})[1] + it.get("atk", 0) * 0.5
+		elif R.has("spell") or R.has("windy"):
+			var a = b.add_man("luchnik" if R.has("windy") else "uchenik" if D.units.has("uchenik") else "hero_mag", Vector2i(8, 4), false)
+			good = b.calc(a, e, {x = 1.0, strike = 1})[1] < b.calc(a, plain, {x = 1.0, strike = 1})[1]
+		elif R.has("mend"):
+			e.hp = 5
+			b.upkeep(e)
+			good = e.hp > 5
+		elif R.has("open"):
+			good = b.sum(e, "block") > 0 and b.hit_on(q, e, {x = 1.0, strike = 1}) < 0 and b.sum(e, "block") == 0
+		elif R.has("reborn"):
+			b.men.erase(plain)
+			b.die(e, q)
+			good = e.rise.size() > 0
+		elif R.has("thorns"):
+			var hp: int = q.hp
+			b.hit_on(q, e, {x = 1.0})
+			good = q.hp < hp
+		elif R.has("fireproof"):
+			b.add_st(e, [["fire", 1, {burn = 1}]])
+			var hp: int = e.hp
+			b.upkeep(e)
+			good = e.hp == hp
+		elif R.has("anger"):
+			e.hp = 1
+			good = b.calc(e, q, {x = 1.0, strike = 1})[1] > b.calc(plain, q, {x = 1.0, strike = 1})[1] + it.get("atk", 0)
+		else:
+			for k in R:
+				good = good and (b.arr(e, k) == R[k] if R[k] is Array else b.has(e, k) >= R[k])
+		if not good:
+			ok("вещь не работает: " + it.n, false)
+		tested.append(id)
+		b.free()
+	ok("вещей со своей силой проверено: %d" % tested.size(), tested.size() >= 30)
+	# обмен местами со своим
+	var b := Battle.new()
+	b.fast = true
+	b.ground_plan = {w = 8, h = 8}
+	var e = b.add_man("op_strazhnik", Vector2i(6, 4), true, S.man("op_strazhnik"))
+	var q = b.add_man("op_strazhnik", Vector2i(8, 4), true, S.man("op_strazhnik"))
+	b.add_man("op_strazhnik", Vector2i(1, 1), false)
+	var mv: int = e.mv
+	ok("можно поменяться с соседом", b.trade_no(e, q, b.route(e)) == "")
+	await b.swap_with(e, q)
+	ok("поменялись: шаг потратили оба", e.c == Vector2i(8, 4) and q.c == Vector2i(6, 4) and e.mv == mv - 1 and q.owe == 1)
+	ok("второй раз за круг нельзя: " + b.trade_no(e, q, b.route(e)), b.trade_no(e, q, b.route(e)) != "")
+	b.upkeep(q)
+	ok("у второго в его ход шагов меньше", q.mv == b.moves(q) - 1 and q.owe == 0)
+	b.round_ = 2
+	q.done = true
+	ok("с тем, кто ходил, нельзя", b.trade_no(e, q, b.route(e)) == "уже ходил")
+	b.free()
+
 ## стрелка над бойцом: нажатие ведёт в прокачку, после возврата он выбран
 func rise_taps() -> void:
 	var f: Dictionary = S.rows()[0][1]
@@ -2276,7 +2409,9 @@ func rise_taps() -> void:
 	await frames(50)  # свиток разворачивается, до этого нажатие только раскрывает его
 	await get_tree().create_timer(0.8).timeout
 	var up_: Array = main.hits.filter(func(q): return q.r.size.x == 50 and q.r.size.y == 50)
+	print("ячеек со стрелкой: ", up_.map(func(q): return q.r), " экран ", main.scr, " окно ", main.modal.get("title", ""), " поднять можно ", main.can_rise(f))
 	await ui_click(up_[-1].r.get_center() if up_.size() else Vector2.ZERO)
+	print("после нажатия: экран ", main.scr, " окно ", main.modal.get("title", ""))
 	ok("после боя нажатие на бойца со стрелкой ведёт в прокачку", main.scr == "up" and main.modal.is_empty() and is_same(S.g.squad[main.sel], f))
 	b.free()
 	f.xp = 0
@@ -2687,7 +2822,7 @@ func shot_crit() -> void:
 		bt.perform(e, A, q[0], e.c if no and bt.on_self(A) else q[0].c)
 		var l: Array = []
 		var t0: float = bt.clk
-		var next: float = Crit.LIST[id].w + 90.0
+		var next: float = Crit.LIST[Crit.key(id)].w + 90.0
 		while l.size() < 14:
 			await RenderingServer.frame_post_draw
 			if bt.clk - t0 >= next:
@@ -3151,7 +3286,15 @@ func tap_checks() -> void:
 	ok("нажал на того, кто ходит: ход цел, окна нет, подсказка «%s»" % main.hint_.get("s", ""), same.call() and main.hint_.size() > 0)
 	await ui_click(body.call(mine[0]))
 	await frames(8)
-	ok("нажал на своего: ход цел, окна нет, подсказка «%s»" % main.hint_.get("s", ""), same.call() and main.hint_.get("q") == mine[0])
+	await until(func(): return b.waiting, 5)
+	ok("нажал на своего: поменялись местами, ход цел", b.cur == e and e.act == 1 and e.c == Vector2i(8, 8) and mine[0].c == Vector2i(6, 8) and e.mv == b.moves(e) - 1 and mine[0].owe == 1)
+	await ui_click(body.call(mine[0]))
+	await frames(8)
+	ok("второй раз за круг: подсказка «%s»" % main.hint_.get("s", ""), e.c == Vector2i(8, 8) and main.hint_.get("q") == mine[0])
+	e.mv = b.moves(e)
+	mine[0].owe = 0
+	lay_out.call()
+	await frames(4)
 	await snap("t_ally", 0.1)
 	e.u = e.u.duplicate()
 	var far: int = e.u.range

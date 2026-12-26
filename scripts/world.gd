@@ -251,6 +251,9 @@ func deck(c: Vector2, way: Vector2, L: float, snow: bool, stone: bool, no: int) 
 	var rock: Array = ["1a1a20", "2c2c33", "424248", "5a5a5c", "747370", "918f86"].map(func(q): return Color(q))
 	if snow:
 		wood = ["241f22", "3a3234", "524a4a", "6b6462", "86807c", "a19d98"].map(func(q): return Color(q))
+	# столбы и сваи — круглые брёвна темнее настила, между ними провисает канат
+	var log_: Array = (["221c1e", "38302f", "524641", "6c5d54", "897a6d", "b0a294"] if snow else ["1c120e", "322019", "4b3123", "664530", "845f3f", "b08a5a"]).map(func(q): return Color(q))
+	var rope: Array = [Color("5a4526"), Color("a78a55"), Color("cfb57c")]
 	var white: Array = [Color("8ea4b4"), Color("b9cad3"), Color("dbe6ea")]
 	var P: Array = rock if stone else wood
 	var wet = L / 2 - 17  # дальше этого уже берег
@@ -270,7 +273,7 @@ func deck(c: Vector2, way: Vector2, L: float, snow: bool, stone: bool, no: int) 
 			continue
 		for e in [-1, 1]:
 			var top: Vector2 = o + d * s + n * (half - (1 if stone else 2)) * e - Vector2(0, lift.call(s) - 3)
-			var w = 7 if stone else 3
+			var w = 7 if stone else 4
 			var foot = int(lift.call(s)) + (9 if e > 0 or side < 0.5 else 5)
 			for y in range(0, foot + 1):
 				for x in range(-w, w + 1):
@@ -278,7 +281,9 @@ func deck(c: Vector2, way: Vector2, L: float, snow: bool, stone: bool, no: int) 
 					var v = 3.4 - (x + w) / float(w) * 1.5 - (1.3 if y > foot - 4 else 0.0) - (1.0 if y < 4 else 0.0) + (h.call(x * 0.31 if not stone else floorf((x + (y / 4) % 2 * 3) / 6.0), floorf(y / 4.0) if stone else x) - 0.5) * 1.3
 					if stone and (y % 4 == 3 or posmod(x + (y / 4) % 2 * 3, 6) == 0):
 						v -= 1.2
-					put.call(top + Vector2(x, y), ink if edge else P[clampi(int(v), 0, 5)])
+					if not stone:  # круглое бревно, у воды мокрое
+						v = 3.6 - absf(x + 1) * 0.9 - (1.4 if y > foot - 5 else 0.0) + (h.call(x, floorf(y / 5.0)) - 0.5) * 0.8
+					put.call(top + Vector2(x, y), ink if edge else P[clampi(int(v), 0, 5)] if stone else log_[clampi(int(v), 0, 5)])
 			for x in range(-w - 4, w + 5):  # вода вокруг опоры
 				var y = foot + (1 if absi(x) < w else 0) - (1 if absi(x) > w + 1 else 0)
 				if h.call(x, s) > 0.28:
@@ -360,8 +365,8 @@ func deck(c: Vector2, way: Vector2, L: float, snow: bool, stone: bool, no: int) 
 			im.set_pixel(x, y, col)
 	# перила: сперва дальние
 	for e in [-1, 1]:
-		var hi = 6.0 if stone else 11.0
-		var posts = maxi(3, int(L / (30.0 if stone else 19.0)))
+		var hi = 6.0 if stone else 10.0
+		var posts = maxi(3, int(L / (30.0 if stone else 34.0)))
 		var at = func(s: float) -> Vector2: return o + d * s + n * (half - 1) * e - Vector2(0, lift.call(s))
 		if stone:  # низкая стенка из блоков
 			var steep = absf(d.y) > 0.7
@@ -380,17 +385,16 @@ func deck(c: Vector2, way: Vector2, L: float, snow: bool, stone: bool, no: int) 
 						var rim = y == 1 or (absi(x) == wide if steep else y == -int(hi) - 2)
 						put.call(p + Vector2(x, y), ink if rim else white[mini(2, 1 + int(v > 4))] if snow and cap else rock[clampi(int(v), 0, 5)])
 		else:
-			for lev in [hi - 1, hi - 6]:  # жерди чуть провисают и идут вкривь
-				for i in posts:
-					if h.call(i, 30.0 + e + lev) > 0.90:
-						continue  # жердь потеряли
-					var a: Vector2 = at.call(-L / 2 + 2 + (L - 4) * i / posts) - Vector2(0, lev + h.call(i, 31.0 + e) * 2 - 1)
-					var b: Vector2 = at.call(-L / 2 + 2 + (L - 4) * (i + 1) / posts) - Vector2(0, lev + h.call(i + 1, 31.0 + e) * 2 - 1)
-					var m = int(a.distance_to(b) * 1.5) + 1
-					for z in m + 1:
-						var p = a.lerp(b, float(z) / m) + Vector2(0, 1.3 * sin(PI * z / m))
-						var flat_ = absf(d.x) > absf(d.y)
-						for w in [[-1, ink], [2, ink], [0, wood[4] if not snow else white[2]], [1, wood[2]]]:
+			for i in posts:  # канат от столба к столбу
+				var a: Vector2 = at.call(-L / 2 + 2 + (L - 4) * i / posts) - Vector2(0, hi - 2)
+				var b: Vector2 = at.call(-L / 2 + 2 + (L - 4) * (i + 1) / posts) - Vector2(0, hi - 2)
+				var m = int(a.distance_to(b) * 1.5) + 1
+				var flat_ = absf(d.x) > absf(d.y) * 0.6
+				for z in m + 1:
+					var sag = sin(PI * z / m)
+					var p = (a.lerp(b, float(z) / m) + Vector2(0, 5.0 * sag) + Vector2(n.x * e * 2.5 * sag, 0)).round()
+					for w in [[-1, ink], [2, ink], [0, rope[2] if z % 5 < 3 else rope[1]], [1, rope[1] if z % 5 < 3 else rope[0]]]:
+						if w[1] != ink or im.get_pixelv(Vector2i(p + (Vector2(0, w[0]) if flat_ else Vector2(w[0], 0)))) not in rope:
 							put.call(p + (Vector2(0, w[0]) if flat_ else Vector2(w[0], 0)), w[1])
 		for i in posts + 1:
 			var s = -L / 2 + 2 + (L - 4) * i / posts
@@ -398,6 +402,9 @@ func deck(c: Vector2, way: Vector2, L: float, snow: bool, stone: bool, no: int) 
 				continue
 			var p: Vector2 = at.call(s)
 			var big = i == 0 or i == posts
+			if not stone:
+				_log(put, p.round(), 4 if big else 3, int(hi) + (4 if big else 0) + int(h.call(i, 50.0 + e) * 2), log_, rope, white if snow else [], ink)
+				continue
 			var w = (5 if big else 4) if stone else (3 if big else 2)
 			var top = int(hi) + (6 if stone else 4) + (3 if big else 0) + int(h.call(i, 50.0 + e) * 3)
 			var lean = (h.call(i, 51.0 + e) - 0.5) * 3.0 if not stone else 0.0
@@ -410,6 +417,22 @@ func deck(c: Vector2, way: Vector2, L: float, snow: bool, stone: bool, no: int) 
 						v -= 1.4
 					put.call(p + Vector2(x + lean * -y / top, y), ink if rim else white[clampi(int(v - 2), 0, 2)] if snow and cap else P[clampi(int(v), 0, 5)])
 	return [ImageTexture.create_from_image(im), (c - o).round()]
+
+## столбик моста: круглое бревно со светлым спилом и двумя витками каната
+func _log(put: Callable, p: Vector2, w: int, top: int, col: Array, rope: Array, snow: Array, ink: Color) -> void:
+	for y in range(-top - 2, 4):
+		var half = w if y > -top and y < 2 else w - 1 if y > -top - 2 and y < 3 else w - 2
+		for x in range(-half, half + 1):
+			var c: Color
+			if absi(x) == half or y == -top - 2 or y == 3:
+				c = ink
+			elif y <= -top + 1:  # спил сверху
+				c = snow[1 + int(x < 0)] if snow.size() else col[3] if x == 0 and y == -top else col[5]
+			elif y in [-top + 4, -top + 5] or w > 3 and y in [-top + 7, -top + 8]:  # канат
+				c = rope[2 if x < 0 else 1 if x < half - 1 else 0]
+			else:
+				c = col[clampi(4 - absi(x + 1) - int(y > 0) - int((y + x * 3) % 7 == 0), 0, 5)]
+			put.call(p + Vector2(x, y), c)
 
 func _decks() -> void:
 	for b in decks:
@@ -767,13 +790,13 @@ func _mire(i: int, t: float) -> void:
 		var q: Vector2 = (o + POOL[j] + Vector2(sin(k * 7.3 + j) * 9, cos(k * 5.1 + j) * 3)).round()
 		if u < 0.55:
 			var r := 1.0 + floorf(u * 5.5)
-			for z in [[r + 1, r, "22380f"], [r, r + 1, "22380f"], [r, r - 1, "6f9a34"], [r - 1, r, "6f9a34"]]:
+			for z in [[r + 1, r, "17150c"], [r, r + 1, "17150c"], [r, r - 1, "6d7050"], [r - 1, r, "6d7050"]]:
 				top.draw_rect(Rect2(q - Vector2(z[0], r + z[1]), Vector2(z[0], z[1]) * 2), Color(z[2]))
-			top.draw_rect(Rect2(q - Vector2(r - 1, r * 2 - 2), Vector2.ONE), Color("d8f07a"))
+			top.draw_rect(Rect2(q - Vector2(r - 1, r * 2 - 2), Vector2.ONE), Color("d3d6b4"))
 		elif u < 0.8:
 			var r := 3.0 + (u - 0.55) * 20
 			for z in 6:
-				top.draw_rect(Rect2((q + Vector2.from_angle(z * TAU / 6) * Vector2(r, r * 0.5) - Vector2(0, 2)).round(), Vector2(2, 1)), Color(0.62, 0.84, 0.30, (0.8 - u) * 4))
+				top.draw_rect(Rect2((q + Vector2.from_angle(z * TAU / 6) * Vector2(r, r * 0.5) - Vector2(0, 2)).round(), Vector2(2, 1)), Color(0.62, 0.64, 0.48, (0.8 - u) * 4))
 	if Field.spot:
 		for j in 6:
 			var u := fposmod(t * 0.035 + j / 6.0, 1.0)

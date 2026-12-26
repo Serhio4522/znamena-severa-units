@@ -186,6 +186,14 @@ func gold_words() -> void:
 func _coin() -> String:
 	return D.units.kupets.ab[0].icon if D.units.kupets.ab.size() else "gold"
 
+## кем игрок уже бывал: в прокачке вместо вопроса виден силуэт. Помнится и в новых походах
+func learn(id: String) -> void:
+	var l: Dictionary = opt.get_or_add("met", {})
+	if not l.has(id):
+		l[id] = 1
+		save_opt()
+func met(id: String) -> bool:
+	return opt.get("met", {}).has(id)
 func save_opt() -> void:
 	FileAccess.open(SETS, FileAccess.WRITE).store_string(JSON.stringify(opt))
 func has_save() -> bool:
@@ -210,6 +218,8 @@ func load_game() -> bool:
 		f.items = f.get("items", []).filter(func(id): return Items.ITEMS.has(id))
 		if f.has("row"):
 			f.row = int(f.row)
+		if f.has("col"):
+			f.col = int(f.col)
 	g.bag = g.get("bag", {})
 	for k in g.bag.keys():
 		if Items.ITEMS.has(k):
@@ -217,7 +227,11 @@ func load_game() -> bool:
 		else:
 			g.bag.erase(k)
 	for f in g.squad:  # раньше можно было надеть три щита: лишнее уходит в сумку
-		var l: Array = Items.fit(f.items)
+		var c: Variant = f.id  # старый поход: всё, чем боец уже был
+		while c and D.units.has(c):
+			learn(c)
+			c = D.units[c].parent
+		var l: Array = Items.fit(f.items, f.id)
 		f.items = l[0]
 		for id in l[1]:
 			g.bag[id] = g.bag.get(id, 0) + 1
@@ -332,7 +346,36 @@ func at(f: Dictionary) -> int:
 func front() -> Array:
 	return g.squad.filter(func(f): return not f.camp)
 func camp() -> Array:
-	return g.squad.filter(func(f): return f.camp)
+	var l: Array = g.squad.filter(func(f): return f.camp)
+	seat(l)
+	return l
+## раздаёт бойцам одного ряда (или лагеря) клетки col, у кого клетки нет или она уже занята. Потом ставит их слева направо
+func seat(l: Array) -> void:
+	if l.all(func(f): return not f.has("col")):  # старый поход: ряд стоит посередине
+		for i in l.size():
+			l[i].col = i if l[i].camp else maxi(0, (ROW - l.size()) / 2) + i
+		return
+	var busy := {}
+	for f in l:
+		if f.has("col") and not busy.has(f.col):
+			busy[f.col] = f
+		else:
+			f.erase("col")
+	for f in l:
+		if not f.has("col"):
+			for c in ([0, 1, 2, 3] if f.camp else [1, 2, 0, 3]) + range(4, 16):
+				if not busy.has(c):
+					f.col = c
+					busy[c] = f
+					break
+	l.sort_custom(func(a, b): return a.col < b.col)
+## четыре клетки ряда вместе с пустыми: 0 — передний, 1 — задний, 2 — лагерь
+func spots(row: int) -> Array:
+	var r := [{}, {}, {}, {}]
+	for f in camp() if row == 2 else rows()[row]:
+		if f.col < ROW:
+			r[f.col] = f
+	return r
 ## в каком ряду бойцу место: стрелки, лекари и помощники сзади
 func own_row(id: String) -> int:
 	return int(D.units[id].range > 1 or D.units[id].role in ["support", "healer"])
@@ -345,9 +388,14 @@ func rows() -> Array:
 			k = 1 - k
 		if r[k].size() >= ROW:
 			f.camp = true
+			f.erase("col")
 			continue
+		if f.get("row", k) != k:
+			f.erase("col")
 		f.row = k
 		r[k].append(f)
+	seat(r[0])
+	seat(r[1])
 	return r
 ## почему бойца f нельзя поставить туда: в лагерь или в ряд row, на место бойца o (или на пустое). Пусто — можно
 func shift_no(f: Dictionary, to_camp: bool, row: int, o: Dictionary) -> String:
@@ -359,14 +407,16 @@ func shift_no(f: Dictionary, to_camp: bool, row: int, o: Dictionary) -> String:
 		if not to_camp and (f.camp or f.row != row) and rows()[row].size() >= ROW:
 			return "Ряд полон"
 	return ""
-func shift(f: Dictionary, to_camp: bool, row: int, o: Dictionary) -> void:
+## col — на какую клетку ряда; на занятой бойцы меняются местами
+func shift(f: Dictionary, to_camp: bool, row: int, o: Dictionary, col := -1) -> void:
 	if o and is_same(f, o) or shift_no(f, to_camp, row, o):
 		return
-	var i := at(f)
+	rows()
+	camp()
 	if o:
-		var j := at(o)
-		g.squad[i] = o
-		g.squad[j] = f
+		var z: int = f.col
+		f.col = o.col
+		o.col = z
 		var c: bool = f.camp
 		var r: int = f.get("row", own_row(f.id))
 		f.camp = o.camp
@@ -374,11 +424,12 @@ func shift(f: Dictionary, to_camp: bool, row: int, o: Dictionary) -> void:
 		o.camp = c
 		o.row = r
 	else:
-		g.squad.remove_at(i)
-		g.squad.append(f)
 		f.camp = to_camp
 		if not to_camp:
 			f.row = row
+		f.erase("col")
+		if col >= 0:
+			f.col = col
 	save()
 func alive() -> Array:
 	return g.squad.filter(func(f): return not f.camp and f.hp > 0)
@@ -404,6 +455,8 @@ func stash(id: String, n := 1) -> void:
 func equip_no(id: String, f: Dictionary) -> String:
 	if f.hp <= 0:
 		return "Пал, сначала поднимите"
+	if not Items.suits(id, f.id):
+		return Items.no_word(id, f.id)
 	if id in f.items:
 		return "Такая вещь на нём уже есть"
 	return ""
@@ -450,10 +503,21 @@ func goods(i: int) -> Array:
 		p.goods = []
 		n += int(best({glava_gildii = 2, shut_korol_vorov = 2}))
 		while p.goods.size() < n:
-			var id := Items.roll(false, Items.SLOTS[p.goods.size() % 3])  # в лавке всегда есть вещи на разные места
+			var id := Items.roll(false, Items.SLOTS[p.goods.size() % 3], ["man"])  # в лавке всегда есть вещи на разные места
 			if not id in p.goods:
 				p.goods.append(id)
+		for k in kinds():  # и по одной для зверей, духов и машин отряда
+			if k != "man":
+				p.goods.append(Items.roll(false, "", [k]))
 	return p.get("goods", [])
+## какие вещи нужны отряду: для людей и для тех, кто людских не носит
+func kinds() -> Array:
+	var l := ["man"]
+	for f in g.squad:
+		var k: String = Items.kind(f.id)
+		if not k in l:
+			l.append(k)
+	return l
 func cheap() -> float:
 	return 0.85 if handy("Торг") else 1.0
 func item_price(id: String) -> int:
@@ -917,8 +981,10 @@ func promote(f: Dictionary, id: String) -> void:
 		f.xp = maxi(0, f.xp - need(f.id))
 	if own_row(f.id) != own_row(id) and f.get("row", -1) == own_row(f.id):  # взял лук: теперь ему место сзади
 		f.erase("row")
+		f.erase("col")
 	var part = float(f.hp) / maxf(1, f.max)
 	f.id = id
+	learn(id)
 	f.max = n.hp
 	f.hp = maxi(1, roundi(n.hp * part)) if part > 0 else 0
 
