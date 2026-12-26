@@ -15,8 +15,7 @@ def read(f):
         q.pop('n'); T[m[1]] = q
     return T
 def load(src=None):
-    old = json.loads(J.read_text(encoding='utf8')) if J.exists() else {}; src = src or old.pop('_src', {}) or {'': 'game'};      # game — соседняя папка znamena-severa-game
-     old.pop('_src', 0); T = dict(old)
+    old = json.loads(J.read_text(encoding='utf8')) if J.exists() else {}; src = src or old.pop('_src', {}) or {'': 'game'}; old.pop('_src', 0); T = dict(old)
     for p, f in src.items():
         f = Path(f)
         if HOME.exists() and (not f.exists() or HOME.stat().st_mtime > f.stat().st_mtime): f = HOME

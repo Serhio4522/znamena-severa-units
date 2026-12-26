@@ -1,0 +1,107 @@
+{
+ "id": "s_shut_ulichny_shut",
+ "name": "Уличный шут",
+ "tier": 0,
+ "skill": "",
+ "look": "Босоногое детство кончилось вчера: рубахи нет, зато колпак с бубенцом и три мячика. Палочкой с шаром дразнит собак.",
+ "parent": null,
+ "frame": 160,
+ "anchor": [
+  76,
+  108
+ ],
+ "attack": "swing",
+ "skill_kind": "cast",
+ "far": [],
+ "scale": 1,
+ "roll": false,
+ "lob": false,
+ "anims": {
+  "idle": {
+   "row": 0,
+   "frames": 6,
+   "fps": 7,
+   "loop": true,
+   "blink": {
+    "at": 4,
+    "col": 6
+   }
+  },
+  "walk": {
+   "row": 1,
+   "frames": 8,
+   "fps": 11,
+   "loop": true
+  },
+  "attack_side": {
+   "row": 2,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4,
+   "step": 19
+  },
+  "attack_up": {
+   "row": 3,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4,
+   "step": 26
+  },
+  "attack_down": {
+   "row": 4,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4,
+   "step": 20
+  },
+  "skill": {
+   "row": 5,
+   "frames": 10,
+   "fps": 9,
+   "loop": false
+  },
+  "hurt": {
+   "row": 6,
+   "frames": 4,
+   "fps": 12,
+   "loop": false
+  },
+  "death": {
+   "row": 7,
+   "frames": 8,
+   "fps": 11,
+   "loop": false
+  },
+  "attack_upl": {
+   "row": 8,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4,
+   "step": 26
+  },
+  "attack_downl": {
+   "row": 9,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4,
+   "step": 26
+  },
+  "turn": {
+   "row": 10,
+   "frames": 4,
+   "fps": 18,
+   "loop": false
+  }
+ },
+ "arrow": {},
+ "second": {},
+ "box64": [
+  46,
+  48
+ ]
+}

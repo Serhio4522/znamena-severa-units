@@ -1,5 +1,5 @@
 {
-"_src": {"": "C:/Users/r3300/AppData/Local/Temp/claude/s/417781802033/scratchpad/work/znamena-severa-game/scripts/crit.gd"},
+"_src": {"": "game"},
 "pa_pastukh": {"w": 180, "size": 0.6, "calm": 1, "k": [["fx", 0, "cross_bone"], ["snd", 0, "miss_whoosh@1.5+wood_hit@1.6"]]},
 "pa_ukrotitel": {"w": 140, "late": 340, "size": 0.65, "calm": 1, "k": [["beast", 0, "volk", -1], ["fx", 0, "claws_red"]]},
 "pa_psar": {"w": 160, "late": 420, "size": 0.75, "k": [["beast", 0, "volk", -1], ["fx", 0, "claws_red"], ["beast", 190, "kaban", 1], ["fx", 190, "star_steel"]]},
