@@ -8,6 +8,10 @@ func run(a: Array) -> void:
 		await shots(a)
 	elif a[1] == "water":
 		await water(a[2], a[3])
+	elif a[1] == "demon":
+		demon()
+	elif a[1] == "tape":
+		await tape(a[2])
 	elif a[1] == "grow":
 		await grow(a[2])
 	else:
@@ -137,6 +141,33 @@ func checks(part: int, parts: int) -> void:
 		b.free()
 	print("часть %d: способностей %d, пустых %d" % [part, L.size(), bad])
 
+## облик демона держится ровно столько ходов, сколько обещано, и проходит сам: --hero demon
+func demon() -> void:
+	for n in 40:
+		var b := Battle.new()
+		b.fast = true
+		b.ground_plan = {kind = "meadow", w = 7, h = 12, stones = {}, pools = {}, cover = {}, high = {}}
+		b.setup(["hero_mag_sosud_demona", "op_latnik", "velikan", "luchnik"], ["ub_nindzya", "op_latnik", "vedun", "skelet_voin", "velikan"].slice(0, 2 + n % 4), n)
+		var e = b.men.filter(func(q): return q.id == "hero_mag_sosud_demona")[0]
+		for q in b.men:
+			q.mx *= 30
+			q.hp = q.mx
+		b.cur = e
+		e.act = 1
+		var A: Dictionary = e.u.ab.filter(func(z): return z.n == "Облик демона")[0]
+		b.perform(e, A, e, e.c)
+		b.finish_turn(e)
+		var mine: bool = e.ally
+		var k := 0
+		while k < 9 and e.h.has("form") and not e.dead:
+			k += 1
+			b.new_round()
+			for q in b.order():
+				if not q.dead:
+					b.turn(q)
+		print("демон был в облике ходов: ", k, " жив ", not e.dead, " сторона та же ", e.ally == mine, " ", e.id, " бьёт с ", e.u.range)
+		b.free()
+
 func shots(a: Array) -> void:
 	var L := list().filter(func(z): return z[1].R.m == "act" and (a.size() < 6 or z[1].rk.contains(a[5]) or z[0].contains(a[5])))
 	var part := int(a[3])
@@ -237,7 +268,7 @@ func water(dir: String, kind: String) -> void:
 	var demon := kind == "demon"
 	var stab := kind == "stab"
 	S.fresh("hero_paladin", false, 12)
-	main.battle(["lov_titanov" if stab else "hero_mag_sosud_demona" if demon else "hero_mag_okean", "op_opolchenets", "luchnik", "hero_mag_prilivy"].map(func(k): return S.man(k)), ["volk", "op_latnik", "luchnik", "skelet_voin", "velikan"], {field = "meadow" if demon or stab else kind, seed = 5, title = "Бой"}, func(_r): pass)
+	main.battle(["lov_titanov" if stab else "hero_mag_sosud_demona" if demon else "hero_mag_okean", "op_opolchenets", "hero_mag_zemletryaseniya", "hero_mag_prilivy"].map(func(k): return S.man(k)), ["volk", "op_latnik", "luchnik", "skelet_voin", "velikan"], {field = "meadow" if demon or stab else kind, seed = 5, title = "Бой"}, func(_r): pass)
 	await get_tree().create_timer(0.8).timeout
 	var b = main.bt
 	b.auto = false
@@ -267,7 +298,7 @@ func water(dir: String, kind: String) -> void:
 			place(b, [[z[0], e.c + Vector2i(2, 0) if z[1] == 0 else e.c + Vector2i(1, z[1])]])
 		jobs = [["сбоку", e, {}, f[0], 8, 90.0], ["вверх", e, {}, f[1], 8, 90.0], ["вниз", e, {}, f[2], 8, 90.0]]
 	else:
-		jobs = [["хлыст", e, {}, f[0], 8, 170.0], ["хлыст2", p, {}, f[3], 8, 170.0], ["разлив", e, ab.call(e, "Разлив"), null, 8, 260.0], ["хлыст3", p, {}, f[0], 8, 170.0], ["волна", e, ab.call(e, "Великая волна"), f[0], 8, 220.0], ["вода", p, ab.call(p, "Живая вода"), null, 8, 240.0]]
+		jobs = [["хлыст", e, {}, f[0], 8, 170.0], ["хлыст2", p, {}, f[3], 8, 170.0], ["разлив", e, ab.call(e, "Разлив"), null, 8, 260.0], ["хлыст3", p, {}, f[0], 8, 170.0], ["волна", e, ab.call(e, "Великая волна"), f[0], 8, 220.0], ["молот", m[1], {}, f[2], 8, 120.0], ["вода", p, ab.call(p, "Живая вода"), null, 8, 240.0]]
 	for j in jobs:
 		b.cur = j[1]
 		j[1].act = 1
@@ -295,3 +326,40 @@ func water(dir: String, kind: String) -> void:
 		out.save_png(dir + kind + "_" + str(jobs.find(j)) + ".png")
 		await get_tree().create_timer(1.6).timeout
 		print(j[0], " стало: ", b.men.map(func(q): return "%s%d" % [q.id.substr(0, 9), q.hp]), " облик ", e.id, " ход ", b.moves(e))
+
+## лента ходов: провести пальцем влево и вправо, потом подождать, пока вернётся сама. bash tools/run.sh --hero tape папка/
+func tape(dir: String) -> void:
+	S.fresh("hero_paladin", false, 12)
+	main.battle(["hero_paladin", "op_opolchenets", "luchnik", "skelet"].map(func(k): return S.man(k)), ["volk", "op_latnik", "luchnik", "skelet_voin"], {field = "meadow", seed = 5, title = "Бой"}, func(_r): pass)
+	await get_tree().create_timer(2.5).timeout
+	var shot := func(n: String) -> void:
+		var s := get_viewport().get_texture().get_image()
+		s.get_region(Rect2i(0, 0, s.get_width(), int(s.get_height() * 0.16))).save_png(dir + "tape_" + n + ".png")
+	var w := Vector2(get_viewport().get_visible_rect().size)
+	var r: Dictionary = main.hits.filter(func(h): return h.get("scroll", "") == "tape")[0]
+	var y: float = (main.get_global_transform_with_canvas() * r.r.get_center()).y
+	shot.call("0")
+	for v in [-1, 1]:
+		var p := Vector2(w.x / 2 - v * w.x * 0.3, y)
+		var q := InputEventMouseButton.new()
+		q.button_index = MOUSE_BUTTON_LEFT
+		q.pressed = true
+		q.position = p
+		Input.parse_input_event(q)
+		for i in 12:
+			await get_tree().process_frame
+			var m := InputEventMouseMotion.new()
+			m.button_mask = MOUSE_BUTTON_MASK_LEFT
+			m.relative = Vector2(v * w.x * 0.05, 0)
+			p += m.relative
+			m.position = p
+			Input.parse_input_event(m)
+		await get_tree().create_timer(0.1).timeout
+		shot.call("left" if v < 0 else "right")
+		q = q.duplicate()
+		q.pressed = false
+		q.position = p
+		Input.parse_input_event(q)
+		print("сдвиг ", main.tape_o if "tape_o" in main else "?")
+		await get_tree().create_timer(5.2).timeout
+	shot.call("back")

@@ -2020,7 +2020,7 @@ func perform(e: F, A: Dictionary, q: F, t: Vector2i) -> void:
 	var landf := 4
 	var k := 1.0
 	var fly_: Dictionary = sp.get("fly", {})
-	var how: String = "lash" if not use and Hero.LASH.has(e.id) else fly_.get("t", "")
+	var how: String = "lash" if not use and Hero.LASH.has(e.id) else "rift" if not use and Hero.RIFT.has(e.id) else fly_.get("t", "")
 	var whirl: bool = use and how == "back" and A.aim == "around"  # бумеранг облетает круг
 	var roped: bool = use and how == "rope" and R.has("pull")  # аркан тянет врага
 	var rain: bool = use and how == "sling" and A.has("area") and R.has("x") and not A.has("burn")  # горсть камней падает на область
@@ -2233,6 +2233,10 @@ func perform(e: F, A: Dictionary, q: F, t: Vector2i) -> void:
 			if how == "lash":
 				ms = 560.0
 				Hero.lash(self, e, many[i], ms)
+				first = ms
+				continue
+			if how == "rift":
+				ms = Hero.rift(self, e, many[i])
 				first = ms
 				continue
 			if how in ["pillar", "thorns", "angel", "brand"]:
@@ -2836,7 +2840,7 @@ func turn(e: F) -> void:
 	for s in e.st:
 		if s.v.has("taunt") and s.by and not s.by.dead:
 			tn = s.by
-	if own or pup:
+	if (own or pup) and not sum(e, "wild"):
 		e.flip = true
 		e.ally = not e.ally
 		say("%s бьёт своих" % e.name)
@@ -3290,7 +3294,7 @@ func _draw() -> void:
 		if g.kind == "breath":
 			for c in g.cells:
 				L.append([xy(c).y - 3, "breath", [g, c]])
-		elif g.kind in ["boom", "pop", "leave", "off", "one", "dunk", "chips", "pillar", "thorns", "angel", "brand", "spores", "gong", "magic", "sign", "clods", "crit", "beast", "bird", "drakelet", "fall", "saw", "snip", "aim", "ghost", "glint", "hover", "holy", "shout", "haunt", "rec", "prop", "fly", "eagle", "surge", "snake"]:
+		elif g.kind in ["boom", "pop", "leave", "off", "one", "dunk", "chips", "pillar", "thorns", "angel", "brand", "spores", "gong", "magic", "sign", "clods", "crit", "beast", "bird", "drakelet", "fall", "saw", "snip", "aim", "ghost", "glint", "hover", "holy", "shout", "haunt", "rec", "prop", "fly", "eagle", "sea", "snake"]:
 			L.append([xy(g.c).y + g.get("z", 2.0) if g.has("c") else 9999.0, "fx", g])
 			if g.get("fire", false) or g.kind == "pop" and blob(g.icon):  # взрыв позади бойца, лицо видно
 				L.append([xy(g.c).y - 1, "blast", g])
@@ -3436,8 +3440,8 @@ func man(e: F) -> void:
 	var deep := 0.0  # стоит в воде по пояс, в топи по колено
 	if pools.has(e.c) and not ghost(e) and clk - e.mt > e.mms * 0.8:
 		deep = (9.0 if pit() == "bog" else 19.0) * k
-	elif zones.size() and not ghost(e) and Hero.flooded(self, e.c):  # разлив по щиколотку
-		deep = 7.0 * k
+	elif zones.size() and not ghost(e) and Hero.flooded(self, e.c, 520):  # разлив по щиколотку
+		deep = 8.0 * k
 	if deep:
 		ripple(p, k, 1)
 		D.cut = p.y + 3
@@ -3532,6 +3536,13 @@ func man(e: F) -> void:
 
 ## круги на воде вокруг того, кто в ней стоит: 1 позади, 2 перед ним
 func ripple(p: Vector2, k: float, part: int) -> void:
+	if pit() == "water":  # кромка пены, дрожащее отражение и расходящиеся круги
+		fx_load()
+		var s := k * 0.95
+		draw_set_transform((p + Vector2(0, 3)).round(), 0, Vector2(s, s))
+		fx_at(self, "mag_wadeb" if part == 1 else "mag_wade", int(Time.get_ticks_msec() / 140.0) + int(p.x / 31), Vector2.ZERO)
+		draw_set_transform(Vector2.ZERO)
+		return
 	var c: Color = {water = Color("bfe9ff"), lava = Color("ffd06a"), bog = Color("a9b56a")}[pit()]
 	for i in 2:
 		var u := fposmod(Time.get_ticks_msec() / 1400.0 + i * 0.5, 1.0)
@@ -3762,7 +3773,7 @@ func effect(g: Dictionary) -> void:
 			Crit.draw(self, g)
 		"holy":
 			Holy.draw(self, g)
-		"rec", "prop", "fly", "eagle", "surge", "snake":
+		"rec", "prop", "fly", "eagle", "sea", "snake":
 			Hero.draw(self, g)
 		"shout":
 			Mind.bubble(self, pos_of(g.e), g.s, t / g.ms, 84.0 if g.e.u.sp.scale > 1 else 62.0, COLS * HW + 31)

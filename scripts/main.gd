@@ -965,7 +965,7 @@ func ware(id: String, potion: bool) -> void:
 	var pr: int = S.potion_price(id) if potion else S.item_price(id)
 	var pic: String = S.POTIONS[id][3] if potion else S.Items.icon(id)
 	var have: int = S.g.items[id] if potion else S.g.bag.get(id, 0)
-	var text: String = S.POTIONS[id][1] if potion else "%s: %s.\nНадеть можно на экране «Отряд»." % [S.Items.title(id), S.Items.words(id)]
+	var text: String = S.POTIONS[id][1] + ("" if S.rich() else "\nКаждая покупка поднимает его цену на %d." % S.DEARER) if potion else "%s: %s.\nНадеть можно на экране «Отряд»." % [S.Items.title(id), S.Items.words(id)]
 	modal = {title = name_, ph = 52.0, paint = func(y): D.nine(ui, "cell", Rect2(W / 2 - 24, y + 2, 48, 46)); D.ico(ui, pic, W / 2, y + 25, 1.0), text = text + ("\nУ вас уже есть: %d" % have if have else ""), btns = [["Взять" if S.rich() else "Купить за %d" % pr if S.can(pr) else "Нужно %d золота" % pr, func(): modal = {}; take_ware(id, potion, pr), "green" if S.can(pr) else "dark", "gold"], ["Закрыть", func(): modal = {}, "stone"]]}
 func take_ware(id: String, potion: bool, pr: int) -> void:
 	if S.can(pr) and S.lucky():
@@ -973,7 +973,7 @@ func take_ware(id: String, potion: bool, pr: int) -> void:
 		say("Удача! Досталось бесплатно")
 	buy(pr, func():
 		if potion:
-			S.g.items[id] += 1
+			S.got_potion(id, pr > 0)
 		else:
 			S.stash(id)
 			S.goods(place).erase(id)
@@ -1370,7 +1370,7 @@ func potion_cell(id: String, f: Dictionary, r: Rect2) -> void:
 		if on:
 			give(id, f)
 		elif sell:
-			buy(pr, func(): S.g.items[id] += 1; Snd.ui("purchase_big", 0.6))
+			buy(pr, func(): S.got_potion(id, true); Snd.ui("purchase_big", 0.6))
 		else:
 			say(no if have else "Нет. Продают в городе, замке, церкви, таверне", true), Callable(), {potion = id} if have else {})
 	D.nine(ui, "btn_green" + ("_d" if p else "") if on else "btn_dark", r, Color(1.16, 1.14, 1.08) if over(r) and not p else Color.WHITE)

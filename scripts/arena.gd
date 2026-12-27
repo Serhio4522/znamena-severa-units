@@ -70,6 +70,8 @@ func battle(mine: Array, foes: Array, o: Dictionary, end: Callable) -> void:
 	bt.fast = quick
 	tape_x = {}
 	tape_at = -1.0
+	scroll.tape = 0.0
+	tape_o = 0.0
 	aim_trap = {}
 	info = null
 	go_ask = null
@@ -502,6 +504,8 @@ func pick_ability(A: Dictionary) -> void:
 ## лента ходов: по центру крупно тот, кто ходит, слева в тени уже походившие, справа следующие. Карточки плавно едут, павшие исчезают.
 ## Невидимых врагов в ленте нет: когда ходит такой, в середине знак вопроса
 const CARD := 34.0
+var tape_o := 0.0  # насколько ленту отлистали
+var tape_t0 := 0.0  # когда её трогали
 func _tape() -> void:
 	var t: float = Time.get_ticks_msec() / 1000.0
 	var d: float = clampf(t - tape_t, 0.0, 0.1) * bt.pace()
@@ -515,7 +519,7 @@ func _tape() -> void:
 		tape_n = bt.hist.size()
 		tape_l = []
 		var n := 0
-		for q in bt.tape(3, ceili((W + OX - m) / (CARD + 5)) + 1):
+		for q in bt.tape(14, 40):
 			if q.i == 0 or not bt.unseen(q.e):
 				if q.i > 0:
 					n += 1
@@ -523,6 +527,18 @@ func _tape() -> void:
 				tape_l.append(q)
 	var l: Array = tape_l.filter(func(q): return bt.men.has(q.e))
 	var y := TOP + 31.0
+	# ленту можно листать пальцем: влево — кто пойдёт дальше, вправо — кто уже ходил. Отпустили, и через четыре секунды она сама вернётся
+	var o: float = scroll.get("tape", 0.0)
+	var far := func(i: int) -> float: return 46 + (absi(i) - 1) * (CARD + 5) if i else 0.0
+	if l.size():
+		o = clampf(o, -maxf(0.0, far.call(mini(0, l[0].i)) - m + CARD / 2 + 6), maxf(0.0, far.call(maxi(0, l[-1].i)) - (W - m) + CARD / 2 + 6))
+	if not is_equal_approx(o, tape_o) or down != null and skey == "tape":
+		tape_t0 = t
+	elif t - tape_t0 > 4.0:
+		o = 0.0 if absf(o) < 1 else o * exp(-d * 9)
+	scroll.tape = o
+	tape_o = o
+	hits.append({r = Rect2(-OX, y - 21, W + 2 * OX, 42), fn = Callable(), hold = Callable(), key = Vector2(-8, -8), scroll = "tape"})
 	# подложка: слева прошлое, справа будущее
 	ui.draw_rect(Rect2(-OX, y - 21, W + 2 * OX, 42), Color(0.05, 0.04, 0.08, 0.55))
 	ui.draw_rect(Rect2(-OX, y - 21, W + 2 * OX, 1), Color(D.GOLD, 0.35))
@@ -533,12 +549,14 @@ func _tape() -> void:
 		tape_x[q.key] = lerpf(x, to, 1 - exp(-d * 11)) if absf(x - to) > 0.4 else to
 	for q in l:
 		if q.i:
-			_card(q, tape_x[q.key], m, y)
+			_card(q, tape_x[q.key], m, y, o)
 	for q in l:
 		if q.i == 0:
-			_card(q, tape_x[q.key], m, y)
+			_card(q, tape_x[q.key], m, y, o)
 
-func _card(q: Dictionary, x: float, m: float, y: float) -> void:
+func _card(q: Dictionary, x: float, m: float, y: float, o := 0.0) -> void:
+	x -= o
+	m -= o
 	if x < -OX - 24 or x > W + OX + 24:
 		return
 	var s = roundf(lerpf(50, CARD, clampf(absf(x - m) / 40, 0, 1)))

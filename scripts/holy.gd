@@ -15,7 +15,7 @@ static func go(b: Battle, e: Battle.F, q: Battle.F, z: Array, T: float) -> void:
 		"spores":
 			b.fx.append({kind = "spores", c = q.c, z = 6.0, p = mid + Vector2(randf_range(-10, 10), -14), t = t, ms = 850})
 		"sword":
-			b.fx.append({kind = "fall", n = "holysword", c = q.c, z = z[3] + 4.0, p = foot + Vector2(z[2], z[3] - 6), t = t - 200, drop = 200.0, ms = 1000.0, slant = -60.0 * e.f})
+			b.fx.append({kind = "fall", n = "holysword", c = q.c, z = z[3] + 4.0, p = foot + Vector2(z[2], z[3] - 6), t = t - 200, drop = 200.0, ms = 1000.0, slant = 0.0})
 		"sun":
 			b.fx.append({kind = "holy", w = "sun", c = q.c, z = 30.0, p = foot + Vector2(0, -122), t = T - 460, ms = float(z[2]), hit = 460.0})
 		"archangel":

@@ -7,7 +7,7 @@ for p in sorted(D.glob('rec_[0-9]*.png')): R.update(json.loads(p.read_text(encod
 S = json.loads((D / 'rec_names.png').read_text(encoding='utf8')); HW, HR = 62, 54
 ALLY = {'oath', 'rescue', 'mend', 'skin', 'gift', 'fort'}; LINE = {'arrowline', 'sunray', 'firebird', 'spikes'}
 GO = dict(whirl=(62, 0), blink=(186, 108), wall=(124, 0), banner=(62, 0), golem=(62, 0), raiseally=(124, 0), ghost=(124, 0), stepback=(-124, 0), falcon=(62, 0), thorns=(62, 0), steady=(124, 0), traceless=(124, 0), skirm=(124, 0)); GO['raise'] = (124, 0)
-DROP = {'steady', 'prey_', 'skirm', 'traceless', 'gates', 'charge', 'watch', 'eagle', 'carry', 'wolves', 'leech', 'coldblade', 'verdict', 'smite', 'glory', 'payback', 'souls', 'command', 'bonemail', 'tide'}
+DROP = {'wave', 'steady', 'prey_', 'skirm', 'traceless', 'gates', 'charge', 'watch', 'eagle', 'carry', 'wolves', 'leech', 'coldblade', 'verdict', 'smite', 'glory', 'payback', 'souls', 'command', 'bonemail', 'tide'}
 
 
 def walk(f):
@@ -53,6 +53,6 @@ for key, r in R.items():
         E.append((e, kind, clamp := max(0, min(1, m))))
     A = array.array('f', [len(E), G[0], G[1], -1 if pw in ALLY and not side else 1])
     for e, kind, m in E: A.extend([e['t'], e['ms'], e['y'], kind, m, len(e['f'])]); A.extend([len(f) for f in e['f']]); [A.extend(f) for f in e['f']]
-    b = gzip.compress(A.tobytes(), 9, mtime=0); idx[key] = [len(out), len(b), len(A) * 4, [] if key.startswith('crit') else r['ev']]; out += b
+    b = gzip.compress(A.tobytes(), 9, mtime=0); idx[key] = [len(out), len(b), len(A) * 4, [q for q in r['ev'] if q[1] in ('air', 'fling') and q[4] == 1] if key.startswith('crit') else r['ev']]; out += b
 (GAME / 'data' / 'herofx.bin').write_bytes(out); (GAME / 'data' / 'herofx.json').write_text(json.dumps(dict(names=S, at=idx), ensure_ascii=False, separators=(',', ':')), encoding='utf8')
 print('записей', len(idx), 'КБ', len(out) // 1024, 'без картинки', sorted(lost)[:20], 'убрано хвостов', drop)

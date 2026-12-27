@@ -535,7 +535,13 @@ func cheap() -> float:
 func item_price(id: String) -> int:
 	return roundi(Items.ITEMS[id].price * cheap())
 func potion_price(id: String) -> int:
-	return roundi(POTIONS[id][2] * cheap())
+	return roundi(POTIONS[id][2] * cheap()) + DEARER * int(g.get("bought", {}).get(id, 0))
+const DEARER := 5  # на сколько дорожает зелье после каждой покупки такого же
+## купленное зелье в сумку. Доставшееся даром цену не поднимает
+func got_potion(id: String, paid: bool) -> void:
+	g.items[id] += 1
+	if paid and not rich():
+		g.get_or_add("bought", {})[id] = int(g.bought.get(id, 0)) + 1
 ## в строю есть живой боец с такой способностью
 func handy(ab: String) -> bool:
 	return g.squad.any(func(f): return not f.camp and f.hp > 0 and D.units[f.id].ab.any(func(A): return A.n == ab))

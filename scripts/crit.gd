@@ -92,6 +92,17 @@ static func go(b: Battle, e: Battle.F, q: Battle.F, T: float) -> void:
 	var taped: bool = P.k.size() > 0 and P.k[0][0] == "rec"  # всё, что видно, уже записано
 	if taped:
 		Hero.play(b, "crit:" + key(e.id), e, b.xy(q.c) - b.xy(e.c), T)
+		if key(e.id) == "hero_mag_okean" and not b.fast:  # столб воды не записать картинками: он живой
+			after(b, T, func(): Sea.geyser(b, b.xy(q.c) + Vector2(0, 4), 1080, 92))
+		var own: bool = P.k.any(func(z): return z[0] == "fling")
+		for z in Hero.rec("crit:" + key(e.id) + "|0").get("ev", []) if not b.fast else []:  # врага подбрасывает или трясёт
+			after(b, T + z[0], func():
+				if q.dead:
+					return
+				if z[1] == "air":
+					q.h.air = [b.clk, float(z[3]), float(z[2])]
+				elif not own:
+					q.fling = {k = z[2], t = b.clk, ms = float(z[3]), v = (b.xy(e.c) - b.xy(q.c)).normalized()})
 	b.float_(q, "Критический удар", D.GOLD)
 	b.floats[-1].big = 1
 	b.floats[-1].t = maxf(b.clk, T - 60)

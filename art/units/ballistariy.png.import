@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://hr70aruc8ts7"
-path="res://.godot/imported/gidra_novaya.png-7cba5bd6c26a20fcd58f0575a790d8fd.ctex"
+uid="uid://mu504f5iy6sp"
+path="res://.godot/imported/ballistariy.png-cd3dc495b0cd80a7109a66e8af023be8.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/units/gidra_novaya.png"
-dest_files=["res://.godot/imported/gidra_novaya.png-7cba5bd6c26a20fcd58f0575a790d8fd.ctex"]
+source_file="res://art/units/ballistariy.png"
+dest_files=["res://.godot/imported/ballistariy.png-cd3dc495b0cd80a7109a66e8af023be8.ctex"]
 
 [params]
 

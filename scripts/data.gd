@@ -1,7 +1,7 @@
 extends Node
 ## Все данные и картинки игры. Готовит их tools/export.py из проекта znamena-severa-units.
 
-const VERSION := "1.9.10"
+const VERSION := "1.9.11"
 const INK := Color("100e20")
 const CREAM := Color("fff0cc")
 const GOLD := Color("ffd464")

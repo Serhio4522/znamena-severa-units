@@ -375,7 +375,7 @@ func _input(e: InputEvent) -> void:
 			if e.pressed:
 				var k = scroll_at(p)
 				if k:
-					scroll[k] += -36 if e.button_index == MOUSE_BUTTON_WHEEL_UP else 36
+					scroll[k] = scroll.get(k, 0.0) + (-36 if e.button_index == MOUSE_BUTTON_WHEEL_UP else 36)
 				else:
 					wheel(1.1 if e.button_index == MOUSE_BUTTON_WHEEL_UP else 1 / 1.1, e.position)
 		elif e.button_index == MOUSE_BUTTON_LEFT:
@@ -430,7 +430,9 @@ func _input(e: InputEvent) -> void:
 				lift(p, true)
 				return
 		if moved and fingers.size() < 2:
-			if skey:
+			if skey == "tape":  # лента ходов ездит вбок
+				scroll[skey] = scroll.get(skey, 0.0) - e.relative.x
+			elif skey:
 				scroll[skey] -= e.relative.y
 			elif down.has("empty") or down.has("pan"):
 				drag(e.relative)

@@ -115,23 +115,11 @@ static func draw(b: Battle, g: Dictionary) -> void:
 			p = b.pos_of(g.q) - Vector2(0, 26 + high(b, g.q))
 			g.z = b.pos_of(g.q).y + g.d - b.xy(Vector2i.ZERO).y
 		b.draw_set_transform(p.round(), g.get("rot", 0.0), Vector2(g.get("f", 1), 1) * g.get("k", 1.0))
-		b.fx_at(b, g.n, int(t * m.fps / 1000.0) if g.get("loop", 0) else mini(int(t * m.fps / 1000.0), m.at.size() - 1), Vector2.ZERO, Color(1, 1, 1, clampf((1 - u) * (5 if not g.has("a") else 1), 0, 1) * g.get("a", 1.0)))
+		b.fx_at(b, g.n, int(g.i) if g.has("i") else int(t * m.fps / 1000.0) if g.get("loop", 0) else mini(int(t * m.fps / 1000.0), m.at.size() - 1), Vector2.ZERO, Color(1, 1, 1, clampf((1 - u) * (5 if not g.has("a") else 1), 0, 1) * g.get("a", 1.0)))
 		b.draw_set_transform(Vector2.ZERO)
-	elif g.kind == "surge":  # гребень: поднялся, прокатился, осел
-		if t < 0 or t > g.ms:
-			return
-		var p: Vector2 = g.a + g.v * clampf(t / g.go, 0, 1)
-		var k := minf(smoothstep(0.0, 1.0, t / 200.0), smoothstep(0.0, 1.0, (g.ms - t) / 240.0))
-		var side: bool = absf(g.v.x) > absf(g.v.y) * 0.8
-		var m: Dictionary = b.fxd[("mag_curl" if g.big else "mag_curls") if side else "mag_wallb" if g.v.y < 0 else "mag_wall"]
-		var q: Array = m.at[int(t / 80.0) % m.at.size()]
-		var low := roundf((1 - k) * m.y)  # насколько ушёл под землю
-		var hh: float = minf(m.h, m.y + 16 - low)
-		g.z = p.y + 6 - b.xy(Vector2i.ZERO).y
-		if hh > 1:
-			b.draw_set_transform(p.round(), 0, Vector2(-1 if side and g.v.x < 0 else 1, 1))
-			b.draw_texture_rect_region(sheet(m), Rect2(-m.x, low - m.y, m.w, hh), Rect2(q[0], q[1], m.w, hh))
-			b.draw_set_transform(Vector2.ZERO)
+	elif g.kind == "sea":  # живая вода
+		if is_instance_valid(g.s) and t >= 0:
+			g.s.show_bar(g.i)
 	elif g.kind == "snake":
 		var u: float = clampf(t / g.go, 0, 1)
 		var p: Vector2 = g.p0.lerp(g.p1, u)
@@ -322,10 +310,11 @@ static func hits(b: Battle, e: Battle.F, A: Dictionary, p: Vector2i, q: Battle.F
 		"icebolt", "deal", "pinshadow":
 			l.append([q, x * (1.3 if R.pw == "icebolt" and b.sum(q, "wet") else 1.0), o, {icebolt = 300.0, deal = 330.0, pinshadow = 240.0}[R.pw]])
 		"wave", "sunray", "arrowline", "firebird", "spikes":
+			var wl: float = tide_len(b, e, t, R) if R.pw == "wave" else 1.0
 			for z in row(b, p, t, int(R.len), R.has("wide")):
 				var w := b.who(z[0])
 				if w and b.foe(w, e) and not b.hidden(w, e):
-					l.append([w, x, o, {wave = z[1] * (1.9 if R.has("wide") else 1.6), sunray = 60 + z[1] * 0.5, arrowline = z[1] / 0.75, firebird = z[1] / 0.42, spikes = 90 + z[1] * 1.8}[R.pw]])
+					l.append([w, x, o, {wave = Sea.reach(wl, 1.5 if R.has("wide") else 0.7, z[1] + BACK[R.has("wide")] - 16), sunray = 60 + z[1] * 0.5, arrowline = z[1] / 0.75, firebird = z[1] / 0.42, spikes = 90 + z[1] * 1.8}[R.pw]])
 		"flood":
 			for z in near.call(p, 99):
 				if z.c in A.get("wet", flood_cells(b, e)):
@@ -467,7 +456,9 @@ static func go(b: Battle, e: Battle.F, A: Dictionary, q: Battle.F, t: Vector2i, 
 	if pw == "demon" and not b.fast:
 		prop(b, "mag_pent", b.xy(e.c) + Vector2(0, 2), {ms = T - b.clk + 1400, d = -40.0, loop = 1})
 		b.noise("fire_hit+roar_bear@.7")
-	elif pw in ["flood", "wave"]:
+	elif pw == "wave":
+		billow(b, e, t, R, T)
+	elif pw == "flood":
 		prop(b, "mag_ring", b.xy(e.c), {ms = T - b.clk + 300, d = -30.0, loop = 1})
 		b.noise("splash@.7+blow_in*.6")
 	elif pw == "mend" and R.get("look", "") == "aqua" and not b.fast:
@@ -573,12 +564,6 @@ static func go(b: Battle, e: Battle.F, A: Dictionary, q: Battle.F, t: Vector2i, 
 			b.quake(e.c, 12, true)
 			b.noise("splash*1.4@.55+whirlwind*.5@.6+quake*.5")
 		"wave":
-			var far_: float = 60.0
-			for z in row(b, e.c, t, int(R.len), true):
-				far_ = maxf(far_, z[1])
-			var L_ := minf(700.0, far_ + 14)
-			surge(b, e, t, L_, L_ * (1.9 if R.has("wide") else 1.6), R.has("wide"))
-			b.quake(e.c, 16 if R.has("wide") else 8, true)
 			b.noise("splash*1.3@.6+quake*.6+whirlwind*.5@.6")
 			if R.has("hl"):
 				for z in row(b, e.c, t, int(R.len), R.has("wide")):
@@ -735,7 +720,7 @@ static func crit_way(b: Battle, e: Battle.F, t: Vector2i) -> String:
 	var w := b.pick_way(e, b.xy(t), ["side", "up", "down"])
 	return "crit_" + w if w != "side" and e.u.sp.an.has("crit_" + w) else "crit" if e.u.sp.an.has("crit") else "attack_side"
 
-const SPARK := {tear = "shards_stone", stones = "shards_stone", mountain = "shards_stone", icebolt = "shards_ice", winter = "shards_ice", wave = "mag_spray", deal = "mag_bhit", sunray = "pal_hit_dawn", pillar = "pal_hit_gold", flash = "pal_hit_gold", blow = "pal_hit_red", sweep = "pal_hit_red", charge = "pal_hit_steel", arrowline = "arc_hit_steel", volley = "arc_hit_gold", arrowrain = "arc_hit_steel", firebird = "arc_hit_fire", starfall = "arc_starhit", shed = "ske_hit_bone", skulls = "ske_hit_bone", pinshadow = "arc_hit_viol"}
+const SPARK := {tear = "shards_stone", stones = "shards_stone", mountain = "shards_stone", icebolt = "shards_ice", winter = "shards_ice", deal = "mag_bhit", sunray = "pal_hit_dawn", pillar = "pal_hit_gold", flash = "pal_hit_gold", blow = "pal_hit_red", sweep = "pal_hit_red", charge = "pal_hit_steel", arrowline = "arc_hit_steel", volley = "arc_hit_gold", arrowrain = "arc_hit_steel", firebird = "arc_hit_fire", starfall = "arc_starhit", shed = "ske_hit_bone", skulls = "ske_hit_bone", pinshadow = "arc_hit_viol"}
 static func strike(b: Battle, e: Battle.F, A: Dictionary, z: Array, t: Vector2i) -> void:
 	var R: Dictionary = A.R
 	var q: Battle.F = z[0]
@@ -793,13 +778,15 @@ static func lift(b: Battle, q: Battle.F, c: Vector2i, h: float, ms: float) -> vo
 	q.mms = ms * 0.45
 # ================================================================ вода и демоны
 const LASH := {hero_mag_prilivy = 0.85, hero_mag_okean = 1.3}  # чья обычная атака — водяной хлыст
+const RIFT := {hero_mag_zemletryaseniya = 1}  # бьёт молотом по земле, до врага бежит трещина
 const HELL := {hero_mag_sosud_demona = "hero_mag_voploshchenie", hero_mag_voploshchenie = "hero_mag_istinnyy"}  # кем становятся
 
 ## вода ли тут: река, болото или разлив (лава не в счёт)
 static func watery(b: Battle, c: Vector2i) -> bool:
 	return b.pools.has(c) and b.pit() != "lava" or flooded(b, c)
-static func flooded(b: Battle, c: Vector2i) -> bool:
-	return b.zones.any(func(z): return z.kind == "flood" and c in z.l)
+## age: сколько мс вода уже должна простоять, чтобы дойти до ног
+static func flooded(b: Battle, c: Vector2i, age := 0.0) -> bool:
+	return b.zones.any(func(z): return z.kind == "flood" and c in z.l and b.clk - z.get("t", -9999.0) >= age)
 ## сила прилива: что даёт вода на поле. Рядом с водой больше
 static func sea(b: Battle, e: Battle.F) -> Dictionary:
 	var R: Variant = b.has(e, "sea")
@@ -968,19 +955,54 @@ static func lash(b: Battle, e: Battle.F, t: Vector2i, H: float) -> void:
 	if K > 1:
 		b.quake(t, 8, true)
 
-## большая волна: поднимается из земли, катится и рушится пеной
-static func surge(b: Battle, e: Battle.F, t: Vector2i, L: float, ms: float, wide: bool) -> void:
+## волна живой воды: у Хозяина океана встаёт за спиной и идёт через всё поле, у прочих магов воды — от ног на 4 клетки
+const BACK := {true: 40.0, false: -16.0}
+static func tide_len(b: Battle, e: Battle.F, t: Vector2i, R: Dictionary) -> float:
+	var far_ := 60.0
+	for z in row(b, e.c, t, int(R.len), R.has("wide")):
+		far_ = maxf(far_, z[1])
+	return minf(700.0, far_ + 14) + BACK[R.has("wide")] + (16.0 if R.has("wide") else 0.0)
+static func billow(b: Battle, e: Battle.F, t: Vector2i, R: Dictionary, T: float) -> void:
 	if b.fast:
 		return
 	var o := b.xy(e.c)
 	var n := (b.xy(t) - o).normalized()
-	var s := Vector2(-n.y, n.x)
-	for w in [-1, 1, 0] if wide else [0]:
-		var a: Vector2 = o + n * 28 + s * w * 50
-		b.fx.append({kind = "surge", c = Vector2i.ZERO, z = 0.0, a = a, v = n * (L - (16 if w else 0)), big = wide, t = b.clk + absi(w) * 70, ms = ms + 240.0, go = ms})
-		for i in int(L / 46.0) + 1:
-			b.fx.append({kind = "prop", n = "mag_wet", p = a + n * minf(L, i * 46.0) + Vector2(randf_range(-13, 13), randf_range(-9, 9)), a = 0.42, k = randf_range(0.6, 1.0), c = Vector2i.ZERO, z = a.y - b.xy(Vector2i.ZERO).y + n.y * i * 46 - 44, d = 0.0, t = b.clk + absi(w) * 70 + ms * i * 46.0 / L, ms = 1100.0})
-		b.fx.append({kind = "prop", n = "mag_spray", p = a + n * L - Vector2(0, 12), c = Vector2i.ZERO, z = 4000.0, d = 0.0, t = b.clk + ms + 20 + absi(w) * 60, ms = 380.0})
+	var big: bool = R.has("wide")
+	var up: float = T - b.clk
+	Sea.wave(b, o - n * BACK[big], n, tide_len(b, e, t, R), {hold = up / 1000.0, go = 1.5} if big else {hold = 0.3, go = 0.7, wide = 30.0, tall = 29.0, late = up - 300.0})
+	b.noise("quake*.4+splash@.7+blow_in*.7" if big else "splash+blow_in*.6")
+
+## молот бьёт в землю: до врага бежит трещина, из неё лезут камни. Возвращает, через сколько мс ударит
+static func rift(b: Battle, e: Battle.F, t: Vector2i) -> float:
+	var o := b.xy(e.c)
+	var g := b.xy(t)
+	var far := o.distance_to(g)
+	var S: Vector2 = o + (Vector2(30 * e.f, 4 + 8 * signf(g.y - o.y)) if absf(g.x - o.x) < 30 else Vector2(minf(54, far * 0.62) * e.f, 4))
+	var D_ := g - S
+	var L := D_.length()
+	var ms := 110 + roundf(L * 1.5)
+	if b.fast:
+		return ms
+	b.fx_load()
+	b.quake(e.c, 7, true)
+	prop(b, "wave_dust", S, {k = 0.7, d = -16.0})
+	var z0 := b.xy(Vector2i.ZERO).y
+	if L > 26:  # картинки трещины нарисованы через каждые 15 градусов
+		var turn := posmod(roundi(rad_to_deg(Vector2(D_.x, D_.y / 0.87).angle()) / 15.0), 24)
+		var n := maxi(1, roundi(L / 56.0))
+		for i in n:
+			var p := S + D_ * (i / float(n))
+			b.fx.append({kind = "prop", n = "mag_crack", i = turn, p = p + Vector2(0, 28), c = Vector2i.ZERO, z = p.y - z0 - 40, d = 0.0, t = b.clk + ms * i / n, ms = 1300.0 - ms * i / n})
+	var m := maxi(1, roundi(L / 30.0))
+	for i in range(1, m):
+		var u := i / float(m)
+		var w := 1.0 if i % 2 else -1.0
+		var p := S + D_ * u + Vector2(7 * D_.y, -6 * D_.x) / L * w
+		b.fx.append({kind = "prop", n = "spike", p = p, k = 0.34 + 0.2 * u, c = Vector2i.ZERO, z = p.y - z0 + 1, d = 1.0, t = b.clk + ms * u, ms = 620.0})
+	b.fx.append({kind = "prop", n = "spike", p = g + Vector2(0, 4), k = 0.8, c = Vector2i.ZERO, z = g.y - z0 + 6, d = 6.0, t = b.clk + ms, ms = 640.0})
+	b.fx.append({kind = "prop", n = "shards_stone", p = g - Vector2(0, 20), k = 0.8, c = Vector2i.ZERO, z = g.y - z0 + 12, d = 12.0, t = b.clk + ms, ms = b.fxd.shards_stone.at.size() * 1000.0 / b.fxd.shards_stone.fps})
+	b.noise("stone_hit*.8+quake*.5")
+	return ms
 
 ## в облике демона: другой рисунок, ближний бой, и собой не владеет
 static func hell(b: Battle, e: Battle.F, R: Dictionary) -> void:

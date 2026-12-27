@@ -213,6 +213,8 @@ if __name__ == '__main__':
         import crit_fx, fx_crits; old = fx_crits.load(); FX = dict(crit_fx.table())      # критические удары: таблицы веток важнее того, что записано в crit.gd
         for p in sorted((ART / 'folk').glob('crits_*.py')): FX.update(getattr(importlib.import_module(p.stem), 'FX', {}))
         FX = {i: dict(q, n='Критический удар', k=[['rec', 0] if z[0] == 'act' else z for z in q['k']]) for i, q in FX.items() if i in D}
+        # живая вода: текст шейдера один на «Тест способностей» и игру
+        (GAME / 'shaders' / 'sea.gdshader').write_text('shader_type canvas_item;\nrender_mode unshaded, blend_disabled;\n// Собрано из ../znamena-severa-units/art/hero/sea.glsl (tools/export.py data): править там\nuniform sampler2D noise : filter_linear, repeat_enable;\nuniform vec2 at;\nvarying vec2 wp;\n' + (ART / 'hero' / 'sea.glsl').read_text(encoding='utf8') + '\nvoid vertex() { wp = VERTEX; }\nvoid fragment() { COLOR = sea(floor(wp) + at); }\n', encoding='utf8', newline='\n')
         (GAME / 'data' / 'crits.json').write_text(json.dumps(FX, ensure_ascii=False, separators=(',', ':')), encoding='utf8'); print('критов', len(FX))
         pr = {}; (GAME / 'art' / 'props').mkdir(exist_ok=True)      # картинки способностей героев
         for p in sorted((ART / 'hero').glob('props*.json')):
