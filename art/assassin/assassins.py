@@ -2,17 +2,38 @@
 import math, sys
 from pathlib import Path
 _A = Path(__file__).resolve().parent.parent
-sys.path[:0] = [str(_A), str(_A / 'skeleton'), str(_A / 'spirit'), str(_A / 'sorcerer'), str(_A / 'jester')]
+sys.path[:0] = [str(_A), str(_A / 'skeleton'), str(_A / 'spirit'), str(_A / 'sorcerer')]
 import engine, bows, rig
 from engine import Fighter
 from kit import d, ramp, M, INK, N, OX, OY
 from units import face, beard, lip, torso, skirt, belt, cape, pads, furcollar, pouch, feather, burst, ring, legs, chain
 from archers import scarf, mask, hoodback, vial, eye, viper, snakehead
 from sorcerers import send
-from jesters import blade2, twin, puffs
 from blades import W, OFF
 K = INK
 M.update(night=ramp('0e1230', '1c2450', '303e7c', '5068b0', '8ca8e0'), ash=ramp('20202e', '3a3c4e', '5c6074', '8a90a4', 'c0c6d2'), ivory=ramp('7a6660', 'b8a490', 'ece0c8', 'fffaea', 'ffffff'), blood=ramp('3c0c1c', '7a1424', 'be2034', 'ec5048', 'ff9a80'), tox=ramp('163c20', '2a7a28', '66c42c', 'b0f040', 'f0ffa0'), umoss=ramp('141c1c', '26342a', '44563a', '6a7c4c', '9cac74'), uiron=ramp('1a1e2c', '363e50', '606c80', '94a2b2', 'd6e0e6'), glass=ramp('2c4a60', '5c8ca4', '9cc8d8', 'cdeaf2', 'ffffff'), cuprum=ramp('4a1e24', '8a3e2c', 'c86e3c', 'f0a060', 'ffd8a4'), tox_=ramp('66c42c', 'b0f040', 'e0ffa0', 'f8ffdc', 'ffffff'), mist_=ramp('148890', '30d0c8', '84fff0', 'c8fff8', 'ffffff'), umbra=ramp('160c2c', '2a1848', '4a2c78', '7048a8', 'a484d8'), moon=ramp('5a6c9c', '94acd8', 'ccdcfa', 'f2f8ff', 'ffffff'))
+
+
+def blade2(a, L, mat='steel', w=2.4, grip='leath', guard='dgold'): a.L(grip, 3, 0, 5, 0, -2, vol=0); a.P(mat, -w, -3, w, -3, w, -L + 5, 0, -L, -w, -L + 5, vol=1); a.l(mat, 4, 1, -.6, -5, -.6, -L + 5); a.L(guard, 2.4, -4, -2.6, 4, -2.6, vol=1)
+
+
+def puffs(a, x, y, g, mat='lilac', n=8, r=20):
+    """клуб дыма"""
+    k = min(1, (g + 1) / 3)
+    for i in range(n): u, v = d(i * 360 / n + g * 9); q = r * k; s = max(1, 8 * (1 - g / 7)); a.E(mat, x + u * q, y + v * q * .8, s, s, vol=1, ink=False, lift=i % 2)
+
+
+def twin(a, u, x, y, mat, p, al=150):
+    """двойник: настоящий силуэт самого бойца, только прозрачный и в цвет чар"""
+    from sorcerers import shape
+    import numpy as np
+    m, dx, H, dy = shape(type(u)); px, py = a.tr(x, y); x0 = round(px + dx); y0 = round(py + dy - H); R = np.array([sum(c) for c in M[mat]]); C = np.array(M[mat], np.uint8)
+    for r in range(m.shape[0]):
+        v = y0 + r
+        if not 0 <= v < N or (r + p.f) % 5 == 0: continue
+        for c in range(m.shape[1]):
+            w = x0 + c
+            if 0 <= w < N and m[r, c, 3]: a.img[v, w] = (*C[min(4, int(m[r, c, :3].sum()) // 150)], al)
 
 
 def dirk(a, L=18, mat='steel', w=2.4, grip='leath', guard='dgold', edge=None):

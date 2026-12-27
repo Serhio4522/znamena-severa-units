@@ -211,23 +211,11 @@ BETA = '<div style="text-align:center;font-size:11px;font-weight:bold;color:#C05
 DONE = ('Святой воитель',)      # утверждённые модельки на страницах с «бетой»: под ними слова нет
 WAIT = ()      # если не пусто: «бета» на странице только у этих, остальные утверждены
 BETAS = False      # на каких страницах под картинками стоит «бета»: сейчас 4–11
-SLOT = None        # страница Шута: рядом с нашей картинкой место для картинки второго разработчика
-def second_pics():      # картинки второго разработчика: generator/pics/jester/Имя бойца.png или sizes.json, как раньше. Чего нет, то пустая рамка
-    d = os.path.join(HERE, 'pics', 'jester'); f = os.path.join(d, 'sizes.json')
-    out = {n: os.path.join(d, v[0]) for n, v in json.load(open(f, encoding='utf8')).items()} if os.path.exists(f) else {}
-    out.update({os.path.splitext(os.path.basename(p))[0]: p for p in glob.glob(os.path.join(d, '*.png')) if not os.path.basename(p)[0].isdigit()}); return out
-def slot(p, n, card):      # отдельная фигура внутри карточки: ездит вместе с ней, в draw.io её можно заменить своей картинкой
-    x, y = NODEW - 136, round((n['h'] - 128) / 2); f = SLOT.get(n['name'])
-    if f:
-        b = open(f, 'rb').read(); w, h = struct.unpack('>II', b[16:24]); k = min(128 / w, 128 / h)
-        cid = p.add(img_tag(b, round(w * k), round(h * k), n['name']), 'text;html=1;align=center;verticalAlign=middle;spacing=0;' + F, x, y, 128, 128)
-    else: cid = p.add('место для второй картинки', 'rounded=1;arcSize=6;dashed=1;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;fontSize=10;fontColor=#A0AEC0;fillColor=#FFFFFF;strokeColor=#CBD5E0;' + F, x, y, 128, 128)
-    p.rt[-1].set('parent', card); return cid
 def with_pic(n, h_, height):
     if n['name'] not in PICS: return h_, height
     b, w, h = PICS[n['name']]
     return (f'<table style="border-collapse:collapse;width:100%"><tr><td style="width:237px;vertical-align:top;padding:0">{h_}</td>'
-            f'<td style="vertical-align:middle;text-align:center;padding:0 0 0 6px">{img_tag(b, w, h, n["name"])}{BETA if BETAS and n["name"] not in DONE and (not WAIT or n["name"] in WAIT) else ""}</td>{'<td style="width:134px;padding:0"></td>' if SLOT is not None else ""}</tr></table>'), max(height, h + 12 + 18 * BETAS)
+            f'<td style="vertical-align:middle;text-align:center;padding:0 0 0 6px">{img_tag(b, w, h, n["name"])}{BETA if BETAS and n["name"] not in DONE and (not WAIT or n["name"] in WAIT) else ""}</td></tr></table>'), max(height, h + 12 + 18 * BETAS)
 
 STYLE = 'rounded=1;whiteSpace=wrap;html=1;align=center;verticalAlign=top;arcSize=6;spacingLeft=4;spacingRight=4;fontColor=#1A202C;' + F
 NO_OVERLAP = True
@@ -279,7 +267,6 @@ def tree(p, nodes, y0, mint, fill, stroke, used):
         else:
             st = STYLE_ + f'fillColor={fill};strokeColor={stroke};strokeWidth=1.5;'
         ids[n['name']] = p.add(n['html'], st, X0 + (n['tier'] - mint) * COLW, n['y'], NODEW, n['h'])
-        if SLOT is not None: slot(p, n, ids[n['name']])
     for n in nodes:
         if n['parent']:
             dashed = 'dashed=1;' if n['tag'] else ''
@@ -518,7 +505,7 @@ def nets_page():
     for i, name in names.items():
         op, _, sk, txt = SK[name][0]; m = json.load(open(os.path.join(HERE, '..', 'art', 'trapper', 'sheets', i + '.json'), encoding='utf8')); b, w, h = pics[name]
         p.box(f'<table style="border-collapse:collapse;width:100%"><tr><td style="vertical-align:top;padding:0"><b style="font-size:15px">{name}</b> <span style="color:#718096">тир {m["tier"]}</span><br><br><b style="color:#2C7A7B">{sk}.</b> {html.escape(txt)}</td>'
-              f'<td style="vertical-align:middle;padding:0 0 0 6px;width:134px">{img_tag(b, w, h, name)}{BETA}</td></tr></table>', 30, y, 378, 300, fill='#E6FFFA', stroke='#2C7A7B', fs=12)
+              f'<td style="vertical-align:middle;padding:0 0 0 6px;width:134px">{img_tag(b, w, h, name)}</td></tr></table>', 30, y, 378, 300, fill='#E6FFFA', stroke='#2C7A7B', fs=12)
         for j in range(3): p.add(img_tag(open(os.path.join(HERE, '..', 'art', 'trapper', 'field', f'{i}-{j + 1}.png'), 'rb').read(), 452, 300, name), 'text;html=1;align=center;verticalAlign=middle;spacing=0;' + F, 420 + j * 462, y, 452, 300)
         y += 314
     p.box('<b>Кто что видит.</b> Силок и сеть лежат открыто, их видят все. Капканы враг не видит, пока не наступит: у хозяина они полупрозрачные, у врага клетка пустая. Замечают спрятанное Следопыт, Егерь, Ловец теней и Око ночи.<br>'
@@ -606,7 +593,7 @@ def names_page():
 rule_page()
 my_page()
 names_page()
-BETAS = True       # Крестьянина автор ещё обсудит
+BETAS = False      # Крестьянина автор утвердил 27 декабря
 tree_page('2. Крестьянин', 'v2_peasant', 'Ветка Крестьянина', 'Навыки наследуются. Цифры в черновике, для проверки в бою.',
           from_drawio('Крестьянина'), '#EBF8FF', '#2B6CB0', pics=folk_pics('peasant'), nodew=391)
 BETAS = False      # Ополченца, Церковь и Пастуха автор утвердил 27 декабря
@@ -614,7 +601,7 @@ tree_page('5. Ополченец', 'v4_town', 'Ветка Ополченца (г
 tree_page('6. Церковь', 'v6_church', 'Ветка Церкви', 'Послушника нанимают при церкви. Храмовники, лекари, звонари.', V.CHURCH, '#FAF5FF', '#6B46C1', pics=folk_pics('church'), nodew=391)
 tree_page('3. Пастух', 'v2_shepherd', 'Ветка Пастуха', 'Лучники и охотники ушли в будущую ветку замка. Пращник растёт в камни или бумеранг.', from_drawio('Пастуха'), '#E6FFFA', '#2C7A7B', extra=lambda p, y: (p.box(V.BOOMERANG_FACTS, 30, y, WIDE - 60, 84, fill='#F7FAFC', stroke='#A0AEC0', fs=12), y + 96)[1], pics=folk_pics('shepherd'), nodew=391)
 
-BETAS = True      # Шут, Убийца и ловцы: автор ещё обсудит, утвердит — поставить False. Из зверей ждут только те, кто в WAIT
+BETAS = True      # из зверей ждут только те, кто в WAIT; Шут, Убийца и ловцы утверждены 27 декабря
 WAIT = ('Железный клык', 'Молодой дракон', 'Взрослый дракон', 'Огненный дракон', 'Ледяной дракон', 'Гидра', 'Старая гидра', 'Ядовитая гидра')
 
 def beasts_extra(p, y):
@@ -640,12 +627,11 @@ def jester_extra(text):
         p.box(text, 30, y, p.w - 60, 88, fill='#FFF5F5', stroke='#C53030', fs=12)
         return y + 100
     return f
-SLOT = second_pics()
+BETAS = False
 tree_page('5. Шут', 'v2_jester_a', 'Ветка Шута (выбран вариант А «Три ремесла»)', 'Три линии, у каждой одно ремесло. Варианты Б и В остались в файле v4.', V.JESTER_A, '#FFF5F5', '#C53030',
           jester_extra('<b>Насмешник</b> управляет врагами словами: насмешки, провокации, передразнивание, ложные приказы.<br>'
                        '<b>Фокусник</b> обманывает глаза: подмены, двойники, миражи, а ещё жонглирует ножами и огнём.<br>'
-                       '<b>Карманник</b> крадёт всё: золото, усиления, ходы врага, добычу из сундуков.<br><b>Две картинки.</b> Слева наша моделька, пока бета. Рамка справа — место для модельки второго разработчика.'), pics=branch_pics('jester'), nodew=391 + 134)
-SLOT = None
+                       '<b>Карманник</b> крадёт всё: золото, усиления, ходы врага, добычу из сундуков.'), pics=branch_pics('jester2'), nodew=391)
 
 def assassin_extra(p, y):
     p.box('<b>Откуда берётся.</b> Ветка убийцы не растёт из Оборванца. Наёмника нанимают в тавернах и лагерях наёмников, он дороже обычных новобранцев.<br>'
@@ -654,7 +640,6 @@ def assassin_extra(p, y):
           30, y, p.w - 60, 84, fill='#EDF2F7', stroke='#1A202C', fs=12)
     return y + 96
 tree_page('8. Убийца (новая ветка)', 'v2_assassin', 'Ветка Убийцы', 'Отдельная ветка: начинается с Наёмника, а не с Оборванца.', V.ASSASSIN, '#EDF2F7', '#1A202C', assassin_extra, pics=branch_pics('assassin'), nodew=391)
-BETAS = False
 nets_page()
 zoc_page()
 
@@ -671,8 +656,10 @@ def price_extra(*texts):
             h = note_h(t); p.box(t, 30, y, p.w - 60, h, fill=fill, stroke=stroke, fs=12); y += h + 12
         return y
     return f
+BETAS = True      # Купца и Великана автор будет перерабатывать
 tree_page('13. Купец', 'v7_merchant', 'Ветка Купца', 'Торговля, удача и богатство. Сам почти не бьёт, зато приносит отряду деньги и превращает золото в силу.',
           V.MERCHANT, '#FFFFF0', '#975A16', price_extra(V.MIDAS_NOTE), pics=branch_pics('merchant'), nodew=391)
+BETAS = False
 tree_page('14. Колдун', 'v7_sorcerer', 'Ветка Колдуна', 'Огонь и лёд, проклятия и духи, некромантия. Сильные чары, но мало ОЗ и слабый удар.',
           V.SORCERER, '#F0FFF4', '#276749', price_extra(V.SORCERER_NOTE), pics=branch_pics('sorcerer'), nodew=391)
 tree_page('15. Лучник', 'v7_archer', 'Ветка Лучника (замок)', 'Арбалеты, вольные стрелки, охотники. Лучники из резерва замка.',
@@ -684,9 +671,10 @@ tree_page('17. Дух', 'v7_spirit', 'Ветка Духа', 'Призванны�
 def giant_extra(p, y):
     for t in (V.GIANT_NOTE, V.GIANT_SIZE, V.DAVID_NOTE): h = note_h(t); p.box(t, 30, y, p.w - 60, h, fill='#F7FAFC', stroke='#A0AEC0', fs=12); y += h + 12
     return y
-NO_OVERLAP = True
+NO_OVERLAP = BETAS = True
 tree_page('18. Великан', 'v7_giant', 'Ветка Великана', 'Горные великаны: железная дубина, огромная туша или камни. Дорогие и медленные, но каждый держит целый фланг.',
           V.GIANT, '#FFFAF0', '#7B341E', giant_extra, pics=branch_pics('giant'), nodew=423)
+BETAS = False
 
 # order pages by their number
 # renumber nets/zoc after assassin

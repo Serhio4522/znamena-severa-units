@@ -3,7 +3,7 @@
 import json, math
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont, ImageOps
-HERE = Path(__file__).parent; J = HERE.parent / 'jester'
+HERE = Path(__file__).parent; J = HERE.parent / 'jester2'
 W, H, HW, HH = 172, 112, 46, 53
 FONT = ImageFont.truetype('C:/Windows/Fonts/segoeuib.ttf', 11)
 BLUE, RED, GRASS, EDGE = '#BFD9EE', '#E7B1A5', '#DDE8C8', '#A9BC8E'

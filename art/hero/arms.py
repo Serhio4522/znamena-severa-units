@@ -123,6 +123,16 @@ def mace(kind='flange', L=28, m='steel', trim='gold', gem=None, s=1., wood='leat
                 for z in (-1, 1): a.S('lime', z * 1, 6, z * 9, 3, z * 12, -4, z * 5, -1, vol=1); a.S(m, z * 1, 3, z * 7.6, -2, z * 7.4, -10, z * 2, -6, vol=1)
                 a.S(m, 0, 3, -4, -4, 0, -13, 4, -4, vol=1); a.gem(gem or 'lime', 0, -2, 2.4)
     return f
+def warmace(a, L, tail, m='steel', trim='gold', gem='ruby', s=1.5):
+    """огромная двуручная булава: шесть толстых перьев, золотые обручи, крест ордена на лице. Для carried() в folk.py: fn(a, L, tail)"""
+    a.L('wine', 4.2, 0, tail, 0, -L, vol=1); a.E(trim, 0, tail + 1, 3, 3, vol=2); a.L(trim, 5.4, 0, -L + 14, 0, -L + 16.4, vol=1)
+    with a.at(0, -L, 0, s):
+        for z in (-1, 1):
+            a.P(m, z * 2, -10, z * 7.4, -9.4, z * 11, -4, z * 11, 2, z * 7.4, 7.4, z * 2, 8, vol=2); a.P(m, z * 1, -9.4, z * 5.6, -8, z * 6.6, -1, z * 5.6, 5.6, z * 1, 7, vol=1)
+            a.l('white' if z < 0 else m, 4 if z < 0 else 1, 1.2, z * 7, -8, z * 9.8, -3.6, z * 9.8, 1.4)
+        a.P(m, -3.4, -10.4, 3.4, -10.4, 4.2, -1, 3.2, 8, -3.2, 8, -4.2, -1, vol=2)
+        for y in (-9.4, 7): a.L(trim, 2.4, -6.4, y, 6.4, y, vol=1)
+        a.P(trim, -2.6, -10, 0, -16, 2.6, -10, vol=1); a.L(trim, 2.2, 0, -6.4, 0, 4.4, vol=0); a.L(trim, 2.2, -3.4, -2.4, 3.4, -2.4, vol=0); a.gem(gem, 0, -2.4, 1.6)
 def axe(L=32, m='steel', trim='gold', two=False, s=1., gem='ruby', tail=11):
     """секира с бородой; two — две лопасти"""
     @tag(L + 5, 'cut')

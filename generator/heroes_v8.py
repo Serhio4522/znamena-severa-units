@@ -237,7 +237,7 @@ def pics():
         if f.exists(): out[q['name']] = base64.b64encode(f.read_bytes()).decode()
     return out
 
-DONE = ('paladin',)      # Паладина автор утвердил 27 декабря
+DONE = ('paladin', 'mag')      # Паладина и Мага автор утвердил 27 декабря
 def page(key, ident, pid, title, L, sub):
     PIC = pics(); BETA_ = '' if key in DONE else BETA
     kids = {}; by = {u[0]: u for u in L}

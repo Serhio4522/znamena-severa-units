@@ -29,6 +29,11 @@ def backhand(u):
     w = max(0, getattr(u, 'wlen', 30) - 31)      # длинный меч бьёт с большего расстояния
     return P(u, dict(hand=(44, 44), wa=120, lean=3, bob=1), dict(hand=(32, 47), wa=200, lean=8, bob=3, dx=-2, behind=True), dict(hand=(24, 45), wa=236, lean=11, bob=4, dx=-4, behind=True, stride=-.3), dict(hand=(46, 46), wa=130, lean=7, bob=2, dx=5, smear=(226, 130), stride=.5),
              dict(hand=(57, 30), wa=62, lean=2, dx=11 - w * 1.6, smear=(170, 62), stride=.9, mouth=1), dict(hand=(53, 16), wa=14, lean=-4, dx=10 - w * 1.2, away=True, smear=(90, 16), stride=.7), dict(hand=(50, 30), wa=16, dx=4, stride=.3), {})
+def sweep(u):
+    """двуручная булава: взмах от бедра поперёк, снизу вверх"""
+    import arms
+    return arms.gripped(u, P(u, dict(hand=(42, 40), wa=214, lean=4, bob=2, behind=True), dict(hand=(33, 39), wa=236, lean=8, bob=3, dx=-3, behind=True), dict(hand=(28, 38), wa=248, lean=11, bob=4, dx=-5, behind=True, stride=-.4), dict(hand=(42, 37), wa=150, lean=8, bob=2, dx=1, smear=(244, 150), stride=.5),
+             dict(hand=(48, 34), wa=78, lean=5, bob=1, dx=5, smear=(176, 76), stride=.9, mouth=1), dict(hand=(49, 28), wa=50, lean=0, dx=4, smear=(110, 50), stride=.8, mouth=1), dict(hand=(48, 36), wa=36, dx=2, stride=.3), {}), 11)
 def ram(u):
     """Таранщик: короткий удар рогами"""
     b = dict(hand=u.hand, wa=u.wa)
@@ -42,5 +47,13 @@ def slash(u):
 
 KICKS = {}
 for f, ids in ((boot, 'op_opolchenets op_pikinyor op_tyuremshchik op_palach op_knyazhiy_znamenosets ce_poslushnik ce_zvonar ce_okhotnik_na_vedm'), (butt, 'op_kopeyshchik op_alebardist op_berdyshnik op_master_pik op_znamenosets ce_lekar'), (shove, 'op_strazhnik op_griden op_shchitnik op_bastion ce_paladin ce_zashchitnik_very'),
-               (fist, 'op_sotnik op_verkhovnyy_palach ce_svyatoy_voitel'), (backhand, 'op_gvardeets op_knyazhiy_griden op_latnik ce_rytsar_ordena ce_magistr_ordena'), (ram, 'op_taranshchik'), (slash, 'pa_kochevnik pa_likhach pa_sabelnik pa_burya_stepi')):
+               (fist, 'op_sotnik op_verkhovnyy_palach ce_svyatoy_voitel'), (backhand, 'op_gvardeets op_knyazhiy_griden op_latnik ce_rytsar_ordena'), (sweep, 'ce_magistr_ordena'), (ram, 'op_taranshchik'), (slash, 'pa_kochevnik pa_likhach pa_sabelnik pa_burya_stepi')):
     for i in ids.split(): KICKS[i] = (f, engine.HIT)
+
+
+# ---------------- стрелки
+def snake(u):
+    """Гадюка: снимает живую змею с плеч, приседает и спускает её на землю; дальше змея ползёт сама (рисует страница и игра)"""
+    b = dict(hand=(54, 38), wa=90, snake_=1); o = dict(b, loosed=2)
+    return P(u, dict(b, off=(18, 34), lean=-3, bob=1), dict(o, off=(26, 34), lean=-1, bob=2), dict(o, off=(38, 44), lean=9, bob=6, dx=3, stride=.5, headx=1), dict(o, off=(44, 53), lean=16, bob=10, dx=5, stride=.9, headx=2), dict(o, off=(46, 53), lean=17, bob=11, dx=5, stride=.9, headx=2, mouth=1), dict(o, off=(46, 48), lean=13, bob=8, dx=4, stride=.8, headx=2), dict(o, off=(28, 44), lean=4, bob=3, dx=1, stride=.3), dict(loosed=1))
+KICKS['gadyuka'] = (snake, 4)

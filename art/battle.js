@@ -17,7 +17,7 @@ const merc=t=>q=>{const u=base(q);return['spirit','skeleton'].includes(u.branch.
    x — доля атаки, xs — доли по целям на линии, fall — на сколько падает урон с каждой целью, flat — урон числом, low — добавка тем, у кого Лвк ниже 6, half — вдвое меньше тем, у кого Лвк выше 10
    st — эффекты [значок, ходов (0 — до конца боя), что делает], self — эффекты на себя, cd — сколько ходов ждать, once — раз за бой, all — задевает и своих, strike — удар оружием: работают яд, золото и прочее */
 const RULES={
- kupets:OUT,torgovets:OUT,schetovod:OUT,investor:OUT,glavny_investor:OUT,lyubitel_stavok:OUT,azartny_igrok:OUT,vezunchik:OUT,perekupshchik:OUT,schastlivchik:OUT,glava_gildii:OUT,shut_korol_vorov:OUT,
+ kupets:OUT,torgovets:OUT,schetovod:OUT,investor:OUT,glavny_investor:OUT,lyubitel_stavok:OUT,azartny_igrok:OUT,vezunchik:OUT,perekupshchik:OUT,schastlivchik:OUT,glava_gildii:OUT,s_shut_korol_vorov:OUT,
  bogach:{m:'pass',purse:5},podkupshchik:{m:'act',once:1,cost:30,bad:merc(3),leave:1},tayny_sovetnik:{m:'act',once:1,cost:50,bad:merc(9),turn:1},
  tolstosum:{m:'hit',gold:.02},denezhny_meshok:{m:'act',cd:3,x:1,strike:1,spend:.25},zolotoy_baron:{m:'hit',gold:.05},
  // Лучник
@@ -50,13 +50,13 @@ const RULES={
  vedun:{m:'act',st:[ST('weak',2,{out:-.2})]},chernoknizhnik:{m:'act',x:.8,drain:1},proklinatel:{m:'act',st:[ST('curse',3,{out:-.3,def:-3,noheal:1})]},cherny_koldun:{m:'pass',reap:[3,.1,.15,5]},
  shaman:{m:'act',once:1},zaklinatel_dukhov:{m:'act',once:1,spirits:.2},grobokopatel:{m:'act',grave:1,life:3},nekromant:{m:'act',grave:1},povelitel_mertvykh:{m:'act',grave:2},lich:{m:'pass',reborn:[2,.5,1]},
  // Шут
- shut_nasmeshnik:{m:'act',st:[ST('taunt',1,{only:1,def:-2})]},shut_skomorokh:{m:'pass',dodge:.15,mock:1},shut_provokator:{m:'act',st:[ST('taunt',1,{only:1,def:-3})],self:[ST('shield',1,{inn:-.25})]},shut_korolevsky_shut:{m:'act',strip:1},
- shut_zadira:{m:'pass',counter:.5},shut_zuboskal:{m:'pass',dodge:.2,laugh:.3},shut_peresmeshnik:{m:'act',once:1,mimic:.7},shut_chrevoveshchatel:{m:'act',order:2},
- shut_kukolnik:{m:'act',cd:3,st:[ST('puppet',1,{puppet:1})],bad:q=>q.hp>=q.max*.5?'Нужен враг, у которого ОЗ ниже 50%':''},
- shut_fokusnik:{m:'act',useMove:1,swap:1},shut_illyuzionist:{m:'act',ill:1},shut_fantom:{m:'act',ill:2,phantom:.4},shut_master_mirazhey:{m:'act',once:1,illAll:2},shut_naperstochnik:{m:'act',shuffle:3},
- shut_zhonglyor:{m:'hit',x:1},shut_zhonglyor_klinkov:{m:'act',x:.6,strike:1},shut_shtorm_klinkov:{m:'act',x:.6,strike:1,rays:1},shut_ogneglotatel:{m:'act',x:.7,cone:2,st:[FIRE(2)]},
- shut_feyerverker:{m:'act',x:.8,all:1,st:[FIRE(1),ST('down',1,{blind:.3})]},shut_karmannik:{m:'hit',steal:[3,30]},shut_plut:{m:'act',strip:2},shut_master_vor:{m:'act',strip:2},shut_medvezhatnik:{m:'act',strip:3},
- shut_shuler:{m:'act',later:1},shut_korol_shulerov:{m:'act',once:1,ace:1},shut_akrobat:{m:'pass',dodge:.1,jump:1},shut_kanatokhodets:{m:'act',x:.6,over:1,dodge:.15},
+ s_shut_nasmeshnik:{m:'act',st:[ST('taunt',1,{only:1,def:-2})]},s_shut_skomorokh:{m:'pass',dodge:.15,mock:1},s_shut_provokator:{m:'act',st:[ST('taunt',1,{only:1,def:-3})],self:[ST('shield',1,{inn:-.25})]},s_shut_korolevsky_shut:{m:'act',strip:1},
+ s_shut_zadira:{m:'pass',counter:.5},s_shut_zuboskal:{m:'pass',dodge:.2,laugh:.3},s_shut_peresmeshnik:{m:'act',once:1,mimic:.7},s_shut_chrevoveshchatel:{m:'act',order:2},
+ s_shut_kukolnik:{m:'act',cd:3,st:[ST('puppet',1,{puppet:1})],bad:q=>q.hp>=q.max*.5?'Нужен враг, у которого ОЗ ниже 50%':''},
+ s_shut_fokusnik:{m:'act',useMove:1,swap:1},s_shut_illyuzionist:{m:'act',ill:1},s_shut_fantom:{m:'act',ill:2,phantom:.4},s_shut_master_mirazhey:{m:'act',once:1,illAll:2},s_shut_naperstochnik:{m:'act',shuffle:3},
+ s_shut_zhonglyor:{m:'hit',x:1},s_shut_zhonglyor_klinkov:{m:'act',x:.6,strike:1},s_shut_shtorm_klinkov:{m:'act',x:.6,strike:1,rays:1,volley:7},s_shut_ogneglotatel:{m:'act',x:.7,cone:2,st:[FIRE(2)]},
+ s_shut_feyerverker:{m:'act',x:.8,all:1,st:[FIRE(1),ST('down',1,{blind:.3})]},s_shut_karmannik:{m:'hit',steal:[3,30]},s_shut_plut:{m:'act',strip:2},s_shut_master_vor:{m:'act',strip:2},s_shut_medvezhatnik:{m:'act',strip:3},
+ s_shut_shuler:{m:'act',later:1},s_shut_korol_shulerov:{m:'act',once:1,ace:1},s_shut_akrobat:{m:'pass',dodge:.1,jump:1},s_shut_kanatokhodets:{m:'act',x:.6,over:1,dodge:.15,vault:1},
  // Приручённые звери. when — когда удар получается особым: hurt цель ранена, back бьёт сзади, run с разбега
  lovchiy_volk:{m:'hit',st:[ST('slow',1,{move:-2})]},volkodav:{m:'hit',st:[ST('trap',1,{move:-99})]},lyutyy_volk:{m:'hit',wounded:.25,leech:.25},vozhak:{m:'pass',pack:[1,.15]},belyy_vozhak:{m:'act',howl:[ST('howl',2,{out:.15,move:1})]},
  boevoy_kaban:{m:'act',x:1,strike:1,push:1},zhelezny_klyk:{m:'act',x:1,strike:1,push:1,breach:1},boevoy_medved:{m:'act',st:[ST('fear',1,{skip:.35})]},medved_strazh:{m:'pass',warden:.3},medved_shatun:{m:'pass',rage:[.1,5]},boevoy_los:{m:'hit',when:'run',run:2},
@@ -68,9 +68,7 @@ const RULES={
  // Ловец. max — сколько ловушек за бой, field — сколько стоит сразу, per — сколько за одно действие, big — во сколько раз сильнее по большим, hid — враг не видит
  lov_zverolov:{m:'act',snared:1.2,trap:{max:1,st:[ST('slow',1,{move:-2})]}},lov_kapkanshchik:{m:'act',snared:1.3,trap:{max:2,hid:1,dmg:15,st:[ST('trap',1,{move:-99})]}},lov_brakoner:{m:'act',snared:1.5,trap:{per:2,field:4,hid:1,dmg:15,st:[ST('trap',1,{move:-99})]}},
  lov_setochnik:{m:'act',snared:1.5,trap:{st:[ST('trap',1,{move:-99,dodge:-.3}),ST('slow',2,{move:-2})]}},lov_zhelezny:{m:'act',snared:1.6,trap:{max:1,hid:1,dmg:30,st:[ST('trap',1,{move:-99}),ST('slow',2,{move:-2})]}},lov_titanov:{m:'act',snared:1.75,trap:{max:1,hid:1,dmg:70,big:2,st:[ST('trap',1,{move:-99}),ST('crack',0,{def:-4})]}}};
-// Шут Сергея (art/jester2): те же правила. volley — сколько ножей в обычном броске, vault — прыжок рисует страница: на врага и за него
-for(const k in RULES)if(k.startsWith('shut_'))RULES['s_'+k]=RULES[k];
-Object.assign(RULES,{s_shut_shtorm_klinkov:{...RULES.shut_shtorm_klinkov,volley:7},s_shut_kanatokhodets:{...RULES.shut_kanatokhodets,vault:1}});
+// Шут: volley — сколько ножей в обычном броске, vault — прыжок рисует страница: на врага и за него
 const troupe=e=>base(e).branch.id==='jester2';
 const MODE={hit:'каждый удар',pass:'работает всегда',out:'вне боя'};
 // чем бьёт: стрелы и колющее слабее по нежити, дробящее сильнее; магия проходит сквозь бесплотность
@@ -110,7 +108,7 @@ const react=(q,k)=>{const A=q!==me&&rl(q).length&&q.unit.ab.find(A=>A.r[k]!==und
 
 // сколько урона нанесёт a по t: [от, до]
 // бумеранг летит петлёй: туда одной стороной, обратно другой. Клетки под ней по порядку: [клетка, когда над ней: 0–1 туда, 1–2 обратно]
-const CRIT=[.2,1.5],KICK=[.2],wild=e=>!!base(e).anims.crit&&!['jester','jester2'].includes(base(e).branch.id),loopOf=e=>has(e,'loop')||(base(e).fly&&base(e).fly.t==='back'?.6:0);
+const CRIT=[.2,1.5],KICK=[.2],wild=e=>!!base(e).anims.crit&&!troupe(e),loopOf=e=>has(e,'loop')||(base(e).fly&&base(e).fly.t==='back'?.6:0);
 function loopCells(p,t){const v=[t[0]-p[0],t[1]-p[1]],at=c=>[c[0]*HW/2,c[1]*HR],B=at(v),L=Math.hypot(...B)||1,w=Math.min(62,Math.max(32,L*.3)),n=[B[1]/L*w,-B[0]/L*w],near=ring([0,0],dist([0,0],v)+1),l=[];
  for(let i=0;i<81;i++){const k=i/40,u=k<1?k:2-k,s=Math.sin(Math.PI*u)*(k<1?1:-1),q=[B[0]*u+n[0]*s,B[1]*u+n[1]*s];let b=null,d=1e9;for(const c of near){const z=at(c),e=Math.hypot(z[0]-q[0],z[1]-q[1]);if(e<d){d=e;b=c}}if(same(b,[0,0])||same(b,v)||d>28)continue;const o=l[l.length-1];if(o&&same(o[0],b)&&k-o[3]<.1){o[3]=k;if(d<o[2]){o[1]=k;o[2]=d}}else l.push([b,k,d,k])}
  return l.map(z=>[[p[0]+z[0][0],p[1]+z[0][1]],z[1]]).filter(z=>inside(z[0]))}
@@ -292,7 +290,7 @@ function startTurn(e){if(e!==me)control(e);if(e.started){settle();panel();return
  if(lost){say(base(e).name+' пропускает ход');wait(800,()=>{if(me===e&&!job){finishTurn(e);advance()}});panel();return}
  if(e.windup){const w=e.windup;e.windup=null;ab=w.A;const f=foeAt(w.c)||Object.assign(mk(null,w.c,!e.ally),{tmp:1}),q=[];q.push(cast(q,pos,face,f));begin(q,null,'');panel();return}
  const D=near2(e,'dread',true).map(a=>has(a,'dread')).find(d=>(base(e).tier??9)<=d[2]);if(D&&!BADFEAR(e)&&e.unit&&rnd()<D[3]){say(base(e).name+' в страхе бежит');const from=near2(e,'dread',true)[0],l=Object.values(route()).filter(o=>o.n&&!o.busy).sort((a,b)=>dist(b.c,P(from))-dist(a.c,P(from)));e.act=0;after=()=>{finishTurn(me);advance()};if(l.length)go(l[0].c);else{const f=after;after=null;f()}panel();return}
- if(sum(e,'wild')&&!sum(e,'stun')){const q=foes.filter(q=>!q.gone&&!q.dead&&!hidden(q,e)).sort((a,b)=>dist(pos,a.c)-dist(pos,b.c)||friend(a)-friend(b))[0];if(q&&friend(q)){e.flip=1;e.ally=e.ally?0:1;wayKey=''}say(q?'Демон не разбирает своих: '+base(e).name+' идёт на ближайшего':'Демон один на поле');force(q);return}
+ if(sum(e,'wild')&&!sum(e,'stun')){foes.forEach(q=>q.lot=rnd());const q=foes.filter(q=>!q.gone&&!q.dead&&!hidden(q,e)).sort((a,b)=>dist(pos,a.c)-dist(pos,b.c)||a.lot-b.lot)[0];if(q&&friend(q)){e.flip=1;e.ally=e.ally?0:1;wayKey=''}say(q?'Демон не разбирает своих: '+base(e).name+' идёт на ближайшего':'Демон один на поле');force(q);return}
  const own=e.st.find(s=>s.v&&s.v.own),pup=e.st.find(s=>s.v&&s.v.puppet),tn=e.st.find(s=>s.v&&(s.v.taunt||s.v.only&&passive(e))&&s.by&&!s.by.dead);
  if(own||pup){e.flip=1;e.ally=e.ally?0:1;wayKey=''}
  if(own){say(base(e).name+' одержим и бьёт своих');force(foes.filter(q=>foeOf(q,e)&&!q.gone).sort((a,b)=>dist(pos,a.c)-dist(pos,b.c))[0]);return}
@@ -343,7 +341,7 @@ function trapPic(z,X,Y){if(!seenTrap(z))return;const n=z.got?Math.min(TM.frames-
 function fxAt(n,i,x,y,loop=1,al=1){const m=FXD[n];if(!m||i<0||!loop&&i>=m.at.length)return;const q=m.at[Math.floor(i)%m.at.length],a=v.globalAlpha;v.globalAlpha=a*al;v.drawImage(m.p?PRS[m.p]||PRI:FI,q[0],q[1],m.w,m.h,Math.round(x)-m.x,Math.round(y)-m.y,m.w,m.h);v.globalAlpha=a}
 const loopAt=(n,s)=>Math.floor(clock/1000*FXD[n].fps*(.88+Math.abs(s*7919)%25*.01))+Math.abs(s*31)%8,once=(n,ms,x,y)=>ms>=0&&fxAt(n,Math.floor(ms*FXD[n].fps/1000),x,y,0);
 const lick=(n,s,x,y,al=1)=>fxAt(n,loopAt(n,s),x,y,1,al);
-const BLASTS=['charodey','ogneduv','piromant','povelitel_plameni','ognennyy_drakon','shut_ogneglotatel'];
+const BLASTS=['charodey','ogneduv','piromant','povelitel_plameni','ognennyy_drakon','s_shut_ogneglotatel'];
 // горящая клетка: языки огня позади того, кто на ней стоит
 function hearth(x,y,k){for(const[n,a,b]of[['fire_m',-13,-5],['fire_n',15,-7],['fire_n',2,4]])lick(n,k+a,x+a,y+b);const u=(clock/1000+Math.abs(k)%13*.31)%2.6;if(u<.88)fxAt('smoke',u*9,x-6+Math.abs(k)%13,y-26)}
 // пузыри яда всплывают и лопаются
@@ -374,3 +372,6 @@ function stealCard(q){const box=$('#rail'),S=$('#stage').getBoundingClientRect()
   fly=(u,cls,A,Z,ms)=>{const c=portrait(u);c.className='steal '+cls;$('#stage').append(c);const M=[(A[0]+Z[0])/2,Math.min(A[1],Z[1])-40],at=(p,s,r)=>`translate(${p[0]-23}px,${p[1]-23}px) scale(${s}) rotate(${r}deg)`;c.animate([{transform:at(A,1,0),opacity:1},{transform:at(M,1.7,200),opacity:1,offset:.55},{transform:at(Z,1,360),opacity:1}],{duration:ms/speed,fill:'both',easing:'ease-in-out'}).onfinish=()=>c.remove()},A0=[a.left-S.left+23,a.top-S.top+23];
  if(old)old.style.visibility='hidden';fly(base(q),'f',A0,H,900);const m=base(me);setTimeout(()=>{const own=$('#rail .now');if(!own)return;const S=$('#stage').getBoundingClientRect(),n=own.getBoundingClientRect();fly(m,'a',H,[n.right-S.left+28,n.bottom-S.top-23],700)},950/speed)}      // место в очереди меряем в миг вылета: панель могла сдвинуть поле
 function about(q){const u=base(q);let t=u.name+(q.ill?' (иллюзия)':'')+': ОЗ '+q.hp+' из '+q.max+', атака '+Math.round(atkOf(q))+', броня '+armorOf(q)+', инициатива '+Math.round(iniOf(q))+', ловкость '+u.agi;if(foeOf(q,me)&&!me.dead){const H=cur.ab.find(A=>A.r.m==='hit'),r=calc(me,q,{x:H&&H.r.x||1,strike:1,pierce:H&&H.r.pierce});t+='. Ваш удар: '+r[0]+'–'+r[1]}return t}
+// живая змея Гадюки: ползёт по земле к врагу, у ног встаёт, кусает и исчезает в траве
+function crawl(s){const h=s.shot,S=[pos[0]*HW/2+h.S[0],pos[1]*HR+h.S[1]],T=[pos[0]*HW/2+h.T[0],pos[1]*HR+h.T[1]],go=h.ms-140,g=Math.abs(T[0]-S[0])>14?Math.sign(T[0]-S[0]):s.f;
+ CF.push({t:clock,ms:h.ms+620,c:[0,0],y:T[1],d:.3,draw:t=>{const k=Math.min(1,t/go),x=S[0]+(T[0]-S[0])*k,y=S[1]+(T[1]-S[1])*k,n=(t-go)/125;v.save();v.translate(Math.round(x),Math.round(y));v.scale(g,1);shade(-20,2,15);k<1?fxAt('snake',Math.floor(t/62),0,0,1,Math.min(1,t/70)):fxAt('snake_bite',n<1?0:n<2?1:n<4.4?2+Math.floor(n)%2:4,0,0,1,Math.max(0,Math.min(1,(h.ms+620-t)/170)));v.restore()}})}

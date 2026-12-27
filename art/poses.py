@@ -4,18 +4,23 @@ ART=Path(__file__).resolve().parent; sys.path[:0]=[str(ART),str(ART/'hero')]
 import branch, engine, importlib; engine.crits(); from PIL import Image, ImageDraw
 from concurrent.futures import ThreadPoolExecutor
 def find(i):
-    for m in ('looks','folk','assassins','sorcerers','skeletons','spirits','trappers'):
-        for U in importlib.import_module(m).ALL:
-            if U.id==i: return U()
+    for m in ('looks','folk','assassins','sorcerers','skeletons','spirits','trappers','archers','beasts','jesters2'):
+        try: M=importlib.import_module(m)
+        except ImportError: continue
+        for U in M.ALL:
+            if U.id==i: global BR; BR=next((b for b in branch.FRAME if branch.MOD[b]==m),''); return U()
     raise SystemExit('нет '+i)
+BR=''
+def FR(u,p): return branch.FRAME.get(BR,engine.frame)(u,p)
+def PS(u,a): return branch.poses(BR,u,a) if BR else engine.poses(u,a)
 def fix(i): return i if '_' in i and i.split('_')[0] in('hero','ce','kr','op','pa','sp') else i
 def main():
     out,sc,an,*ids=sys.argv[1:]; sc=float(sc); ids=[j for i in ids for j in i.split(',')]
     def one(i):
         u=find(i); r=[]
         for a in an.split(','):
-            if a=='idle1': r.append([engine.frame(u,engine.poses(u,'idle')[1]).compose()])
-            else: r.append([engine.frame(u,p).compose() for p in engine.poses(u,a)])
+            if a=='idle1': r.append([FR(u,PS(u,'idle')[1]).compose()])
+            else: r.append([FR(u,p).compose() for p in PS(u,a)])
         return r
     R=[(i,x) for i in ids for x in one(i)]
     if an=='idle1':

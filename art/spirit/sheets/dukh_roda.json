@@ -96,6 +96,14 @@
    "frames": 4,
    "fps": 18,
    "loop": false
+  },
+  "kick": {
+   "row": 11,
+   "frames": 10,
+   "fps": 12,
+   "loop": false,
+   "hit": 6,
+   "step": 7
   }
  },
  "arrow": {},

@@ -602,60 +602,83 @@ def viper(a, x, y, L, jaw=1, ph=0):
             a.E('gold', 4.6, -3.4, 1.9, 1.7, vol=0); a.l(K, 0, 1, 4.9, -4.8, 4.9, -2.2); a.tone(K, 0, 12, -2)
 
 
-class Gadyuka(Archer):
-    id, name, tier, skill = 'gadyuka', 'Гадюка', 4, 'Смертельный яд'; shotframe = 6
-    size = .975; sleeve = 'emer'; cuff = 'gold'; glove = 'green'; aw = 8; smear = 'lime'; fl = 'lime'; fl2 = 'emer'; ahead = 'lime'; hand = (54, 31); wa = 86; off = (13, 45)
-    look = 'Чешуйчатый доспех и капюшон кобры с клыками. Лук из двух сплетённых змей, живая гадюка на плечах.'
+def coil(a, pts, w=4.4, mat='slime', tail=1):
+    """тело гадюки по точкам: тёмная спина, зигзаг, светлое брюхо; к хвосту сходит на нет"""
+    n = len(pts) // 2
+    a.L(mat, w, *pts, vol=2, lift=-1)
+    if tail: a.L(mat, w * .55, *pts[-4:], pts[-2] * 2 - pts[-4], pts[-1] * 2 - pts[-3], vol=1, lift=-1)
+    for i in range(n - 1):
+        x, y, u, v = pts[2 * i:2 * i + 4]; a.tone(K, 0, (x + u) / 2, (y + v) / 2 - .8); a.tone(mat, 4, x, y - w * .26)
 
-    def legs(self, a, p): legs(a, p, 'emer', 'green', w=8, cuff='gold', trim='lime')
+
+def serpent(a, x, y, q, jaw=0, s=1., mat='slime'):
+    """голова гадюки сбоку, смотрит вправо: широкие скулы, жёлтый глаз, язык или раскрытая пасть"""
+    with a.at(x, y, q, s):
+        if jaw:
+            a.P('ruby', 0, -1, 9, -4 * jaw, 8, 4 + 2 * jaw, 0, 3, vol=0)
+            with a.at(0, 2, 24 * jaw): a.S(mat, -2, -1, 5, 0, 10, 1, 8, 3, 0, 3.6, vol=1, lift=-1)
+        else: a.l('ruby', 3, 1, 9, 1, 13, 1.4); a.l('ruby', 3, 1, 13, 1.4, 15, 0); a.l('ruby', 3, 1, 13, 1.4, 15, 3)
+        with a.at(0, 0, -20 * jaw):
+            if jaw: [a.P('white', f - 1, 0, f + 1, 0, f - .4, 4.6, vol=0) for f in (8.6, 5.6)]
+            a.S(mat, -5, 1, -4.4, -4, 0, -5.6, 5, -4.6, 10, -1.6, 10, .8, 5, 2, 0, 3.6, vol=2, lift=-1)
+            a.E('amber', 4.6, -2.6, 1.3, 1.1, ink=False, vol=0, lift=1); a.tone(K, 0, 5, -2.6); a.tone(mat, 4, -1, -4); a.tone(K, 0, 9, -.6)
+
+
+class Gadyuka(Archer):
+    id, name, tier, skill = 'gadyuka', 'Гадюка', 4, 'Смертельный яд'
+    size = .975; sleeve = 'coal'; cuff = 'slime'; glove = 'black'; aw = 8; smear = 'lime'; fl = 'lime'; fl2 = 'emer'; ahead = 'lime'; hand = (54, 34); wa = 86; off = (13, 45)
+    look = 'Чёрный плащ и капюшон из змеиной кожи с двумя клыками, лицо закрыто платком. На плечах живёт гадюка: Гадюка спускает её на землю, и та сама ползёт к врагу.'
+
+    def legs(self, a, p): legs(a, p, 'coal', 'black', w=8, cuff='slime')
 
     def back(self, a, p):
-        cape(a, p, 'emer', 20, 60, lining='lime', trim='lime')
-        a.S('emer', 16, 38, 6, 28, 5, 14, 12, 3, 22, 1, 40, 1, 51, 5, 56, 16, 54, 28, 45, 37, vol=3)             # раздутый капюшон кобры
-        a.S('lime', 18, 34, 11, 26, 10, 15, 16, 8, 46, 8, 51, 16, 50, 26, 44, 34, vol=2)
-        for y in (13, 19, 25): a.l('emer', 1, 1.6, 11, y, 18, y + 2); a.l('emer', 1, 1.6, 50, y, 43, y + 2)
-        quiver(a, 10, 37, -26 + p.sway, 'purp', 'gold', ('lime', 'purp', 'lime'), 1)
+        cape(a, p, 'green', 20, 60, lining='black', trim='dgold'); quiver(a, 15, 31, -20 + p.sway, 'black', 'dgold', ('lime', 'emer', 'lime'), 1)
 
     def body(self, a, p):
-        torso(a, 'emer', 12.5); skirt(a, p, 'emer', w=16, hem=58, open_=3, trim='gold')
-        a.S('green', 22, 34, 31, 32, 40, 34, 39, 45, 31, 49, 23, 45, vol=3)
-        for j in range(4):
-            for i in range(4 - j % 2): x = 25 + i * 4 + (j % 2) * 2; a.l('lime', 3, 1, x, 36 + j * 3, x + 1, 37 + j * 3, x + 2, 36 + j * 3)
-        belt(a, 48, 12, 'purp', 'gold'); vial(a, 21, 53, 'viol', 1); vial(a, 42, 53, 'lime', 1); pads(a, 'emer', 'gold', 1.2)
-        s = p.sway                                                       # живая змея на плечах
-        a.L('purp', 4.4, 16, 42, 13, 36, 19, 33, 31, 35, 42, 33, 47, 37, vol=2); a.l('lime', 3, 1.2, 19, 33, 31, 34.6, 42, 32.6)
-        with a.at(15, 43 + s, 200): snakehead(a, 'purp', 'gold')
+        p.mt_ = a.mat; torso(a, 'coal', 11.5); skirt(a, p, 'black', w=14, hem=57, open_=3, trim='dgold')
+        a.S('leath', 23, 35, 31, 33, 39, 35, 38, 45, 31, 47.6, 24, 45, vol=2); a.l('leath', 1, 1, 31, 35, 31, 46); a.l('dgold', 3, 1, 26, 38, 30, 41); a.l('dgold', 3, 1, 36, 38, 32, 41)
+        belt(a, 48, 11.5, 'black', 'dgold'); vial(a, 41, 52, 'lime', .9)
+        a.S('green', 15, 38, 18, 32, 31, 35.6, 44, 32, 47, 38, 40, 41, 31, 38.6, 22, 41, vol=2, lift=-1)      # пелерина капюшона
+        if not getattr(p, 'loosed', 0):                                                       # гадюка обвила плечи, хвост свисает на грудь
+            s = p.sway; coil(a, [39, 47 + s * .5, 42, 42, 44, 37, 38, 36.4, 31, 39, 23, 39, 16, 36, 12, 31 + s * .4], 5.2)
 
     def head(self, a, p):
-        a.S('emer', 14, 35, 14, 18, 20, 8, 31, 5, 41, 9, 45, 18, 45, 31, 39, 37, 22, 37, vol=3)
-        a.S(K, 20, 28, 24, 19, 34, 16, 42, 20, 43, 29, 37, 35, 26, 35, vol=0, ink=False)
-        face(a, p, 'skin', brow='emer', evil=True, glow='lime', smile=1)
-        a.S('green', 18, 19, 21, 8, 31, 3, 41, 7, 45, 17, 38, 19.6, 31, 21.4, 24, 20.6, vol=3)                      # морда змеи надвинута на лоб
-        for x in (24, 38): a.E('gold', x, 11.6, 2.8, 2.4, vol=1); a.l(K, 0, 1.4, x, 10, x, 13.4)
-        for x in (25, 31, 37): a.P('white', x - 1.6, 19.6, x + 1.6, 19.6, x, 25 if x != 31 else 23, vol=0)
-        a.gem('ruby', 31, 8, 2.4); a.tone(K, 0, 29, 16, 33, 16)
+        a.S('green', 13, 37, 12, 22, 16, 12, 24, 4, 35, 3, 43, 10, 46, 20, 45, 32, 39, 38, 22, 38, vol=3, lift=-1)
+        a.S(K, 19, 29, 23, 18, 32, 13, 41, 17, 44, 28, 38, 36, 25, 36, vol=0, ink=False)
+        face(a, p, 'skin', brow='wine', evil=True, glow='lime', smile=0)
+        a.S('wine', 22, 25, 24, 18, 34, 15, 41, 19, 35, 19.6, 28, 21, 25, 30, 21, 36, vol=2); a.S('wine', 40, 19, 43, 24, 42, 34, 40, 38, 39.6, 28, vol=1)      # тёмно-рыжие волосы
+        mask(a, 'black', 28); a.l('dgold', 2, 1, 24, 30, 31, 30.8, 40, 29.6)
+        a.S('green', 17, 24, 17, 13, 24, 5, 35, 3.4, 43, 11, 45.6, 23, 41, 17, 33, 13.4, 24, 16.4, vol=2)
+        a.l('dgold', 3, 1.4, 19, 25, 24.4, 17, 33, 13.8, 41, 17.4, 44, 24)
+        for x, y in ((23, 11), (28, 8.4), (33, 7.4), (38, 9.4), (26, 12.6), (31, 10.8), (36, 11.4), (41, 13.6)): a.tone('green', 3, x, y, x + 1, y + .6)      # чешуя
+        for x in (28, 37.4): a.P('white', x - 1.5, 14.6, x + 1.5, 14.4, x, 19.6, vol=0)      # два клыка по краю капюшона
+
+    def offhand(self, a, p):
+        if getattr(p, 'loosed', 0): fistshape(a, self.glove); return
+        Archer.offhand(self, a, p)
+        n = a.img; m = a.mat; a.use('off'); a.mat = p.mt_; s = p.sway                          # голова змеи поднята у плеча и смотрит вперёд
+        coil(a, [13, 35, 8, 32 + s * .3, 6.6, 26 + s * .5], 4.8, tail=0); serpent(a, 8.4, 22.6 + s * .6, 6, 0, 1.15); a.mat = m; a.img = n
 
     def weapon(self, a, p):
-        L, D = bow(a, p, 20, 8, 'emer', 4.4, 0, 'gold', None, 'lime', bend=1)
-        for i in range(-5, 6):
-            t = i / 6; a.l('lime', 3, 1.2, t * L - 1, D * abs(t) ** 1.7 - 1, t * L + 1, D * abs(t) ** 1.7 + 1)
-        for s in (-1, 1):
-            with a.at(s * L, D, s * 62): snakehead(a, 'emer', 'gold')
+        bow(a, p, 22, 8, 'coal', 3.8, 3, 'dgold', 'dgold', 'lime')
     arrow = YadovityStrelok.arrow
 
     def aura(self, a, p):
-        for i in range(6):
-            t = (p.t + i / 6) % 1; a.E('lime' if i % 2 else 'green', 2 + (i * 23) % 56, 60 - 30 * t, 2.2 * (1 - t) + .5, 2.2 * (1 - t) + .5, ink=False, vol=0)
+        for i in range(4):
+            t = (p.t + i / 4) % 1; a.E('slime', 4 + (i * 23) % 54, 60 - 24 * t, 2 * (1 - t) + .4, 2 * (1 - t) + .4, ink=False, vol=0)
 
     def fx(self, a, p):
-        if p.f <= 4: burst(a, *mz(p, 6), 3 + p.f * 2.4, 'lime', 8, p.f * 12, 1.4)
-        i = p.f - 5; x, y = mz(p, 4); far = bows.tx(self) - 6
-        if 0 <= i < 3:                                                  # стрела превращается в гадюку: летит голова, тело тянется за ней
-            viper(a, (x + 34, x + 84, far)[i], y, (30, 58, 62)[i], (1, 1, 1.25)[i], i * 2.1)
-            for j in range(5): a.E('lime', (x + 22, x + 40, x + 66)[i] + j * 8, y + 13 + (j * 5 + i * 3) % 7, 1.6, 2, ink=False, vol=0)
-        elif i == 3:                                                    # укусила и расплескалась ядом
-            burst(a, far, y, 12, 'lime', 9, 10, 1.8)
-            for j in range(9): q = d(j * 40 + 12); a.E('lime' if j % 2 else 'emer', far + q[0] * (7 + j % 3 * 3), y + q[1] * (6 + j % 3 * 2), 2.6, 2.6, vol=1)
+        g = getattr(p, 'snake_', None)
+        if g is not None:                                                                     # змея стекает по руке на землю и отползает
+            (x, y), f = p.off, p.f
+            if f == 1: coil(a, [x + 2, y - 2, x + 1, y + 5, x - 4, y + 9], 4.4); serpent(a, x + 3, y - 4, 10, 0, .95)
+            elif f == 2: coil(a, [x + 6, y + 2, x + 1, y + 1, x - 2, y - 4, x - 7, y - 6], 4.4); serpent(a, x + 9, y + 4, 40, 0, .95)
+            elif f == 3: coil(a, [x + 12, 57, x + 6, 58, x + 1, 54, x, y, x - 4, y - 5], 4.4); serpent(a, x + 15, 56, 8, 0, .95)
+            return
+        if p.f <= 4: burst(a, *mz(p, 6), 3 + p.f * 1.8, 'lime', 7, p.f * 12, 1.2)
+        fly(a, p, self)
+        if 7 <= p.f <= 9:
+            for j in range(9): q = d(j * 40 + 12); r = p.f - 6; a.E('lime' if j % 2 else 'emer', bows.tx(self) - 4 + q[0] * (5 + j % 3 * 3) * r * .7, 36 + q[1] * (4 + j % 3 * 2) * r * .7, 3.4 - r * .6, 3.4 - r * .6, vol=1)
 
 
 class Aspid(Archer):

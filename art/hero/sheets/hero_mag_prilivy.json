@@ -99,15 +99,22 @@
    "loop": false,
    "hit": 4
   },
-  "crit_up": {
+  "kick": {
    "row": 12,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4
+  },
+  "crit_up": {
+   "row": 13,
    "frames": 9,
    "fps": 12,
    "loop": false,
    "hit": 4
   },
   "crit_down": {
-   "row": 13,
+   "row": 14,
    "frames": 9,
    "fps": 12,
    "loop": false,
@@ -162,6 +169,14 @@
   }
  },
  "second": {},
+ "crit0": [
+  64,
+  -17
+ ],
+ "kick0": [
+  60,
+  -40
+ ],
  "box64": [
   46,
   51

@@ -105,8 +105,16 @@
    "hit": 4,
    "step": 14
   },
-  "crit_up": {
+  "kick": {
    "row": 12,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4,
+   "step": 7
+  },
+  "crit_up": {
+   "row": 13,
    "frames": 9,
    "fps": 12,
    "loop": false,
@@ -114,7 +122,7 @@
    "step": 15
   },
   "crit_down": {
-   "row": 13,
+   "row": 14,
    "frames": 9,
    "fps": 12,
    "loop": false,

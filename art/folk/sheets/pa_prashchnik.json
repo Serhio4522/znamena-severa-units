@@ -98,6 +98,13 @@
    "fps": 12,
    "loop": false,
    "hit": 6
+  },
+  "kick": {
+   "row": 12,
+   "frames": 10,
+   "fps": 12,
+   "loop": false,
+   "hit": 6
   }
  },
  "arrow": {
@@ -151,6 +158,14 @@
   "t": "sling"
  },
  "second": {},
+ "crit0": [
+  38,
+  -19
+ ],
+ "kick0": [
+  30,
+  -5
+ ],
  "box64": [
   0,
   0

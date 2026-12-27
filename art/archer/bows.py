@@ -153,9 +153,9 @@ def frame(u, p, arrows=True, view=0):
                     a.use('weapon')
                     with a.at(*p.hand, p.wa): u.weapon(a, p)
                 a.use('hand')
-                with a.at(*p.hand, p.wa): u.fist(a, p)
+                with a.at(*p.hand, p.wa): u.hand_ = a.tr(0, 0); u.fist(a, p)
                 a.use('fx')
-                if p.pose == 'skill' and (p.f < 9 or u.far): u.fx(a, p)
+                if p.pose == 'skill' and (p.f < 9 or u.far) or getattr(p, 'snake_', 0): u.fx(a, p)
                 elif p.shot:
                     flash(a, u, p)
                     if arrows:

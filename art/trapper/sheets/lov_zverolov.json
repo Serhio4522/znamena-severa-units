@@ -101,8 +101,15 @@
    "loop": false,
    "hit": 5
   },
-  "stab": {
+  "kick": {
    "row": 12,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4
+  },
+  "stab": {
+   "row": 13,
    "frames": 8,
    "fps": 12,
    "loop": false,
@@ -180,6 +187,10 @@
  "crit0": [
   40,
   -40
+ ],
+ "kick0": [
+  29,
+  -5
  ],
  "box64": [
   46,

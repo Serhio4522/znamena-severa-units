@@ -10,7 +10,8 @@ import rig, bows
 from rig import SH, SO
 from kit import Art, d, ramp, M, INK, N, OX, OY, blur
 
-M.update(
+M.update(jred=ramp('4a1024', '8c1c30', 'd8323c', 'fa6a50', 'ffb090'), jyel=ramp('6a3a1c', 'b4701e', 'f0b432', 'ffde6a', 'fffbd0'), jgre=ramp('0c3830', '146448', '2ca25a', '6cd070', 'c4f8a0'), jblu=ramp('16245c', '2442a0', '3c7ae4', '74b4fc', 'c4ecff'), pink=ramp('5a1c4c', '9c3074', 'e05ca0', 'ff9cc4', 'ffe0ec'),
+         cream=ramp('6a5450', 'a88c78', 'e0c8a0', 'f8e8c4', 'ffffff'), paint=ramp('7080a0', 'a8b8d0', 'e4ecf6', 'ffffff', 'ffffff'), antler=ramp('5a3c30', '946a48', 'cca470', 'ecd09c', 'fff2cc'), mirror=ramp('2c5478', '4c94b8', '8cd4e4', 'd0f8fc', 'ffffff'),
     bone=ramp('4a3640', '8a7068', 'cdbb98', 'efe4c4', 'ffffff'), obone=ramp('3a2a34', '6e5450', 'a48c70', 'cfb990', 'f4e6c0'), dbone=ramp('241f34', '474260', '7c7894', 'adaabe', 'e2e0ec'),
     rust=ramp('2e1a26', '5e2e28', '964a2c', 'c87a40', 'eab070'), rag=ramp('231f30', '3e3848', '645a66', '8e8288', 'bcb0ac'),
     flame=ramp('7c1c28', 'd0441c', 'ff8c24', 'ffcc48', 'fffbd8'), ecto=ramp('0e4a44', '1c8468', '4cd08c', 'a2f8b0', 'f4ffe4'),
@@ -146,7 +147,7 @@ def poses(u, a):
     if (u.id.startswith('hero_') or u.id == 'ce_svyatoy_voitel') and a[:4] in ('atta', 'crit'): crits(); import crit_moves; crit_moves.fit(u, a, ks)
     return ks
 def _poses(u, a):
-    if hasattr(u, 'motion'): return u.motion(a)                # у зверей свой скелет
+    if hasattr(u, 'motion') and a != 'kick': return u.motion(a)                # у зверей свой скелет
     if a.startswith('attack_'):
         ks = attack(u, a[7:]); [u.wind(k) for k in ks]; far = getattr(u, 'reach_', 0)
         for i, k in enumerate(ks):                               # длинному оружию не хватает кадра: боец бьёт с чуть большего расстояния, шаг к врагу пересчитает step

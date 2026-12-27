@@ -46,4 +46,24 @@ def goldstone(a, i, t):
     a.S('gold', -8.4, 1, -7, -6, -1, -8.6, 6, -6.4, 8.4, 0, 5, 6.6, -3, 7.6, vol=4); a.l('white', 4, 1.6, -5, -3, -1, -5.8, 3, -5)
 
 
+
+# гадюка Гадюки: ползёт по земле, у врага встаёт, кусает и держит. Смотрит вправо, (0, 0) — земля под головой
+import math, archers
+def _trail(ph, x0, x1, y=0, amp=4.6, n=16):
+    """спина ползущей змеи: волна бежит от головы к хвосту, лежит на земле"""
+    out = []
+    for i in range(n + 1): t = i / n; out += [x0 + (x1 - x0) * t, y + amp * min(1, t * 3) * math.sin(ph - t * 9.2) * .62]
+    return out
+@pic('snake', fps=14, n=6)
+def snake(a, i, t):
+    p = _trail(t * math.tau, -4, -50); archers.coil(a, p, 6); archers.serpent(a, 1, -3.4 + .7 * math.sin(t * math.tau), -8, 0, 1.35)
+@pic('snake_bite', fps=11, n=5)
+def snake_bite(a, i, t):
+    """0 встала и отвела голову, 1 бросок, 2–3 вцепилась, 4 отпустила"""
+    x, y, q, j = ((-20, -25, -16, .5), (-2, -20, 12, 1.3), (3, -17, 16, .7), (3, -16, 14, .5), (-13, -17, 0, 0))[i]
+    b = [-30, 0, -24, 2, -16, 1, -14, -4]; archers.coil(a, [x - 3, y + 1, (x - 16) / 2 - (5 if i in (0, 4) else 0), y / 2 - 3, *b[::-1][1::-1], *[v for k in (2, 1, 0) for v in b[2 * k:2 * k + 2]], -40, -1 + math.sin(i * 2), -47, 1], 6)
+    archers.serpent(a, x, y, q, j, 1.4)
+    if i in (1, 2):
+        for k in range(6): u, w = d(k * 60 + 20 * i); a.E('lime', 10 + u * (5 + 4 * (i - 1)), y + w * (4 + 4 * (i - 1)), 2 - .5 * (i - 1), 2 - .5 * (i - 1), ink=False, vol=0)
+
 if __name__ == '__main__': props.main('folk')

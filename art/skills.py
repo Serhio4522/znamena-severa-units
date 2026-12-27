@@ -49,12 +49,12 @@ u('shaman', 'self', icon='ghost', summon=[[1, 0, 'ogonyok']]); u('zaklinatel_duk
 for i in ('grobokopatel', 'nekromant', 'povelitel_mertvykh'): u(i, 'place', 3, 'army' if i == 'povelitel_mertvykh' else 'skull', foe='grave')
 u('lich', 'self', icon='skull')
 # Шут. each — эффект рисуется у каждого задетого врага; fromxy — откуда летит снаряд, если у бойца нет стрел; breath — огонь или лёд прокатывается по всем задетым клеткам
-u('shut_nasmeshnik', 'gaze', 3, 'taunt', [('taunt', 1)]); u('shut_skomorokh', 'self', icon='grimace'); u('shut_provokator', 'around', 2, 'crowd', [('taunt', 1)], each=1); u('shut_korolevsky_shut', 'gaze', 3, 'crown', [('taunt', 1)])
-u('shut_zadira', 'self', icon='fist'); u('shut_zuboskal', 'self', icon='grin'); u('shut_peresmeshnik', 'gaze', 3, 'mimic'); u('shut_chrevoveshchatel', 'gaze', 3, 'order'); u('shut_kukolnik', 'gaze', 3, 'puppet', [('puppet', 1)], foe='puppet')
-u('shut_fokusnik', 'gaze', 3, 'swap', ally=1); u('shut_illyuzionist', 'self', icon='ghost'); u('shut_fantom', 'self', icon='ghost'); u('shut_master_mirazhey', 'self', icon='ghost'); u('shut_naperstochnik', 'self', icon='cup')
-u('shut_zhonglyor', 'shot', 3, 'dagger'); u('shut_zhonglyor_klinkov', 'shot', 3, 'knives', n=3); u('shut_shtorm_klinkov', 'around', 3, 'knives', each=1); u('shut_ogneglotatel', 'shot', 2, 'fire', [('fire', 2)], fromxy=[24, -34], breath='fire'); u('shut_feyerverker', 'shot', 4, 'rocket', [('fire', 1), ('down', 1)], area=1)
-u('shut_karmannik', 'blow', 1, 'coin'); u('shut_plut', 'touch', 1, 'crown'); u('shut_shuler', 'gaze', 3, 'dice', [('slow', 1)]); u('shut_korol_shulerov', 'gaze', 3, 'ace', [('slow', 1)])
-u('shut_akrobat', 'self', icon='wind'); u('shut_kanatokhodets', 'touch', 1, 'wind'); u('shut_medvezhatnik', 'touch', 1, 'key'); u('shut_master_vor', 'touch', 1, 'purse'); u('shut_korol_vorov', 'self', icon='key')
+u('s_shut_nasmeshnik', 'gaze', 3, 'taunt', [('taunt', 1)]); u('s_shut_skomorokh', 'self', icon='grimace'); u('s_shut_provokator', 'around', 2, 'crowd', [('taunt', 1)], each=1); u('s_shut_korolevsky_shut', 'gaze', 3, 'crown', [('taunt', 1)])
+u('s_shut_zadira', 'self', icon='fist'); u('s_shut_zuboskal', 'self', icon='grin'); u('s_shut_peresmeshnik', 'gaze', 3, 'mimic'); u('s_shut_chrevoveshchatel', 'gaze', 3, 'order'); u('s_shut_kukolnik', 'gaze', 3, 'puppet', [('puppet', 1)], foe='puppet')
+u('s_shut_fokusnik', 'gaze', 3, 'swap', ally=1); u('s_shut_illyuzionist', 'self', icon='ghost'); u('s_shut_fantom', 'self', icon='ghost'); u('s_shut_master_mirazhey', 'self', icon='ghost'); u('s_shut_naperstochnik', 'self', icon='cup')
+u('s_shut_zhonglyor', 'shot', 3, 'dagger'); u('s_shut_zhonglyor_klinkov', 'shot', 3, 'knives', n=3); u('s_shut_shtorm_klinkov', 'around', 3, 'knives', each=1); u('s_shut_ogneglotatel', 'shot', 2, 'fire', [('fire', 2)], fromxy=[24, -34], breath='fire'); u('s_shut_feyerverker', 'shot', 4, 'rocket', [('fire', 1), ('down', 1)], area=1)
+u('s_shut_karmannik', 'blow', 1, 'coin'); u('s_shut_plut', 'touch', 1, 'crown'); u('s_shut_shuler', 'gaze', 3, 'dice', [('slow', 1)]); u('s_shut_korol_shulerov', 'gaze', 3, 'ace', [('slow', 1)])
+u('s_shut_akrobat', 'self', icon='wind'); u('s_shut_kanatokhodets', 'touch', 1, 'wind'); u('s_shut_medvezhatnik', 'touch', 1, 'key'); u('s_shut_master_vor', 'touch', 1, 'purse'); u('s_shut_korol_vorov', 'self', icon='key')
 # Звери. dash — рывок по прямой не дальше стольких клеток
 u('lovchiy_volk', 'blow', 1, 'bite', [('slow', 1)]); u('volkodav', 'blow', 1, 'bite', [('trap', 1)]); u('lyutyy_volk', 'blow', 1, 'drain'); u('vozhak', 'self', icon='paw'); u('belyy_vozhak', 'self', icon='howl', st=[('howl', 2)])
 u('boevoy_kaban', 'blow', 1, 'tusks', dash=3, foe='push'); u('zhelezny_klyk', 'blow', 1, 'crack', dash=3, foe='push')
@@ -69,8 +69,7 @@ u('ub_duelyant', 'touch', 1, 'parry'); u('ub_fekhtovalshchik', 'blow', 1, 'lunge
 u('lov_zverolov', 'shot', 2, 'snare', [('slow', 1)], toss=20, trap='silok'); u('lov_kapkanshchik', 'shot', 2, 'trap', [('trap', 1)], toss=20, trap='kapkan'); u('lov_brakoner', 'shot', 2, 'traps', [('trap', 1)], toss=20, trap='rossyp')
 u('lov_setochnik', 'shot', 2, 'net', [('trap', 1), ('slow', 2)], toss=20, trap='set', net=3); u('lov_zhelezny', 'shot', 2, 'trap', [('trap', 1), ('slow', 2)], toss=20, trap='zhelezny'); u('lov_titanov', 'shot', 2, 'jawbig', [('trap', 1), ('crack', 0)], toss=20, trap='titan')
 
-# Шут Сергея (jester2): правила те же, что у shut_, отличается только показ. drift — добыча летит от врага к вору, где бы враг ни стоял
-for k in [k for k in S if k.startswith('shut_')]: S['s_' + k] = dict(S[k])
+# drift — добыча летит от врага к вору, где бы враг ни стоял
 for k, n in (('karmannik', 'coin'), ('master_vor', 'purse'), ('medvezhatnik', 'key')): u('s_shut_' + k, 'blow', 1, n, drift=int(k != 'medvezhatnik'))
 u('s_shut_plut', 'gaze', 3, 'crown'); u('s_shut_kanatokhodets', 'blow', 1, 'wind'); S['s_shut_shtorm_klinkov'].pop('each'); S['s_shut_ogneglotatel'].pop('fromxy'); S['s_shut_feyerverker']['toss'] = 18
 
@@ -85,12 +84,11 @@ SECOND = dict(
     lavina='kamnekat', nesokrushimy='zhelezny_velikan stalnoy_titan', shipasty_gromila='ogromny_velikan', skalolom='metatel_valunov', stalnoy_titan='zhelezny_velikan', syn_gor='skalolom', zadira='ogromny_velikan',
     zemlekrushitel='kostolom', zhelezny_titan='zhelezny_velikan', chernoknizhnik='vedun', cherny_koldun='proklinatel', lich='povelitel_mertvykh', piromant='ogneduv', povelitel_plameni='piromant', proklinatel='chernoknizhnik',
     shaman='vedun', vladyka_stuzhi='stuzhnik', zaklinatel_dukhov='vedun',
-    shut_skomorokh='shut_nasmeshnik', shut_korolevsky_shut='shut_provokator', shut_zadira='shut_nasmeshnik', shut_zuboskal='shut_nasmeshnik', shut_peresmeshnik='shut_nasmeshnik', shut_chrevoveshchatel='shut_nasmeshnik shut_peresmeshnik',
-    shut_kukolnik='shut_nasmeshnik shut_peresmeshnik', shut_illyuzionist='shut_fokusnik', shut_fantom='shut_fokusnik', shut_master_mirazhey='shut_fokusnik', shut_naperstochnik='shut_illyuzionist', shut_zhonglyor='shut_fokusnik',
-    shut_zhonglyor_klinkov='shut_fokusnik', shut_shtorm_klinkov='shut_fokusnik', shut_ogneglotatel='shut_fokusnik', shut_feyerverker='shut_fokusnik', shut_shuler='shut_plut', shut_korol_shulerov='shut_plut', shut_korol_vorov='shut_master_vor',
+    s_shut_skomorokh='s_shut_nasmeshnik', s_shut_korolevsky_shut='s_shut_provokator', s_shut_zadira='s_shut_nasmeshnik', s_shut_zuboskal='s_shut_nasmeshnik', s_shut_peresmeshnik='s_shut_nasmeshnik', s_shut_chrevoveshchatel='s_shut_nasmeshnik s_shut_peresmeshnik',
+    s_shut_kukolnik='s_shut_nasmeshnik s_shut_peresmeshnik', s_shut_illyuzionist='s_shut_fokusnik', s_shut_fantom='s_shut_fokusnik', s_shut_master_mirazhey='s_shut_fokusnik', s_shut_naperstochnik='s_shut_illyuzionist', s_shut_zhonglyor='s_shut_fokusnik',
+    s_shut_zhonglyor_klinkov='s_shut_fokusnik', s_shut_shtorm_klinkov='s_shut_fokusnik', s_shut_ogneglotatel='s_shut_fokusnik', s_shut_feyerverker='s_shut_fokusnik', s_shut_shuler='s_shut_plut', s_shut_korol_shulerov='s_shut_plut', s_shut_korol_vorov='s_shut_master_vor',
     medved_strazh='boevoy_medved', medved_shatun='boevoy_medved', ub_prizrak='ub_nochnoy', ub_naemnyy='ub_otravitel', ub_assasin='ub_naemnyy ub_otravitel', ub_master_gildii='ub_naemnyy ub_otravitel', ub_master_yadov='ub_alkhimik',
     ub_tantsuyushchiy='ub_master_klinka', lov_setochnik='lov_brakoner')
-SECOND.update({'s_' + k: ' '.join('s_' + x for x in v.split()) for k, v in SECOND.items() if k.startswith('shut_')})
 
 
 # обычный удар или выстрел, который сам накладывает эффект: имя способности -> эффект

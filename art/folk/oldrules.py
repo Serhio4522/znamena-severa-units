@@ -47,23 +47,23 @@ X = {
 KIND = {i: k for k, l in dict(
  blunt='kupets torgovets investor glavny_investor lyubitel_stavok azartny_igrok vezunchik schastlivchik glava_gildii bogach tolstosum denezhny_meshok zolotoy_baron skelet vechny_strazh kostyanaya_gruda '
   'kostyanoy_golem kostyanoy_koloss kostyanoy_titan velikan zhelezny_velikan zhelezny_krushitel kostolom zemlekrushitel zhelezny_titan stalnoy_titan nesokrushimy ogromny_velikan shipasty_gromila gruda_myshts zadira buyan '
-  'vozhak_velikanov velikan_metatel bouler kamnekat lavina metatel_valunov skalolom syn_gor oborvanets shut_ulichnyy shut_nasmeshnik shut_skomorokh shut_korolevsky_shut shut_zadira shut_zuboskal shut_peresmeshnik '
-  'shut_chrevoveshchatel shut_kukolnik shut_fokusnik shut_illyuzionist shut_master_mirazhey shut_naperstochnik shut_shuler shut_korol_shulerov shut_akrobat shut_kanatokhodets shut_medvezhatnik kaban sekach boevoy_kaban '
+  'vozhak_velikanov velikan_metatel bouler kamnekat lavina metatel_valunov skalolom syn_gor oborvanets s_shut_ulichny_shut s_shut_nasmeshnik s_shut_skomorokh s_shut_korolevsky_shut s_shut_zadira s_shut_zuboskal s_shut_peresmeshnik '
+  's_shut_chrevoveshchatel s_shut_kukolnik s_shut_fokusnik s_shut_illyuzionist s_shut_master_mirazhey s_shut_naperstochnik s_shut_shuler s_shut_korol_shulerov s_shut_akrobat s_shut_kanatokhodets s_shut_medvezhatnik kaban sekach boevoy_kaban '
   'zhelezny_klyk los staryy_los boevoy_los ub_alkhimik ub_master_yadov kr_oborvanets kr_vyshibala kr_kuznets kr_master_oruzheynik kr_podmastere kr_molotoboets kr_shchitolom kr_stenolom '
-  'kr_bronnik ce_poslushnik ce_khramovnik ce_zashchitnik_very ce_lekar ce_zvonar ce_nabatchik ce_master_kolokolov ce_pevchiy ce_regent_khora '
+  'kr_bronnik ce_poslushnik ce_khramovnik ce_zashchitnik_very ce_magistr_ordena ce_lekar ce_zvonar ce_nabatchik ce_master_kolokolov ce_pevchiy ce_regent_khora '
   'pa_prashchnik lov_brakoner pa_pastukh lov_kapkanshchik lov_zhelezny lov_zverolov pa_psar pa_povelitel_stai pa_ukrotitel pa_dressirovshchik pa_khozyain_chudovishch pa_arkanshchik pa_konnyy_zagonshchik '
   'pa_master_arkana pa_shestovik pa_kamnemyot pa_kamneboy pa_gradoboy pa_master_grada pa_metkiy_prashchnik pa_master_prashchi pa_podzhigatel pa_metatel_bumeranga pa_kryuchnik pa_master_kryuka '
   'pa_sryvatel pa_vikhrevik pa_master_vikhrya pa_ognekrut pa_pugach pa_yastrebnik pa_boevoy_metatel',
- blade='ub_nayomnik ub_prizrak rytsar_smerti ce_rytsar_ordena ce_paladin ce_svyatoy_voitel ce_okhotnik_na_vedm ce_magistr_ordena pa_likhach pa_sabelnik pa_burya_stepi pa_kochevnik perekupshchik skelet_voin kostyanoy_latnik povelitel_uzhasa volk materyy_volk staryy_volk lovchiy_volk volkodav lyutyy_volk vozhak belyy_vozhak medved buryy_velikan boevoy_medved medved_strazh medved_shatun molodoy_drakon '
+ blade='ub_nayomnik ub_prizrak rytsar_smerti ce_rytsar_ordena ce_paladin ce_svyatoy_voitel ce_okhotnik_na_vedm pa_likhach pa_sabelnik pa_burya_stepi pa_kochevnik perekupshchik skelet_voin kostyanoy_latnik povelitel_uzhasa volk materyy_volk staryy_volk lovchiy_volk volkodav lyutyy_volk vozhak belyy_vozhak medved buryy_velikan boevoy_medved medved_strazh medved_shatun molodoy_drakon '
   'vzroslyy_drakon ognennyy_drakon ledyanoy_drakon gidra staraya_gidra yadovitaya_gidra ub_nindzya ub_oko ub_otravitel ub_master_klinka kr_viking kr_berserk kr_yunyy_viking kr_dvuruchnik kr_khuskarl kr_drovosek kr_metatel_toporov '
   'kr_rubaka kr_bogatyr kr_oruzheynik op_opolchenets op_berdyshnik op_sotnik op_strazhnik op_gvardeets op_griden op_knyazhiy_griden op_tyuremshchik op_palach op_verkhovnyy_palach op_shchitnik op_latnik op_bastion op_taranshchik '
   'op_znamenosets op_knyazhiy_znamenosets',
- stab='kr_krestyanin schetovod podkupshchik tayny_sovetnik kostyanoy_strazh goliaf shut_provokator shut_fantom shut_zhonglyor shut_zhonglyor_klinkov shut_shtorm_klinkov shut_karmannik shut_plut shut_master_vor shut_korol_vorov ub_ten ub_nochnoy '
+ stab='kr_krestyanin schetovod podkupshchik tayny_sovetnik kostyanoy_strazh goliaf s_shut_provokator s_shut_fantom s_shut_zhonglyor s_shut_zhonglyor_klinkov s_shut_shtorm_klinkov s_shut_karmannik s_shut_plut s_shut_master_vor s_shut_korol_vorov ub_ten ub_nochnoy '
   'ub_lovets ub_uskolzayushchiy ub_neulovimyy ub_naemnyy ub_assasin ub_master_gildii ub_duelyant ub_fekhtovalshchik ub_tantsuyushchiy kr_mekhanik kr_inzhener op_kopeyshchik op_alebardist op_pikinyor op_master_pik lov_setochnik '
   'lov_titanov pa_konnyy_luchnik pa_nalyotchik',
  arrow='luchnik arbaletchik tyazhely_arbaletchik snayper volny_strelok lesnoy_strelok lesnoy_ataman korol_lesa yadovity_strelok otravitel gadyuka aspid okhotnik sledopyt eger lovchiy master_okhoty skelet_luchnik kostyanoy_strelok '
   'myortvy_strelok prizrachny_strelok chumnoy_strelok vestnik_chumy',
  magic='ogonyok prizrak moroznyy_prizrak ledyanoy_prizrak dukh_zimy plakalshchitsa banshi vestnitsa_smerti poltergeyst buynyy_dukh neupokoennyy oderzhimyy_dukh gnevnyy_dukh dukh_buri dukh_khranitel predok dukh_roda velikiy_predok '
-  'uchenik_kolduna charodey ogneduv piromant povelitel_plameni stuzhnik vladyka_stuzhi vedun chernoknizhnik proklinatel cherny_koldun shaman zaklinatel_dukhov grobokopatel nekromant povelitel_mertvykh lich shut_ogneglotatel '
-  'shut_feyerverker ce_inkvizitor ce_velikiy_inkvizitor ce_tselitel ce_svyashchennik ce_svyatitel ce_travnik',
+  'uchenik_kolduna charodey ogneduv piromant povelitel_plameni stuzhnik vladyka_stuzhi vedun chernoknizhnik proklinatel cherny_koldun shaman zaklinatel_dukhov grobokopatel nekromant povelitel_mertvykh lich s_shut_ogneglotatel '
+  's_shut_feyerverker ce_inkvizitor ce_velikiy_inkvizitor ce_tselitel ce_svyashchennik ce_svyatitel ce_travnik',
 ).items() for i in l.split()}

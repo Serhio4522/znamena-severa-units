@@ -331,6 +331,16 @@ def hurled(u, way):
         k.update(th=th, t=i / 9, f=i, smear=None, pose='attack', behind=way == 'side' and i in (1, 2), gone=4 <= i < 7, shot=int(i == 4), stride=0)
         if way == 'upl' and i < 6: q = rig.OVER['swing'][i]; k.update(hand=(k['hand'][0] + q[0], k['hand'][1] + q[1]), away=i >= 3, headx=1.5 if i >= 3 else 0)
     return out
+def warmace(a, L, tail):
+    import arms; arms.warmace(a, L, tail)
+def smashed(u, way):
+    """огромная булава двумя руками: висит за головой и падает отвесно (позы молотов героев)"""
+    import arms; ks = arms.smash(u, way)
+    if way == 'side': ks[4].update(hand=(47, 37), wa=84, dx=4); ks[5].update(hand=(47, 38), wa=88, dx=4); ks[6].update(hand=(47, 42), wa=66, dx=2)
+    if way in ('side', 'down', 'up'): r = rig.rest(u); ks[0] = {**rig.mix(r, ks[1], .55), **{n: ks[0][n] for n in ('th', 't', 'f', 'pose')}, 'smear': None, 'stride': 0, 'away': 1, 'behind': 0}
+    if way in ('down', 'downl'):
+        for i in (4, 5): x, y = ks[i]['hand']; ks[i].update(hand=(x, y - 13), dy=ks[i].get('dy', 0) - 2)
+    return arms.gripped(u, ks, 11)
 def heavy(u, way):
     """двуручный удар: обе руки на древке, замах из-за головы"""
     ks = rig.attack(u, way); r = rig.rest(u)
@@ -1028,7 +1038,7 @@ F = dict(
   f('Паладин', 3, 'Рыцарь ордена', AR('blade_', 'broad', 36, 3.6, 'silver', 'gold', 'aqua', 'wing'), wa=10, hand=(48, 43), wlen=36, steel_=True, swidth=15, body_='plate', arm_='silver', main='blue', trim='gold', sleeve='steel', glove='steel', hair='blond', hat='order2', hm='steel', ht='gold', off_='crusader', om='white', ot='red', pad='gold', cloak='blue'),
   f('Святой воитель', 4, 'Паладин', None, **{**HEAVY, 'hand': (50, 37), 'wa': -61, 'off': (14, 43), 'own': staticmethod(cleaved)}, arms=A_(greatsword), wlen=48, steel_=True, swidth=17, body_='plate', arm_='silver', main='white', trim='gold', sleeve='steel', glove='steel', hair='blond', hat='order3', hm='steel', ht='gold', pad='silver', cloak='white', size=1.05),
   f('Защитник веры', 3, 'Рыцарь ордена', AR('mace', 'flange', 27, 'gold', 'steel', 'ruby', 1.12), wa=20, hand=(48, 42), wlen=30, body_='plate', main='red', trim='gold', sleeve='steel', glove='steel', hair='hair', brd=3, hat='crest', hm='gold', ht='red', off_='tower', om='white', ot='gold', pad='steel', cloak='red'),
-  f('Магистр ордена', 4, 'Защитник веры', AR('blade_', 'flame', 40, 3.4, 'steel', 'gold', 'ruby', 'sun'), wa=16, hand=(48, 43), wlen=40, steel_=True, swidth=16, body_='plate', arm_='white', main='red', trim='gold', sleeve='white', glove='gold', hair='white', brd=7, hat='crownhelm', hm='white', ht='gold', off_='kite', om='red', ot='gold', pad='gold', cloak='red', size=1.05),
+  f('Магистр ордена', 4, 'Защитник веры', None, **{**CARRY(warmace, 31, 13), 'own': staticmethod(smashed)}, wlen=44, swidth=19, body_='plate', arm_='white', main='red', trim='gold', sleeve='white', glove='gold', hair='white', brd=7, hat='crownhelm', hm='white', ht='gold', pad='gold', cloak='red', size=1.05),
   f('Охотник на ведьм', 2, 'Храмовник', AR('saber', 33, 'silver', 'silver', 'ruby'), wa=20, hand=(48, 42), wlen=33, steel_=True, body_='leather', main='coal', trim='silver', sleeve='white', hair='coal', hat='feather', hm='coal', ht='red', cloak='coal', evil=True),
   f('Инквизитор', 3, 'Охотник на ведьм', L(staff, 'gold', 28, 'cross'), **JUDGE, book='coal', body_='robe', main='wine', trim='gold', sleeve='wine', hair='grey', hat='hood', hm='wine', ht='gold', stole='coal', evil=True),
   f('Великий инквизитор', 4, 'Инквизитор', L(staff, 'gold', 30, 'sun'), **JUDGE, book='coal', body_='robe', main='red', trim='gold', sleeve='coal', cuff='gold', hair='white', brd=5, hat='bishop', hm='red', ht='gold', stole='gold', pad='coal', cloak='coal', evil=True, size=1.05),
