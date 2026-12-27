@@ -1,5 +1,6 @@
 // Живая вода Хозяина океана. Один и тот же текст идёт на страницу (hero/powers_sea.js) и в игру (shaders/sea.gdshader, собирает tools/export.py).
 // Волна — не картинка, а рельеф: у каждой точки поля есть высота воды, луч зрения идёт сверху вниз и находит поверхность.
+// Телефон слабый: шум читается только рядом с водой, капли рисует не шейдер, а сама игра или страница (drops).
 // kind 0 — плёнка воды на земле, 1 — сама волна (полоса поля rows, чтобы бойцы стояли внутри воды), 2 — столб воды
 uniform float kind;
 uniform vec2 dir;    // куда катится
@@ -12,6 +13,7 @@ uniform float tall;  // высота гребня
 uniform float seed;
 uniform vec2 rows;   // какие y поля рисует эта полоса
 
+#define CLEAR vec4(0.45, 0.80, 0.90, 0.0)  // прозрачное, но голубое: иначе края полос темнеют при увеличении
 float N(vec2 q) { vec2 i = floor(q), f = fract(q); return textureLod(noise, (i + f * f * (3.0 - 2.0 * f) + 0.5) / 64.0, 0.0).r; }
 float ss(float a, float b, float x) { return smoothstep(a, b, x); }
 vec3 hue(float k) {
@@ -36,6 +38,8 @@ float curl(float t) { return ss(hold * 0.75, hold + go * 0.16, t); }
 float high(vec2 g, float z, float L, float a, float c, out float q, out float w, out float roll) {
 	float s = dot(g, dir);
 	w = dot(g, vec2(-dir.y, dir.x)); q = 99.0; roll = 0.0;
+	float far = s - L + 20.0 * w * w / (wide * wide);
+	if (abs(w) > wide + 9.0 || far > 42.0 || far < -128.0) return -1.0;           // воды тут точно нет: шум не читаем
 	float e = 1.0 - ss(wide * 0.34, wide, abs(w) + 16.0 * (N(vec2(w / 15.0 + seed, tt * 1.3)) - 0.5));
 	float d = s - L + 20.0 * w * w / (wide * wide) - 15.0 * (N(vec2(w / 23.0 + seed, tt * 0.9)) - 0.5);
 	if (e <= 0.0 || d > 34.0 || d < -120.0) return -1.0;
@@ -43,6 +47,7 @@ float high(vec2 g, float z, float L, float a, float c, out float q, out float w,
 	float r = z / tall;
 	q = d - c * tall * 0.42 * r * r;
 	float h = q < 0.0 ? A * (0.80 * exp(-q * q / (tall * 7.0)) + 0.20 * exp(q / (tall * 0.55))) : A * (1.0 - ss(0.0, tall * 0.24 + 2.0, q));
+	if (z > h + 10.0 && abs(d - 8.0) > 22.0) return h;                            // высоко над водой мелочь не видна
 	h += a * e * 3.2 * (N(vec2(w / 9.0, s / 11.0 + tt)) - 0.4) * ss(-90.0, -20.0, q);
 	h += c * a * e * 6.5 * N(vec2(w / 5.0 + seed, q / 6.0 + tt * 7.0)) * exp(-(q + 1.0) * (q + 1.0) / 40.0);
 	float b = c * a * e * tall * (0.10 + 0.36 * N(vec2(w / 8.0, d / 9.0 - tt * 8.0))) * exp(-(d - 8.0) * (d - 8.0) / 70.0);
@@ -54,16 +59,19 @@ vec4 wave(vec2 p) {
 	float L = lead(tt), a = swell(tt), c = curl(tt), q, w, f, near = 9.0;
 	if (a > 0.02) {
 		float top = min(tall * 1.42, rows.y - p.y);
-		float z = top, step_ = 2.0;
+		float z = top;
 		for (int i = 0; i < 42; i++) {
 			if (z < 0.5) break;
 			vec2 g = vec2(p.x, p.y + z);
-			if (g.y < rows.x && near > 1.9) break;                                // дальше эту воду рисует другая полоса, но контур ставим, только если за ней пусто
+			if (g.y < rows.x - 2.0 && near > 1.9) break;                                // дальше эту воду рисует другая полоса, но контур ставим, только если за ней пусто
 			float h = high(g, z, L, a, c, q, w, f);
 			if (h >= z && h > 3.6) {
-				if (g.y < rows.x) { near = 9.0; break; }
-				z += 1.0; g.y += 1.0;                                             // уточнить
-				if (high(g, z, L, a, c, q, w, f) < z) { z -= 1.0; g.y -= 1.0; h = high(g, z, L, a, c, q, w, f); }
+				if (g.y < rows.x - 2.0) { near = 9.0; break; }                    // полосы заходят друг на друга на 2 точки: без шва
+				for (int j = 0; j < 5; j++) {                                      // уточнить: подняться до самой поверхности
+					float q2, w2, f2, h2 = high(g + vec2(0.0, 1.0), z + 1.0, L, a, c, q2, w2, f2);
+					if (h2 < z + 1.0 || z + 1.0 > top) break;
+					z += 1.0; g.y += 1.0; h = h2; q = q2; w = w2; f = f2;
+				}
 				float s = dot(g, dir), r = z / tall;
 				float n1 = N(vec2(w / 5.0 + seed, q / 6.0 + tt * 6.0)), n2 = N(g / 4.0 + vec2(0.0, tt * 9.0));
 				if (f > 0.5) return vec4(froth(n2 * 0.8 + 0.12 + 0.2 * r), 1.0);
@@ -73,7 +81,7 @@ vec4 wave(vec2 p) {
 				if (q > 0.0) {                                                   // вогнутая передняя стена: внизу темно, у гребня свет насквозь
 					k = 0.06 + 0.62 * pow(clamp(r / max(0.2, a), 0.0, 1.0), 1.3) + 0.42 * (N(vec2(w / 3.5, z / 19.0 - tt * 4.5)) - 0.5);
 				} else {                                                         // спина: вода стоит, а волна идёт под ней — разводы закреплены за полем
-					float hx = high(g + dir * 3.0, z, L, a, c, q, w, f) - h; high(g, z, L, a, c, q, w, f);
+					float q2, w2, f2, hx = high(g + dir * 3.0, z, L, a, c, q2, w2, f2) - h;
 					k = 0.34 + 0.05 * hx + 0.34 * r + 0.62 * (N(vec2(w / 5.0, s / 27.0)) - 0.5) + 0.3 * (N(g / vec2(8.0, 5.0) + tt * 1.6) - 0.5);
 					float lace = abs(N(vec2(w / 8.0, s / 15.0) + seed) - 0.5);
 					if (c > 0.3 && lace < 0.045 * exp(q / 34.0) * 2.0) return vec4(froth(0.45 + 0.3 * n2), 1.0);
@@ -81,21 +89,10 @@ vec4 wave(vec2 p) {
 				return vec4(hue(k), 1.0);
 			}
 			if (h > 6.0) near = min(near, z - h);
-			z -= step_;
+			z -= h < 0.0 ? 5.0 : clamp((z - h) * 0.45, 1.5, 6.0);                 // далеко от воды шагаем шире
 		}
 	}
-	for (int j = 0; j < 22; j++) {                                               // капли срываются с гребня
-		float o = float(j), r1 = N(vec2(o * 3.7, seed * 7.0)), life = 0.42 + 0.3 * N(vec2(o * 5.1, seed + 9.0));
-		float x = tt / life + r1 * 5.0, b = (floor(x) - r1 * 5.0) * life, u = tt - b, r2 = N(vec2(o * 2.3 + 0.5, floor(x) * 1.7 + 0.5)), r3 = N(vec2(o * 7.9, floor(x) * 3.1 + 0.5));
-		float ab = swell(b) * (0.35 + 0.65 * curl(b));
-		if (b < hold * 0.4 || ab < 0.25) continue;
-		vec2 g = dir * (lead(b) + 4.0 + u * (90.0 + 150.0 * r3)) + vec2(-dir.y, dir.x) * (r2 - 0.5) * 2.2 * wide;
-		if (g.y < rows.x || g.y >= rows.y) continue;
-		float z = tall * ab * 0.8 + u * (60.0 + 110.0 * r1) - 330.0 * u * u;
-		vec2 m = abs(p - floor(vec2(g.x, g.y - z)));
-		if (z > 0.0 && max(m.x, m.y) < (r3 > 0.55 ? 1.6 : 0.8)) return vec4(r2 > 0.5 ? vec3(1.0) : vec3(0.643, 0.945, 0.925), 1.0);
-	}
-	return near < 1.9 ? vec4(0.043, 0.145, 0.298, 1.0) : vec4(0.0);
+	return near < 1.9 ? vec4(0.043, 0.145, 0.298, 1.0) : CLEAR;
 }
 
 vec4 film(vec2 p) {  // вода на земле: заводь, из которой встаёт волна, след за ней и пенный накат в конце
@@ -109,7 +106,7 @@ vec4 film(vec2 p) {  // вода на земле: заводь, из котор�
 	if (pd * 26.0 > P) { P = pd * 26.0; edge = P; }
 	if (P <= 0.0) {
 		float damp = 1.0 - age / 2.1;
-		return (s > 0.0 || pool > 0.0) && min(e, tip) > 0.0 && damp > 0.0 && tt > hold && age > 0.0 ? vec4(0.03, 0.09, 0.16, 0.30 * min(1.0, damp * 2.0)) : vec4(0.0);
+		return (s > 0.0 || pool > 0.0) && min(e, tip) > 0.0 && damp > 0.0 && tt > hold && age > 0.0 ? vec4(0.03, 0.09, 0.16, 0.30 * min(1.0, damp * 2.0)) : CLEAR;
 	}
 	if (edge < 1.7) return vec4(froth(0.4 + 0.5 * m), 0.95);
 	float fresh = exp(-max(0.0, age) * 2.1) * ss(hold * 0.8, hold * 1.2, tt);
@@ -147,17 +144,8 @@ vec4 spout(vec2 p) {  // столб: p — от точки, где он бьёт
 	float a = ss(0.02, 0.2, tt) * (1.0 - ss(go - 0.05, go + 0.35, tt)), b = 11.0 * a * (0.45 + 0.9 * N(vec2(p.x / 6.0 + seed, tt * 6.0)));
 	float o = 1.0 - pow(p.x / (wide * 2.6), 2.0), by = p.y - 9.0 * sqrt(max(o, 0.0));
 	if (o > 0.0 && by < 0.0 && p.y > 4.0 - b - 6.0 * o * a && a > 0.05) return vec4(froth(0.02 + 0.85 * N(p / 4.5 + vec2(0.0, tt * 5.0)) + 0.03 * -by), 1.0);
-	for (int j = 0; j < 30; j++) {                                               // брызги
-		float i = float(j), r1 = N(vec2(i * 3.7, seed * 7.0)), life = 0.5 + 0.35 * r1, q = tt / life + r1 * 7.0, bt = (floor(q) - r1 * 7.0) * life, u = tt - bt;
-		float r2 = N(vec2(i * 2.3 + 0.5, floor(q) * 1.7 + 0.5)), r3 = N(vec2(i * 5.9, floor(q) * 2.9 + 0.5));
-		if (bt < 0.0 || bt > go) continue;
-		bool low = j > 17;
-		vec2 c = low ? vec2((r2 - 0.5) * 2.0 * wide * 1.6 + (r2 - 0.5) * u * 190.0, 4.0 - u * (90.0 + 120.0 * r3) + 260.0 * u * u) : vec2((r2 - 0.5) * wide * 2.0 + (r2 - 0.5) * u * 230.0, -tall * ss(0.0, 0.17, bt) - u * (40.0 + 90.0 * r3) + 330.0 * u * u);
-		vec2 m = abs(p - floor(c));
-		if (c.y < 12.0 && max(m.x, m.y) < (r3 > 0.5 ? 1.6 : 0.8)) return vec4(r1 > 0.45 ? vec3(1.0) : vec3(0.643, 0.945, 0.925), 1.0);
-	}
 	if (ax < r + 1.6 && y > t0 && y < H) return vec4(0.043, 0.145, 0.298, 1.0);
-	return vec4(0.0);
+	return CLEAR;
 }
 
 vec4 sea(vec2 p) { return kind < 0.5 ? film(p) : kind < 1.5 ? wave(p) : spout(p); }
