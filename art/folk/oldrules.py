@@ -61,7 +61,7 @@ KIND = {i: k for k, l in dict(
  stab='kr_krestyanin schetovod podkupshchik tayny_sovetnik kostyanoy_strazh goliaf s_shut_provokator s_shut_fantom s_shut_zhonglyor s_shut_zhonglyor_klinkov s_shut_shtorm_klinkov s_shut_karmannik s_shut_plut s_shut_master_vor s_shut_korol_vorov ub_ten ub_nochnoy '
   'ub_lovets ub_uskolzayushchiy ub_neulovimyy ub_naemnyy ub_assasin ub_master_gildii ub_duelyant ub_fekhtovalshchik ub_tantsuyushchiy kr_mekhanik kr_inzhener op_kopeyshchik op_alebardist op_pikinyor op_master_pik lov_setochnik '
   'lov_titanov pa_konnyy_luchnik pa_nalyotchik',
- arrow='luchnik arbaletchik tyazhely_arbaletchik snayper volny_strelok lesnoy_strelok lesnoy_ataman korol_lesa yadovity_strelok otravitel gadyuka aspid okhotnik sledopyt eger lovchiy master_okhoty skelet_luchnik kostyanoy_strelok '
+ arrow='luchnik arbaletchik tyazhely_arbaletchik snayper osadnyy_strelok ballistariy master_ballisty volny_strelok lesnoy_strelok lesnoy_ataman korol_lesa yadovity_strelok otravitel gadyuka aspid okhotnik sledopyt eger lovchiy master_okhoty skelet_luchnik kostyanoy_strelok '
   'myortvy_strelok prizrachny_strelok chumnoy_strelok vestnik_chumy',
  magic='ogonyok prizrak moroznyy_prizrak ledyanoy_prizrak dukh_zimy plakalshchitsa banshi vestnitsa_smerti poltergeyst buynyy_dukh neupokoennyy oderzhimyy_dukh gnevnyy_dukh dukh_buri dukh_khranitel predok dukh_roda velikiy_predok '
   'uchenik_kolduna charodey ogneduv piromant povelitel_plameni stuzhnik vladyka_stuzhi vedun chernoknizhnik proklinatel cherny_koldun shaman zaklinatel_dukhov grobokopatel nekromant povelitel_mertvykh lich s_shut_ogneglotatel '

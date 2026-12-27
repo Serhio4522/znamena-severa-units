@@ -39,6 +39,21 @@ def hbarbute(m='steel', trim='gold', eye='aqua'):
         if not (p.blink or p.hurt): [a.l(eye, 3, 2.2, x - 1.4, 23.6 + z, x + 1.4, 23.6 - z) or a.tone('white', 4, x, 23.4) for x, z in ((25, -.5), (38.4, .5))]
         a.l(trim, 3, 1.6, 20, 18.4, 29.6, 21, 31.7, 24.4, 33.8, 21, 43.4, 18.4); a.l(trim, 2, 1.2, 27, 28.4, 27.8, 39.4); a.l(trim, 2, 1.2, 36.4, 28.4, 35.6, 39.4); a.L(m, 2.4, 31.7, 4, 31.7, 18, vol=1); [a.E(trim, x, 32, 1.1, 1.1, vol=0, ink=False, lift=1) for x in (22, 41.6)]
     return f
+def havenger(m='steel', trim='gold', eye='ruby', hair='red'):
+    """шлем Мстителя: глухой, с насупленным золотым надбровьем, щитками на щеках и гребнем вдоль макушки. На куполе зарубки, как на клинке"""
+    def f(a, p, u):
+        s = p.sway; _coif3(a)
+        a.S(hair, 20 - s, 9, 21, -1, 26 - s, -7, 33 - s, -9.6, 40, -6, 43, 1, 42, 9, 31.6, 12, vol=3); [a.l(hair, 1, 1, 31.6 + x * .5, 4, 31.6 + x - s, -7 + abs(x) * .36) for x in (-8, -4, 0, 4, 8)]
+        a.S(m, 17.4, 33, 16.8, 16, 22, 8, 31.6, 4.6, 41.4, 8, 46.6, 16, 46, 33, 40.6, 38.6, 31.6, 42, 22.8, 38.6, vol=4)
+        a.P(K, 20.4, 21, 30, 24.4, 33.4, 24.4, 43, 21, 42.6, 27.4, 34.8, 29, 34, 40, 29.4, 40, 28.6, 29, 21, 27.4, vol=0, ink=False)
+        if not (p.blink or p.hurt): [a.l(eye, 3, 2.4, x - 1.8, 24.6 + z, x + 1.8, 24.6 - z) or a.tone('white', 4, x, 24.4) for x, z in ((25.2, -.7), (38.4, .7))]
+        for k in (-1, 1):                                       # щёки: кованые пластины с кромкой и двумя заклёпками
+            X = lambda x: 31.7 + k * x
+            a.S(m, X(3.4), 29.6, X(12.6), 27.6, X(14), 33, X(9), 38.6, X(3.2), 41.4, vol=2, lift=1); a.l(trim, 3, 1.4, X(3), 29.4, X(2.7), 41); a.l(trim, 2, 1.4, X(3), 41, X(8.8), 38.4, X(14), 33); [a.tone(trim, 4, X(x), y) for x, y in ((11, 30.4), (7, 36))]
+        a.P(trim, 16.6, 15.6, 24, 17, 31.7, 21.4, 39.4, 17, 46.8, 15.6, 46.2, 20, 39.6, 21.4, 33.4, 25.4, 31.7, 28.6, 30, 25.4, 23.8, 21.4, 17.2, 20, vol=2)      # насупленная бровь с наносником
+        a.L(trim, 3.2, 31.7, 4.4, 31.7, 19, vol=1); a.gem(eye, 31.7, 20.4, 2.1)
+        for x, y in ((21, 12.6), (24.6, 9.6)): a.l(K, 0, 1.2, x, y, x + 2.4, y + 3)           # зарубки
+    return f
 def hhood(m='white', trim='gold', hair='blond', glow=None, bearded=False):
     def f(a, p, u):
         a.S(m, 13, 37, 12.6, 21, 17, 9, 27, 3, 38, 3.4, 47, 11, 50, 22, 49, 36, 42, 41, 21, 41, vol=4); a.S(K, 18, 31, 19, 18.6, 25, 12.4, 32, 11, 40, 13, 45, 20, 45, 31, 40, 36, 23, 36, vol=0, ink=False)
@@ -189,8 +204,8 @@ add('znamya', 'Знамя Севера', 4, 'Великое знамя с кор
 add('zastupnik', 'Заступник', 2, 'Лёгкие латы и короткий плащ, чтобы успеть. На щите сердце, уже один раз пробитое.', ram, cape_='teal', smear='aqua', helm_=hopen('steel', 'silver', 'ginger', False, 'aqua'), top=hwings('white', .42), trim='silver', off_=sround('teal', 'silver', 'heart', 'white', 11.6), front=tabard('teal', 'heart', 'white', 'silver'), wpn=blade_('leaf', 36, 3.4, 'steel', 'silver', 'aqua', 'wing'))
 add('brat', 'Названый брат', 3, 'На поясе и на запястьях цепочки: по одной на каждого, с кем делит боль.', ce.bash, cape_='teal', smear='aqua', trim='gold', helm_=hbare('ginger', None, True, 1), top=lambda a, p, u: a.L('gold', 2.6, 17.6, 15, 24, 11.6, 32, 10.6, 40, 11.6, 45, 14.6, vol=1) and None, off_=skite('teal', 'gold', 'heart', 'gold', 1.05), front=SEQ(tabard('white', 'heart', 'teal', 'gold'), lambda a, p, u: [chain(a, 20, 35, 42, 45), chain(a, 42, 35, 20, 45), a.gem('ruby', 31, 40, 2.4)] and None), wpn=blade_('broad', 38, 3, 'steel', 'gold', 'ruby', 'heart'))
 add('otets', 'Отец братства', 4, 'Седой, без шлема: братья должны видеть лицо. Плащ сшит из плащей тех, кого он пережил.', ce.leap, cape_='wine', smear='glow', helm_=hbare('white', None, True, 6), top=hcrown('ruby'), backs=halo('gold', 22, 15, 0, 2), off_=skite('wine', 'gold', 'heart', 'gold', 1.12), front=SEQ(plates('steel', 'gold', 'ruby'), nfur('fur')), pad=1.25, padm='gold', wpn=blade_('taper', 43, 3.6, 'steel', 'gold', 'ruby', 'down', 'glow'))
-add('mstitel', 'Мститель за своих', 3, 'На клинке зарубки: по одной за каждого раненого товарища. Плащ порван, менять не стал.', ce.crosscut, cape_='wine', rag=True, smear='ruby', helm_=hbarbute('steel', 'gold', 'ruby'), top=crest('red', 13, 0, .9), off_=skite('wine', 'steel', 'bars', 'steel'), front=tabard('wine', 'bars', 'white', 'gold'), wpn=blade_('barbed', 39, 3, 'steel', 'gold', 'ruby', 'thorn', 'ruby'))
-add('desnitsa', 'Десница возмездия', 4, 'Правая рука закована в красное железо и никогда не остывает. Глаза горят из-под рогатого шлема.', ce.leap, cape_='blood', rag=True, smear='ruby', light_='ruby', mat='hiron', padm='blood', helm_=hgreat('hiron', 'gold', 'ruby', False), top=SEQ(horned('blood', 1., 1, 14, 11), brush('blood')), off_=skite('blood', 'gold', 'skull', 'bone', 1.05), pad=1.35, front=plates('hiron', 'gold', 'ruby'), sleeve_r='blood', wpn=blade_('flame', 43, 3.6, 'steel', 'gold', 'ruby', 'thorn', 'ruby'))
+add('mstitel', 'Мститель за своих', 3, 'На клинке зарубки: по одной за каждого раненого товарища. Плащ порван, менять не стал.', ce.crosscut, cape_='wine', rag=True, smear='ruby', helm_=havenger(), off_=skite('wine', 'steel', 'bars', 'steel'), front=tabard('wine', 'bars', 'white', 'gold'), wpn=blade_('barbed', 39, 3, 'steel', 'gold', 'ruby', 'thorn', 'ruby'))
+add('desnitsa', 'Десница возмездия', 4, 'Правая рука закована в красное железо и никогда не остывает. Глаза горят из-под рогатого шлема.', ce.leap, cape_='blood', rag=True, smear='ruby', light_='ruby', mat='hiron', padm='blood', helm_=hgreat('hiron', 'gold', 'ruby', False), top=SEQ(horned('blood', .86, 1, 14, 11), lambda a, p, u: (a.P('gold', 28.4, 18, 29, 7, 31.4, .6, 33.8, 7, 34.4, 18, vol=2), a.gem('ruby', 31.4, 13, 2)) and None), off_=skite('blood', 'gold', 'skull', 'bone', 1.05), pad=1.35, front=plates('hiron', 'gold', 'ruby'), sleeve_r='blood', wpn=blade_('flame', 43, 3.6, 'steel', 'gold', 'ruby', 'thorn', 'ruby'))
 
 # ================================================================== свет
 li = dict(cape_='white', smear='glow')

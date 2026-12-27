@@ -34,8 +34,8 @@ def yank(u):
     return P(u, z(48, 42, 14, off=(18, 46), lean=4), z(50, 46, 26, off=(30, 50), lean=9, bob=2, charge=.3), z(51, 44, 22, off=(38, 47), lean=8, bob=1, charge=.6, mouth=1), z(51, 26, 6, off=(42, 28), lean=0, bob=-1, away=True, charge=1), z(49, 11, -6, off=(36, 10), lean=-8, bob=-2, dy=-3, away=True, charge=1.2, mouth=1), z(48, 10, -8, off=(34, 9), lean=-9, bob=-2, dy=-3, away=True, charge=1), z(48, 20, -4, off=(26, 24), lean=-4, away=True), z(49, 34, 6), {})
 @at('okean')
 def trident(u):
-    """трезубец отведён к самому плечу и летит вперёд всем телом"""
-    return P(u, z(44, 38, 40, lean=-3), z(36, 36, 80, off=(20, 36), lean=-9, dx=-4, bob=2, stride=-.4, power=.5), z(32, 35, 88, off=(26, 34), lean=-13, dx=-7, bob=2, stride=-.6, charge=1, power=.9, mouth=1), z(46, 36, 88, off=(16, 38), lean=5, dx=5, stride=.5, charge=.6), z(60, 37, 90, off=(7, 40), lean=14, dx=12, bob=1, stride=1, shot=1, power=1, mouth=1), z(60, 38, 90, off=(7, 41), lean=14, dx=12, bob=1, stride=1, power=.6), z(54, 38, 66, lean=7, dx=6, stride=.5), z(50, 39, 20, lean=2), {})
+    """вонзает трезубец в землю, а потом рвёт его вверх обеими руками: следом из лужи под врагом вырывается вода"""
+    return P(u, z(48, 30, 0, off=(12, 34), lean=-3), z(47, 17, 0, off=(9, 22), lean=-6, bob=-1, dy=-3, away=True, charge=.4), z(48, 13, 2, off=(8, 16), lean=-7, bob=-1, dy=-6, away=True, charge=.9, mouth=1), z(53, 43, 5, off=(22, 44), lean=11, dx=4, bob=5, stride=.7, power=.9), z(52, 12, 4, off=(8, 9), lean=-8, dy=-5, away=True, charge=1.3, power=1.2, mouth=1), z(52, 11, 4, off=(8, 8), lean=-9, dy=-6, away=True, charge=1, power=1), z(51, 28, 2, off=(11, 28), lean=-2, dy=-2, power=.4), z(50, 38, 2), {})
 @at('zima')
 def blizz(u):
     """поднимается над землёй, раскинув руки, и сводит их: метель смыкается"""
@@ -243,7 +243,7 @@ def aimed(u, way, CRIT):
 
 # ---- чтобы длинное древко и высокий прыжок помещались в кадр: id -> начало движения -> сдвиг выпада и прыжка
 _r = dict(attack_side=(-9, 0)); _rc = dict(attack_side=(-9, 0), crit=(-9, 4)); _u = dict(crit_up3=(0, 9))
-FIT = dict(okean=dict(crit=(-9, 0)), khran_gor=dict(crit=(0, 4)), styag=_r, znamya={'attack_side': (-13, 0), 'attack_upl': (0, 4), 'crit': (0, 5), 'crit_down': (0, -4)}, zastupnik=dict(crit=(-9, 0)), solntse=dict(attack_side=(-9, 0), crit=(-12, 7)), natisk=_r, stroy=_r, burya=dict(attack_side=(-9, 0), crit=(-15, 4)), sudba=_u, lis=dict(crit_up=(0, 7), crit_up3=(0, 14)), sokoly=_u, nebo=_u, feniks=dict(crit_up3=(0, 14)),
+FIT = dict(khran_gor=dict(crit=(0, 4)), styag=_r, znamya={'attack_side': (-13, 0), 'attack_upl': (0, 4), 'crit': (0, 5), 'crit_down': (0, -4)}, zastupnik=dict(crit=(-9, 0)), solntse=dict(attack_side=(-9, 0), crit=(-12, 7)), natisk=_r, stroy=_r, burya=dict(attack_side=(-9, 0), crit=(-15, 4)), sudba=_u, lis=dict(crit_up=(0, 7), crit_up3=(0, 14)), sokoly=_u, nebo=_u, feniks=dict(crit_up3=(0, 14)),
            krylya=dict(crit_up=(0, 6), crit_up3=(0, 14)), dyhanie_luny=_u, vechnyy_holod=_r, pyushchiy=dict(crit=(-9, 0)), nenasytnyy=dict(crit=(-12, 0)), druzhina=_r, drakon=dict(attack_side=(-9, 0), crit=(-12, 7)), kamen_vzor=dict(attack_side=(-9, 0), crit=(-17, 0)), hor=dict(crit=(-9, 0)))
 for _k, _y in dict(zima=6, zemletryaseniya=6, khran_gor=7, znamya=5, solntse=8, drakon=8, uzhas=6).items(): FIT.setdefault(_k, {}).update({q: (0, _y) for q in ('crit_up', 'crit_down')})
 FIT['znamya']['crit_down'] = (0, 5); FIT['smert'] = dict(attack_upl=(0, 5), crit=(-9, 0), crit_down=(-6, -5))

@@ -469,8 +469,8 @@
    "shield_block@.88+gold_hit*.4@.8"
   ],
   "own_ce_magistr_ordena": [
-   "melee_swing@.7",
-   "sword_clash@.76+gold_heavy*.45+shine*.2"
+   "melee_swing@.6",
+   "blunt_hit@.62+gold_heavy*.5@.8+armor_hit*.4@.7"
   ],
   "own_ce_okhotnik_na_vedm": [
    "miss_whoosh@1.1+chain*.3",
@@ -564,27 +564,27 @@
    "miss_whoosh@1.25+whirlwind*.3@1.6",
    "sword_clash@1.18+light_steel@1.3+shine*.2@1.3"
   ],
-  "own_shut_provokator": [
+  "own_s_shut_provokator": [
    "miss_whoosh@1.2",
    "light_steel@1.05+boing*.2@1.4"
   ],
-  "own_shut_fantom": [
+  "own_s_shut_fantom": [
    "glide*.5@1.4",
    "light_steel@1.1+ghost_touch*.4"
   ],
-  "own_shut_karmannik": [
+  "own_s_shut_karmannik": [
    "miss_whoosh@1.3",
    "light_steel@1.22+coin_single*.4"
   ],
-  "own_shut_plut": [
+  "own_s_shut_plut": [
    "miss_whoosh@1.22",
    "light_steel*.9+quill_hit*.4"
   ],
-  "own_shut_master_vor": [
+  "own_s_shut_master_vor": [
    "miss_whoosh@1.15",
    "light_steel@.92+coin_single*.4@.85"
   ],
-  "own_shut_korol_vorov": [
+  "own_s_shut_korol_vorov": [
    "miss_whoosh@1.05+coin_single*.2",
    "light_steel@.82+coin_bag*.5@1.1"
   ],
@@ -592,9 +592,13 @@
    "miss_whoosh@1.1",
    "light_steel@.98+coin_bag*.35@1.3"
   ],
-  "own_shut_peresmeshnik": [
+  "own_s_shut_peresmeshnik": [
    "melee_swing*.8@1.2",
    "wood_hit@1.2+squeak*.3@1.2"
+  ],
+  "own_grobokopatel": [
+   "melee_swing*.7@.9",
+   "pan_hit*.55@.8+dig*.4@1.2"
   ],
   "own_volk": [
    "miss_whoosh@1.15+roar_wolf*.25@1.55",
@@ -663,6 +667,278 @@
   "own_ledyanoy_drakon": [
    "miss_whoosh@0.62",
    "claws@0.85+flesh_hit@0.76+ice_hit*.6"
+  ],
+  "hero_paladin": [
+   "melee_swing@.85",
+   "sword_clash@.9+armor_hit*.5"
+  ],
+  "hero_paladin_obet": [
+   "melee_swing@.95",
+   "sword_clash+bladering*.25"
+  ],
+  "hero_paladin_bastion": [
+   "melee_swing@.72",
+   "blunt_hit*.7@.9+armor_hit@.8"
+  ],
+  "hero_paladin_nepreklonny": [
+   "melee_swing@.66+chain*.2",
+   "blunt_hit@.72+armor_hit@.65"
+  ],
+  "hero_paladin_posledniy": [
+   "melee_swing@.6",
+   "bladering*.5@.7+armor_hit@.75"
+  ],
+  "hero_paladin_styag": [
+   "miss_whoosh+flap*.4@1.3",
+   "stab+armor_hit*.4"
+  ],
+  "hero_paladin_znamya": [
+   "miss_whoosh@.85+flap*.5",
+   "stab@.85+armor_hit*.6@.9"
+  ],
+  "hero_paladin_zastupnik": [
+   "miss_whoosh@1.1",
+   "stab@1.1+shield_block*.35@1.2"
+  ],
+  "hero_paladin_brat": [
+   "melee_swing@.9+slice*.2",
+   "sword_clash@1.06+shield_block*.3"
+  ],
+  "hero_paladin_otets": [
+   "melee_swing@.75+slice*.3@.8",
+   "slice*.7@.7+sword_clash@.8"
+  ],
+  "hero_paladin_mstitel": [
+   "slice*.6@.9",
+   "slice*.8+flesh_hit*.5"
+  ],
+  "hero_paladin_desnitsa": [
+   "melee_swing@.68+fire_hit*.2@1.4",
+   "slice*.7@.65+fire_hit*.4@1.2"
+  ],
+  "hero_paladin_svet": [
+   "melee_swing@1.05+light_arrow*.3",
+   "light_hit*.7+sword_clash*.6"
+  ],
+  "hero_paladin_vrachuyushchiy": [
+   "melee_swing*.8+shine*.2",
+   "blunt_hit*.7+heal*.25@1.3"
+  ],
+  "hero_paladin_zhizn": [
+   "miss_whoosh*.9+leaves*.3",
+   "light_hit*.5@1.2+leaves*.5+blunt_hit*.5"
+  ],
+  "hero_paladin_voskresenie": [
+   "melee_swing*.8@.9+choir*.15",
+   "light_hit*.7@.85+blunt_hit*.6"
+  ],
+  "hero_paladin_svetoch": [
+   "miss_whoosh+fire_hit*.2@1.5",
+   "light_hit*.8@1.1+fire_hit*.4@1.4"
+  ],
+  "hero_paladin_solntse": [
+   "miss_whoosh@.8+fireball_cast*.25@1.4",
+   "stab*.8@.9+light_hit*.6@.8+fire_hit*.3"
+  ],
+  "hero_paladin_svetonosets": [
+   "melee_swing@1.1+shine*.25",
+   "light_steel+light_hit*.5"
+  ],
+  "hero_paladin_zarya": [
+   "slice*.5@1.1+shine*.3",
+   "slice*.7@1.1+fire_hit*.35@1.4"
+  ],
+  "hero_paladin_rassvet": [
+   "melee_swing@.78+harp*.2@.8",
+   "slice*.7@.85+light_hit*.7@.75"
+  ],
+  "hero_paladin_nechist": [
+   "melee_swing@.92+fire_hit*.2",
+   "sword_clash*.9+fire_hit*.5@1.1"
+  ],
+  "hero_paladin_gnev_nebes": [
+   "melee_swing@.62",
+   "blunt_hit@.8+lightning_strike*.35@1.3"
+  ],
+  "hero_paladin_kara": [
+   "melee_swing@.88+slice*.25",
+   "slice*.7@.95+armor_hit*.5"
+  ],
+  "hero_paladin_sokrushitel": [
+   "melee_swing@.6",
+   "armor_break*.6+blunt_hit@.8"
+  ],
+  "hero_paladin_rassekayushchiy": [
+   "slice*.6@.75+melee_swing*.6",
+   "slice@.8+armor_hit*.4"
+  ],
+  "hero_paladin_vikhr": [
+   "miss_whoosh@.9+miss_whoosh*.6@1.2",
+   "sword_clash*.8@.95+light_steel*.7"
+  ],
+  "hero_paladin_vershitel": [
+   "melee_swing@.58+bladering*.2",
+   "blunt_hit*.8@.75+bladering*.4@.8"
+  ],
+  "hero_paladin_pravosudie": [
+   "melee_swing@.7+bladering*.3@.8",
+   "bladering*.7@.75+sword_clash*.6@.8"
+  ],
+  "hero_paladin_natisk": [
+   "miss_whoosh@.95+step_heavy*.4",
+   "stab@.95+wood_hit*.5"
+  ],
+  "hero_paladin_stroy": [
+   "miss_whoosh@.75+step_heavy*.4@.8",
+   "stab@.75+pierce*.6"
+  ],
+  "hero_paladin_burya": [
+   "miss_whoosh@.7+ice_blizzard*.2@1.4",
+   "stab*.8@.85+ice_hit*.5"
+  ],
+  "hero_paladin_poedinshchik": [
+   "slice*.6@1.3",
+   "light_steel@1.15+slice*.4@1.4"
+  ],
+  "hero_paladin_nepobezhdyonny": [
+   "slice*.6+melee_swing*.6@.8",
+   "bladering*.6@1.1+slice*.6"
+  ],
+  "hero_skelet": [
+   "melee_swing*.9@.95",
+   "bone_hit*.6+light_steel*.6@.85"
+  ],
+  "hero_skelet_mechnik": [
+   "melee_swing@.92+rattle*.1",
+   "light_steel*.8@.8+bone_hit*.6"
+  ],
+  "hero_skelet_stuzha": [
+   "melee_swing@.95+frost_crack*.12",
+   "ice_hit*.8+light_steel*.4"
+  ],
+  "hero_skelet_sklep": [
+   "melee_swing@.75",
+   "stone_hit*.7@.9+sword_clash*.5@.7"
+  ],
+  "hero_skelet_merzlota": [
+   "melee_swing@.68+ice_blizzard*.2",
+   "frost_crack*.7+ice_hit*.7@.8"
+  ],
+  "hero_skelet_iney": [
+   "miss_whoosh+ice_pierce*.3",
+   "ice_pierce*.8+ice_hit*.4@1.2"
+  ],
+  "hero_skelet_vechnyy_holod": [
+   "melee_swing@.62+choirdark*.15",
+   "ice_hit*.8@.65+frost_crack*.4@.8"
+  ],
+  "hero_skelet_pyushchiy": [
+   "slice*.5@1.1",
+   "stab*.8+drain*.25@1.3"
+  ],
+  "hero_skelet_krov_knyaz": [
+   "slice*.5@.95+heart*.25",
+   "slice*.7+drain*.3"
+  ],
+  "hero_skelet_nenasytnyy": [
+   "melee_swing@.72+heart*.4",
+   "flesh_hit*.8@.75+drain*.5@.8"
+  ],
+  "hero_skelet_kosar": [
+   "slice*.6@.65",
+   "slice@.7+flesh_hit*.4"
+  ],
+  "hero_skelet_smert": [
+   "slice*.6@.5+ghost_shot*.25@.7",
+   "slice@.55+bell_dark*.3"
+  ],
+  "hero_skelet_budyashchiy": [
+   "melee_swing@.88",
+   "bone_heavy*.7@1.1+ghost_touch*.35"
+  ],
+  "hero_skelet_polkovodets": [
+   "melee_swing@.8+chain*.2",
+   "sword_clash*.8@.78+bone_hit*.4"
+  ],
+  "hero_skelet_druzhina": [
+   "miss_whoosh@.85+flap*.3@.8",
+   "stab*.8@.8+bone_hit*.5@.85"
+  ],
+  "hero_skelet_korol": [
+   "melee_swing@.65+choirdark*.12@1.3",
+   "bladering*.5@.65+bone_heavy*.6@.8"
+  ],
+  "hero_skelet_sobiratel": [
+   "melee_swing*.8+rattle*.35",
+   "bones_fall*.5@1.2+bone_heavy*.6"
+  ],
+  "hero_skelet_drakon": [
+   "melee_swing@.62+flap*.25@.7",
+   "bone_heavy*.8@.72+roar_hydra*.15@.8"
+  ],
+  "hero_skelet_nosyashchiy": [
+   "melee_swing@.7+rattle*.2",
+   "bone_heavy@.88"
+  ],
+  "hero_skelet_kurgan": [
+   "melee_swing@.58+dig*.25",
+   "blunt_hit*.7@.7+dig*.5"
+  ],
+  "hero_skelet_krepost": [
+   "melee_swing@.52",
+   "stone_hit*.7@.7+bone_heavy*.7@.65"
+  ],
+  "hero_skelet_yozh": [
+   "miss_whoosh+rattle*.25@1.3",
+   "pierce*.5+bone_hit@1.15"
+  ],
+  "hero_skelet_oskolki": [
+   "whirlwind*.25@1.4+miss_whoosh",
+   "bones_fall*.6@1.5+slice*.35@1.2"
+  ],
+  "hero_skelet_knyaz": [
+   "melee_swing*.9@.86+curse_shot*.2",
+   "bone_hit*.6+curse_hit*.4"
+  ],
+  "hero_skelet_uzhas": [
+   "melee_swing*.8@.7+ghost_shot*.3@.6",
+   "slice*.6@.7+ghost_boo*.3@.7"
+  ],
+  "hero_skelet_vopyashchiy": [
+   "miss_whoosh@.8+screech*.15",
+   "bone_hit*.7+screech*.3@1.2"
+  ],
+  "hero_skelet_koshmar": [
+   "slice*.5@.6+choirdark*.12@1.6",
+   "claw_hit*.8@.75+ghost_undead*.25"
+  ],
+  "hero_skelet_vzglyad": [
+   "melee_swing*.8@.9+sense*.2@.6",
+   "bone_hit*.6@.9+zap*.35@.6"
+  ],
+  "hero_skelet_kamen_vzor": [
+   "miss_whoosh@.75",
+   "stab*.8@.72+stone_hit*.5@1.1"
+  ],
+  "hero_skelet_pokoy": [
+   "melee_swing@1.02",
+   "wood_hit*.5+bone_hit*.6+light_steel*.4"
+  ],
+  "hero_skelet_vechnyy_knyaz": [
+   "slice*.5+ghost_shot*.3",
+   "slice*.7@.9+ghost_touch*.5@.9"
+  ],
+  "hero_skelet_ne_umiraet": [
+   "melee_swing@.66+fire_hit*.2@.7",
+   "slice*.7@.6+fire_hit*.4@.7"
+  ],
+  "hero_skelet_cherep": [
+   "melee_swing*.8+teeth*.3",
+   "bone_hit*.8+teeth*.5"
+  ],
+  "hero_skelet_hor": [
+   "melee_swing@.74+choirdark*.15@1.4",
+   "bone_heavy*.6+choirdark*.3@1.5"
   ]
  },
  "shot": {
@@ -836,6 +1112,21 @@
    "miss_whoosh@.65",
    "pierce*.7@.8+blunt_hit*.5"
   ],
+  "own_osadnyy_strelok": [
+   "crank*.5@1.1",
+   "xbow_shot@.78+wood_hit*.35@.9",
+   "bolt_hit@.82+blunt_hit*.5"
+  ],
+  "own_ballistariy": [
+   "crank*.55@.95",
+   "xbow_shot@.7+xbow_far*.35@.9",
+   "bolt_hit@.74+armor_hit*.4"
+  ],
+  "own_master_ballisty": [
+   "crank*.6@.8+chain*.25",
+   "xbow_shot@.6+xbow_far*.5@.76",
+   "bolt_hit@.66+armor_hit*.5+stone_hit*.25@.9"
+  ],
   "own_kr_metatel_toporov": [
    "light_steel*.3@.9",
    "miss_whoosh@.85+melee_swing*.4@1.3",
@@ -902,7 +1193,7 @@
    "quill_hit@.62+claws*.45@1.2"
   ],
   "own_pa_dressirovshchik": [
-   "owl*.3@1.2",
+   "hawk*.25@1.1",
    "miss_whoosh@1.05",
    "quill_hit@.66+claw_hit*.5@1.4"
   ],
@@ -1022,7 +1313,7 @@
    "wood_hit@1.15+boing*.3@1.3"
   ],
   "own_pa_yastrebnik": [
-   "owl*.3@1.5",
+   "hawk*.25",
    "glide*.6@1.3+miss_whoosh",
    "claw_hit@1.15"
   ],
@@ -1031,12 +1322,12 @@
    "miss_whoosh@.7+melee_swing*.5@.8",
    "wood_hit@.7+blunt_hit*.7"
   ],
-  "own_shut_zhonglyor_klinkov": [
+  "own_s_shut_zhonglyor_klinkov": [
    "light_steel*.35@1.1",
    "miss_whoosh@1.2",
    "light_steel@.95+pierce*.4"
   ],
-  "own_shut_shtorm_klinkov": [
+  "own_s_shut_shtorm_klinkov": [
    "light_steel*.4@.9",
    "miss_whoosh@1.1+glide*.3@1.6",
    "sword_clash*.6@1.3+light_steel*.8@.9"
@@ -1067,54 +1358,449 @@
    "arrow_impact@.85+leaves*.7@.8"
   ],
   "own_ogneduv": [
-   "blow_in*.5@1.2",
-   "spell@.82+fire_hit*.45@1.1",
-   "fire_hit+explosion_big*.2@1.6"
+   "blow_in*.35@1.2",
+   "mg_fire*.75@.85",
+   "fire_hit*.7"
   ],
   "own_piromant": [
-   "fireball_cast*.4@1.1",
-   "spell@.76+inferno*.3@1.5",
-   "fire_hit@.9+explosion_big*.25@1.4"
+   "",
+   "mg_fire*.8+fireball_cast*.25@1.3",
+   "fire_hit*.7@.9"
   ],
   "own_povelitel_plameni": [
-   "inferno*.25@1.3",
-   "inferno*.5@1.4+spell*.6@.65",
-   "fire_hit@.76+explosion_big*.45@1.2"
+   "",
+   "mg_fire*.9@.7+inferno*.2@1.4",
+   "fire_hit*.7@.76+explosion_big*.25@1.3"
   ],
   "own_vladyka_stuzhi": [
-   "ice_blizzard*.3@1.3",
-   "spell@.95+ice_pierce*.4@1.2",
-   "ice_hit@.82+frost_crack*.5@1.2"
+   "",
+   "mg_frost*.8@.8+ice_pierce*.2",
+   "ice_hit*.7@.85+frost_crack*.3@1.2"
   ],
   "own_proklinatel": [
-   "bell_dark*.2@1.4",
-   "spell@.66",
-   "ghost_touch*.7@.7+nail*.4"
+   "",
+   "mg_hex*.75@.72+straw*.25",
+   "nail*.45@1.1"
   ],
   "own_cherny_koldun": [
-   "dark_magic*.4@1.1",
-   "spell@.55+ghost_shot*.4@.7",
-   "ghost_touch@.6+zap*.5@.55"
+   "",
+   "mg_dark*.85",
+   "ghost_touch*.6@.6"
   ],
   "own_shaman": [
-   "drum*.4@1.2",
-   "spell@1.05",
-   "light_hit*.6@.95+drum*.4"
+   "drum*.3@1.2",
+   "mg_ghost*.6@.9",
+   "drum*.35+light_hit*.3@.9"
   ],
   "own_nekromant": [
-   "dark_magic*.25@1.4",
-   "spell@.58+bone_hit*.2",
-   "ghost_touch*.8@.9+bone_hit*.5@.9"
+   "",
+   "mg_grave*.75",
+   "bone_hit*.5@.9"
   ],
   "own_povelitel_mertvykh": [
-   "bell_dark*.25@1.2",
-   "spell@.52",
-   "ghost_touch*.8@.75+bone_heavy*.45"
+   "",
+   "mg_grave*.8@.78+teeth*.2",
+   "bone_heavy*.45@.9"
   ],
   "own_lich": [
-   "dark_magic*.35@.9",
-   "ghost_shot*.7@.6+spell*.6@.5",
-   "ghost_death*.4@1.1+bone_heavy*.5@.85"
+   "",
+   "mg_dark*.6@1.25+mg_frost*.35@.7",
+   "ghost_touch*.5@.8+frost_crack*.3@.8"
+  ],
+  "own_uchenik_kolduna": [
+   "",
+   "mg_spark*.7",
+   "light_hit*.45@1.35"
+  ],
+  "own_charodey": [
+   "",
+   "mg_fire*.8@1.15",
+   "fire_hit*.6@1.2"
+  ],
+  "own_stuzhnik": [
+   "",
+   "mg_frost*.7@1.1",
+   "ice_hit*.6@1.15"
+  ],
+  "own_vedun": [
+   "",
+   "mg_hex*.7@1.15",
+   "poison_hit*.5@.9"
+  ],
+  "own_chernoknizhnik": [
+   "paper*.3",
+   "mg_blood*.85",
+   "flesh_hit*.5@1.2"
+  ],
+  "own_zaklinatel_dukhov": [
+   "",
+   "mg_ghost*.75@1.15",
+   "ghost_boo*.35@1.4"
+  ],
+  "hero_mag": [
+   "sense*.3@1.2",
+   "spell@.9+shine*.25@1.3",
+   "light_hit*.6+fire_hit*.4@1.3"
+  ],
+  "hero_mag_prostranstvo": [
+   "stone_hit*.35@1.3+dig*.5@1.2",
+   "miss_whoosh@.75+dark_magic*.3@1.5",
+   "stone_hit@.95+debris*.5"
+  ],
+  "hero_mag_portaly": [
+   "dark_magic*.35@1.7",
+   "glide*.8@1.5+zap*.3@.8",
+   "light_hit*.5@.8+glide*.5@1.7"
+  ],
+  "hero_mag_vrata": [
+   "creak*.35@1.3",
+   "dark_magic*.6@1.2",
+   "bell_dark*.4@1.4+light_hit*.4@.7"
+  ],
+  "hero_mag_pov_prostranstva": [
+   "sense*.4@.6",
+   "dark_magic*.7@.9+harp*.25@.5",
+   "zap*.6@.55+shine*.4@.7"
+  ],
+  "hero_mag_glyby": [
+   "rolling*.4@1.3",
+   "miss_whoosh@.6",
+   "stone_hit@.82+rolling*.3"
+  ],
+  "hero_mag_sotryasatel": [
+   "quake*.3@1.5",
+   "melee_swing@.6+rolling*.3",
+   "stone_hit@.75+quake*.35@1.2"
+  ],
+  "hero_mag_rushitel_gor": [
+   "rolling*.35@.7",
+   "melee_swing@.5+dark_magic*.25@.6",
+   "stone_hit@.6+explosion_big*.3@1.2"
+  ],
+  "hero_mag_zemlya_hoz": [
+   "dig*.5@.8",
+   "miss_whoosh@.7+leaves*.4",
+   "debris*.7+stone_hit*.7@1.1"
+  ],
+  "hero_mag_tyagotenie": [
+   "sense*.3@.5",
+   "dark_magic*.6@.6",
+   "blunt_hit*.8@.55+zap*.3@.5"
+  ],
+  "hero_mag_skovyvayushchiy": [
+   "chain*.5@1.3",
+   "chain*.8@1.1+miss_whoosh*.5",
+   "chain+light_steel*.5@.8"
+  ],
+  "hero_mag_okovy": [
+   "chain*.5@.8",
+   "chain@.85+miss_whoosh*.6@.8",
+   "armor_hit*.8@.75+chain"
+  ],
+  "hero_mag_stikhii": [
+   "sense*.3",
+   "glide*.7@1.6+fire_hit*.2@1.6",
+   "splash*.5@1.3+stone_hit*.4@1.3"
+  ],
+  "hero_mag_voda": [
+   "splash*.3@1.5",
+   "splash*.6@1.3+glide*.4",
+   "splash*.9@1.1"
+  ],
+  "hero_mag_lyod": [
+   "frost_crack*.3@1.5",
+   "ice_pierce*.7@1.2",
+   "ice_hit@.95"
+  ],
+  "hero_mag_zima": [
+   "ice_blizzard*.3@1.3",
+   "ice_blizzard*.5@1.5+glide*.4",
+   "frost_crack*.8+ice_hit*.5@.7"
+  ],
+  "hero_mag_prilivy": [
+   "harp*.25@1.2",
+   "splash*.6@1.5+harp*.25",
+   "splash*.8@1.3+heal*.2@1.4"
+  ],
+  "hero_mag_okean": [
+   "splash*.35@.8",
+   "splash*.7@.8+miss_whoosh*.6",
+   "pierce*.6+splash*.9@.7"
+  ],
+  "hero_mag_zemlya": [
+   "leaves*.4@.8",
+   "melee_swing*.7@.7+leaves*.4",
+   "stone_hit@1.15+leaves*.5"
+  ],
+  "hero_mag_kamen": [
+   "stone_hit*.3@.7",
+   "rolling*.5@1.4",
+   "stone_hit@.9+pierce*.4@.6"
+  ],
+  "hero_mag_zemletryaseniya": [
+   "quake*.35@.8",
+   "melee_swing@.45+fire_hit*.2@.6",
+   "quake*.7@.9+stone_hit*.6@.6"
+  ],
+  "hero_mag_golemy": [
+   "grow*.3@.8",
+   "melee_swing*.8@.62",
+   "belly*.6@.7+stone_hit*.6"
+  ],
+  "hero_mag_khran_gor": [
+   "giant*.25@.7",
+   "melee_swing@.5+leaves*.3@.6",
+   "stone_hit@.68+giant*.3"
+  ],
+  "hero_mag_chernoknizhnik": [
+   "heart*.5@1.2",
+   "curse_shot*.7",
+   "curse_hit*.8+flesh_hit*.4"
+  ],
+  "hero_mag_zhnets": [
+   "ghost_shot*.35",
+   "slice*.6@.8+ghost_shot*.5",
+   "slice@.75+ghost_touch*.5"
+  ],
+  "hero_mag_provodnik": [
+   "bell_dark*.3@1.8",
+   "ghost_shot*.7@.8+chain*.2@1.6",
+   "ghost_touch*.8@.8+bell_dark*.3@1.5"
+  ],
+  "hero_mag_tot_svet": [
+   "creak*.3@.7",
+   "ghost_shot*.8@.65+choirdark*.2@1.2",
+   "ghost_death*.6@.8+chain*.3"
+  ],
+  "hero_mag_poglotitel": [
+   "blow_in*.4@1.3",
+   "ghost_shot*.8@1.2",
+   "bite*.6+ghost_touch*.6"
+  ],
+  "hero_mag_sosud_bezdny": [
+   "choirdark*.3@.6",
+   "dark_magic*.7@.55+ghost_shot*.4@.6",
+   "ghost_undead*.6@.7+zap*.3@.4"
+  ],
+  "hero_mag_proklyatiya": [
+   "paper*.5@.8",
+   "curse_shot*.7@.85+paper*.4",
+   "curse_hit*.8@.8+paper*.4"
+  ],
+  "hero_mag_lom_volya": [
+   "heart*.5@.8",
+   "dark_magic*.5@1.6+curse_shot*.5",
+   "curse_hit*.7@1.2+heart*.7"
+  ],
+  "hero_mag_pov_voli": [
+   "string*.5@.7",
+   "string*.8@.9+curse_shot*.4@.7",
+   "curse_hit*.7@.65+string*.5"
+  ],
+  "hero_mag_sosud_demona": [
+   "roar_bear*.25@.7",
+   "fireball_cast*.6+roar_bear*.2",
+   "claw_hit*.7@.8+fire_hit*.7"
+  ],
+  "hero_mag_voploshchenie": [
+   "inferno*.25@.7",
+   "fireball_cast*.8@.7+flap*.4@.7",
+   "fire_hit@.7+explosion_big*.3@1.1"
+  ],
+  "hero_mag_vremya": [
+   "tick*.6",
+   "tick*.8@.8+glide*.5@1.3",
+   "tick@.7+light_hit*.5@.9"
+  ],
+  "hero_mag_mgnoveniya": [
+   "tick*.6@1.3",
+   "tick*.7@1.3+harp*.3@1.2",
+   "tick@1.2+harp*.35"
+  ],
+  "hero_mag_chasy": [
+   "tick*.6@.6",
+   "tick*.8@.6+gong*.2@1.5",
+   "gong*.4@1.1+tick@.6"
+  ],
+  "hero_mag_vspyat": [
+   "tick*.5@.9+blow_in*.25",
+   "blow_in*.5@1.4+tick*.6",
+   "tick@.9+ghost_touch*.4@1.4"
+  ],
+  "hero_mag_minuvshee": [
+   "tick*.5@.5+choir*.15",
+   "glide*.7@.7+tick*.7@.5",
+   "gong*.35@.8+choir*.25@.8"
+  ],
+  "hero_luchnik": [
+   "bow_draw",
+   "bow_release+arrow_flight*.3",
+   "arrow_impact"
+  ],
+  "hero_luchnik_metkiy_glaz": [
+   "bow_draw@1.05",
+   "bow_release@1.05+arrow_flight*.4@1.1",
+   "arrow_impact@1.1+light_steel*.2"
+  ],
+  "hero_luchnik_dalniy": [
+   "bow_draw@.8",
+   "bow_release@.85+arrow_flight*.7@.8",
+   "arrow_impact@.85"
+  ],
+  "hero_luchnik_golovy": [
+   "bow_draw@.9+chain*.15",
+   "bow_release@.92",
+   "arrow_impact*.9+flesh_hit*.5"
+  ],
+  "hero_luchnik_oko": [
+   "bow_draw*.8@.9+sense*.3@1.3",
+   "bow_release*.8+shine*.3@.8",
+   "arrow_impact*.7+ice_hit*.4@1.3"
+  ],
+  "hero_luchnik_naskvoz": [
+   "bow_draw@.78+crank*.2",
+   "bow_release@.78+snipe*.3",
+   "pierce*.9+arrow_impact*.6"
+  ],
+  "hero_luchnik_sudba": [
+   "bow_draw*.8+harp*.2",
+   "bow_release*.8+harp*.3@1.2",
+   "arrow_impact*.8+bell_dark*.2@2"
+  ],
+  "hero_luchnik_svyazuyushchiy": [
+   "bow_draw*.8+string*.3",
+   "bow_release+string*.5",
+   "arrow_impact*.7+trap*.4"
+  ],
+  "hero_luchnik_bystraya": [
+   "bow_draw*.7@1.3",
+   "twin_shot*.8@1.1",
+   "arrow_impact@1.2"
+  ],
+  "hero_luchnik_skorostrel": [
+   "bow_draw*.6@1.5",
+   "bow_release*.8@1.3",
+   "arrow_impact*.9@1.35"
+  ],
+  "hero_luchnik_groza": [
+   "bow_draw@.85+zap*.15",
+   "bow_release*.9+zap*.35@1.2",
+   "arrow_impact*.8+lightning_strike*.25@1.5"
+  ],
+  "hero_luchnik_steregushchiy": [
+   "bow_draw*.8@.95",
+   "bow_release@.95+trap*.15@1.4",
+   "arrow_impact@.95+blunt_hit*.3"
+  ],
+  "hero_luchnik_nacheku": [
+   "bow_draw*.8@1.15",
+   "bow_release*.9@1.12+miss_whoosh*.4",
+   "arrow_impact*.9@1.05+light_steel*.3"
+  ],
+  "hero_luchnik_lesnoy": [
+   "bow_draw*.8+leaves*.25",
+   "bow_release*.8+leaves*.4",
+   "arrow_impact*.8+trees*.3"
+  ],
+  "hero_luchnik_dymnyy": [
+   "bow_draw*.6+poof*.2",
+   "poof*.4+bow_release*.7",
+   "arrow_impact*.9@.9+poof*.25"
+  ],
+  "hero_luchnik_nevidimyy": [
+   "sense*.25@1.5",
+   "bow_release*.45@1.15",
+   "arrow_impact*.8@1.1+slice*.35@1.3"
+  ],
+  "hero_luchnik_prizrak_chashchi": [
+   "bow_draw*.6+ghost_shot*.2",
+   "ghost_shot*.5+bow_release*.6",
+   "arrow_impact*.7+ghost_touch*.5"
+  ],
+  "hero_luchnik_lis": [
+   "bow_draw*.8@1.2+squeak*.1",
+   "bow_release@1.18+arrow_flight*.4@1.4",
+   "arrow_impact@1.15+wood_hit*.3@1.4"
+  ],
+  "hero_luchnik_tuman": [
+   "bow_draw*.7@.8+blow_in*.15",
+   "bow_release*.7@.88+glide*.5",
+   "arrow_impact*.8@.88+glide*.4"
+  ],
+  "hero_luchnik_drug_zverey": [
+   "bow_draw*.8@1.1",
+   "bow_release*.9@1.08",
+   "arrow_impact*.9@1.08+claw_hit*.3"
+  ],
+  "hero_luchnik_volchiy": [
+   "bow_draw*.8@.9+roar_wolf*.12",
+   "bow_release@.94",
+   "arrow_impact@.92+bite*.35"
+  ],
+  "hero_luchnik_staya": [
+   "bow_draw*.8@.85+howl*.1",
+   "bow_release@.88+arrow_flight*.4",
+   "arrow_impact@.88+bite*.4@.9"
+  ],
+  "hero_luchnik_sokoly": [
+   "bow_draw*.8+wings*.2",
+   "bow_release@1.02+wings*.35@1.3",
+   "arrow_impact+claws*.25@1.3"
+  ],
+  "hero_luchnik_nebo": [
+   "bow_draw*.9@.82+flap*.25",
+   "bow_release@.86+flap*.5",
+   "arrow_impact@.86+claws*.35"
+  ],
+  "hero_luchnik_zacharovannyy": [
+   "bow_draw*.7+sense*.3",
+   "bow_release*.7+spell*.45@1.2",
+   "arrow_impact*.6+light_hit*.5@1.2"
+  ],
+  "hero_luchnik_ognennyy": [
+   "bow_draw*.8+fire_hit*.12@1.5",
+   "bow_release*.8+fireball_cast*.45@1.4",
+   "arrow_impact*.7+fire_hit*.7@1.1"
+  ],
+  "hero_luchnik_podryvnik": [
+   "crank*.3@1.2+bow_draw*.6",
+   "bow_release*.8@.9+fireworks*.25@1.6",
+   "explosion_big*.4@1.6+arrow_impact*.5"
+  ],
+  "hero_luchnik_zvyozdy": [
+   "bow_draw*.7+harp*.25@1.4",
+   "bow_release*.7+light_arrow*.5@1.2",
+   "light_hit*.6@1.3+arrow_impact*.6"
+  ],
+  "hero_luchnik_feniks": [
+   "bow_draw*.8+flap*.2@1.3",
+   "fireball_cast*.5@1.2+bow_release*.7",
+   "fire_hit*.8+arrow_impact*.5"
+  ],
+  "hero_luchnik_krylya": [
+   "bow_draw*.8@.85+flap*.35",
+   "fireball_cast*.6+flap*.6",
+   "fire_hit@.85+explosion_big*.2@1.4"
+  ],
+  "hero_luchnik_lunnyy": [
+   "bow_draw*.6+harp*.25",
+   "bow_release*.6+harp*.4",
+   "arrow_impact*.6+shine*.35@1.2"
+  ],
+  "hero_luchnik_ledyanoy": [
+   "bow_draw*.8+frost_crack*.15@1.5",
+   "bow_release*.8+ice_pierce*.4",
+   "ice_hit*.8+arrow_impact*.5"
+  ],
+  "hero_luchnik_dyhanie_luny": [
+   "bow_draw*.6@.85+harp*.25@.7",
+   "ice_blizzard*.25@1.6+bow_release*.6+harp*.3@.7",
+   "ice_hit*.6@1.2+harp*.3@.8"
+  ],
+  "hero_luchnik_tkach": [
+   "string*.35@1.3+harp*.2@1.5",
+   "string*.7@1.2+bow_release*.5",
+   "arrow_impact*.5+harp*.45@1.3"
   ]
  },
  "skillshot": {
@@ -1127,6 +1813,21 @@
    "crank*.6@1.3+sense*.6@1.2",
    "snipe",
    "pierce@1.2+light_hit*.5"
+  ],
+  "osadnyy_strelok": [
+   "crank@.85",
+   "xbow_shot@.66+wood_hit*.5@.8",
+   "bolt_hit@.72+blunt_hit*.8+quake*.25@1.5"
+  ],
+  "ballistariy": [
+   "crank@.72+chain*.4",
+   "xbow_shot@.58+xbow_far*.7@.8",
+   "pierce@.8+armor_break*.5"
+  ],
+  "master_ballisty": [
+   "crank@.6+chain*.6@.8+giant*.25@1.3",
+   "xbow_shot@.5+explosion_big*.4@1.4+xbow_far@.66",
+   "pierce@.7+armor_break*.6@.85+quake*.5@1.2"
   ],
   "volny_strelok": [
    "bow_draw@1.25",
@@ -1243,22 +1944,22 @@
    "curse_shot*.8@1.2",
    "drain"
   ],
-  "shut_zhonglyor": [
+  "s_shut_zhonglyor": [
    "boing*.5@1.2+light_steel*.4",
    "miss_whoosh@1.4+light_steel*.4@1.4",
    "nail*.8@1.2+light_steel*.7"
   ],
-  "shut_zhonglyor_klinkov": [
+  "s_shut_zhonglyor_klinkov": [
    "light_steel+light_steel*.7@1.2",
    "triple_shot*.6@1.3+miss_whoosh@1.3",
    "nail*.8+sword_clash*.6@1.25"
   ],
-  "shut_ogneglotatel": [
+  "s_shut_ogneglotatel": [
    "potions*.7@.9",
    "inferno@1.15+blow_in*.6",
    "fire_hit+explosion_big*.4@1.3"
   ],
-  "shut_feyerverker": [
+  "s_shut_feyerverker": [
    "laugh*.4@1.2+fireball_cast*.4@1.5",
    "fireball_cast@1.3",
    "fireworks+explosion_big*.5@1.3"
@@ -1893,6 +2594,24 @@
    "w": "xbow_long",
    "skill": [],
    "body": "armor"
+  },
+  "osadnyy_strelok": {
+   "w": "own_osadnyy_strelok",
+   "skill": [],
+   "body": "human",
+   "kw": "xbow_heavy"
+  },
+  "ballistariy": {
+   "w": "own_ballistariy",
+   "skill": [],
+   "body": "armor",
+   "kw": "xbow_heavy"
+  },
+  "master_ballisty": {
+   "w": "own_master_ballisty",
+   "skill": [],
+   "body": "armor",
+   "kw": "xbow_heavy"
   },
   "volny_strelok": {
    "w": "own_volny_strelok",
@@ -2922,14 +3641,16 @@
    "body": "giant"
   },
   "uchenik_kolduna": {
-   "w": "spark",
+   "w": "own_uchenik_kolduna",
    "skill": [],
-   "body": "human"
+   "body": "human",
+   "kw": "spark"
   },
   "charodey": {
-   "w": "firebolt",
+   "w": "own_charodey",
    "skill": [],
-   "body": "human"
+   "body": "human",
+   "kw": "firebolt"
   },
   "ogneduv": {
    "w": "own_ogneduv",
@@ -2988,9 +3709,10 @@
    "kw": "firebolt"
   },
   "stuzhnik": {
-   "w": "icebolt",
+   "w": "own_stuzhnik",
    "skill": [],
-   "body": "human"
+   "body": "human",
+   "kw": "icebolt"
   },
   "vladyka_stuzhi": {
    "w": "own_vladyka_stuzhi",
@@ -3016,7 +3738,7 @@
    "kw": "icebolt"
   },
   "vedun": {
-   "w": "hexbolt",
+   "w": "own_vedun",
    "skill": [
     [
      1,
@@ -3031,12 +3753,14 @@
      "squeak*.35@.6"
     ]
    ],
-   "body": "human"
+   "body": "human",
+   "kw": "hexbolt"
   },
   "chernoknizhnik": {
-   "w": "bloodbolt",
+   "w": "own_chernoknizhnik",
    "skill": [],
-   "body": "human"
+   "body": "human",
+   "kw": "bloodbolt"
   },
   "proklinatel": {
    "w": "own_proklinatel",
@@ -3116,7 +3840,7 @@
    "kw": "spark"
   },
   "zaklinatel_dukhov": {
-   "w": "soulbolt",
+   "w": "own_zaklinatel_dukhov",
    "skill": [
     [
      0.6,
@@ -3135,10 +3859,11 @@
      "ghost_boo@1.45+shine*.4"
     ]
    ],
-   "body": "human"
+   "body": "human",
+   "kw": "soulbolt"
   },
   "grobokopatel": {
-   "w": "soulbolt",
+   "w": "own_grobokopatel",
    "skill": [
     [
      1,
@@ -3153,7 +3878,8 @@
      "bones_rise"
     ]
    ],
-   "body": "human"
+   "body": "human",
+   "kw": "soulbolt"
   },
   "nekromant": {
    "w": "own_nekromant",
@@ -3225,13 +3951,13 @@
    "skill": [],
    "body": "human"
   },
-  "shut_ulichnyy": {
+  "s_shut_ulichny_shut": {
    "w": "pin",
    "skill": [],
    "body": "human"
   },
-  "shut_nasmeshnik": {
-   "w": "bells",
+  "s_shut_nasmeshnik": {
+   "w": "fist",
    "skill": [
     [
      1.6,
@@ -3244,8 +3970,8 @@
    ],
    "body": "human"
   },
-  "shut_skomorokh": {
-   "w": "pan",
+  "s_shut_skomorokh": {
+   "w": "pin",
    "skill": [
     [
      1.6,
@@ -3258,8 +3984,8 @@
    ],
    "body": "human"
   },
-  "shut_provokator": {
-   "w": "own_shut_provokator",
+  "s_shut_provokator": {
+   "w": "own_s_shut_provokator",
    "skill": [
     [
      1.4,
@@ -3277,7 +4003,7 @@
    "body": "human",
    "kw": "dagger"
   },
-  "shut_korolevsky_shut": {
+  "s_shut_korolevsky_shut": {
    "w": "gold",
    "skill": [
     [
@@ -3295,7 +4021,7 @@
    ],
    "body": "human"
   },
-  "shut_zadira": {
+  "s_shut_zadira": {
    "w": "clown",
    "skill": [
     [
@@ -3313,7 +4039,7 @@
    ],
    "body": "human"
   },
-  "shut_zuboskal": {
+  "s_shut_zuboskal": {
    "w": "clown",
    "skill": [
     [
@@ -3331,8 +4057,8 @@
    ],
    "body": "human"
   },
-  "shut_peresmeshnik": {
-   "w": "own_shut_peresmeshnik",
+  "s_shut_peresmeshnik": {
+   "w": "own_s_shut_peresmeshnik",
    "skill": [
     [
      1.6,
@@ -3350,7 +4076,7 @@
    "body": "human",
    "kw": "wood"
   },
-  "shut_chrevoveshchatel": {
+  "s_shut_chrevoveshchatel": {
    "w": "puppet",
    "skill": [
     [
@@ -3368,7 +4094,7 @@
    ],
    "body": "human"
   },
-  "shut_kukolnik": {
+  "s_shut_kukolnik": {
    "w": "puppet",
    "skill": [
     [
@@ -3386,7 +4112,7 @@
    ],
    "body": "human"
   },
-  "shut_fokusnik": {
+  "s_shut_fokusnik": {
    "w": "wand",
    "skill": [
     [
@@ -3404,7 +4130,7 @@
    ],
    "body": "human"
   },
-  "shut_illyuzionist": {
+  "s_shut_illyuzionist": {
    "w": "mirror",
    "skill": [
     [
@@ -3422,8 +4148,8 @@
    ],
    "body": "human"
   },
-  "shut_fantom": {
-   "w": "own_shut_fantom",
+  "s_shut_fantom": {
+   "w": "own_s_shut_fantom",
    "skill": [
     [
      1,
@@ -3441,7 +4167,7 @@
    "body": "human",
    "kw": "dagger"
   },
-  "shut_master_mirazhey": {
+  "s_shut_master_mirazhey": {
    "w": "mirror",
    "skill": [
     [
@@ -3459,7 +4185,7 @@
    ],
    "body": "human"
   },
-  "shut_naperstochnik": {
+  "s_shut_naperstochnik": {
    "w": "cups",
    "skill": [
     [
@@ -3481,19 +4207,19 @@
    ],
    "body": "human"
   },
-  "shut_zhonglyor": {
+  "s_shut_zhonglyor": {
    "w": "throwknife",
    "skill": [],
    "body": "human"
   },
-  "shut_zhonglyor_klinkov": {
-   "w": "own_shut_zhonglyor_klinkov",
+  "s_shut_zhonglyor_klinkov": {
+   "w": "own_s_shut_zhonglyor_klinkov",
    "skill": [],
    "body": "human",
    "kw": "throwknife"
   },
-  "shut_shtorm_klinkov": {
-   "w": "own_shut_shtorm_klinkov",
+  "s_shut_shtorm_klinkov": {
+   "w": "own_s_shut_shtorm_klinkov",
    "skill": [
     [
      1.4,
@@ -3515,18 +4241,18 @@
    "body": "human",
    "kw": "throwknife"
   },
-  "shut_ogneglotatel": {
+  "s_shut_ogneglotatel": {
    "w": "fire",
    "skill": [],
    "body": "human"
   },
-  "shut_feyerverker": {
+  "s_shut_feyerverker": {
    "w": "throwrocket",
    "skill": [],
    "body": "human"
   },
-  "shut_karmannik": {
-   "w": "own_shut_karmannik",
+  "s_shut_karmannik": {
+   "w": "own_s_shut_karmannik",
    "skill": [
     [
      3.8,
@@ -3540,8 +4266,8 @@
    "body": "human",
    "kw": "dagger"
   },
-  "shut_plut": {
-   "w": "own_shut_plut",
+  "s_shut_plut": {
+   "w": "own_s_shut_plut",
    "skill": [
     [
      2.4,
@@ -3555,7 +4281,7 @@
    "body": "human",
    "kw": "dagger"
   },
-  "shut_shuler": {
+  "s_shut_shuler": {
    "w": "cards",
    "skill": [
     [
@@ -3573,7 +4299,7 @@
    ],
    "body": "human"
   },
-  "shut_korol_shulerov": {
+  "s_shut_korol_shulerov": {
    "w": "cards",
    "skill": [
     [
@@ -3591,7 +4317,7 @@
    ],
    "body": "human"
   },
-  "shut_akrobat": {
+  "s_shut_akrobat": {
    "w": "kick",
    "skill": [
     [
@@ -3609,7 +4335,7 @@
    ],
    "body": "human"
   },
-  "shut_kanatokhodets": {
+  "s_shut_kanatokhodets": {
    "w": "pool",
    "skill": [
     [
@@ -3631,7 +4357,7 @@
    ],
    "body": "human"
   },
-  "shut_medvezhatnik": {
+  "s_shut_medvezhatnik": {
    "w": "steel",
    "skill": [
     [
@@ -3649,8 +4375,8 @@
    ],
    "body": "human"
   },
-  "shut_master_vor": {
-   "w": "own_shut_master_vor",
+  "s_shut_master_vor": {
+   "w": "own_s_shut_master_vor",
    "skill": [
     [
      2,
@@ -3668,8 +4394,8 @@
    "body": "human",
    "kw": "dagger"
   },
-  "shut_korol_vorov": {
-   "w": "own_shut_korol_vorov",
+  "s_shut_korol_vorov": {
+   "w": "own_s_shut_korol_vorov",
    "skill": [
     [
      1.6,
@@ -4922,6 +5648,13 @@
   "belly": [
    "new/belly_1.wav"
   ],
+  "bite": [
+   "new/bite_1.wav",
+   "new/bite_2.wav"
+  ],
+  "bladering": [
+   "new/bladering_1.wav"
+  ],
   "blow_in": [
    "new/blow_in_1.wav"
   ],
@@ -4975,6 +5708,12 @@
   "chest_open": [
    "game62/chest_open.ogg"
   ],
+  "choir": [
+   "new/choir_1.wav"
+  ],
+  "choirdark": [
+   "new/choirdark_1.wav"
+  ],
   "claw_hit": [
    "new/claw_hit_1.wav",
    "new/claw_hit_2.wav"
@@ -5000,6 +5739,9 @@
   ],
   "crank": [
    "new/crank_1.wav"
+  ],
+  "creak": [
+   "new/creak_1.wav"
   ],
   "curse_hit": [
    "new/curse_hit_1.wav"
@@ -5034,6 +5776,9 @@
   "drain": [
    "new/drain_1.wav"
   ],
+  "drink": [
+   "new/drink_1.wav"
+  ],
   "drum": [
    "new/drum_1.wav",
    "new/drum_2.wav"
@@ -5051,6 +5796,9 @@
   ],
   "fireworks": [
    "new/fireworks_1.wav"
+  ],
+  "flap": [
+   "new/flap_1.wav"
   ],
   "flesh_hit": [
    "game62/flesh_hit_1.ogg",
@@ -5105,8 +5853,18 @@
   "grow": [
    "new/grow_1.wav"
   ],
+  "harp": [
+   "new/harp_1.wav",
+   "new/harp_2.wav"
+  ],
+  "hawk": [
+   "new/hawk_1.wav"
+  ],
   "heal": [
    "game62/heal_1.ogg"
+  ],
+  "heart": [
+   "new/heart_1.wav"
   ],
   "horseshoe": [
    "new/horseshoe_1.wav",
@@ -5159,6 +5917,46 @@
    "game62/melee_swing_1.ogg",
    "game62/melee_swing_2.ogg",
    "game62/melee_swing_3.ogg"
+  ],
+  "mg_blood": [
+   "new/mg_blood_1.wav",
+   "new/mg_blood_2.wav",
+   "new/mg_blood_3.wav"
+  ],
+  "mg_dark": [
+   "new/mg_dark_1.wav",
+   "new/mg_dark_2.wav",
+   "new/mg_dark_3.wav"
+  ],
+  "mg_fire": [
+   "new/mg_fire_1.wav",
+   "new/mg_fire_2.wav",
+   "new/mg_fire_3.wav"
+  ],
+  "mg_frost": [
+   "new/mg_frost_1.wav",
+   "new/mg_frost_2.wav",
+   "new/mg_frost_3.wav"
+  ],
+  "mg_ghost": [
+   "new/mg_ghost_1.wav",
+   "new/mg_ghost_2.wav",
+   "new/mg_ghost_3.wav"
+  ],
+  "mg_grave": [
+   "new/mg_grave_1.wav",
+   "new/mg_grave_2.wav",
+   "new/mg_grave_3.wav"
+  ],
+  "mg_hex": [
+   "new/mg_hex_1.wav",
+   "new/mg_hex_2.wav",
+   "new/mg_hex_3.wav"
+  ],
+  "mg_spark": [
+   "new/mg_spark_1.wav",
+   "new/mg_spark_2.wav",
+   "new/mg_spark_3.wav"
   ],
   "miss_whoosh": [
    "game62/miss_whoosh_1.ogg",
@@ -5235,6 +6033,9 @@
   "scream": [
    "new/scream_1.wav"
   ],
+  "screech": [
+   "new/screech_1.wav"
+  ],
   "sense": [
    "new/sense_1.wav"
   ],
@@ -5247,6 +6048,10 @@
   ],
   "shine": [
    "new/shine_1.wav"
+  ],
+  "slice": [
+   "new/slice_1.wav",
+   "new/slice_2.wav"
   ],
   "snake_bite": [
    "new/snake_bite_1.wav"
@@ -5266,8 +6071,15 @@
   "spell": [
    "new/spell_1.wav"
   ],
+  "splash": [
+   "new/splash_1.wav",
+   "new/splash_2.wav"
+  ],
   "squeak": [
    "new/squeak_1.wav"
+  ],
+  "stab": [
+   "new/stab_1.wav"
   ],
   "step_bone": [
    "new/step_bone_1.wav",
@@ -5305,6 +6117,10 @@
   "thorns": [
    "new/thorns_1.wav"
   ],
+  "tick": [
+   "new/tick_1.wav",
+   "new/tick_2.wav"
+  ],
   "trap": [
    "new/trap_1.wav"
   ],
@@ -5325,6 +6141,9 @@
   ],
   "whirlwind": [
    "new/whirlwind_1.wav"
+  ],
+  "wings": [
+   "new/wings_1.wav"
   ],
   "wood_hit": [
    "new/wood_hit_1.wav",

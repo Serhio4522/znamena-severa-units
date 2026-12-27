@@ -107,6 +107,13 @@
    "fps": 12,
    "loop": false,
    "hit": 4
+  },
+  "crit": {
+   "row": 13,
+   "frames": 10,
+   "fps": 12,
+   "loop": false,
+   "hit": 4
   }
  },
  "arrow": {
@@ -220,6 +227,10 @@
    "far_hit": 7
   }
  },
+ "crit0": [
+  51,
+  -18
+ ],
  "box64": [
   45,
   48

@@ -84,6 +84,7 @@ def make(job):
     for r, (a, fps, loop) in enumerate(rows + [('attack_' + w, 12, False) for w in aims[5:]] + tail):
         if a[7:] in getattr(u, 'noway', ()): continue          # звери назад не бьют: сначала разворачиваются
         ps = poses(br, u, a); wide = a == 'skill' and far; fps += a.startswith('attack') and br == 'merchant'; fps = pace if a.startswith('attack') else fps; shut = [c for c, p in enumerate(ps) if p.get('blink')] if a == 'idle' else []
+        if shut and len(ps) > 9: ps = [dict(p, blink=False) for p in ps]; shut = []      # в листе 10 столбцов: на моргание места уже нет
         ps += [dict(ps[c]) for c in shut]; [ps[c].update(blink=False) for c in shut]          # моргает отдельным кадром в конце строки: игра вставляет его раз в несколько секунд
         meta['anims'][a] = dict(row=r, frames=len(ps) - len(shut), fps=fps, loop=loop, **(dict(blink=dict(at=shut[0], col=len(ps) - 1)) if shut else {}), **(dict(hit=own[1]) if a[:4] == 'crit' else dict(hit=boot[1]) if a == 'kick' else dict(hit=boot2[1]) if a == 'kick2' else dict(hit=jab[1], step=9) if a == 'stab' else dict(hit=getattr(u, 'hit', engine.HIT)) if a.startswith('attack') else dict(hit=u.act_hit) if a == 'skill' and getattr(u, 'act_hit', None) else {}))
         for c, p in enumerate(ps):
@@ -138,4 +139,4 @@ if __name__ == '__main__':
     for d in ('sheets', 'idle64', 'parts'): (HERE / d).mkdir(exist_ok=True)
     with ProcessPoolExecutor(3) as ex:
         for i, cut in ex.map(make, [(br, i) for i, U in enumerate(mod.ALL) if not only or U.id in only]): print(i, 'обрезано кадров:', cut)
-    import app; app.build()
+    if '--no-page' not in sys.argv: import app; app.build()

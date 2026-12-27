@@ -49,7 +49,7 @@ def goldstone(a, i, t):
 
 # гадюка Гадюки: ползёт по земле, у врага встаёт, кусает и держит. Смотрит вправо, (0, 0) — земля под головой
 import math, archers
-def _trail(ph, x0, x1, y=0, amp=4.6, n=16):
+def _trail(ph, x0, x1, y=0, amp=6.6, n=20):
     """спина ползущей змеи: волна бежит от головы к хвосту, лежит на земле"""
     out = []
     for i in range(n + 1): t = i / n; out += [x0 + (x1 - x0) * t, y + amp * min(1, t * 3) * math.sin(ph - t * 9.2) * .62]
@@ -65,5 +65,20 @@ def snake_bite(a, i, t):
     archers.serpent(a, x, y, q, j, 1.4)
     if i in (1, 2):
         for k in range(6): u, w = d(k * 60 + 20 * i); a.E('lime', 10 + u * (5 + 4 * (i - 1)), y + w * (4 + 4 * (i - 1)), 2 - .5 * (i - 1), 2 - .5 * (i - 1), ink=False, vol=0)
+
+@pic('owlfly', fps=14, n=6)
+def owlfly(a, i, t):
+    """белая сова Егеря, лицом к нам: 0-3 машет, 4 падает с поднятыми крыльями и выпущенными когтями, 5 бьёт"""
+    y = (-26, -28, -27, -24, -26, -24)[i]; w = (-20, -6, 10, 3, -24, -13)[i]; low = i > 3
+    for s_ in (-1, 1):                                         # крылья: плечо, маховые перья веером
+        X = lambda x: s_ * x
+        a.S('white', X(5), y - 4, X(14), y - 6 + w * .5, X(25), y - 2 + w, X(29), y + 3 + w, X(22), y + 6 + w * .8, X(12), y + 7 + w * .35, X(5), y + 6, vol=3, lift=-1)
+        for j in range(4): x = 27 - j * 5; a.P('ice' if j % 2 else 'white', X(x + 2.6), y + (2 + w) * (1 - j * .1), X(x + 3), y + 11 + w * (1 - j * .14), X(x - 2.4), y + 5 + w * (1 - j * .16), vol=1, lift=-1)
+        a.l('grey', 2, 1.2, X(9), y + 1 + w * .3, X(18), y + 1 + w * .7)
+    a.S('white', -8, y - 4, -8.6, y + 6, -4, y + 13, 4, y + 13, 8.6, y + 6, 8, y - 4, 0, y - 9, vol=4); [a.l('grey', 3, 1.2, x, y + v, x + 1.4, y + v + 2) for x, v in ((-4, 3), (0, 5), (3, 2), (-1, 9), (3, 8), (-4, 8))]
+    a.S('white', -8.6, y - 8, -8, y - 15, -4, y - 18, 0, y - 17, 4, y - 18, 8, y - 15, 8.6, y - 8, 0, y - 3.6, vol=4)
+    for s_ in (-1, 1): a.E('grey', s_ * 3.6, y - 10.4, 3.7, 3.9, vol=0, ink=False, lift=2); a.E('aqua', s_ * 3.6, y - 10.6, 2.5, 2.6, vol=0, lift=1); a.tone(props.K, 0, s_ * 3.6, y - 10.6)
+    a.P('amber', -1.6, y - 8.6, 1.6, y - 8.6, 0, y - 5, vol=0)
+    for s_ in (-1, 1): L = 8 if low else 3; [a.L('amber', 1.8, s_ * 3.6, y + 12, s_ * 3.6 + q, y + 12 + L, vol=0) for q in (-2, .4, 2.6)]
 
 if __name__ == '__main__': props.main('folk')

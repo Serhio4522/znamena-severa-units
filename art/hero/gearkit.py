@@ -141,7 +141,8 @@ def wings(m='white', s=1., y=34, kind='feather', trim=None, tip=None, cov=None, 
             with a.at(31 + k * 8, y, k * p.sway * 2.4, k * s, s):
                 g = p.sway
                 if kind == 'feather':
-                    if burn: [_fire.fire(a, x, y_ + 5, 9, 15, p.t + i * .27, burn, 20 + i, arch=.6, cup=True) for i, (x, y_) in enumerate(((15, -46), (26, -44), (36, -36), (42, -22), (41, -7)))]
+                    if burn:                                                # язык пламени сидит на каждом маховом пере: корень спрятан под самим пером, наружу торчит только огонь
+                        for i in range(7): q = 118 - i * 17.5 + g * (1 + i * .5); L_ = 25 + (0, 2, 4.6, 7, 8, 6.4, 2)[i]; u_, v_ = d(q); [_fire.fire(a, 14 - i * .5 + u_ * L_ * z, -20 + i * .9 + v_ * L_ * z + 3, 8, h, (p.t + i * .31 + z) % 1, burn, 20 + i, cup=True) for z, h in ((.62, 9), (.9, 12))]
                     for i in range(5): plume(a, m, 4 + i * 2.1, -3 - i * 3.2, 166 - i * 11 + g * (5 - i) * .8, 16 + i * 1.6, 7.4, tip)                    # второстепенные, вниз от предплечья
                     for i in range(7): plume(a, m, 14 - i * .5, -20 + i * .9, 118 - i * 17.5 + g * (1 + i * .5), 25 + (0, 2, 4.6, 7, 8, 6.4, 2)[i], 7.2, tip)      # маховые веером от кисти
                     c = cov or m

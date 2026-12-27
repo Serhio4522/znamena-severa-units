@@ -44,7 +44,7 @@ def beastly(ks):
     return ks
 
 
-HOOF = 'kaban sekach boevoy_kaban zhelezny_klyk los staryy_los boevoy_los gidra staraya_gidra yadovitaya_gidra gidra_novaya'.split()
+HOOF = 'kaban sekach boevoy_kaban zhelezny_klyk los staryy_los boevoy_los gidra staraya_gidra yadovitaya_gidra'.split()
 LOW = 'pa_prashchnik pa_kamnemyot pa_kamneboy pa_gradoboy pa_master_grada pa_podzhigatel pa_pastukh pa_psar pa_povelitel_stai pa_khozyain_chudovishch pa_konnyy_zagonshchik pa_boevoy_metatel pa_kryuchnik pa_sryvatel poltergeyst lov_zverolov lov_setochnik lov_zhelezny lov_titanov'.split()
 MAGE = (palm, spin, sweep)
 def pick(U, n):

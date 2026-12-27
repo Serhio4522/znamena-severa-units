@@ -108,8 +108,15 @@
    "loop": false,
    "hit": 4
   },
-  "kick": {
+  "crit": {
    "row": 13,
+   "frames": 9,
+   "fps": 12,
+   "loop": false,
+   "hit": 4
+  },
+  "kick": {
+   "row": 14,
    "frames": 8,
    "fps": 12,
    "loop": false,
@@ -227,6 +234,10 @@
    "far_hit": 7
   }
  },
+ "crit0": [
+  46,
+  -19
+ ],
  "kick0": [
   51,
   -1

@@ -2,7 +2,7 @@
 from gearkit import *
 from gearkit import _at
 from heroes import Mag
-import fire
+import fire, rig
 
 # ---- сила: что поднимается вокруг мага в миг чар и крита, k от 0 до 1.3
 def prock(m='hstone'):
@@ -30,6 +30,18 @@ def pfire(m='flame'): return lambda a, p, u, k: flames(a, 31, 62, 2.2 * k, m, p.
 def pblood(a, p, u, k):
     for i in range(12): u_, v = d(i * 30 + p.f * 20); r = 32 * k; a.S('blood', 31 + u_ * r, 26 + v * r - 3, 31 + u_ * r + 2, 26 + v * r + 1, 31 + u_ * r, 26 + v * r + 3, 31 + u_ * r - 2, 26 + v * r + 1, vol=0, ink=False, lift=1)
     ring(a, 31, 26, 26 * k, 26 * k, 'blood', 3, 1.8)
+
+
+def slammed(a, p):
+    """молот вошёл в землю: след замаха, комья и пыль"""
+    q = math.radians(p.wa + 14); x, y = p.hand[0] + 34 * math.sin(q), 60
+    if p.slam == 1:
+        o, n = [], []
+        for i in range(15): g = math.radians(-58 + 172 * i / 14); r = 43; o += [31 + math.sin(g) * r, 32 - math.cos(g) * r]; w = r - 13 * (i / 14) ** 1.5; n = [31 + math.sin(g) * w, 32 - math.cos(g) * w] + n
+        a.use('smear'); a.flat('linen', 3, *o, *n)
+    a.use('fxfront'); k = p.slam
+    for i in range(8): u, v = d(-78 + i * 156 / 7); r = 10 + 4 * k + 3 * (i % 2); a.P('clay' if i % 2 else 'hstone', x + u * r - 2.6, y + v * r * .8 + 1.6, x + u * r, y + v * r * .8 - 2.8, x + u * r + 2.6, y + v * r * .8 + 1.4, vol=1)
+    [a.E('linen', x + s * (10 + 2 * k), y + 1, 5 - k, 3.4 - .6 * k, vol=1, ink=False) for s in (-1, 1)]
 
 
 class Wiz(Mag):
@@ -60,6 +72,7 @@ class Wiz(Mag):
     def arrow(self, a, y0, y1=None): dart(a, self.smear, y0, 17, 5.2)
     def aura(self, a, p):
         if self.around: self.around(a, p, self)
+        if getattr(p, 'slam', 0): slammed(a, p)
         k = getattr(p, 'power', 0) or (p.pose == 'skill' and 2 <= p.f <= 8) * min(1, (p.f - 1) / 4)
         if k: self.power(a, p, self, k)
     def fx(self, a, p):
@@ -115,11 +128,44 @@ add('lyod', 'Маг льда', 3, 'Меховой ворот в инее, бор
 ALL[-1].power = staticmethod(pice())
 add('zima', 'Повелитель вечной зимы', 4, 'Ледяная корона растёт прямо из головы. За ним идёт метель, и глаза у него белые.', pound, **{**va, 'robe_': 'white', 'lap': 'ice', 'trim': 'ice', 'cape_': 'ice', 'smear': 'ice', 'power': pice()}, glow='ice', neck=nfur('white'), hat=circlet('frost', 'ice', ((-2.3, 9), (-1.2, 13), (0, 19), (1.2, 13), (2.3, 9))), backs=lambda a, p, u: [a.P('ice', 31 + x - 4, 38, 31 + x * 1.9, 36 - h, 31 + x + 4, 38, vol=2) for x, h in ((-12, 26), (12, 26), (-14, 12), (14, 12))] and None, around=lambda a, p, u: [a.star(31 + 31 * d(i * 51 + p.t * 51)[0], 30 + 30 * d(i * 51 + p.t * 51)[1], 'white', 1) for i in range(7)] and None, wpn=staff('frost', 'ice', hice('ice')), off_=ofloat(tice('frost'), 9))
 add('prilivy', 'Маг приливов', 3, 'Лечит живой водой: она течёт у него по рукавам. Капюшон с жемчугом, на посохе раковина.', whirl, **{**va, 'robe_': 'pearl', 'lap': 'sea', 'trim': 'aqua', 'cape_': 'sea'}, hood='sea', neck=lambda a, p, u: [a.E('pearl', 31 + x, 36 + 3.6 - abs(x) * .3, 1.8, 1.8, vol=1) for x in (-10, -6, -2, 2, 6, 10)] and None, wpn=staff('white', 'aqua', lambda a, p, u: (a.S('pearl', 0, -22, -9, -28, -9, -37, 0, -43, 9, -37, 9, -28, vol=2), [a.l('dawnc', 2, 1.2, 0, -24, x, -39 + abs(x) * .4) for x in (-6, 0, 6)], a.E('aqua', 0, -25, 2.6, 2.6, vol=1)) and None), off_=ofloat(torb('sea', 6)))
-add('okean', 'Хозяин океана', 4, 'Борода из морской пены, корона из кораллов, в руке трезубец. За плечами встаёт волна.', whirl, **{**va, 'lap': 'gold', 'trim': 'gold', 'cape_': 'sea'}, hair='frost', glow='aqua', neck=npads('gold', 'aqua', 1.1), hat=SEQ(coral('red'), circlet('gold', 'aqua', THREE)), backs=lambda a, p, u: [a.S('sea', 31 + k * 6, 44, 31 + k * 27, 42, 31 + k * 30, 18, 31 + k * (20 + p.sway), 0, 31 + k * 9, 2, 31 + k * 17, 9, 31 + k * 16, 24, vol=3) and a.l('white', 4, 2, 31 + k * 28, 20, 31 + k * (20 + p.sway), 2, 31 + k * 10, 3) for k in (-1, 1)] and None, wpn=staff('gold', 'sea', htrident()), off_=ofloat(torb('sea', 7)))
+def river(a, p, u):
+    """водоворот Хозяина океана: вода ходит вокруг него кругом, за спиной встают два гребня и бегут один за другим, спереди вода низкая и не закрывает мантию"""
+    t = p.t * math.tau; up = 1 + .35 * min(1.2, getattr(p, 'power', 0) or 0)
+    def top(g):                                                # g — угол по кругу: sin > 0 перед ним
+        z = (.5 + .5 * math.cos(2 * g + t)) ** 1.6; b = max(0, -math.sin(g)); return 2.6 + 1.6 * z + b ** .62 * (7 + 31 * z) * up, z
+    def at(g, r=1.): return 31 + 31 * r * math.cos(g), 57.6 + 7.4 * r * math.sin(g)
+    a.use('fxback'); a.E('sea', 31, 58, 31, 7.6, vol=0, lift=-1); a.E('sea', 31, 58, 26, 5.6, vol=0, ink=False)
+    for front in (0, 1):
+        a.use('fxfront' if front else 'fxback'); G0, G1 = (math.pi, 0) if front else (math.pi, math.tau); n = 22; hi, lo = [], []
+        for i in range(n + 1):
+            g = G0 + (G1 - G0) * i / n; x, y = at(g); h, z = top(g); hi.append((x - (0 if front else 5.5 * z * math.sin(math.pi * i / n)), y - h, z)); lo.append((x, y))
+        a.P('sea', *[v for x, y, _ in hi for v in (x, y)], *[v for x, y in reversed(lo) for v in (x, y + 1.6)], vol=3)
+        for i in range(1, n, 2):                               # струи внутри идут вверх и вбок
+            (x, y, z), (x1, y1) = hi[i], lo[i]; k = ((p.t * 2 + i * .37) % 1); L = y1 - y; a.l('aqua' if i % 4 == 1 else 'sea', 3 if i % 4 == 1 else 1, 1.7, x1 + (x - x1) * k * .7, y1 - L * k * .7, x1 + (x - x1) * min(1, k * .7 + .34), y1 - L * min(1, k * .7 + .34))
+        for i, (x, y, z) in enumerate(hi):
+            if i % 2 == 0: r = (1.5 + .9 * z) if front else 1.7 + 2.3 * z * math.sin(math.pi * i / n); a.E('white', x, y, r, r * .85, vol=1)
+        a.l('white', 4, 1.5, *[v for x, y, _ in hi for v in (x, y - .3)])
+        for i in range(2, n, 3):                               # с гребня срываются капли
+            x, y, z = hi[i]
+            if z > .72 and not front: k = (p.t * 3 + i * .41) % 1; a.E('aqua', x - 3 - 5 * k, y - 3 - 7 * math.sin(k * math.pi), 1.5, 1.7, vol=0, ink=False, lift=1)
+    a.use('fxfront'); [a.E('white', *at(g + t / 2, 1.04), 2.1, 1.3, vol=0, ink=False) for g in (.2, .75, 1.4, 2.05, 2.7, 3.3) if math.sin(g + t / 2) > 0]
+def surf(a, p, u, k): p.power = max(getattr(p, 'power', 0) or 0, k)      # сила у него не отдельный знак: сам водоворот встаёт выше
+def swirl(u):
+    out = []
+    for i in range(10): t = i / 10; w = math.sin(t * math.tau); k = dict(rig.rest(u)); k.update(pose='idle', f=i, t=t, sway=1.2 * w, bob=.6 + .6 * w, hand=(u.hand[0], u.hand[1] + .7 * math.sin(t * math.tau - .7)), off=(u.off[0], u.off[1] + 1.1 * math.sin(t * math.tau - 1)), blink=i == 7); out.append(k)
+    return out
+def quarry(u, way):
+    """Повелитель землетрясений: заносит молот за голову и бьёт им в землю перед собой; трещина с камнями бежит к врагу (рисуют страница и игра)"""
+    fy = {'side': 0, 'up': -1, 'upl': -1, 'down': 1, 'downl': 1}[way]
+    ks = P(u, dict(hand=(47, 34), wa=-6, off=(20, 38), lean=-3, dx=-1), dict(hand=(40, 19), wa=-34, off=(28, 25), lean=-8, dx=-3, bob=1, away=True, stride=-.3), dict(hand=(36, 13), wa=-58, off=(25, 18), lean=-12, dx=-4, dy=-3, away=True, mouth=1, stride=-.4), dict(hand=(50, 14), wa=28, off=(38, 17), lean=3, dx=3, dy=-6, away=True, mouth=1, stride=.4),
+           dict(hand=(51, 40 - (fy < 0) * 2), wa=90 + 8 * fy, off=(39, 40), lean=13, dx=5, bob=4, stride=.9, mouth=1, slam=1), dict(hand=(51, 41 - (fy < 0) * 2), wa=92 + 8 * fy, off=(39, 41), lean=13, dx=5, bob=5, stride=.9, slam=2), dict(hand=(50, 41), wa=62, off=(28, 42), lean=6, dx=3, bob=2, stride=.4), {})
+    for i, k in enumerate(ks): k.update(pose='attack', f=i, t=i / 7, shot=0, charge=0, smear=None)
+    return ks[:8]
+add('okean', 'Хозяин океана', 4, 'Борода из морской пены, корона из кораллов, в руке трезубец. Стоит посреди водоворота: гребни волн ходят вокруг него и никогда не падают.', whirl, still=swirl, **{**va, 'lap': 'gold', 'trim': 'gold', 'cape_': 'sea', 'power': surf}, hair='frost', glow='aqua', neck=npads('gold', 'aqua', 1.1), hat=SEQ(coral('red'), circlet('gold', 'aqua', THREE)), around=river, wpn=staff('gold', 'sea', htrident()), off_=ofloat(torb('sea', 7)))
 ze = dict(robe_='brown', lap='moss', trim='dgold', cape_='moss', smear='amber', power=prock('clay'))
 add('zemlya', 'Маг земли', 2, 'На шляпе растёт мох, в карманах звенят камешки. Посох — живой корень с самородком.', pound, **ze, hat=witch('moss', 'dgold', 'amber', 20, (10, 3)), wpn=staff('wood', 'moss', hrock('clay', 'amber', .95)), off_=ofloat(trock('clay', 1)))
 add('kamen', 'Маг камня', 3, 'Руки по локоть каменные, на плечах гранит. Говорит мало, зато шипы растут там, куда он посмотрел.', pound, **{**ze, 'robe_': 'hstone', 'lap': 'brown', 'cape_': 'brown', 'glove': 'hstone', 'cuff': None, 'smear': 'amber'}, neck=nrock(), hood='brown', wpn=staff('hstone', 'dgold', lambda a, p, u: [a.P('hstone', x - 3, -21, x * 1.7, -27 - h, x + 3, -21, vol=1) for x, h in ((-5, 9), (5, 11), (0, 19))] and None), off_=ofloat(trock('hstone', 1.2, 'amber')))
-add('zemletryaseniya', 'Повелитель землетрясений', 4, 'Земля под ним не перестаёт дрожать. Доспех из каменных плит, трещины горят, вместо посоха молот.', pound, **{**ze, 'robe_': 'hstone', 'lap': 'black', 'cape_': 'black', 'glove': 'hstone', 'cuff': None, 'trim': 'amber', 'hair': 'hstone'}, glow='amber', neck=nrock('hstone', 'amber'), hat=SEQ(horned('hstone', 1., 1, 14, 14), rockcap('hstone', 'amber')), around=orbit(trock('hstone', .6, 'amber'), 4, 29, 5, 52), wpn=staff('hstone', 'amber', lambda a, p, u: (a.P('hstone', -13, -42, 13, -42, 14, -28, 10, -25, -10, -25, -14, -28, vol=3), a.l('amber', 3, 1.6, -9, -30, -4, -35, 1, -31, 6, -38), a.L('dgold', 3, -4, -42, -4, -25, vol=1), a.L('dgold', 3, 5, -42, 5, -25, vol=1)) and None))
+add('zemletryaseniya', 'Повелитель землетрясений', 4, 'Земля под ним не перестаёт дрожать. Доспех из каменных плит, трещины горят, вместо посоха молот: им он и бьёт в землю.', pound, own=staticmethod(quarry), **{**ze, 'robe_': 'hstone', 'lap': 'black', 'cape_': 'black', 'glove': 'hstone', 'cuff': None, 'trim': 'amber', 'hair': 'hstone'}, glow='amber', neck=nrock('hstone', 'amber'), hat=SEQ(horned('hstone', 1., 1, 14, 14), rockcap('hstone', 'amber')), around=orbit(trock('hstone', .6, 'amber'), 4, 29, 5, 52), wpn=staff('hstone', 'amber', lambda a, p, u: (a.P('hstone', -13, -42, 13, -42, 14, -28, 10, -25, -10, -25, -14, -28, vol=3), a.l('amber', 3, 1.6, -9, -30, -4, -35, 1, -31, 6, -38), a.L('dgold', 3, -4, -42, -4, -25, vol=1), a.L('dgold', 3, 5, -42, 5, -25, vol=1)) and None))
 def golemite(a, p, u):
     """малый голем на плече"""
     y = p.sway; a.P('clay', 3, 34 + y, 2, 27 + y, 7, 23 + y, 14, 24 + y, 17, 29 + y, 15, 35 + y, vol=2); a.P('clay', 5, 24 + y, 6, 17 + y, 13, 17 + y, 14, 24 + y, vol=2); [a.tone('amber', 4, x, 20 + y, x, 21 + y) for x in (8, 11)]

@@ -449,10 +449,39 @@ def _(a, i, t): pool(a, i, t, 40, 20)
 def _(a, i, t):
     """вода расступилась вокруг столба: два кольца пены"""
     foamy(a, [(19 * math.cos(j * TAU / 11 + .2), 9 * math.sin(j * TAU / 11 + .2), 2.6 + (j + i) % 3 * .7) for j in range(11)], t); [a.l('white', 4, 1.4, *[v for z in range(5) for v in ((25 + 3 * t) * math.cos(q + z * .16), (12.5 + 1.6 * t) * math.sin(q + z * .16))]) for q in (.3, 1.9, 3.5, 5.1)]
-@pic('mag_wade', 7, 4)
+def wade(a, t, back):
+    """боец стоит в воде: тонкая полоска пены по ногам, отражение дрожит под ним, круги расходятся. Дальняя половина кругов рисуется до бойца, ближняя — поверх"""
+    if not back:
+        for j, (y, w) in enumerate(((5, 15), (8, 13), (11, 9), (14, 6))): x = 1.8 * sn(t, j * 1.5); a.L('navy', 2.2, x - w, y, x + w, y, vol=0, ink=False)
+        [a.l('aqua', 4, 1.2, x + 2 * sn(t, y), y, x + 6 + 2 * sn(t, y), y) for x, y in ((-10, 6.4), (3, 9.6), (-5, 12.6))]
+    for k in (0, .5):
+        u = (t + k) % 1; r = 17 + 17 * u; w = 2.3 - 1.5 * u; m, c = ('white', 4) if u < .55 else ('aqua', 3 if u < .8 else 2)
+        for j in range(4):
+            q0 = (180 if back else 0) + j * 45 + 5 + 6 * u; a.l(m, c, w, *[v for z in range(5) for v in (r * math.cos(math.radians(q0 + z * (8.6 - 3 * u))), r * .4 * math.sin(math.radians(q0 + z * (8.6 - 3 * u))))])
+    if not back: a.l('white', 4, 2.2, *[v for z in range(9) for v in (-14.5 + z * 3.6, (0, 2.2, 3.6, 4.4, 4.6, 4.4, 3.6, 2.2, 0)[z] + .8 * sn(t, z * 1.4))]); [a.E('white', s * 14 + .8 * sn(t, s), .4, 2, 1.5, vol=0, ink=False) for s in (-1, 1)]
+@pic('mag_wade', 7, 8)
+def _(a, i, t): wade(a, t, False)
+@pic('mag_wadeb', 7, 8)
+def _(a, i, t): wade(a, t, True)
+# огромный столб воды из лужи складывают из трёх картинок: ствол (узор повторяется каждые 60 точек), шапка наверху, бурун внизу
+@pic('mag_gshaft', 14, 6)
 def _(a, i, t):
-    """вода по колено: бурун вокруг ног того, кто стоит в разливе"""
-    foamy(a, [(-19 + j * 6.4, 2 + 5 * math.sin((j + .5) / 7 * math.pi), 3 + (j + i) % 2) for j in range(7)], t); a.l('sea', 3, 2, -15, 1, -6, 5, 6, 5, 15, 1); a.l('aqua', 4, 1.3, -10, 1, 0, 3 + sn(t), 10, 1)
+    e = lambda s: [v for j in range(12) for v in (s * (17 + 1.5 * sn(t - j * 8 / 60)), 6 - 8 * j)]; l, r = e(-1), e(1)
+    a.S('sea', *l, *[v for j in reversed(range(12)) for v in r[2 * j:2 * j + 2]], vol=5)
+    for j in range(-1, 4):
+        y = 6 - 20 * j - 20 * t; a.l('sea', 1, 4, -14, y + 5, -5, y - 1, 6, y - 7, 14, y - 15); a.l('aqua', 3, 2.6, -15, y, -5, y - 6, 6, y - 12, 15, y - 20); a.l('white', 4, 1.8, -13, y - 2, -5, y - 7, 3, y - 11.4)
+    for j in range(4): y = 2 - 20 * j - 20 * t; a.l('white', 4, 1.6, (6, -3, 10, 2)[j], y, (6, -3, 10, 2)[j], y - 8)
+@pic('mag_gtop', 14, 6)
+def _(a, i, t):
+    for s in (-1, 1):
+        for x0, dx, dy in ((9, 34, 40), (5, 22, 20)): a.S('sea', s * x0, 16, s * (x0 + 5), -8, s * (x0 + dx * .6), -14, s * (x0 + dx - 2), -4, s * (x0 + dx + 3), dy * .5, s * (x0 + dx + 1), dy + 3 * sn(t, dx), s * (x0 + dx - 6), dy * .55, s * (x0 + dx * .5), 4, s * (x0 + 4), 16, vol=3); a.l('white', 4, 1.8, s * (x0 + 6), -7, s * (x0 + dx * .6), -12, s * (x0 + dx - 3), -3, s * (x0 + dx), dy * .4)
+    a.S('sea', -17, 24, -18, 4, -10, -10, 10, -10, 18, 4, 17, 24, vol=4); [a.l('white', 4, 1.8, x, 20 - 6 * ((i + n) % 3), x * 1.1, 8 - 6 * ((i + n) % 3)) for n, x in enumerate((-10, -2, 7, 12))]
+    foamy(a, [(x + 1.6 * sn(t, x), -12 + abs(x) * .26 + 2 * sn(t, x * 2), 8.4 - abs(x) * .1) for x in (-30, -20, -10, 0, 10, 20, 30)], t)
+    [a.E(('white', 'aqua')[j % 2], (-50, -38, -14, 12, 38, 50)[j], (-2, -18, -28, -26, -20, 0)[j] + 5 * ((i + j) % 4), 2.8, 3.2, vol=1) for j in range(6)]
+@pic('mag_gbase', 12, 6)
+def _(a, i, t):
+    for x, h in ((-30, 15), (-21, 24), (21, 25), (31, 14)): k = h * (.8 + .2 * sn(t, x)); a.S('sea', x - 6, 5, x - 3 + x * .1, 2 - k * .7, x + x * .25, 2 - k, x + 4 + x * .1, 2 - k * .6, x + 6, 5, vol=2); a.E('white', x + x * .25, 2 - k, 2.8, 2.6, vol=1)
+    foamy(a, [(-36 + j * 8, 4 + 7 * math.sin(j / 9 * math.pi) + 1.4 * sn(t, j), 5.4 + (j + i) % 3) for j in range(10)], t + .3)
 @pic('mag_wet', 3, 1)
 def _(a, i, t): a.S('sea', -27, 1, -18, -9, -2, -11, 14, -9, 27, -2, 22, 8, 6, 12, -14, 11, vol=0, ink=False); a.S('sea', -18, 0, -6, -6, 10, -5, 18, 0, 6, 6, -10, 6, vol=0, ink=False, lift=1); [a.l('aqua', 4, 1.3, x, y, x + 7, y) for x, y in ((-12, -3), (3, 2), (-6, 6))]
 # берег: шесть сторон клетки, снизу полоска пены на песке, сверху виден земляной обрыв

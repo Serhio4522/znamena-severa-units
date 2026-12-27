@@ -652,66 +652,20 @@ class Ledyanoy(Dragon):
 
 
 # ================================================================== гидры
-class Hydra(Beast):
-    size = .96; scale = 1.25; mat = 'hydra'; dark = 'dgreen'; pale = 'belly'; piv = (34, 38); tipxy = (27, -14); lw = (11, 8); feet = (10, 19, 31, 39); top = ((14, 46), (18, 46), (32, 46), (36, 46)); tail0 = (8, 46); eyes = 'amber'; hop = 0; bounce = .5; wide = 5; fin = 'emer'; legbase = 57; roar = -8
-    # куда тянутся шеи: (низ шеи, изгиб, голова, размер), дальняя первой
-    heads = (((-8, -2), (-18, -14), (-12, -29), .82), ((-1, -4), (-6, -20), (5, -31), .92), ((5, -2), (8, -14), (15, -16), 1))
-    def foot(self, a, p, i, f, far):
-        with a.at(*f): a.S(self.dark if far else self.mat, -5, -5, 1, -5.6, 6, -3, 6.6, .4, -5, .4, vol=1); far or [a.P('antler', x - .9, -1.6, x + .9, -1.6, x + 1.8, 1.2, vol=0) for x in (2, 4.8, 7)]
-    def tails(self, a, p):
-        s = p.sway; pts = [(4, 2), (-2, 7), (-6, 4), (-6 + s, -4), (-3 + s * 1.5, -9)]; [a.L(self.mat, w, *pts[i], *pts[i + 1], vol=2) for i, w in enumerate((10, 7.6, 5.4, 3.4))]; a.S(self.fin, pts[4][0] - 4, pts[4][1] + 2, pts[4][0] + 4, pts[4][1] + 2, pts[4][0] + 1, pts[4][1] - 6, vol=1)
-    def trunk(self, a, p):
-        m = self.mat; a.S(m, 5, 50, 7, 41, 15, 35, 26, 32, 38, 33, 44, 41, 43, 51, 33, 55, 14, 55, vol=5); a.S(self.pale, 41, 38, 45, 44, 42, 51, 33, 54.6, 24, 54, 33, 49, 38, 43, vol=2, ink=False); [a.l(self.pale, 0, 1, x, y, x + 6, y + 1) for x, y in ((38, 43), (36, 47), (32, 51))]
-        [a.P(self.fin, x - 3, y + 2, x + 3, y + 1, x - 2, y - 6, vol=1) for x, y in ((11, 38), (17, 34.6), (23, 33))]; [a.l(m, 3, 1.3, x, y, x + 2.4, y + 1.4) for x, y in ((13, 42), (19, 40), (16, 47), (24, 44), (29, 39))]
-    def one(self, a, p, i, h, n):
-        b, c, t, s = h; w = math.sin(p.t * 6.28 + i * 2.1) if p.pose in ('idle', 'walk') else 0; L = i == n - 1; x, y = t[0] + w * 1.1, t[1] + .7 * w; j = p.jaw * (1 if L or p.pose == 'skill' else .45); q = 0
-        if p.pose in ('attack', 'skill') and self.sk != 'x': r = max(0, p.dx) * (.4 if not L else 0); x += r; y += r * .5; q = r * 2
-        if p.fall: y = lerp(y, 8 - i * 3, p.fall); x = lerp(x, 6 + i * 6, p.fall); c = (lerp(c[0], x * .4 - 6, p.fall), lerp(c[1], 0, p.fall))
-        limb(a, self.mat if L or i % 2 else self.dark, b, (c[0] + w * .6, c[1]), (x, y + 2), 10 * s, 7 * s); limb(a, self.pale, (b[0] + 2.6, b[1]), (c[0] + 3 + w * .6, c[1] + 1), (x + 1.6, y + 3), 3 * s, 2 * s) if L else None
-        with a.at(x, y, q + (0 if L else -3 * p.ha * .1), s):
-            a.S(self.fin, -4, 2, -10, 0, -9, -7, -3, -8, 2, -6, vol=1); m = self.mat if L or i % 2 else self.dark
-            with a.at(1, 1.4, 34 * j): a.S(m, 0, -1.4, 10, -1.8, 12, .4, 7, 3, 0, 3, vol=1); j > .2 and teeth(a, (10, 7), -1, -2.6)
-            if j > .2: a.P('wine', 2, 0, 14, -1, 11, 1 + 6 * j, 3, 2 + 3 * j, vol=0, ink=False)
-            a.S(m, -5, 2, -5, -5, 0, -8.6, 6, -7.6, 14, -5.6, 15.6, -2.6, 13, -.4, 6, 1, 0, 4, vol=3); a.tone(K, 0, 13, -4); teeth(a, (12.6, 9), -.4, 3.4 if j > .2 else 1.8); a.S(self.fin, -2, -7, 3, -8.6, -3, -14, vol=1); eye(a, p, 4.4, -3.6, self.eyes, .86); self.deco(a, p, i)
-    def deco(self, a, p, i): pass
-    def head(self, a, p): n = len(self.heads); [self.one(a, p, i, h, n) for i, h in enumerate(self.heads)]
-
-
-class Gidra(Hydra):
-    id, name, tier = 'gidra', 'Гидра', 3; size = .93; look = 'Болотная тварь о трёх головах. Пока одна кусает, вторая шипит, а третья выбирает, кого съесть следующим.'
-
-
-class StarayaGidra(Hydra):
-    id, name, tier = 'staraya_gidra', 'Старая гидра', 4; size = 0.88; scale = 1.52; mat = 'ohydra'; dark = 'dwolf'; pale = 'dgold'; fin = 'rust'; eyes = 'flame'; lw = (13, 9)
-    look = 'Пять голов, костяные рога, спина поросла мхом и ракушками. На месте одной срубленной головы когда-то выросли две.'
-    heads = (((-10, 0), (-20, -8), (-17, -20), .66), ((-7, -3), (-14, -20), (-8, -33), .74), ((-2, -5), (-4, -22), (5, -34), .82), ((3, -3), (4, -16), (15, -22), .88), ((6, 1), (10, -4), (14, -7), .96))
-    def over(self, a, p): a.S('green', 9, 41, 15, 35, 24, 32, 30, 33, 24, 37, 16, 42, vol=2); [a.E('linen', x, y, 2, 1.7, vol=1) for x, y in ((20, 48), (26, 50), (15, 50))]
-    def deco(self, a, p, i): a.S('antler', -2, -6, 1.6, -8, -2, -14, -8, -15, -5, -10, vol=1); i == 2 and a.l('snout', 3, 1.4, 6, -7, 9, -1)
-
-
-class YadGidra(Hydra):
-    id, name, tier, skill = 'yadovitaya_gidra', 'Ядовитая гидра', 4, 'Три головы'; size = 0.93; scale = 1.45; mat = 'vhydra'; dark = 'dusk'; pale = 'slime'; fin = 'slime'; eyes = 'lime'; lw = (13, 9); far = (1,); land = 4; smear = 'slime'
-    look = 'Лиловая чешуя, раздутые ядовитые мешки на шеях, с клыков капает зелёный яд. Кусает сразу троих, и каждому хватает.'
-    def over(self, a, p): [a.E('slime', x, y, r, r, vol=1, lift=1) for x, y, r in ((13, 43, 2.6), (20, 40, 3.2), (17, 49, 2.2), (27, 45, 2.6), (24, 51, 1.8))]
-    def deco(self, a, p, i): a.E('slime', -3, 5, 3.6, 3.2, vol=1, lift=1); t = (p.t * 1 + i / 3) % 1; a.E('slime', 12.6, 3 + 8 * t, 1.6 * (1 - t) + .5, 2 * (1 - t) + .5, vol=0, ink=False, lift=1); a.P(self.fin, -4, -6, 1, -8, -8, -13, vol=1)
-    def act(self, way='side'):
-        ks = self.strike('side'); out = []
-        for i, j in enumerate((0, 1, 2, 3, 4, 4, 5, 5, 6, 7)): k = dict(ks[j]); k.update(pose='skill', f=i, t=i / 9, dy=0, bite=0, k=1 if i < 8 else .4, jaw=max(k['jaw'], .7) if 2 <= i <= 6 else k['jaw']); out.append(k)
-        return out
-    def fx(self, a, p):
-        X = bows.tx(self); g = p.f - 4
-        if p.cast != 1 and g >= 0:
-            jaws(a, X, 38, min(1, (g + 1) / 2), 'slime', 1.1, 'vhydra')
-            for i in range(9): t = (g + i % 3 * .6) / 5; 0 < t < 1 and a.E('slime', X + (i - 4) * 6 * (1 + t * .5), 40 + 22 * t * t - 9 * t + i % 2 * 3, 3 * (1 - t) + 1, 3 * (1 - t) + 1, vol=1, ink=False, lift=1)
-            g >= 1 and a.S('slime', X - 5 * min(5, g + 1), 62, X, 57, X + 5 * min(5, g + 1), 62, X, 67, vol=1, ink=False)
-
-
-# ---- новая гидра на оценку. Старая остаётся: автор выберет
-M.update(nhyd=ramp('0a1c24', '143640', '235c5c', '449078', '9adcb0'), nhyd2=ramp('08141e', '102a36', '1a4450', '2f6a68', '5c9c8c'), nbel=ramp('4a2e24', '7e5834', 'b88c50', 'e2c27c', 'fbeebc'), nfin=ramp('2c0a18', '64142a', 'aa2c34', 'e0603c', 'ffb070'))
-class NovGidra(Hydra):
-    id, name, tier = 'gidra_novaya', 'Гидра (новая)', 3; size = .785; scale = 1.6; mat = 'nhyd'; dark = 'nhyd2'; pale = 'nbel'; fin = 'nfin'; eyes = 'amber'; lw = (15, 10); feet = (12, 20, 32, 41); top = ((14, 46), (18, 47), (33, 45), (37, 46)); piv = (35, 37); tipxy = (30, -9); tail0 = (9, 46)
+M.update(nhyd=ramp('0a1c24', '143640', '235c5c', '449078', '9adcb0'), nhyd2=ramp('08141e', '102a36', '1a4450', '2f6a68', '5c9c8c'), nbel=ramp('4a2e24', '7e5834', 'b88c50', 'e2c27c', 'fbeebc'), nfin=ramp('2c0a18', '64142a', 'aa2c34', 'e0603c', 'ffb070'),
+         nold=ramp('14160e', '2c2e1c', '56562e', '8c8848', 'ccc684'), nold2=ramp('0e120e', '20261a', '3a4026', '605f38', '8e8a5a'), nmoss=ramp('0e2016', '1c3c22', '35662c', '64984a', 'a6cc78'), nrust=ramp('220e10', '4a2018', '7e3c22', 'b86a34', 'eaa862'),
+         nven=ramp('180c26', '341a48', '5e3078', '8e54a6', 'cc98d8'), nven2=ramp('100a1e', '241434', '402254', '643c78', '906aa0'), nvbel=ramp('1c2a1a', '3c5626', '6c8e34', 'a4c452', 'e4f49c'))
+class Gidra(Beast):
+    """три шеи растут из одной груди. Передняя рисуется поверх туловища, остальные раньше него, поэтому их низ спрятан за спиной"""
+    id, name, tier = 'gidra', 'Гидра', 3; size = .765; scale = 1.6; mat = 'nhyd'; dark = 'nhyd2'; pale = 'nbel'; fin = 'nfin'; eyes = 'amber'; lw = (15, 10); feet = (12, 20, 32, 41); top = ((14, 46), (18, 47), (33, 45), (37, 46)); piv = (35, 37); tipxy = (30, -9); tail0 = (9, 46); hop = 0; bounce = .5; wide = 5; legbase = 57; roar = -8
     look = 'Три шеи растут из одной груди, толстые, как брёвна. По хребту алый гребень, на брюхе костяные щитки, рога загнуты назад.'
-    heads = (((-9, 3), (-18, -12), (-25, -21), .84), ((-1, 0), (-3, -22), (3, -40), .9), ((5, 3), (20, -6), (13, -18), 1.04))
+    # шеи от дальней к передней: (низ, изгиб, голова, размер); наклон голов; какие темнее; насколько приоткрыта пасть у задних
+    heads = (((-11, 0), (-8, -18), (-23, -29), .86), ((-3, 0), (9, -20), (1, -42), .94), ((5, 3), (20, -6), (13, -18), 1.04)); look_ = (-8, -2, 6); far_ = (0,); gape = (.3, .16, .2, .1)
+    def behind(self, a, p):
+        n = len(self.heads); a.use('back')
+        with a.at(self.piv[0] + p.hx * .6, self.piv[1] + p.hy + p.fall * 4, p.ha * .7 * (1 - p.fall) + 14 * p.fall): [self.one(a, p, i, h, n) for i, h in enumerate(self.heads[:-1])]
+    def head(self, a, p): n = len(self.heads); self.one(a, p, n - 1, self.heads[-1], n)
+    def deco(self, a, p, i): pass
     def tails(self, a, p):
         s = p.sway; pts = [(6, 1), (-3, 7), (-11, 5), (-14 + s, -4), (-9 + s * 1.6, -11), (-12 + s * 2, -16)]
         for i, w in enumerate((13, 10.6, 8, 5.6, 3.4)): a.L(self.mat, w, *pts[i], *pts[i + 1], vol=2)
@@ -743,23 +697,50 @@ class NovGidra(Hydra):
         I = [(l[0] * .97 + r[0] * .03, l[1] * .97 + r[1] * .03) for l, r in zip(L, R)]; J = [(l[0] * .62 + r[0] * .38, l[1] * .62 + r[1] * .38) for l, r in zip(L, R)]
         a.P(self.pale, *[z for q in I[1:] + J[:0:-1] for z in q], vol=1, ink=False, lift=0 if front else -1); [a.l(self.pale, 0, 1.1, *I[i], *J[i]) for i in range(2, 10)]
     def one(self, a, p, i, h, n):
-        b, c, t, s = h; w = math.sin(p.t * 6.28 + i * 2.1) if p.pose in ('idle', 'walk') else 0; F = i == n - 1; x, y = t[0] + w * 1.3, t[1] + .8 * w; j = max(p.jaw * (1 if F or p.pose == 'skill' else .6), .3 if i == 0 else .16 if i == 1 else 0); q = (-12, -4, 6)[i]
-        if p.pose in ('attack', 'skill'): r = max(0, p.dx) * (.7, .6, .35)[i]; x += r; y += r * (.9, .8, .2)[i]; q += r * (1.4, 1.2, .3)[i]
-        if p.fall: y = lerp(y, (3, -3, 4)[i], p.fall); x = lerp(x, (-20, 2, 15)[i], p.fall); c = (lerp(c[0], (b[0] + x) / 2, p.fall), lerp(c[1], (-9, -13, -5)[i], p.fall)); q *= 1 - p.fall
-        m = self.dark if i == 0 else self.mat; self.neck_(a, m, b, (c[0] + w * .7, c[1]), (x - 1, y + 3), 14.4 * s, 9.4 * s, F)
+        b, c, t, s = h; w = math.sin(p.t * 6.28 + i * 2.1) if p.pose in ('idle', 'walk') else 0; F = i == n - 1; x, y = t[0] + w * 1.3, t[1] + .8 * w; j = max(p.jaw * (1 if F or p.pose == 'skill' else .6), 0 if F else self.gape[i % 4]); q = self.look_[i]; g = i / (n - 1)
+        if p.pose in ('attack', 'skill'): r = max(0, p.dx) * (.75 - .4 * g); x += r; y += r * (1 - .8 * g); q += r * (1.5 - 1.2 * g)
+        if p.fall: y = lerp(y, 4 if F else -3 - 3 * (i % 2), p.fall); x = lerp(x, -20 + 35 * g, p.fall); c = (lerp(c[0], (b[0] + x) / 2, p.fall), lerp(c[1], -5 if F else -13, p.fall)); q *= 1 - p.fall
+        m = self.dark if i in self.far_ else self.mat; self.neck_(a, m, b, (c[0] + w * .7, c[1]), (x - 1, y + 3), 14.4 * s, 9.4 * s, F)
         with a.at(x, y, q, s):
             for k in (0, 1): a.S('antler', -2 - k * 3, -6 + k * 3, 1.6 - k * 3, -8.4 + k * 3, -6 - k * 2, -15 + k * 5, -14 - k, -16 + k * 7, -9 - k, -10 + k * 5, vol=2)       # рога назад
             with a.at(0, 2, 36 * j): a.S(m, -3, -1.6, 9, -2, 15, -2.6, 16, .6, 9, 4, -1, 4.6, vol=2); a.l(self.pale, 2, 1.6, 0, 3.6, 8, 3.2, 14, .6); [a.P('white', X - 1.2, -1.4, X + 1.2, -1.4, X + .3, -5, vol=0) for X in (13, 9, 5)] if j > .12 else None
             if j > .12: a.P('wine', 0, 0, 16, -1.4, 13.4, 1.6 + 7.6 * j, 2, 3 + 3 * j, vol=0, ink=False); a.L('red', 1.8, 3, 2.4 + 2 * j, 9, 2 + 4.4 * j, 13.6, .6 + 5 * j, vol=0, ink=False)
             a.S(m, -7, 3.4, -8, -4, -3, -9.6, 4, -9.4, 9, -7, 16, -7.4, 19.6, -4.4, 18.6, -.6, 9, .8, 1, 4.6, vol=4)
             a.S(m, 2, -9.6, 8, -10.4, 11.4, -7, 6, -6.4, vol=1, lift=1); a.tone(K, 0, 17, -5, 17.8, -5); [a.P('white', X - 1.3, -.8, X + 1.3, -.8, X + .2, 3.4 + (X > 14), vol=0) for X in (16, 12, 8)]
-            a.S(self.fin, -4, 1, -11, 4, -10, -2, -14, -4, -6, -6, -2, -3, vol=2); eye(a, p, 6.6, -5, self.eyes, 1.05); a.l(K, 0, 1.6, 3.4, -8, 9.6, -6.4); a.l(m, 4, 1.3, -3, -7.6, 2, -8.2)
+            a.S(self.fin, -4, 1, -11, 4, -10, -2, -14, -4, -6, -6, -2, -3, vol=2); eye(a, p, 6.6, -5, self.eyes, 1.05); a.l(K, 0, 1.6, 3.4, -8, 9.6, -6.4); a.l(m, 4, 1.3, -3, -7.6, 2, -8.2); self.deco(a, p, i)
+
+
+class StarayaGidra(Gidra):
+    id, name, tier = 'staraya_gidra', 'Старая гидра', 4; tall = True; size = .745; scale = 1.82; mat = 'nold'; dark = 'nold2'; pale = 'dgold'; fin = 'nrust'; eyes = 'flame'; lw = (16, 11)
+    look = 'Пять голов, спина поросла мхом и ракушками, морды в шрамах. На месте одной срубленной головы когда-то выросли две.'
+    heads = (((-14, 1), (-13, -16), (-30, -24), .7), ((-9, 0), (-4, -22), (-20, -41), .76), ((-3, -1), (13, -26), (1, -54), .8), ((1, 0), (17, -20), (14, -36), .82), ((5, 3), (20, -4), (14, -14), 1)); look_ = (-10, -8, -2, 2, 8); far_ = (0, 2)
+    def over(self, a, p):
+        Gidra.over(self, a, p); a.S('nmoss', 7, 42, 13, 35, 23, 30, 33, 28.6, 29, 33, 31, 37, 25, 35, 22, 41, 18, 38, 14, 45, 11, 41, vol=2)
+        [(a.E('linen', x, y, 2.2, 1.9, vol=1), a.l('snout', 1, 1, x - 1, y - 1, x, y + 1.4)) for x, y in ((12, 50), (18, 52), (15, 46.6))]
+    def deco(self, a, p, i): i in (1, 4) and a.l('nbel', 4, 1.4, 9, -7.6, 12.4, -1.6); i in (0, 2, 3) and a.S('nmoss', -6, -4, -3, -9, 3, -9.4, 0, -6, -3, -3, vol=1); i == 4 and [a.P('antler', x - 1.2, 4.4, x + 1.4, 4, x - 1, 9, vol=1) for x in (2, 5.4)]
+
+
+class YadGidra(Gidra):
+    id, name, tier, skill = 'yadovitaya_gidra', 'Ядовитая гидра', 4, 'Три головы'; size = .765; scale = 1.72; mat = 'nven'; dark = 'nven2'; pale = 'nvbel'; fin = 'slime'; eyes = 'lime'; lw = (16, 11); far = (1,); land = 4; smear = 'slime'
+    look = 'Лиловая чешуя, под челюстями раздутые ядовитые мешки, с клыков капает зелёный яд. Кусает сразу троих, и каждому хватает.'
+    def over(self, a, p): Gidra.over(self, a, p); [a.E('slime', x, y, r, r, vol=1, lift=0) for x, y, r in ((14, 43, 2.8), (21, 39, 3.4), (17, 50, 2.4), (28, 44, 2.6), (25, 50, 2))]
+    def deco(self, a, p, i): a.E('slime', 2.6, 7, 4.6, 4, vol=2); a.E('white', 1.4, 5.6, 1, .8, vol=0, ink=False); t = (p.t + i / 3) % 1; a.E('slime', 16.4, 3.4 + 8 * t, 1.7 * (1 - t) + .5, 2.2 * (1 - t) + .5, vol=0, ink=False, lift=1)
+    def act(self, way='side'):
+        ks = self.strike('side'); out = []
+        for i, j in enumerate((0, 1, 2, 3, 4, 4, 5, 5, 6, 7)): k = dict(ks[j]); k.update(pose='skill', f=i, t=i / 9, dy=0, bite=0, k=1 if i < 8 else .4, jaw=max(k['jaw'], .7) if 2 <= i <= 6 else k['jaw']); out.append(k)
+        return out
+    def fx(self, a, p):
+        X = bows.tx(self); g = p.f - 4
+        if p.cast != 1 and g >= 0:
+            jaws(a, X, 38, min(1, (g + 1) / 2), 'slime', 1.1, 'vhydra')
+            for i in range(9): t = (g + i % 3 * .6) / 5; 0 < t < 1 and a.E('slime', X + (i - 4) * 6 * (1 + t * .5), 40 + 22 * t * t - 9 * t + i % 2 * 3, 3 * (1 - t) + 1, 3 * (1 - t) + 1, vol=1, ink=False, lift=1)
+            g >= 1 and a.S('slime', X - 5 * min(5, g + 1), 62, X, 57, X + 5 * min(5, g + 1), 62, X, 67, vol=1, ink=False)
 
 
 # ================================================================== сборка
-ALL = [Volk, Materyy, Staryy, Lovchiy, Volkodav, Lyutyy, Vozhak, Belyy, Kaban, Sekach, Boevoy, Klyk, Medved, Buryy, BoevoyM, Strazh, Shatun, Los, StaryyLos, BoevoyLos, Molodoy, Vzroslyy, Ognennyy, Ledyanoy, Gidra, StarayaGidra, YadGidra, NovGidra]
+ALL = [Volk, Materyy, Staryy, Lovchiy, Volkodav, Lyutyy, Vozhak, Belyy, Kaban, Sekach, Boevoy, Klyk, Medved, Buryy, BoevoyM, Strazh, Shatun, Los, StaryyLos, BoevoyLos, Molodoy, Vzroslyy, Ognennyy, Ledyanoy, Gidra, StarayaGidra, YadGidra]
 LINES = [['Волки', 'volk materyy_volk staryy_volk lovchiy_volk volkodav lyutyy_volk vozhak belyy_vozhak'], ['Кабаны', 'kaban sekach boevoy_kaban zhelezny_klyk'], ['Медведи', 'medved buryy_velikan boevoy_medved medved_strazh medved_shatun'],
-         ['Лоси', 'los staryy_los boevoy_los'], ['Драконы', 'molodoy_drakon vzroslyy_drakon ognennyy_drakon ledyanoy_drakon'], ['Гидры', 'gidra staraya_gidra yadovitaya_gidra'], ['Новая гидра, на оценку', 'gidra_novaya']]
+         ['Лоси', 'los staryy_los boevoy_los'], ['Драконы', 'molodoy_drakon vzroslyy_drakon ognennyy_drakon ledyanoy_drakon'], ['Гидры', 'gidra staraya_gidra yadovitaya_gidra']]
 PARENT = dict(materyy_volk='volk', staryy_volk='materyy_volk', lovchiy_volk='volk', volkodav='lovchiy_volk', lyutyy_volk='lovchiy_volk', vozhak='volk', belyy_vozhak='vozhak', sekach='kaban', boevoy_kaban='kaban', zhelezny_klyk='boevoy_kaban', buryy_velikan='medved', boevoy_medved='medved',
               medved_strazh='boevoy_medved', medved_shatun='boevoy_medved', staryy_los='los', boevoy_los='los', vzroslyy_drakon='molodoy_drakon', ognennyy_drakon='molodoy_drakon', ledyanoy_drakon='molodoy_drakon', staraya_gidra='gidra', yadovitaya_gidra='gidra')
 TITLE, START = 'Приручённые звери', 'volk'

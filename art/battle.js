@@ -22,6 +22,7 @@ const RULES={
  tolstosum:{m:'hit',gold:.02},denezhny_meshok:{m:'act',cd:3,x:1,strike:1,spend:.25},zolotoy_baron:{m:'hit',gold:.05},
  // Лучник
  arbaletchik:{m:'hit',pierce:.5,reload:1},tyazhely_arbaletchik:{m:'act',self:[ST('shield',0,{pavise:1})]},snayper:{m:'hit',pierce:.5,reload:1,vs:1.5},
+ osadnyy_strelok:{m:'hit',shove:1},ballistariy:{m:'hit',pierce:.5,reload:1,xs:[1,.7]},master_ballisty:{m:'act',cd:3,x:1,pierce:.5,strike:1},
  volny_strelok:{m:'act',x:.6,strike:1},lesnoy_strelok:{m:'pass',ambush:1},lesnoy_ataman:{m:'hit',xs:[1,.7],loot:10},korol_lesa:{m:'pass',ambushAll:1},
  yadovity_strelok:{m:'hit',st:[POISON(2,{pct:.05})]},otravitel:{m:'act',x:.7,strike:1},gadyuka:{m:'hit',st:[POISON(2,{pct:.1})]},aspid:{m:'hit',st:[ST('curse',2,{pct:.05})]},
  okhotnik:{m:'pass',beast:.2},sledopyt:{m:'pass',on:1,see:3,st:[POISON(2,{flat:4})]},eger:{m:'pass',on:1,see:3,spread:1,st:[POISON(2,{flat:4})]},lovchiy:{m:'act',x:1,strike:1,st:[ST('trap',1,{move:-2})]},master_okhoty:{m:'pass',beast:.3},

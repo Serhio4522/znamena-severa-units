@@ -16,7 +16,7 @@ HERO = dict(mag='Герой Маг', paladin='Герой Паладин', luchni
 PLUS = dict(**HERO, peasant='Крестьянин', militia='Ополченец', church='Церковь', shepherd='Пастух')      # у них способности без своих картинок, всё о них в folk/cards.py
 BETA = ('luchnik', 'skelet', 'giant', 'merchant', 'beast')              # автор ещё обсудит эти модельки: под каждой стоит «бета»
 DONE = ('ce_svyatoy_voitel',)      # утверждённые автором внутри этих веток: без «беты»
-WAIT = dict(beast='zhelezny_klyk molodoy_drakon vzroslyy_drakon ognennyy_drakon ledyanoy_drakon gidra staraya_gidra yadovitaya_gidra gidra_novaya'.split())      # в этих ветках «бета» осталась только у перечисленных
+WAIT = dict(beast='zhelezny_klyk molodoy_drakon vzroslyy_drakon ognennyy_drakon ledyanoy_drakon gidra staraya_gidra yadovitaya_gidra'.split())      # в этих ветках «бета» осталась только у перечисленных
 
 
 PIX = {}; KEEP = Path(tempfile.gettempdir()) / 'znamena_page'; KEEP.mkdir(exist_ok=True)
@@ -144,7 +144,7 @@ def build():
         ids = {u['name']: u['id'] for u in b['units']}
         for u in b['units']: u.update(st[b['id'], u['name']]); u['kind'] = oldrules.KIND.get(u['id']); u['ab'] = buttons(b['id'], u, ids); u['hits'] = skills.hits(u['skills']); u.pop('second', None)
     snd = plus(data); CR = crits(data)
-    page = (ART / 'app.html').read_text(encoding='utf8').replace('/*BATTLE*/', (ART / 'battle.js').read_text(encoding='utf8')).replace('/*POWERS*/', js('powers')).replace('/*CRITACTS*/', js('critacts')).replace('/*PROPS*/{}', json.dumps(props())).replace('/*PROPPICS*/{}', json.dumps({p.stem: url(p) for p in sorted((ART / 'hero').glob('props_*.png'))})).replace('/*PROPPIC*/', url(ART / 'hero' / 'props.png'))
+    page = (ART / 'app.html').read_text(encoding='utf8').replace('/*BATTLE*/', (ART / 'battle.js').read_text(encoding='utf8')).replace('/*POWERS*/', 'const SEAGL=' + json.dumps((ART / 'hero' / 'sea.glsl').read_text(encoding='utf8'), ensure_ascii=False) + ';\n' + js('powers')).replace('/*CRITACTS*/', js('critacts')).replace('/*PROPS*/{}', json.dumps(props())).replace('/*PROPPICS*/{}', json.dumps({p.stem: url(p) for p in sorted((ART / 'hero').glob('props_*.png'))})).replace('/*PROPPIC*/', url(ART / 'hero' / 'props.png'))
     for a, v in (('/*ICONPIC*/', url(ART / 'icons' / 'icons.png')), ('/*ICONS*/{}', (ART / 'icons' / 'icons.json').read_text(encoding='utf8')), ('/*TRAPPIC*/', url(ART / 'trapper' / 'traps.png')), ('/*TRAPS*/{}', (ART / 'trapper' / 'traps.json').read_text(encoding='utf8')), ('/*FXPIC*/', url(ART / 'fx' / 'fx.png')), ('/*BIRDPIC*/', url(ART / 'fx' / 'birds.png')), ('/*CRITS*/{}', json.dumps(CR)), ('/*FX*/{}', (ART / 'fx' / 'fx.json').read_text(encoding='utf8')), ('/*DUMMY*/', url(ART / 'dummy' / 'dummy.png')), ('/*DATA*/[]', json.dumps(data, ensure_ascii=False)), ('/*SOUND*/{}', json.dumps(sound(snd), ensure_ascii=False))): page = page.replace(a, v)
     for o in ([Path(os.environ['PAGE_OUT'])] if os.environ.get('PAGE_OUT') else (OUT, COPY)): o.parent.mkdir(exist_ok=True); o.write_text(page, encoding='utf8')
     print(OUT.name, 'готов, бойцов:', sum(len(b['units']) for b in data))

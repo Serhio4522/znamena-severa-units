@@ -19,6 +19,7 @@ for i in ('tolstosum', 'denezhny_meshok'): u(i, 'blow', 1, 'coin')
 u('zolotoy_baron', 'blow', 1, 'fist')
 # Лучник
 u('arbaletchik', 'shot', 4, 'pierce'); u('tyazhely_arbaletchik', 'self', icon='shield', st=[('shield', 0)]); u('snayper', 'shot', 6, 'mark')
+u('osadnyy_strelok', 'shot', 4, 'fist', foe='push'); u('ballistariy', 'shot', 5, 'pierce', line=2); u('master_ballisty', 'shot', 6, 'pierce', line=9, foe='push')
 u('volny_strelok', 'shot', 4, 'arrow2', n=2); u('lesnoy_strelok', 'self', icon='leaf', st=[('leaf', 0)]); u('lesnoy_ataman', 'shot', 4, 'pierce', line=2); u('korol_lesa', 'around', 9, 'leaf', [('leaf', 0)], ally=1)
 u('yadovity_strelok', 'shot', 4, 'poison', [('poison', 2)]); u('otravitel', 'shot', 4, 'arrow3', [('poison', 2)], n=3); u('gadyuka', 'shot', 4, 'poison', [('poison', 2)]); u('aspid', 'shot', 4, 'curse', [('curse', 2)])
 u('okhotnik', 'shot', 4, 'paw'); u('sledopyt', 'self', icon='eye'); u('eger', 'self', icon='eye'); u('lovchiy', 'shot', 4, 'trap', [('trap', 1)]); u('master_okhoty', 'shot', 4, 'paw')
@@ -77,7 +78,7 @@ u('s_shut_plut', 'gaze', 3, 'crown'); u('s_shut_kanatokhodets', 'blow', 1, 'wind
 # Остальные старые способности (Торг, Нежить, Бесплотный, Охота, Удача и такие же) работают сами, движения у них нет
 SECOND = dict(
     zolotoy_baron='denezhny_meshok', aspid='otravitel', gadyuka='otravitel', korol_lesa='lesnoy_ataman', lesnoy_ataman='lesnoy_strelok', lesnoy_strelok='volny_strelok', master_okhoty='lovchiy', otravitel='yadovity_strelok',
-    snayper='tyazhely_arbaletchik', tyazhely_arbaletchik='arbaletchik', yadovity_strelok='volny_strelok', chumnoy_strelok='kostyanoy_strelok', kostyanoy_koloss='kostyanoy_golem', kostyanoy_strazh='kostyanoy_latnik',
+    snayper='tyazhely_arbaletchik', osadnyy_strelok='arbaletchik', ballistariy='osadnyy_strelok', master_ballisty='ballistariy', tyazhely_arbaletchik='arbaletchik', yadovity_strelok='volny_strelok', chumnoy_strelok='kostyanoy_strelok', kostyanoy_koloss='kostyanoy_golem', kostyanoy_strazh='kostyanoy_latnik',
     kostyanoy_titan='kostyanoy_golem', myortvy_strelok='kostyanoy_strelok', povelitel_uzhasa='kostyanoy_latnik', prizrachny_strelok='kostyanoy_strelok', rytsar_smerti='kostyanoy_latnik', vechny_strazh='kostyanoy_strazh',
     vestnik_chumy='kostyanoy_strelok', banshi='prizrak', dukh_buri='buynyy_dukh', dukh_roda='predok', dukh_zimy='moroznyy_prizrak', gnevnyy_dukh='buynyy_dukh', ledyanoy_prizrak='moroznyy_prizrak', neupokoennyy='buynyy_dukh',
     oderzhimyy_dukh='buynyy_dukh', plakalshchitsa='prizrak', velikiy_predok='predok', vestnitsa_smerti='prizrak', goliaf='gruda_myshts', gruda_myshts='shipasty_gromila', kamnekat='bouler', kostolom='zhelezny_krushitel',

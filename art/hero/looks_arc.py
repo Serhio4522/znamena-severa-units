@@ -47,7 +47,13 @@ def apelt(m='grey', eye='amber', hair='hair', kind='wolf', glow=None):
         [a.P('white', x, 20, x + 2.4, 20, x + 1.2, 23.4, vol=0) for x in (28.6, 35)]
     return f
 def acrown(m='gold', gem='ruby', sp=THREE, dy=-3): return lambda a, p, u: _at(a, p, u, 0, dy, circlet(m, gem, sp))
-def antlers(m='wood', L=1.): return lambda a, p, u: [a.L(m, 2.6, *[v for x, y in ((8, 9), (12, 1), (18, -6), (17, -13)) for v in (31 + k * x * L, 9 + (y - 9) * L)], vol=1) or a.L(m, 2, 31 + k * 13 * L, 9 - 10 * L, 31 + k * 8 * L, 9 - 17 * L, vol=1) or a.L(m, 2, 31 + k * 18 * L, 9 - 14 * L, 31 + k * 24 * L, 9 - 19 * L, vol=1) for k in (-1, 1)] and None
+def antlers(m='wood', L=1.):
+    """рога растут из самой макушки и ненамного выше головы: корень толстый, на каждом три коротких отростка"""
+    def f(a, p, u):
+        for k in (-1, 1):
+            X = lambda x: 31 + k * (x if x < 9 else 8 + (x - 8) * L); Y = lambda y: 9 + (y - 9) * L
+            a.L(m, 4.2, X(8), Y(9), X(12), Y(3.4), vol=1); a.L(m, 3.2, X(12), Y(3.4), X(16.6), Y(-1), X(16.4), Y(-6), vol=1); a.L(m, 2.4, X(12), Y(3.4), X(10), Y(-2.6), vol=1); a.L(m, 2.4, X(16), Y(-.6), X(20.4), Y(-3.4), vol=1)
+    return f
 def plume(m='red', L=26, s=1.05, pin='gold'): return lambda a, p, u: (_at(a, p, u, 20, 10, lambda a, p, u: feather(a, 0, 0, L, m, s, p.sway)), a.E(pin, 21.6, 11.4, 3.2, 3.2, vol=1)) and None
 def lens(m='gold', col='ruby'): return lambda a, p, u: (a.E(m, 38, 24.6, 5, 5, vol=1), a.E(col, 38, 24.6, 3, 3, vol=0, ink=False, lift=1), a.tone('white', 4, 37, 23.6), a.l(m, 1, 1.4, 43, 23, 47, 20)) and None
 # ---- звери рядом
@@ -144,7 +150,29 @@ add('bystraya', 'Быстрая рука', 2, 'Рукава обрезаны, в
 add('skorostrel', 'Скорострел', 3, 'Плащ короткий, за спиной веер из стрел. Пока моргнёшь, трёх уже нет.', quick, cloth='red', trim='gold', cape_='dawnc', tint='dawnc', helm_=ahat('red', 'gold', 'ginger'), top=plume('white', 26, 1.), backs=lambda a, p, u: [_arrow(a, 31, 40, q, 'gold') for q in (-62, -42, -22, 22, 42, 62)] and None, fl=('gold', 'red', 'gold'), wpn=abow('gold', 'red', 'ruby', 22, 9.6))
 def _arrow(a, x, y, q, m):
     with a.at(x, y, q): shaft(a, -40, 0, 40, 'wood', 'steel', m, 'red', 1.1); a.P(m, -3, -40, 3, -40, 3, -33, 0, -35, -3, -33, vol=1)
-add('groza', 'Гроза стрел', 4, 'На плаще нашиты молнии, в туче над головой гремит. Стреляет вверх, а падает на всех.', skyshot, cloth='navy', trim='glow', cape_='storm', tint='glow', metal='gold', pads_='gold', helm_=ahood('storm', 'glow', 'ginger', None, 'glow'), top=acrown('gold', 'amber', FIVE, -5), backs=lambda a, p, u: (a.S('grey', 2, 8, 6, -4, 15, -8, 22, -15, 33, -17, 43, -12, 52, -8, 59, 1, 58, 9, 45, 12, 31, 9, 15, 12, vol=4), [a.P('glow', x, 10, x + 5, 10, x + 2, 18, x + 5, 18, x - 2, 30, x + 1, 20, x - 2, 20, vol=0) for x in (6, 52)]) and None, fl=('gold', 'white', 'gold'), wpn=abow('gold', 'glow', 'amber', 26, 11, 4.6, 'glow'))
+def _calm(u):
+    """стойка подлиннее обычной: туча клубится и поливает. В кадре «моргнул» глаза не закрываются, а бьёт молния: игра вставляет его раз в несколько секунд"""
+    import bows; ks = bows.idle(u); out = []
+    for i in range(8):
+        t = i / 8; w = math.sin(t * math.tau); k = dict(ks[0]); k.update(bob=.7 + .7 * w, hand=(u.hand[0], u.hand[1] + .8 * math.sin(t * math.tau - .7)), off=(u.off[0], u.off[1] + .8 * math.sin(t * math.tau - .7)), wa=u.wa + 1.5 * w, sway=w, hang=180 + 5 * w, blink=i == 5, t=t); out.append(k)
+    return out
+def _bolt(a, pts, w=3.4):
+    a.l('amber', 3, w + 1.6, *pts); a.l('glow', 4, w * .6 + .6, *pts)
+def storm(a, p, u):
+    """живая туча: клубы плавают вразнобой, из-под неё идёт дождь, внутри мерцает. В миг выстрела и раз в несколько секунд бьёт молния"""
+    zap = p.blink or getattr(p, 'shot', 0); p.blink = False; t = p.t * math.tau; W = lambda i, r=1.2: r * math.sin(t + i * 1.9)
+    for i, x in enumerate((-2, 4, 10, 17, 46, 52, 58, 63)):                                  # дождь по обе стороны от стрелка
+        for z in (0, .5): v = (p.t * 2 + i * .37 + z) % 1; y = 11 + 46 * v; a.l('ice', 3 if i % 2 else 4, 1.2, x - 1.6 * v, y, x - 1.6 * v - 1, y + 4.4)
+        v = (p.t * 2 + i * .37) % 1; v < .25 and a.l('ice', 4, 1, x - 4, 59.6, x + 1, 59.6)
+    if zap:
+        _bolt(a, [6, 8, 1, 21, 6, 23, -2, 39, 3, 41, -4, 58]); _bolt(a, [1, 21, -5, 28], 2); _bolt(a, [56, 8, 61, 22, 56, 25, 63, 40, 58, 43, 65, 58]); _bolt(a, [61, 22, 67, 30], 2)
+        for x in (-4, 65): a.star(x, 58, 'glow', 2); [a.tone('amber', 4, x + q, 56 - abs(q) * .4) for q in (-5, 5, -8, 8)]
+    for i, (x, y, r) in enumerate(((6, 3, 8), (16, -6, 9), (28, -12, 10), (41, -9, 10), (52, -2, 9), (59, 5, 7))): a.E('grey', x + W(i), y + W(i + 2, .8), r, r * .8, vol=3, lift=1 if zap else 0)
+    a.S('storm', -1 + W(1), 8, 4, 2, 58, 2, 66 + W(3), 8, 58, 13 + W(2, .7), 45, 11, 31, 14, 15, 11, 5, 13 + W(4, .7), vol=2, lift=-1)
+    for i, (x, y, r) in enumerate(((11, 4, 6), (50, 5, 6.4), (22, -4, 6), (46, -4, 5.6))): a.E('storm', x + W(i + 4, 1.6), y + W(i, .7), r, r * .66, vol=2, ink=False, lift=1 if zap else 0)
+    f = round(p.t * 8) % 8                                                                   # зарница внутри
+    if zap or f in (2, 3): x = 9 if f == 2 else 53; [a.l('glow', 4 if zap else 3, 1.6, X - 5, 7, X, 3.6, X + 1, 7.6, X + 6, 5) for X in ((9, 53) if zap else (x,))]
+add('groza', 'Гроза стрел', 4, 'На плаще нашиты молнии, в туче над головой гремит. Стреляет вверх, а падает на всех.', skyshot, cloth='navy', trim='glow', cape_='storm', tint='glow', metal='gold', pads_='gold', helm_=ahood('storm', 'glow', 'ginger', None, 'glow'), top=acrown('gold', 'amber', FIVE, -5), backs=storm, still=_calm, fl=('gold', 'white', 'gold'), wpn=abow('gold', 'glow', 'amber', 26, 11, 4.6, 'glow'))
 add('steregushchiy', 'Стерегущий', 3, 'Спит вполглаза. На плече сова, на плаще колокольчики: чужой шаг слышит первым.', quick, cloth='brown', trim='dgold', cape_='dfur', tint='amber', helm_=ahood('brown', 'dgold', 'hair'), side=lambda a, p, u: owl(a, 9, 25, .95, p), fl=('fur', 'brown', 'fur'), wpn=abow('wood', 'dgold', 'amber', 23))
 add('nacheku', 'Всегда начеку', 4, 'Глаза на плаще открыты, даже когда его собственные закрыты. Стрела уже на тетиве.', quick, cloth='dusk', trim='amber', cape_='dusk', tint='amber', metal='gold', helm_=ahood('dusk', 'amber', 'coal', 'black', 'amber'), top=acrown('gold', 'amber', ()), backs=lambda a, p, u: [(a.S('dusk', x - 7, y, x, y - 5, x + 7, y, x, y + 5, vol=1), a.E('amber', x, y, 3.2, 3.2 if not (p.blink and i % 2) else .8, vol=0, ink=False, lift=1), a.tone(K, 0, x - .5, y - 1, x - .5, y)) for i, (x, y) in enumerate(((3, 8), (6, 24), (58, 6), (57, 22), (17, -7), (45, -8)))] and None, side=lambda a, p, u: owl(a, 9, 27, .95, p, 'dusk', 'amber'), fl=('gold', 'black', 'gold'), wpn=abow('gold', 'amber', 'amber', 25, 10, 4.6))
 
@@ -158,7 +186,7 @@ def _smoke(a, p, m, n, h=40):
     for i in range(n): t = (p.t + i / n) % 1; a.E(m, 31 + (30 - 6 * t) * (1 if i % 2 else -1) + 3 * math.sin(t * 6 + i), 58 - h * t, 2 + 5 * math.sin(math.pi * t), 2 + 4 * math.sin(math.pi * t), vol=2, ink=False)
     a.img[(a.img[..., 3] > 0) & ~was, 3] = 150
 add('nevidimyy', 'Невидимый стрелок', 3, 'Под капюшоном темно, и только глаза выдают, что там кто-то есть.', ambush, **sm, cloth='black', cape_='dusk', rag=True, helm_=ahood('dusk', 'grey', 'coal', None, 'aqua', True, True), around=lambda a, p, u: _smoke(a, p, 'dusk', 6), fl=('grey', 'black', 'grey'), wpn=abow('black', 'grey', 'aqua', 24, 9.6, 3.6, 'grey'))
-add('prizrak_chashchi', 'Призрак чащи', 4, 'Рога, туман и два зелёных огня. Охотники рассказывают о нём, но никто не описал.', ambush, cloth='teal', trim='ecto', cape_='green', tint='ecto', rag=True, metal='ecto', helm_=ahood('green', 'ecto', 'coal', None, 'ecto', False, True), top=antlers('bone', 1.05), around=lambda a, p, u: _smoke(a, p, 'ecto', 8, 52), neck=lambda a, p, u: [a.S('lime', 31 + k * x, 36, 31 + k * (x + 5), 31, 31 + k * (x + 6), 38, vol=1) for k in (-1, 1) for x in (5, 11)] and None, head_='ecto', fl=('ecto', 'green', 'ecto'), wpn=abow('bone', 'ecto', 'soul', 27, 10.6, 4.4, 'ecto', exleaf('ecto')))
+add('prizrak_chashchi', 'Призрак чащи', 4, 'Рога, туман и два зелёных огня. Охотники рассказывают о нём, но никто не описал.', ambush, cloth='teal', trim='ecto', cape_='green', tint='ecto', rag=True, metal='ecto', helm_=ahood('green', 'ecto', 'coal', None, 'ecto', False, True), top=antlers('bone', .95), around=lambda a, p, u: _smoke(a, p, 'ecto', 8, 52), neck=lambda a, p, u: [a.S('lime', 31 + k * x, 36, 31 + k * (x + 5), 31, 31 + k * (x + 6), 38, vol=1) for k in (-1, 1) for x in (5, 11)] and None, head_='ecto', fl=('ecto', 'green', 'ecto'), wpn=abow('bone', 'ecto', 'soul', 27, 10.6, 4.4, 'ecto', exleaf('ecto')))
 add('lis', 'Хитрый лис', 3, 'Лисья шкура на голове и лисий хвост за спиной. Дым у него едкий, а улыбка ещё едче.', backshot, cloth='brown', trim='ginger', cape_='ginger', tint='lime', helm_=apelt('ginger', 'lime', 'ginger', 'fox'), backs=lambda a, p, u: (a.S('ginger', 16, 54, 4, 54, -4, 44 + p.sway, -3, 32 + p.sway * 2, 3, 26 + p.sway * 2, 6, 36 + p.sway, 14, 46, vol=3), a.S('white', -3, 34 + p.sway * 2, 3, 26 + p.sway * 2, 5, 34 + p.sway, 0, 37 + p.sway, vol=1)) and None, neck=lambda a, p, u: vial(a, 40, 52, 'lime', 1.) and None, fl=('ginger', 'white', 'ginger'), wpn=abow('wood', 'ginger', 'amber', 23))
 add('tuman', 'Хозяин тумана', 4, 'Туман приходит с ним и уходит с ним. Серебряная маска, плащ растворяется у колен.', backshot, cloth='white', trim='mist', cape_='mist', tint='mist', rag=True, metal='silver', helm_=ahood('mist', 'white', 'white', None, 'mist'), top=SEQ(lambda a, p, u: (a.S('silver', 21, 20, 31, 18, 44, 20, 43, 29, 35, 31, 32, 27, 29, 31, 22, 29, vol=2), [a.S(K, x - 3, 24.6, x, 22.6, x + 3, 24.6, x, 26.6, vol=0, ink=False) or a.tone('mist', 4, x, 24, x + 1, 24) for x in (26.6, 38)]) and None, acrown('silver', 'aqua', THREE, -5)), around=lambda a, p, u: _smoke(a, p, 'mist', 10, 56), head_='ice', fl=('white', 'mist', 'white'), wpn=abow('white', 'mist', 'aqua', 26, 10.4, 4.4, 'white'))
 an = dict(cloth='brown', trim='dgold', cape_='green', tint='amber')

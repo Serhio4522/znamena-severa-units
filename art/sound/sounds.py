@@ -64,6 +64,7 @@ u('zolotoy_baron', 'goldfist_big', [(.8, 'shine*.8'), (4.3, 'miss_whoosh@.55'), 
 u('luchnik', 'bow'); u('arbaletchik', 'xbow', (), 'armor')
 u('tyazhely_arbaletchik', 'xbow_heavy', [(1, 'chain*.5'), (2.6, 'shield_plant'), (5, 'arrow_impact*.7+shield_block*.8'), (6.2, 'arrow_impact*.6@1.1+shield_block*.6@1.1')], 'armor')
 u('snayper', 'xbow_long', (), 'armor')
+u('osadnyy_strelok', 'xbow_heavy', ()); u('ballistariy', 'xbow_heavy', (), 'armor'); u('master_ballisty', 'xbow_heavy', (), 'armor')
 u('volny_strelok', 'bow', ())
 u('lesnoy_strelok', 'leaf', [(1, 'leaves'), (3, 'leaves*.8@.85'), (6, 'sense*.5@1.3')])
 u('lesnoy_ataman', 'bigbow', ())
@@ -138,7 +139,7 @@ z('boar', 'tusks', kaban=(), sekach=(), boevoy_kaban=[(1, 'roar_bear*.6@1.45'), 
 z('bear', 'claws', medved=(), buryy_velikan=(), boevoy_medved=[(1, 'roar_bear@1.05'), (4, 'roar_bear*.7@.9+quake*.3@1.4')], medved_strazh=[(1, 'roar_bear*.7@.95'), (3, 'shield_plant@.9'), (4.6, 'shield_block*.8')], medved_shatun=[(.8, 'roar_bear@.85'), (3, 'claws'), (4.4, 'claws*.8@1.1+roar_bear*.6@.95')])
 z('elk', 'antlers', los=(), staryy_los=(), boevoy_los=[(1, 'giant*.5@1.6'), (3, 'step_heavy*.8@1.2'), (5.1, 'wood_hit@.75+blunt_hit')])
 z('dragon', 'dragonbite', molodoy_drakon=[(.8, 'whirlwind@1.15'), (2.8, 'whirlwind@1.1'), (5, 'whirlwind*.8')], vzroslyy_drakon=(), ognennyy_drakon=(), ledyanoy_drakon=())
-z('hydra', 'hydrabite', gidra=(), gidra_novaya=(), staraya_gidra=(), yadovitaya_gidra=[(1, 'roar_hydra*.8@1.1'), (3, 'snake_lunge'), (4, 'snake_bite+venom_splash*.6'), (4.8, 'snake_bite*.8@1.15'), (5.6, 'snake_bite*.7@.9')])
+z('hydra', 'hydrabite', gidra=(), staraya_gidra=(), yadovitaya_gidra=[(1, 'roar_hydra*.8@1.1'), (3, 'snake_lunge'), (4, 'snake_bite+venom_splash*.6'), (4.8, 'snake_bite*.8@1.15'), (5.6, 'snake_bite*.7@.9')])
 # Убийца
 a = lambda i, w, s=(), b='human': u('ub_' + i, w, s, b)
 a('nayomnik', 'steel'); a('ten', 'dagger', [(1, 'glide*.7'), (3.4, 'poof*.8@1.1')]); a('nindzya', 'katana', [(1.4, 'miss_whoosh@1.2'), (3, 'poof'), (5, 'glide*.6@1.2')]); a('nochnoy', 'dagger', [(1.2, 'glide*.6@.8'), (4.5, 'miss_whoosh@1.35'), (5.1, 'pierce*.8+flesh_hit*.8')])
@@ -158,6 +159,7 @@ def own(id, body, *r, skill=None):
     if id in U: U[id].setdefault('kw', U[id]['w']); U[id]['w'] = k                    # kw — чем бьёт на самом деле: по нему определяют тип удара
     else: u(id, k, skill or (), body)
 H, AR, HO = 'human', 'armor', 'horse'
+own('osadnyy_strelok', H, 'crank*.5@1.1', 'xbow_shot@.78+wood_hit*.35@.9', 'bolt_hit@.82+blunt_hit*.5'); own('ballistariy', AR, 'crank*.55@.95', 'xbow_shot@.7+xbow_far*.35@.9', 'bolt_hit@.74+armor_hit*.4'); own('master_ballisty', AR, 'crank*.6@.8+chain*.25', 'xbow_shot@.6+xbow_far*.5@.76', 'bolt_hit@.66+armor_hit*.5+stone_hit*.25@.9')
 # Крестьянин: вилы, топоры, молоты
 own('kr_oborvanets', H, 'miss_whoosh@1.15', 'flesh_hit@1.15'); own('kr_krestyanin', H, 'melee_swing*.7@1.2', 'pierce*.6@1.2+straw*.6'); own('kr_drovosek', H, 'melee_swing@.9', 'wood_hit@.8+claw_hit*.5')
 own('kr_yunyy_viking', H, 'melee_swing@1.05', 'light_steel@.85+wood_hit*.5@.9'); own('kr_viking', H, 'melee_swing@.9', 'claw_hit@.85+sword_clash*.6@.85'); own('kr_berserk', H, 'melee_swing@.8+roar_bear*.35@1.6', 'claws*.8@1.1+flesh_hit@.8')
@@ -213,6 +215,7 @@ for i, r, x in (('molodoy_drakon', 1.15, ''), ('vzroslyy_drakon', .85, ''), ('og
 # ---------------------------------------------------------------- умения-выстрелы: своё натяжение, выстрел и попадание, чтобы не спутать с обычной стрелой
 SS = dict(
     arbaletchik=('crank', 'xbow_shot@.72+blunt_hit*.4', 'pierce'), snayper=('crank*.6@1.3+sense*.6@1.2', 'snipe', 'pierce@1.2+light_hit*.5'),
+    osadnyy_strelok=('crank@.85', 'xbow_shot@.66+wood_hit*.5@.8', 'bolt_hit@.72+blunt_hit*.8+quake*.25@1.5'), ballistariy=('crank@.72+chain*.4', 'xbow_shot@.58+xbow_far*.7@.8', 'pierce@.8+armor_break*.5'), master_ballisty=('crank@.6+chain*.6@.8+giant*.25@1.3', 'xbow_shot@.5+explosion_big*.4@1.4+xbow_far@.66', 'pierce@.7+armor_break*.6@.85+quake*.5@1.2'),
     volny_strelok=('bow_draw@1.25', 'twin_shot', 'arrow_impact+arrow_impact*.7@1.2'), lesnoy_ataman=('hunt_horn*.7@.8', 'bow_release@.65+arrow_flight@.7', 'pierce*.8@.9+coin_bag*.7'),
     yadovity_strelok=('potions', 'poison_arrow@.75+snake_lunge*.3@.7', 'venom_splash@1.15'), otravitel=('potions@.85', 'triple_shot', 'venom_splash+venom_splash*.6@1.3'),
     gadyuka=('rattle', 'snake_lunge', 'snake_bite+venom_splash*.7@.9'), aspid=('dark_magic', 'curse_shot', 'curse_hit'),
