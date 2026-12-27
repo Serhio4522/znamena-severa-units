@@ -9,7 +9,7 @@ const FOES := [
 	{base = "hero_luchnik", name = "Лучник", tint = Color(0.9, 0.95, 0.99), col = Color("8a8aa8"), army = ["hero_luchnik_skorostrel", "snayper", "lesnoy_strelok", "lesnoy_strelok", "op_alebardist", "op_alebardist", "op_kopeyshchik"]},
 	{base = "hero_mag", name = "Маг", tint = Color(0.92, 0.99, 0.92), col = Color("6fc46a"), army = ["hero_mag_kamen", "piromant", "stuzhnik", "stuzhnik", "shaman", "op_strazhnik", "op_strazhnik", "op_strazhnik"]},
 	{base = "hero_skelet", name = "Скелет", tint = Color(0.96, 0.9, 0.99), col = Color("b98cf0"), army = ["hero_skelet_sklep", "kostyanoy_latnik", "kostyanoy_latnik", "kostyanoy_latnik", "kostyanoy_strelok", "kostyanoy_strelok"]}]
-const HIRE := {castle = ["luchnik", "op_opolchenets", "kr_kuznets"], town = ["op_opolchenets", "kupets", "shut_ulichnyy", "kr_kuznets"], village = ["kr_krestyanin", "pa_pastukh", "ce_poslushnik", "oborvanets"], church = ["ce_poslushnik", "ce_lekar", "ce_khramovnik"], tavern = ["shut_ulichnyy", "kupets", "ub_nayomnik"], camp = ["ub_nayomnik", "op_kopeyshchik", "pa_kochevnik", "oborvanets"], hut = ["uchenik_kolduna", "ogonyok"], graves = []}
+const HIRE := {castle = ["luchnik", "op_opolchenets", "kr_kuznets"], town = ["op_opolchenets", "kupets", "s_shut_ulichny_shut", "kr_kuznets"], village = ["kr_krestyanin", "pa_pastukh", "ce_poslushnik", "kr_oborvanets"], church = ["ce_poslushnik", "ce_lekar", "ce_khramovnik"], tavern = ["s_shut_ulichny_shut", "kupets", "ub_nayomnik"], camp = ["ub_nayomnik", "op_kopeyshchik", "pa_kochevnik", "kr_oborvanets"], hut = ["uchenik_kolduna", "ogonyok"], graves = []}
 const INCOME := {castle = 30, mine = 20, town = 12, mill = 8, field = 6, village = 5}
 const TAKE := ["castle", "town", "village", "church", "tavern", "camp", "tower", "gate", "mine", "mill", "field"]  # после победы место становится вашим
 const Ground := preload("res://scripts/ground.gd")
@@ -207,7 +207,7 @@ func save() -> void:
 func load_game() -> bool:
 	if not has_save():
 		return false
-	var o = JSON.parse_string(FileAccess.get_file_as_string(SAVE).replace("\"kr_goliaf\"", "\"kr_bogatyr\""))  # крестьянский Голиаф теперь Богатырь
+	var o = JSON.parse_string(FileAccess.get_file_as_string(SAVE).replace("\"kr_goliaf\"", "\"kr_bogatyr\"").replace("\"shut_ulichnyy\"", "\"s_shut_ulichny_shut\"").replace("\"shut_", "\"s_shut_").replace("\"oborvanets\"", "\"kr_oborvanets\""))  # крестьянский Голиаф теперь Богатырь
 	if not o is Dictionary or not o.has("seed"):
 		return false
 	g = o
@@ -513,7 +513,7 @@ func goods(i: int) -> Array:
 	if n and (not p.has("gday") or g.day - int(p.gday) >= 3):
 		p.gday = g.day
 		p.goods = []
-		n += int(best({glava_gildii = 2, shut_korol_vorov = 2}))
+		n += int(best({glava_gildii = 2, s_shut_korol_vorov = 2}))
 		while p.goods.size() < n:
 			var id := Items.roll(false, Items.SLOTS[p.goods.size() % 3], ["man"])  # в лавке всегда есть вещи на разные места
 			if not id in p.goods:
@@ -777,8 +777,8 @@ func fit_army(l: Array, want: float, top := 4) -> Array:
 	return l
 
 ## шайки на развилках: появляются заново, поэтому подраться и заработать можно всегда
-const BANDS := [["volk", "volk", "volk"], ["skelet", "skelet", "skelet_luchnik"], ["ub_nayomnik", "op_opolchenets", "luchnik"], ["kaban", "volk", "volk"], ["skelet_voin", "ogonyok"], ["ub_nayomnik", "shut_ulichnyy", "luchnik"], ["volk", "volk", "volk", "volk"]]
-const WEAK := [["kr_krestyanin", "pa_pastukh"], ["ub_nayomnik", "luchnik"], ["skelet", "skelet"], ["op_opolchenets", "luchnik"], ["ogonyok", "ogonyok", "ogonyok"], ["shut_ulichnyy", "ub_nayomnik"], ["volk"], ["kaban"], ["skelet", "skelet_luchnik"], ["pa_pastukh", "volk"]]
+const BANDS := [["volk", "volk", "volk"], ["skelet", "skelet", "skelet_luchnik"], ["ub_nayomnik", "op_opolchenets", "luchnik"], ["kaban", "volk", "volk"], ["skelet_voin", "ogonyok"], ["ub_nayomnik", "s_shut_ulichny_shut", "luchnik"], ["volk", "volk", "volk", "volk"]]
+const WEAK := [["kr_krestyanin", "pa_pastukh"], ["ub_nayomnik", "luchnik"], ["skelet", "skelet"], ["op_opolchenets", "luchnik"], ["ogonyok", "ogonyok", "ogonyok"], ["s_shut_ulichny_shut", "ub_nayomnik"], ["volk"], ["kaban"], ["skelet", "skelet_luchnik"], ["pa_pastukh", "volk"]]
 func band(i: int) -> Array:
 	return (WEAK if cap(i) == 1 else BANDS).pick_random().duplicate()
 # ---------------------------------------------------------------- тихие места: после победы там никто не появляется
@@ -889,7 +889,7 @@ func _guard(kind: String, i: int) -> Array:
 		"church":
 			return ["skelet", "skelet", "skelet_luchnik"] + (["prizrak"] if h > 2 else [])
 		"tavern":
-			return ["ub_nayomnik", "shut_ulichnyy", "ub_nayomnik", tierless("jester", t.call(0))]
+			return ["ub_nayomnik", "s_shut_ulichny_shut", "ub_nayomnik", tierless("jester", t.call(0))]
 		"camp":
 			return [tierless("assassin", t.call(1)), "op_kopeyshchik", "ub_nayomnik", "pa_kochevnik"]
 		"tower":
@@ -935,7 +935,7 @@ func stock(i: int) -> Array:
 					id = kk.pick_random()
 				p.stock.append(id)
 		if k == "village" and g.squad.size() < 3:
-			p.stock.append("oborvanets")
+			p.stock.append("kr_oborvanets")
 	return p.stock
 
 func hire(i: int, n: int) -> String:
@@ -961,7 +961,7 @@ func add(id: String) -> void:
 	rows()
 
 func price(id: String) -> int:
-	if id == "oborvanets" and alive().size() <= 1 and g.gold < 30:
+	if id == "kr_oborvanets" and alive().size() <= 1 and g.gold < 30:
 		return 0
 	return roundi(D.units[id].hire * cheap())
 

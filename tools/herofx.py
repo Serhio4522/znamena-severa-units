@@ -43,7 +43,8 @@ for key, r in R.items():
             if l: x = sum(a for a, _ in l) / len(l); y = sum(b for _, b in l) / len(l); u.append((x * G[0] + (y + 26) * G[1]) / g2 if not far else 0); at = (x, y)
         if not u: continue
         a, b = min(u), max(u); m = sum(u) / len(u); near = math.hypot(at[0] - G[0], at[1] + 26 - G[1]) < 34
-        if pw == 'whirl': kind = 3 if near and b - a < .3 else 0
+        if key == 'crit:ce_magistr_ordena|0' and e['t'] >= 0: kind = m = 1      # крест, столбы и плиты стоят под врагом
+        elif pw == 'whirl': kind = 3 if near and b - a < .3 else 0
         elif far: kind = 0
         elif pw in LINE: kind = 4 if b - a > .5 or any(int(f[i]) == 4 for f in fr[:3] for i, o, n in walk(f)) else 5 if m > .25 else 0
         else: kind = 2 if b - a > .3 else 1 if m > .45 else 0

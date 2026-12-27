@@ -9,7 +9,7 @@ sys.path[:0] = [str(HERE), str(REPO / 'generator'), str(ART / 'sound'), str(ART 
 import folk, engine, skills, oldrules, crits_pa
 from folk import Kata
 from trees import trees
-MOD = dict(merchant='units', archer='archers', skeleton='skeletons', spirit='spirits', giant='giants', sorcerer='sorcerers', beast='beasts', jester='jesters', assassin='assassins', trapper='trappers', hero='looks')
+MOD = dict(merchant='units', archer='archers', skeleton='skeletons', spirit='spirits', giant='giants', sorcerer='sorcerers', beast='beasts', jester2='jesters2', assassin='assassins', trapper='trappers', hero='looks')
 
 sys.path[:0] = [str(ART / b) for b in MOD]
 TREE = dict(merchant='MERCHANT', archer='ARCHER', skeleton='SKELETON', spirit='SPIRIT', giant='GIANT', sorcerer='SORCERER', jester='JESTER_A', beast='BEASTS2', assassin='ASSASSIN')
@@ -56,6 +56,7 @@ def cells(im, row, n, dx=-AX, dy=-AY, s=N): return [(im.crop((c * s, row * s, (c
 def ready(job):
     """боец со спрайтами: листы из art/ветка"""
     b, i = job; D = ART / b; j = json.loads((D / 'sheets' / (i + '.json')).read_text(encoding='utf8')); im = Image.open(D / 'sheets' / (i + '.png')).convert('RGBA'); A = {}; meta = dict(scale=j['scale'], anims={}, casts={}, roll=j['roll'], lob=j['lob'], far_hit=j.get('far_hit'))
+    if j.get('kick0'): meta['kick0'] = j['kick0']      # откуда летит снаряд второго удара
     for n, a in j['anims'].items():
         A[n] = cells(im, a['row'], a['frames']); meta['anims'][n] = [a['fps'], int(a['loop']), a.get('hit', 0), a.get('step', 0)]
         if 'blink' in a: A['blink'] = [cells(im, a['row'], a['blink']['col'] + 1)[a['blink']['col']]]; meta['blink'] = a['blink']['at']
@@ -97,6 +98,8 @@ def stub(job):
         A['arrow'] = [(g.compose().crop((0, 0, 64, 64)), -32, -32)]; meta['start'] = {w: engine.launch(u, w) for w in engine.DIRS + engine.MORE * (u.kind == 'bow')}
     if 'start' in meta and u.id in crits_pa.MOVES: meta['start'][''] = crits_pa.start(u)      # игра ищет по направлению удара, у crit его нет
     if getattr(u, 'round', None): meta['round'] = u.round
+    f = ART / 'folk' / 'sheets' / (u.id + '.json')
+    if 'start' in meta and f.exists() and json.loads(f.read_text(encoding='utf8')).get('kick0'): meta['kick0'] = json.loads(f.read_text(encoding='utf8'))['kick0']
     if getattr(u, 'act_hit', None): meta['anims']['skill'][2] = u.act_hit
     S, fl, an = pack(A); S.save(GAME / 'art' / 'units' / (u.id + '.png'), optimize=True)
     im = A['idle'][1][0]; q = im.getbbox(); x = max(0, min(N - 64, (q[0] + q[2]) // 2 - 32)); y = q[3] - 64 if q[3] - q[1] <= 64 else q[1]; P = im.crop((x, y, x + 64, y + 64))
@@ -146,14 +149,16 @@ def data(sprites):
     from heroes import HEROES
     V, T, resolve = trees(); R = rules(); import sounds; ST = sounds.table(); out = {}; ids = {}
     for b, m in MOD.items():
-        for U in importlib.import_module(m).ALL: ids[b, U.name] = U.id
+        for U in importlib.import_module(m).ALL: ids['jester' if b == 'jester2' else b, U.name] = U.id
     for b, l in folk.BR.items():
         for U in l: ids[b, U.name] = U.id
+    ids['jester', 'Оборванец'] = 'kr_oborvanets'      # начало у Крестьянина и Шута одно
     own = lambda b, n: ids.get(('trapper', n)) if b == 'shepherd' and ('trapper', n) in ids else ids.get((b, n))
     bad = []
     for b, t in T.items():
         by = {n['name']: n for n in t}
         for n in t:
+            if b == 'jester' and n['name'] == 'Оборванец': continue
             i = own(b, n['name']); s = V.stats(n['role'], n['tier'], n['over']); c = V.cost(n['role'], n['tier'], n['over']); ch = [n]
             while ch[0]['parent'] in by: ch.insert(0, by[ch[0]['parent']])
             assert i, (b, n['name']); br = 'trapper' if i.startswith('lov_') else b; ab = []

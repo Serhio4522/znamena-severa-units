@@ -7,7 +7,7 @@ const HERO := {
 	archer = ["Лучник", "hero_luchnik", "Стрелы, яды и засады. Бьёт первым и далеко."],
 	skeleton = ["Скелет", "hero_skelet", "Не боится ни страха, ни яда. Поднимается после смерти."]}
 const BRANCHES := ["peasant", "militia", "archer", "church", "shepherd", "trapper", "merchant", "jester", "assassin", "sorcerer", "spirit", "skeleton", "giant", "beast", "hero"]
-const FACE := {peasant = "kr_kuznets", militia = "op_shchitnik", archer = "luchnik", church = "ce_rytsar_ordena", shepherd = "pa_pastukh", trapper = "lov_zverolov", merchant = "kupets", jester = "shut_skomorokh", assassin = "ub_ten", sorcerer = "charodey", spirit = "prizrak", skeleton = "skelet_voin", giant = "velikan", beast = "volk", hero = "hero_paladin"}
+const FACE := {peasant = "kr_kuznets", militia = "op_shchitnik", archer = "luchnik", church = "ce_rytsar_ordena", shepherd = "pa_pastukh", trapper = "lov_zverolov", merchant = "kupets", jester = "s_shut_skomorokh", assassin = "ub_ten", sorcerer = "charodey", spirit = "prizrak", skeleton = "skelet_voin", giant = "velikan", beast = "volk", hero = "hero_paladin"}
 var world := World.new()
 var valley: Texture2D
 var flakes: Array = []
@@ -1772,7 +1772,7 @@ func after(win: bool, b: Battle, foes: Array, town := false, lord := false) -> A
 			back += S.strip_all(e.man)
 	if win:
 		S.g.wins += 1
-		var gold = roundi(S.loot(foes) * (1.0 + (0.25 if S.handy("Торг") else 0.0) + S.best({shut_korol_vorov = 0.15})))
+		var gold = roundi(S.loot(foes) * (1.0 + (0.25 if S.handy("Торг") else 0.0) + S.best({s_shut_korol_vorov = 0.15})))
 		if fell:
 			L.append("Герой пал: без добычи")
 		elif not S.rich():

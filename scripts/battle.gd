@@ -187,7 +187,7 @@ func quake(c: Vector2i, h: float, mid := false, wait_ := 0.0) -> void:
 	if fast:
 		return
 	for q in ring(c, 1):
-		if q != c or mid:
+		if (q != c or mid) and not pools.has(q):  # вода столбиком не встаёт
 			var k := 1.0 if q == c or not mid else 0.45
 			quakes.append({c = q, t = clk + wait_ + (0.0 if q == c or not mid else 70.0), h = h * k})
 			fx.append({kind = "clods", c = q, o = c, t = clk + wait_ + (0.0 if q == c or not mid else 70.0), ms = 640, k = k})
@@ -636,6 +636,7 @@ func holy(e: F) -> bool:
 var arc := {}  # бросок, который игрок примеряет: {c = откуда, t = куда, A, l = кого заденет}
 static var loop_way := {}
 var crit_all := false  # для проверки: каждый удар критический
+var kick_all := false  # проверка: каждый обычный удар — второй
 var mul := 1.0  # множитель текущего удара: по пути бумеранг бьёт слабее, чем цель
 func loops(e: F, A: Dictionary) -> bool:
 	return e.u.sp.get("fly", {}).get("t", "") == "back" and (A.is_empty() or A.aim == "shot" and not A.has("area") and not A.has("line"))
@@ -2025,6 +2026,7 @@ func perform(e: F, A: Dictionary, q: F, t: Vector2i) -> void:
 	var rain: bool = use and how == "sling" and A.has("area") and R.has("x") and not A.has("burn")  # горсть камней падает на область
 	var looped: bool = loops(e, A)
 	var free_ := false  # на обратном пути никого не задел
+	var pull := false
 	var hawk: bool = use and how == "back" and A.has("area")  # кружит над местом
 	var round_: String = sp.get("round", "") if use and A.aim == "around" and R.get("strike", 0) else ""  # топор проходит по кругу или молот бьёт о землю
 	var toss: bool = use and (S.c == null or not sp.casts.has(S.c)) and (A.has("trap") or R.has("tame"))  # капкан или приманка летят из руки
@@ -2061,14 +2063,29 @@ func perform(e: F, A: Dictionary, q: F, t: Vector2i) -> void:
 	if crit_.size() and an.begins_with("attack") and sp.an.has("crit"):  # своя атака всем телом, строка crit в листе бойца
 		an = Hero.crit_way(self, e, t)
 		hit_ms = (sp.anims[an][2] + 0.3) * k
-	elif an == "attack_side" and not use and dist(e.c, t) == 1 and sp.an.has("kick") and randf() < 0.28:  # второй вариант обычного удара: пинок сапогом
+	elif (an.begins_with("attack") or C.size()) and not use and sp.an.has("kick") and (sp.has("start") or an.ends_with("_side") and dist(e.c, t) == 1) and (kick_all or randf() < (0.44 if e.id == "gadyuka" else 0.28)):  # второй обычный удар
 		an = "kick"
+		key = ""
+		C = {}
+		k = 1000.0 / fps_of(e, an)
+		hit_ms = (sp.anims.kick[2] + 0.3) * k
+		how = "snake" if e.id == "gadyuka" else fly_.get("t", "")
+	elif (an.begins_with("attack") or C.size()) and not use and not fast and not sp.an.has("kick") and (e.u.kind == "arrow" or e.id in ["pa_konnyy_luchnik", "pa_nalyotchik"]) and sp.has("start") and sp.an.has("arrow") and (kick_all or randf() < 0.2):  # второй выстрел: натянул до упора, стрела летит вдвое быстрее
+		pull = true
 	var poke: bool = not use and dist(e.c, t) == 1 and sp.an.has("stab") and an.begins_with("attack")  # копьё вплотную колет, а не летит
 	if poke:
 		an = "stab"
 		k = 1000.0 / fps_of(e, an)
 		hit_ms = (sp.anims.stab[2] + 0.3) * k
 	play(e, an)
+	if pull:
+		var pf := maxi(1, int(C.go) - 1) if C.get("go") else 3
+		await wait(pf * k)
+		e.froze = pf
+		noise("string*.5@.7")
+		await wait(420)
+		e.froze = -1
+		e.t0 = due - pf * k - 1
 	if poke:
 		e.h.tilt = [clampf(atan2(V.y, absf(V.x)), -0.56, 0.56) * e.f, e.t0, hit_ms]
 	if crit_.size() and (an.begins_with("crit") or an.begins_with("attack")) and not fast:  # замах длиннее: боец замирает и копит силу
@@ -2093,7 +2110,7 @@ func perform(e: F, A: Dictionary, q: F, t: Vector2i) -> void:
 	var pole: bool = sp.has("stub") and not sp.has("start") and fly_.is_empty()  # алебарда и копьё достают через клетку сами, лететь нечему
 	var ranged: bool = not pole and not poke and not toss and not (use and R.has("trample")) and t != e.c and (dist(e.c, t) > 1 or e.u.range > 1) and (not use or A.aim in ["shot"] and not hawk or roped) and not (S.has("fromxy")) or whirl
 	var caught: F = who(t) if how == "rope" and fly_.get("loop", 0) else null
-	var w3: Array = weapon(e)
+	var w3: Array = weapon(e) if how != "snake" else ["", "rattle*.8+snake_lunge*.5", "snake_bite+venom_splash*.7@.9"]
 	if use and R.has("over") and vacant(2 * t - e.c):  # сальто: летит над целью, пока крутится, и бьёт на середине пути
 		e.from = pos_of(e)
 		e.at = xy(2 * t - e.c)
@@ -2138,9 +2155,11 @@ func perform(e: F, A: Dictionary, q: F, t: Vector2i) -> void:
 		if not fast:
 			noise(ss[0])
 		await until(T0 + go)
-		noise(ss[1])
+		noise("bow_release@.72" if pull else ss[1])
 		var way_ = an.get_slice("_", 1)
 		var s0: Array = sp.get("start", {}).get(way_, sp.get("start", {}).get("side", [24, -28]))
+		if an == "kick" and sp.has("kick0"):
+			s0 = sp.kick0
 		var p0 = pos_of(e) + Vector2(s0[0] * e.f, s0[1])
 		var many: Array = [t]
 		var wall: F = bulwark(e, q) if q and foe(q, e) and flying and hard and e.u.kind != "magic" else null
@@ -2204,6 +2223,13 @@ func perform(e: F, A: Dictionary, q: F, t: Vector2i) -> void:
 			if crit_.has("cast"):  # чудо критического удара вместо обычного: что появится, решает Crit.LIST
 				first = crit_.cast
 				continue
+			if how == "snake":
+				var a_ := pos_of(e) + Vector2(26 * e.f, 3)
+				var b_ := xy(t) + Vector2(-14 * e.f, 2)
+				ms = maxf(260, a_.distance_to(b_) / 0.17) + 140
+				Hero.snake(self, e.f, a_, b_, ms)
+				first = ms
+				continue
 			if how == "lash":
 				ms = 560.0
 				Hero.lash(self, e, many[i], ms)
@@ -2221,6 +2247,21 @@ func perform(e: F, A: Dictionary, q: F, t: Vector2i) -> void:
 				fx.append({kind = "spores", c = many[i] if many[i] is Vector2i else t, p = p1, t = clk + i * step + ms, ms = 800})
 			if i == 0:
 				first = ms
+		if pull:
+			for i in range(mini(was_, shots.size()), shots.size()):
+				shots[i].crit = {trail = "fff2b0", big = 1.15}
+				shots[i].ms = maxf(50, shots[i].ms * 0.5)
+				shots[i].h *= 0.4
+			first = maxf(50, first * 0.5)
+		if not use and has(e, "volley") and shots.size() > was_:  # Шторм клинков: веер из-за спины сходится во враге
+			var z: Dictionary = shots.pop_back()
+			var d_: Vector2 = (z.p1 - z.p0).normalized()
+			var n_ := Vector2(-d_.y, d_.x)
+			var v_ := int(has(e, "volley"))
+			for i in v_:
+				var o_: float = (i - (v_ - 1) / 2.0) * 9.5
+				shots.append(z.merged({p0 = pos_of(e) + d_ * 8 - Vector2(0, 28) + n_ * o_, p1 = z.p1 - d_ * 14 + n_ * o_ * 0.35, t = z.t + absf(i - (v_ - 1) / 2.0) * 38}, true))
+			first += 38
 		if crit_.has("shot"):
 			for i in range(mini(was_, shots.size()), shots.size()):
 				if shots[i].t >= clk:
@@ -3249,7 +3290,7 @@ func _draw() -> void:
 		if g.kind == "breath":
 			for c in g.cells:
 				L.append([xy(c).y - 3, "breath", [g, c]])
-		elif g.kind in ["boom", "pop", "leave", "off", "one", "dunk", "chips", "pillar", "thorns", "angel", "brand", "spores", "gong", "magic", "sign", "clods", "crit", "beast", "bird", "drakelet", "fall", "saw", "snip", "aim", "ghost", "glint", "hover", "holy", "shout", "haunt", "rec", "prop", "fly", "eagle", "surge"]:
+		elif g.kind in ["boom", "pop", "leave", "off", "one", "dunk", "chips", "pillar", "thorns", "angel", "brand", "spores", "gong", "magic", "sign", "clods", "crit", "beast", "bird", "drakelet", "fall", "saw", "snip", "aim", "ghost", "glint", "hover", "holy", "shout", "haunt", "rec", "prop", "fly", "eagle", "surge", "snake"]:
 			L.append([xy(g.c).y + g.get("z", 2.0) if g.has("c") else 9999.0, "fx", g])
 			if g.get("fire", false) or g.kind == "pop" and blob(g.icon):  # взрыв позади бойца, лицо видно
 				L.append([xy(g.c).y - 1, "blast", g])
@@ -3721,7 +3762,7 @@ func effect(g: Dictionary) -> void:
 			Crit.draw(self, g)
 		"holy":
 			Holy.draw(self, g)
-		"rec", "prop", "fly", "eagle", "surge":
+		"rec", "prop", "fly", "eagle", "surge", "snake":
 			Hero.draw(self, g)
 		"shout":
 			Mind.bubble(self, pos_of(g.e), g.s, t / g.ms, 84.0 if g.e.u.sp.scale > 1 else 62.0, COLS * HW + 31)
@@ -3848,7 +3889,7 @@ func effect(g: Dictionary) -> void:
 			D.frame(self, g.e.id, "walk", int(t / 90) % g.e.u.sp.an.walk.size(), xy(g.e.c) + Vector2(-g.e.f * t * 0.05, 0), g.e.u.sp.scale, g.e.f > 0, Color(1, 1, 1, 1 - t / g.ms))
 
 ## кадры огня, яда и льда: art/fx.png, рисует tools/flame.py
-const BLASTS := ["charodey", "ogneduv", "piromant", "povelitel_plameni", "ognennyy_drakon", "shut_ogneglotatel"]
+const BLASTS := ["charodey", "ogneduv", "piromant", "povelitel_plameni", "ognennyy_drakon", "s_shut_ogneglotatel"]
 static var fxt: Texture2D
 static var fxd := {}
 static func fx_load() -> void:

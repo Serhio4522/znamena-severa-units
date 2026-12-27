@@ -132,6 +132,19 @@ static func draw(b: Battle, g: Dictionary) -> void:
 			b.draw_set_transform(p.round(), 0, Vector2(-1 if side and g.v.x < 0 else 1, 1))
 			b.draw_texture_rect_region(sheet(m), Rect2(-m.x, low - m.y, m.w, hh), Rect2(q[0], q[1], m.w, hh))
 			b.draw_set_transform(Vector2.ZERO)
+	elif g.kind == "snake":
+		var u: float = clampf(t / g.go, 0, 1)
+		var p: Vector2 = g.p0.lerp(g.p1, u)
+		g.z = p.y + 6 - b.xy(Vector2i.ZERO).y
+		b.draw_set_transform((p + Vector2(0, 2)).round(), 0, Vector2(1, 0.35))
+		b.draw_circle(Vector2(-20 * g.f, 0), 15, Color(0.03, 0.05, 0.08, 0.3))
+		b.draw_set_transform(p.round(), 0, Vector2(g.f, 1))
+		if u < 1:
+			b.fx_at(b, "snake", int(t / 62.0) % b.fxd.snake.at.size(), Vector2.ZERO, Color(1, 1, 1, minf(1, t / 70.0)))
+		else:
+			var n: float = (t - g.go) / 125.0
+			b.fx_at(b, "snake_bite", 0 if n < 1 else 1 if n < 2 else 2 + int(n) % 2 if n < 4.4 else 4, Vector2.ZERO, Color(1, 1, 1, clampf((g.ms - t) / 170.0, 0, 1)))
+		b.draw_set_transform(Vector2.ZERO)
 	elif g.kind == "fly":  # картинка летит из p0 в p1
 		var u: float = minf(1, t / g.ms)
 		var p: Vector2 = g.p0.lerp(g.p1, u) - Vector2(0, 4 * u * (1 - u) * g.get("h", 0.0))
@@ -912,6 +925,14 @@ static func ebb(z: Dictionary) -> void:  # и уходит
 		return
 	n.create_tween().tween_method(func(v): n.material.set_shader_parameter("lv", v), float(z.top), -14.0, 1.1).finished.connect(n.queue_free)
 
+## Гадюка спускает змею на землю: та ползёт к врагу, поднимается, кусает и уходит в траву. ms — когда укус
+static func snake(b: Battle, f: int, p0: Vector2, p1: Vector2, ms: float) -> void:
+	if b.fast:
+		return
+	b.fx_load()
+	var g: int = signi(int(p1.x - p0.x)) if absf(p1.x - p0.x) > 14 else f
+	b.fx.append({kind = "snake", f = g, p0 = p0, p1 = p1, go = ms - 140.0, c = Vector2i.ZERO, z = maxf(p0.y, p1.y) + 8 - b.xy(Vector2i.ZERO).y, t = b.clk, ms = ms + 620.0})
+
 ## водяной хлыст встаёт из воды на поле, а где её рядом нет — из озерца. Сам рисунок в whip.gd. H — через сколько мс удар
 static func lash(b: Battle, e: Battle.F, t: Vector2i, H: float) -> void:
 	if b.fast:
@@ -990,8 +1011,9 @@ static func unhell(b: Battle, e: Battle.F) -> void:
 ## демон сам идёт к ближайшему, свой он или чужой
 static func rage(b: Battle, e: Battle.F) -> Battle.F:
 	var l := b.men.filter(func(q): return q != e and not q.dead and not q.gone and not q.ill and not (b.foe(q, e) and b.hidden(q, e)))
-	l.sort_custom(func(x, y): return b.dist(x.c, e.c) * 100 + x.hp * 0.1 < b.dist(y.c, e.c) * 100 + y.hp * 0.1)
-	return l[0] if l.size() else null
+	var n: int = l.reduce(func(m, q): return mini(m, b.dist(q.c, e.c)), 99)
+	l = l.filter(func(q): return b.dist(q.c, e.c) == n)  # одинаково близких выбирает случай
+	return l.pick_random() if l.size() else null
 
 ## массовый скачок: герой и свои вокруг него встают на новом месте тем же строем, врагов оттуда расталкивает
 static func landing(b: Battle, e: Battle.F, to: Vector2i) -> Dictionary:

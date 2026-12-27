@@ -1,7 +1,7 @@
 extends Node
 ## Все данные и картинки игры. Готовит их tools/export.py из проекта znamena-severa-units.
 
-const VERSION := "1.9.9"
+const VERSION := "1.9.10"
 const INK := Color("100e20")
 const CREAM := Color("fff0cc")
 const GOLD := Color("ffd464")
@@ -42,11 +42,6 @@ func _ready() -> void:
 	units = d.units
 	titles = d.titles
 	sound = d.sound
-	units.erase("kr_oborvanets")
-	units.oborvanets.tree = "peasant"
-	for id in units:
-		if units[id].parent == "kr_oborvanets":
-			units[id].parent = "oborvanets"
 	ui = js("ui.json")
 	land = js("land.json")
 	things = js("field.json")

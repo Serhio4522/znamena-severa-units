@@ -201,7 +201,7 @@ func shot_tracks() -> void:
 func shot_squad() -> void:
 	S.fresh("hero_luchnik", false, 77)
 	main.open_map()
-	for i in ["ce_paladin", "gadyuka", "goliaf", "op_shchitnik", "shut_fantom"]:
+	for i in ["ce_paladin", "gadyuka", "goliaf", "op_shchitnik", "s_shut_fantom"]:
 		S.add(i)
 	S.g.squad[0].xp = 12
 	S.g.squad[2].hp = 0
@@ -462,7 +462,7 @@ func shot_up() -> void:
 	for cr in [false, true]:
 		S.fresh("hero_luchnik", cr, 77)
 		main.open_map()
-		for i in ["luchnik", "oborvanets", "pa_pastukh", "pa_shestovik", "volk", "ce_poslushnik", "skelet", "torgovets", "lyubitel_stavok", "pa_metatel_bumeranga", "gadyuka", "molodoy_drakon", "op_shchitnik"]:
+		for i in ["luchnik", "kr_oborvanets", "pa_pastukh", "pa_shestovik", "volk", "ce_poslushnik", "skelet", "torgovets", "lyubitel_stavok", "pa_metatel_bumeranga", "gadyuka", "molodoy_drakon", "op_shchitnik"]:
 			if D.units.has(i):
 				S.add(i)
 		for i in range(1 if cr else 0, S.g.squad.size()):
@@ -2483,7 +2483,7 @@ func name_checks() -> void:
 				if n.length() > N.MOST or not N.first(n) in N.NAMES[N.kind(id)]:
 					ok("имя %s у %s" % [n, id], false)
 	print("самое широкое имя ", wide, ", с прозвищем ", long)
-	for id in ["kupets", "luchnik", "skelet", "ogonyok", "moroznyy_prizrak", "prizrak", "velikan", "uchenik_kolduna", "volk", "gidra", "molodoy_drakon", "shut_ulichnyy", "ub_nayomnik", "kr_krestyanin", "oborvanets", "op_opolchenets", "ce_poslushnik", "pa_pastukh", "pa_burya_stepi", "lov_zverolov", "hero_mag", "hero_skelet_3"]:
+	for id in ["kupets", "luchnik", "skelet", "ogonyok", "moroznyy_prizrak", "prizrak", "velikan", "uchenik_kolduna", "volk", "gidra", "molodoy_drakon", "s_shut_ulichny_shut", "ub_nayomnik", "kr_krestyanin", "kr_oborvanets", "op_opolchenets", "ce_poslushnik", "pa_pastukh", "pa_burya_stepi", "lov_zverolov", "hero_mag", "hero_skelet_3"]:
 		print("  ", D.units[id].name, " (", N.kind(id), "): ", ", ".join(range(4).map(func(_i): return N.roll(id))))
 	var g0: Dictionary = S.g
 	var o: Dictionary = S.g.duplicate(true)
@@ -2557,6 +2557,14 @@ func save_checks() -> void:
 	FileAccess.open(S.SAVE, FileAccess.WRITE).store_string(JSON.stringify(o))
 	var good := S.load_game()
 	ok("старый поход открылся без потерь", good and S.g.squad.map(func(f): return [f.id, f.name, f.hp, f.xp, f.max, f.camp]) == was and S.g.gold == 777 and S.g.items == {"heal": 5, "might": 2, "rise": 1})
+	var old: Dictionary = o.duplicate(true)  # до 1.9.10 Шут был нарисован другим, его бойцы звались иначе
+	old.squad[1].id = "shut_fantom"
+	old.squad[2].id = "shut_ulichnyy"
+	old.squad[3].id = "oborvanets"
+	FileAccess.open(S.SAVE, FileAccess.WRITE).store_string(JSON.stringify(old))
+	ok("прежние шуты и Оборванец узнаны", S.load_game() and S.g.squad.slice(1, 4).map(func(f): return f.id) == ["s_shut_fantom", "s_shut_ulichny_shut", "kr_oborvanets"])
+	FileAccess.open(S.SAVE, FileAccess.WRITE).store_string(JSON.stringify(o))
+	S.load_game()
 	ok("из найма ушли великан и второй тир", S.stock(i) == ["ub_nayomnik"])
 	var r: Array = S.rows()
 	ok("ряды розданы: %d и %d" % [r[0].size(), r[1].size()], r[0].size() + r[1].size() == S.front().size())
@@ -2864,12 +2872,13 @@ func shot_crit() -> void:
 			m.born = -9999
 		bt.auto = false
 		bt.speed = 0.5
-		bt.crit_all = true
+		bt.crit_all = OS.get_cmdline_user_args().size() < 5 or OS.get_cmdline_user_args()[4] != "kick"  # пятым словом kick — второй обычный удар
+		bt.kick_all = not bt.crit_all
 		await get_tree().create_timer(0.3).timeout
 		bt.perform(e, A, q[0], e.c if no and bt.on_self(A) else q[0].c)
 		var l: Array = []
 		var t0: float = bt.clk
-		var next: float = Crit.all()[Crit.key(id)].w + 90.0
+		var next: float = Crit.all()[Crit.key(id)].w + 90.0 if Crit.all().has(Crit.key(id)) and bt.crit_all else 90.0
 		while l.size() < 14:
 			await RenderingServer.frame_post_draw
 			if bt.clk - t0 >= next:
