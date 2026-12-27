@@ -9,7 +9,7 @@ from engine import Fighter
 from kit import d, ramp, M, INK
 from units import legs, face, beard, torso, skirt, belt, cape, pads, ring, burst, crown, feather, furcollar, chain, pouch
 from archers import bow, shaft, quiver, scarf, vial, hoodback
-from skeletons import Bones, legs as blegs, ribs, skull, blade, horn, flames, bonepads, tatter
+from skeletons import hoodrim, Bones, legs as blegs, ribs, skull, blade, horn, flames, bonepads, tatter
 from spirits import robe
 from sorcerers import Warlock, crystal, rod, dart, witchhat
 K = INK
@@ -126,7 +126,7 @@ class Mag(Warlock):
 class Luchnik(Hero):
     id, name = 'hero_luchnik', 'Лучник'; kind = 'bow'; sk = 'cast'; far = ()
     size = .93; fat = 10; arm = 'sleeve'; aw = 8; sleeve = 'emer'; cuff = 'leath'; glove = 'leath'; hand = (54, 40); wa = 86; off = (13, 45); reach = 16; smear = 'lime'
-    look = 'Зелёный капюшон, длинное красное перо с золотой пряжкой, плащ до земли. Большой золочёный лук со стальными рогами.'
+    look = 'Простой зелёный капюшон, короткое красное перо, плащ до земли. Обычный деревянный лук: всё лучшее ещё впереди.'
 
     def legs(self, a, p): legs(a, p, 'brown', 'leath', wide=6, w=6.8, cuff='dgold')
     def back(self, a, p): cape(a, p, 'emer', 19, 59, trim='lime'); quiver(a, 13, 33, -26 + p.sway, 'leath', 'gold', ('red', 'white', 'red'), 1.12)
@@ -135,16 +135,14 @@ class Luchnik(Hero):
         a.l('leath', 0, 3.4, 20, 34, 41, 46); a.l('dgold', 3, 1.4, 20.4, 33.6, 41, 45.4); belt(a, 48, 11.4, 'leath', 'gold'); pouch(a, 22.6, 51, .8, mark=False); pads(a, 'leath', 'dgold', .95)
     def head(self, a, p):
         s = p.sway
-        with a.at(20, 10, 0): feather(a, 0, 0, 26, 'red', 1.05, s)
+        with a.at(20, 11, 0): feather(a, 0, 0, 17, 'red', .8, s)
         a.S('emer', 13.6, 35, 13, 20, 18, 9.4, 29, 4, 40, 7, 46.6, 17, 47, 31, 41, 38, 23, 38.6, vol=4); a.S('emer', 17, 13, 9, 13 + s * .5, 4, 20 + s, 10, 21 + s * .4, 14.6, 23, vol=2)
         a.S(K, 19, 27, 21.6, 18.4, 31, 14.6, 41.6, 17.4, 45, 26, 42, 33.6, 31, 36.4, 22, 34.4, vol=0, ink=False)
         with a.at(1, 1): face(a, p, 'skin', 'ginger')
         a.S('ginger', 21, 22, 23, 17, 32, 15.4, 42, 17.6, 44, 22, 38, 19.6, 33, 22.4, 28, 19.6, vol=2); a.l('emer', 3, 1.8, 17.4, 30, 18.4, 20, 24, 14.4, 32, 12.6, 41, 15, 45, 21)
-        a.S('emer', 21, 33, 31, 35, 43, 32.6, 41, 38.6, 31, 41, 22, 39, vol=2); a.E('gold', 21.6, 11.4, 3.4, 3.4, vol=1); a.gem('ruby', 21.6, 11.4, 1.8)
+        a.S('emer', 21, 33, 31, 35, 43, 32.6, 41, 38.6, 31, 41, 22, 39, vol=2); a.E('leath', 21.6, 12, 2.6, 2.6, vol=1)
     def weapon(self, a, p):
-        bow(a, p, 24, 9.4, 'gold', 4.2, 3, 'leath'); L = 24 * (1 - .13 * p.draw)
-        for s in (-1, 1): a.P('steel', s * (L - 5), 4.4, s * (L + 1), 6.4, s * (L + 3), .6, s * (L - 1), 2.6, vol=1)
-        a.gem('ruby', 0, -.4, 2.2)
+        bow(a, p, 22, 8.6, 'wood', 3.6, 3, 'leath')
     def arrow(self, a, y0, y1=None): shaft(a, y0, y1, self.alen, 'wood', 'steel', 'red', 'wine', 1.15)
     def offhand(self, a, p):
         if p.pose in ('idle', 'walk'):
@@ -167,7 +165,7 @@ class SkeletHero(Bones):
     def body(self, a, p):
         ribs(a, p, glow='soul'); a.S('hiron', 18.6, 34, 29, 31.6, 28, 37, 30, 40, 26, 43, 27, 47, 20.6, 46, vol=3); a.S('hiron', 43.4, 34, 36, 31.6, 37, 37, 35, 41, 37.4, 46.4, 41.4, 46, vol=3); a.l('hiron', 4, 1.2, 20.6, 35.4, 21.6, 44)
         belt(a, 48, 11, 'leath', 'rust'); a.P('night', 23, 49.6, 39, 49.6, 38 + p.sway, 57, 35 + p.sway, 54, 31 + p.sway, 59, 28 + p.sway, 54.6, 24 + p.sway, 57.6, vol=2); bonepads(a, 'hiron', 1.02, 1)
-    def head(self, a, p): cowl(a, p, 'night'); skull(a, p, 'soul', big=1.0, crack=True)
+    def head(self, a, p): cowl(a, p, 'night'); skull(a, p, 'soul', big=1.0, crack=True); hoodrim(a, p, 'night')
     def offhand(self, a, p):
         a.P('rust', -11.6, -9, -4, -13, 3, -13.4, 5.4, -9, 11.6, -8, 12, 3, 6, 11, 0, 13, -7, 11, -12, 3, vol=2); a.P('wood', -9.4, -7.4, -3.4, -10.6, 1.8, -11, 4.4, -6.8, 9.4, -6, 9.6, 2, 5, 8.6, 0, 10.4, -6, 8.6, -9.6, 2, vol=2)
         for x in (-4.6, 0, 4.8): a.l('wood', 0, 1, x, -8 + abs(x) * .4, x, 8 - abs(x) * .4)

@@ -26,7 +26,7 @@ def heat(w, h, k, seed, arch, cup=False):
         f = np.where((q > -.2) & (q < 1), 1 - np.abs(X - cx - u - bend) / r, -1); Q = np.where(f > F, np.clip(q, 0, 1), Q); F = np.maximum(F, f)
     if m > 1: q = (g - Y) / (h * .30); f = 1 - np.sqrt(((X - cx) / (w * .5)) ** 4 + np.clip(q, 0, 9) ** 2); Q = np.where(f > F, np.clip((g - Y) / h, 0, 1), Q); F = np.maximum(F, f)      # общий жар у основания
     if cup:                                                                                                                        # огонь в воздухе или на теле: снизу круглый, а не срезан по линейке
-        ry = min(w * .42, h * .34); z = g - ry; F = np.where((Y > z) & (((X - cx) / (w * .5 + .5)) ** 2 + ((Y - z) / (ry + .4)) ** 2 > 1), -1, F)
+        ry = min(w * (.6 if cup == 2 else .42), h * (.45 if cup == 2 else .34)); z = g - ry; F = np.where((Y > z) & (((X - cx) / (w * .5 + .5)) ** 2 + ((Y - z) / (ry + .4)) ** 2 > 1), -1, F)
     v = F * .72 + .34 * (1 - Q) ** 1.3 - .06; lv = np.zeros((H, W), int); on = (F > .02) & (Y < g + .6)
     for i, z in enumerate((-9, .20, .40, .60, .80)): lv[on & (v > z)] = i + 2
     if arch < .2:                                                                                                                  # подол: тлеющая кромка вместо ровной светлой полосы
@@ -35,7 +35,7 @@ def heat(w, h, k, seed, arch, cup=False):
         p = (t + i / 2 + rnd(i, seed, 9)) % 1; xx = int(cx + (rnd(i, seed, 10) - .5) * w * .6 + 2 * math.sin(TAU * p)); yy = int(g - h * (.62 + .5 * p))
         if h > 9 and .1 < p < .8 and 1 < yy < H - 2 and 1 < xx < W - 2 and not lv[yy - 1:yy + 2, xx - 1:xx + 2].any(): lv[yy, xx] = 5 if p < .45 else 4
     b = lv > 0; n = sum(np.roll(b, d, a).astype(int) for d, a in ((1, 0), (-1, 0), (1, 1), (-1, 1))); lv[b & (n < 1) & (Y > g - 2)] = 0; b = n > 0; b &= lv > 0
-    e = np.zeros_like(b); e[1:] |= b[:-1]; e[:-1] |= b[1:]; e[:, 1:] |= b[:, :-1]; e[:, :-1] |= b[:, 1:]; lv[e & ~b & (Y < g + .6)] = 1; return lv
+    e = np.zeros_like(b); e[1:] |= b[:-1]; e[:-1] |= b[1:]; e[:, 1:] |= b[:, :-1]; e[:, :-1] |= b[:, 1:]; lv[e & ~b & (Y < g + (1.6 if cup == 2 else .6))] = 1; return lv      # cup=2 — огонёк парит сам по себе: контур и снизу
 
 
 def fire(a, x, y, w, h, ph=0, mat='flame', seed=0, arch=.45, inside=False, cup=False):

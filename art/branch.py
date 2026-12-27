@@ -57,6 +57,7 @@ def second(U, D):
     """старое умение у нового бойца: тело, руки и оружие свои, поза умения и эффект от предка D"""
     own = {n: getattr(D, n) for n in ('sk', 'far', 'land', 'cast', 'tweak', 'fx', 'hitfx', 'land_', 'folk', 'dummy', 'toss', 'shotframe', 'beam', 'skill', 'act', 'roar') if hasattr(D, n)}; donor = D()
     if own['sk'] != 'shot' or not D.far: own.setdefault('land', bows.LAND)
+    if D.id in getattr(U, 'stead', {}): own['fx'] = getattr(U, U.stead[D.id])      # новый боец показывает это умение по-своему
     return type(U.__name__ + D.__name__, (U,), dict(own, id=U.id + '-' + D.id, __getattr__=lambda self, n: getattr(donor, n)))
 
 
@@ -77,19 +78,19 @@ def seconds(br, U, mod, frame, HERE):
 def make(job):
     br, i = job; mod = importlib.import_module(MOD[br]); HERE = ART / br; u = mod.ALL[i](); frame = FRAME.get(br, engine.frame); far = getattr(u, 'far', ())
     rows = [r for r in engine.ROWS if r[0] != 'turn' or not hasattr(u, 'motion')]      # звери поворачиваются без отдельных кадров
-    own = engine.crits().get(u.id) if br in ('folk', 'trapper', 'hero') else None; boot = engine.kicks().get(u.id) if own else None; tail = ([('crit', 12, False)] if own else []) + ([('kick', 12, False)] if boot else []) + ([('crit_' + w, 12, False) for w in importlib.import_module('crit_moves').ways(u, engine.crits())] if own and br == 'hero' else [])      # свой критический удар, строка crit
+    own = engine.crits().get(u.id); boot = engine.kicks().get(u.id) if own else None; boot2 = engine.kicks().get(u.id + '+') if own else None; jab = engine.kicks().get(u.id + '=') if own else None; pace = getattr(u, 'pace', 12); tail = ([('crit', 12, False)] if own else []) + ([('kick', 12, False)] if boot else []) + ([('kick2', 12, False)] if boot2 else []) + ([('stab', 12, False)] if jab else []) + ([('crit_' + w, 12, False) for w in importlib.import_module('crit_moves').ways(u, engine.crits())] if own and br == 'hero' else [])      # свой критический удар, строка crit
     sheet = Image.new('RGBA', (N * 10, N * (len(rows) + len(tail) + len(engine.more(u))))); cut = 0; shoots = u.kind in ('bow', 'xbow', 'throw', 'magic'); aims = engine.DIRS + engine.more(u)
     meta = dict(id=u.id, name=u.name, tier=u.tier, skill=u.skill, look=u.look, parent=mod.PARENT.get(u.id), frame=N, anchor=[OX + 30, OY + 60], attack=u.kind, skill_kind=getattr(u, 'sk', 'cast'), far=list(far), scale=getattr(u, 'scale', 1), roll=getattr(u, 'roll', False), lob=getattr(u, 'lob', False), anims={}, arrow={}, **(dict(round=u.round) if getattr(u, 'round', None) else {}), **(dict(fly=u.fly()) if getattr(u, 'fly', None) and u.fly() else {}))
     for r, (a, fps, loop) in enumerate(rows + [('attack_' + w, 12, False) for w in aims[5:]] + tail):
         if a[7:] in getattr(u, 'noway', ()): continue          # звери назад не бьют: сначала разворачиваются
-        ps = poses(br, u, a); wide = a == 'skill' and far; fps += a.startswith('attack') and br == 'merchant'; shut = [c for c, p in enumerate(ps) if p.get('blink')] if a == 'idle' else []
+        ps = poses(br, u, a); wide = a == 'skill' and far; fps += a.startswith('attack') and br == 'merchant'; fps = pace if a.startswith('attack') else fps; shut = [c for c, p in enumerate(ps) if p.get('blink')] if a == 'idle' else []
         ps += [dict(ps[c]) for c in shut]; [ps[c].update(blink=False) for c in shut]          # моргает отдельным кадром в конце строки: игра вставляет его раз в несколько секунд
-        meta['anims'][a] = dict(row=r, frames=len(ps) - len(shut), fps=fps, loop=loop, **(dict(blink=dict(at=shut[0], col=len(ps) - 1)) if shut else {}), **(dict(hit=own[1]) if a[:4] == 'crit' else dict(hit=boot[1]) if a == 'kick' else dict(hit=getattr(u, 'hit', engine.HIT)) if a.startswith('attack') else dict(hit=u.act_hit) if a == 'skill' and getattr(u, 'act_hit', None) else {}))
+        meta['anims'][a] = dict(row=r, frames=len(ps) - len(shut), fps=fps, loop=loop, **(dict(blink=dict(at=shut[0], col=len(ps) - 1)) if shut else {}), **(dict(hit=own[1]) if a[:4] == 'crit' else dict(hit=boot[1]) if a == 'kick' else dict(hit=boot2[1]) if a == 'kick2' else dict(hit=jab[1], step=9) if a == 'stab' else dict(hit=getattr(u, 'hit', engine.HIT)) if a.startswith('attack') else dict(hit=u.act_hit) if a == 'skill' and getattr(u, 'act_hit', None) else {}))
         for c, p in enumerate(ps):
             fr = frame(u, p); im = fr.compose(); b = im.getbbox()
             if a == 'turn' and c > 1: im = ImageChops.offset(ImageOps.mirror(im), 2 * (OX + 30) - N, 0)      # вторая половина разворота смотрит уже влево
             if a.startswith('attack') and c == engine.HIT and not shoots: meta['anims'][a]['step'] = step(u, fr, a[7:])
-            if (a[:4] == 'crit' and c == own[1] or a == 'kick' and c == boot[1]) and not shoots: meta['anims'][a]['step'] = step(u, fr, a[5:] or 'side' if a[:4] == 'crit' else 'side')
+            if (a[:4] == 'crit' and c == own[1] or a == 'kick' and c == boot[1] or a == 'kick2' and c == boot2[1]) and not shoots: meta['anims'][a]['step'] = step(u, fr, a[5:] or 'side' if a[:4] == 'crit' else 'side')
             cut += b[0] == 0 or b[1] == 0 or b[2] == N and not wide or b[3] == N
             sheet.paste(im, (c * N, r * N))
         if a == 'skill' and wide and u.skill: meta['cast'], k = cast(br, u, frame, HERE); cut += k
@@ -112,6 +113,12 @@ def make(job):
             b = ImageChops.difference(frame(u, p).compose().convert('RGB'), frame(u, p, False).compose().convert('RGB')).getbbox()
             meta['arrow'][w] = dict(col=c, cell=A, angle=bows.DIRS[w], start=[round(meta['scale'] * v) for v in ((b[0] + b[2]) // 2 - OX - 30, (b[1] + b[3]) // 2 - OY - 60)])
         arrows.save(HERE / 'arrows' / (u.id + '.png'))
+    if shoots and own and br not in ('hero', 'folk') or shoots and boot:      # откуда летит снаряд крита и второго удара, от точки ног
+        for a, k in (('crit', own), ('kick', boot)):
+            if not k: continue
+            p = poses(br, u, a)[k[1]]; frame(u, p, False); x, y = u.off_at if p.get('from_off') else u.end_ if u.kind == 'magic' else u.hand_; v = bows.d(p.get('th', 90)); m = u.muzzle + u.alen / 2 + 3 if u.kind == 'bow' else 0
+            meta[a + '0'] = [round(meta['scale'] * (x - OX - 30 + v[0] * m)), round(meta['scale'] * (y - OY - 60 + v[1] * m))]
+    if getattr(u, 'twice', None): meta['twice'] = u.twice      # кадр второго удара: левый топор
     fr = frame(u, poses(br, u, 'idle')[1]); im = fr.compose(('fxback', 'fxfront', 'hfire')); b = im.getbbox()
     if br == 'folk': meta['box64'] = [0, 0]                 # их портреты делает folk/pics.py, всадники шире клетки
     else:

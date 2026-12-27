@@ -148,10 +148,15 @@ def poses(u, a):
 def _poses(u, a):
     if hasattr(u, 'motion'): return u.motion(a)                # у зверей свой скелет
     if a.startswith('attack_'):
-        ks = attack(u, a[7:]); [u.wind(k) for k in ks]; return ks
+        ks = attack(u, a[7:]); [u.wind(k) for k in ks]; far = getattr(u, 'reach_', 0)
+        for i, k in enumerate(ks):                               # длинному оружию не хватает кадра: боец бьёт с чуть большего расстояния, шаг к врагу пересчитает step
+            if far and 3 <= i <= 6: v = d(rig.DIRS[a[7:]][0]); z = far * (1 if i < 6 else .5); k['dx'] = k.get('dx', 0) - v[0] * z / .6 * .6; k['dy'] = k.get('dy', 0) - v[1] * z
+        return ks
     if a == 'crit': ks = crits()[u.id][0](u); [u.wind(k) for k in ks]; return ks
     if a.startswith('crit_'): import crit_moves; ks = crit_moves.aimed(u, a[5:], crits()); [u.wind(k) for k in ks]; return ks
     if a == 'kick': return kicks()[u.id][0](u)
+    if a == 'kick2': return kicks()[u.id + '+'][0](u)      # третий обычный удар у мастеров меча
+    if a == 'stab': return kicks()[u.id + '='][0](u)      # метатель копья бьёт им в упор, а не бросает
     if a == 'idle': return u.still() if hasattr(u, 'still') else bows.idle(u)      # still: своя стойка, до 10 кадров (Ястребник)
     return dict(turn=rig.turn, walk=bows.walk, hurt=bows.hurt, death=death, skill=skill)[a](u)
 
@@ -184,6 +189,7 @@ def limb(a, mat, s, e, h, w0, w1, vol=2):
 def arm(a, u, s, h, h0, stretch=0, hold=True, away=False):
     """рисует руку, возвращает направление предплечья. С вещью (hold) рука из двух округлых частей, пустая гладкая.
     Плечо лежит в слое под головой, чтобы рука не росла из бороды или груди"""
+    if u.arm == 'none': return 180                              # рук нет: огонёк
     e = elbow(s, h, h0, stretch); w = u.aw; right = s[0] > 30; sl = getattr(u, 'sleeve_r', u.sleeve) if right else u.sleeve; same = sl == u.glove; top = a.img; up = a.layers['armR' if right else 'armL']
     if away: a.img = up                                         # рука поднята: идёт за головой, кисть и лук перед ней
     if u.arm == 'bone':
@@ -234,7 +240,7 @@ def frame(u, p, arrows=True, view=0):
     st = 1 if u.kind == 'bow' and (p.hold or p.shot) else 0; fall = p.fall
     sx, sy = 30 + p.dx * .6, 36 + p.dy
     with a.at(-view, 0), a.at(sx, sy, p.spin), a.at(-sx, -sy), a.at(30 + p.dx * .6 + 9 * fall, 60 + p.dy - hov - u.fat * min(1, fall), p.tilt - 88 * fall, sc * getattr(p, 'sq', 1), sc * p.sv), a.at(-30, -60):
-        a.use('legs')
+        a.pose_ = p; a.use('legs')
         with a.at(30, 60, 0, 1 + .25 * c, 1 - .7 * c), a.at(-30, -60): u.legs(a, p)
         lean = a.at(30 + p.dx * .4, 47 + p.bob - u.long, p.lean * .8)
         with lean, a.at(-30, -47):
@@ -245,7 +251,7 @@ def frame(u, p, arrows=True, view=0):
                 a.use('head'); u.head(a, p)
             a.use('off')
             if c < .25: p.fo = arm(a, u, u.so, p.off, u.off, .7 if u.offfree else 0, not u.offfree, p.away)
-            with a.at(p.off[0] - 5 * c, p.off[1] + (55 - p.off[1]) * c * c, p.oa - 55 * c): u.offhand(a, p)
+            with a.at(p.off[0] - 5 * c, p.off[1] + (55 - p.off[1]) * c * c, p.oa - 55 * c): u.off_at = a.tr(0, 0); u.offhand(a, p)
             a.use('arm')
             if c < .25: p.fh = arm(a, u, u.sh, p.hand, u.hand, st, u.kind != 'punch' or not u.hover, p.away)
             if not (p.drop or p.gone):
@@ -253,7 +259,7 @@ def frame(u, p, arrows=True, view=0):
                 with a.at(p.hand[0] + 5 * c, p.hand[1] + (56 - p.hand[1]) * c * c, p.wa + ((92 if u.kind != 'bow' else 176) - p.wa) * c): u.weapon(a, p)
             if c < .25:
                 a.use('hand')
-                with a.at(*p.hand, p.wa): u.fist(a, p)
+                with a.at(*p.hand, p.wa): u.hand_ = a.tr(0, 0); u.end_ = a.tr(0, -u.wlen); u.fist(a, p)      # где на картинке кисть и конец посоха: оттуда летят чары второго удара и крита
             if p.smear: a.use('smear'); rig.smear(a, u, p)
             a.use('fx')
             if p.pose == 'skill' and (p.f < 9 or u.far):
@@ -266,11 +272,11 @@ def frame(u, p, arrows=True, view=0):
                         with a.at(x, y, p.th): u.arrow(a, -u.alen - 3)
                 elif p.charge > .2: orb(a, x, y, 5 * p.charge, u.smear, p.f)
             elif p.shot:
-                if not u.roll and not u.lob and not u.own: bows.flash(a, u, p)
+                if not u.roll and not u.lob and (not u.own or u.kind == 'bow'): bows.flash(a, u, p)
                 if arrows:
                     with a.at((p.hand[0] + p.off[0]) / 2, p.hand[1]) if u.lob else a.at(*p.hand, p.th if u.kind == 'throw' else p.wa): u.arrow(a, -u.muzzle - u.alen - 3)
             elif u.kind == 'beat': u.beatfx(a, p) if p.pose == 'attack' else None
-            elif p.pose == 'attack' and p.f == HIT and (not u.own or u.kind == 'swing' or getattr(u, 'steel_', 0)): rig.spark(a, u, p)
+            elif p.pose == 'attack' and p.f == HIT and not getattr(p, 'quiet', 0) and (not u.own or u.kind == 'swing' or getattr(u, 'steel_', 0)): rig.spark(a, u, p)
         if c > .2:                                                 # кости раскатываются
             a.use('fx')
             for i in range(3 + u.tier):

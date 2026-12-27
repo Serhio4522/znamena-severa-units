@@ -39,7 +39,7 @@
    "fps": 12,
    "loop": false,
    "hit": 4,
-   "step": 10
+   "step": 7
   },
   "attack_up": {
    "row": 3,
@@ -47,7 +47,7 @@
    "fps": 12,
    "loop": false,
    "hit": 4,
-   "step": 20
+   "step": 12
   },
   "attack_down": {
    "row": 4,
@@ -55,7 +55,7 @@
    "fps": 12,
    "loop": false,
    "hit": 4,
-   "step": 13
+   "step": 7
   },
   "skill": {
    "row": 5,
@@ -81,7 +81,7 @@
    "fps": 12,
    "loop": false,
    "hit": 4,
-   "step": 14
+   "step": 7
   },
   "attack_downl": {
    "row": 9,
@@ -89,7 +89,7 @@
    "fps": 12,
    "loop": false,
    "hit": 4,
-   "step": 22
+   "step": 14
   },
   "turn": {
    "row": 10,
@@ -100,6 +100,14 @@
   "crit": {
    "row": 11,
    "frames": 9,
+   "fps": 12,
+   "loop": false,
+   "hit": 4,
+   "step": 7
+  },
+  "kick": {
+   "row": 12,
+   "frames": 8,
    "fps": 12,
    "loop": false,
    "hit": 4,

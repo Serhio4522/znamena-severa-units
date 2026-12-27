@@ -9,19 +9,18 @@ import json, re
 from pathlib import Path
 HAVE = set(json.loads((J.parents[1] / 'fx' / 'fx.json').read_text(encoding='utf8')))
 def pick(k, c, spare): return next(n for n in (f'{k}_{c}', f'{k}_{spare}') if n in HAVE)
-ACT = set(re.findall(r'^CA\.(\w+)=', (Path(__file__).with_name('critacts.js')).read_text(encoding='utf8'), re.M)) | set(re.findall(r'=CA\.(\w+)=', (Path(__file__).with_name('critacts.js')).read_text(encoding='utf8'))) | {'vremya', 'mgnoveniya', 'chasy', 'vspyat', 'minuvshee'}
+SRC = '\n'.join(p.read_text(encoding='utf8') for p in sorted(Path(__file__).resolve().parent.glob('critacts*.js')))      # общий файл и файлы веток
+ACT = set(re.findall(r'^CA\.(\w+)=', SRC, re.M)) | set(re.findall(r'=CA\.(\w+)=', SRC)) | {'vremya', 'mgnoveniya', 'chasy', 'vspyat', 'minuvshee'}
 QUAKE = dict(rushitel_gor=26, sotryasatel=12, glyby=10, tyagotenie=12, okovy=12, okean=10, zemlya=8, kamen=8, zemletryaseniya=26, khran_gor=16, golemy=8, voploshchenie=24, sosud_bezdny=14, pov_prostranstva=12, vrata=6, posledniy=16, znamya=14, otets=16, solntse=12, desnitsa=14, krylya=14, feniks=8, podryvnik=14, rassvet=10, merzlota=12, vechnyy_holod=14, krepost=18, kurgan=16, ne_umiraet=16, drakon=10, uzhas=8, hor=8, burya=10, nenasytnyy=8, oskolki=8, polkovodets=8, nosyashchiy=8, bastion=7, stroy=8, sokrushitel=8, dalniy=6, zarya=6)
 CAST = dict(prostranstvo=430, glyby=260, stikhii=260, lyod=210, okean=150, chernoknizhnik=240, poglotitel=430, voda=330, prilivy=360, portaly=130, proklyatiya=160, zemlya_hoz=200, golemy=120, feniks=300, krylya=360, dalniy=420, groza=420, zvyozdy=430, okovy=190, rushitel_gor=60, pov_prostranstva=60, pov_voli=60, lom_volya=60, zemletryaseniya=60, khran_gor=60)
 OWN = dict(     # к общему движению у цели добавлено своё; остальное рисует critacts.js
-    hero_mag_vremya=[['fx', 0, 'clock']], hero_mag_mgnoveniya=[['fx', 0, 'clock'], ['fx', 260, 'star_gold']], hero_mag_chasy=[['fx', -120, 'clock'], ['fx', 420, 'star_ice'], ['fling', 0, 'nudge', 620]],
-    hero_mag_vspyat=[['fx', 0, 'clock'], ['ghosts', 0, 700], ['fx', 300, 'star_viol']], hero_mag_minuvshee=[['fx', -160, 'clock'], ['wave', 0, 'wave_gold'], ['wave', 380, 'wave_dust'], ['fx', 420, 'star_aqua'], ['fling', 380, 'back', 520], ['quake', 380, 14]],
-    hero_mag_rushitel_gor=[['meteor', 0, 'rock_big'], ['fx', 0, 'shards_stone'], ['wave', 0, 'wave_dust']], hero_mag_sotryasatel=[['hail', 0, 7], ['fx', 0, 'shards_stone']],
-    hero_luchnik_groza=[['rain', 0, 12], ['fx', 0, 'star_gold'], ['quake', 160, 5]], hero_luchnik_zvyozdy=[['meteor', 0, 'rock_gold'], ['fx', 0, 'star_gold'], ['fx', 90, 'burst'], ['wave', 0, 'wave_gold'], ['quake', 0, 12]],
-    hero_luchnik_bystraya=[['more', 0, 1, 250]], hero_luchnik_skorostrel=[['more', 0, 3, 166]], hero_luchnik_metkiy_glaz=[['aim', -420]],
+    hero_mag_minuvshee=[['fling', 110, 'back', 520], ['quake', 110, 14]],      # часы и тени времени рисует critacts_time.js
+    hero_luchnik_groza=[['quake', 160, 5]], hero_luchnik_zvyozdy=[['meteor', 0, 'rock_gold'], ['fx', 0, 'star_gold'], ['fx', 90, 'burst'], ['wave', 0, 'wave_gold'], ['quake', 0, 12]],
+    hero_luchnik_bystraya=[['more', 0, 1, 250]], hero_luchnik_skorostrel=[['more', 0, 3, 166]], hero_luchnik=[['act', 0]],
     hero_luchnik_drug_zverey=[['bird', 60, 0, -1], ['fx', 60, 'claws_bone']], hero_luchnik_sokoly=[['bird', 60, 0, -1], ['fx', 60, 'claws_bone'], ['bird', 260, 0, 1], ['fx', 260, 'claws_bone', -1]],
     hero_luchnik_nebo=[['bird', 0, 0, -1], ['fx', 0, 'claws_gold'], ['fx', 60, 'star_gold'], ['fling', 0, 'lift', 620], ['wave', 520, 'wave_dust']],
     hero_paladin_pravosudie=[['sword', 0, -26, 4], ['sword', 90, 25, 8], ['sword', 200, 0, 22], ['fx', 200, 'star_gold'], ['wave', 200, 'wave_gold'], ['quake', 200, 14]],
-    hero_paladin_gnev_nebes=[['beam', -60, 620], ['fx', 0, 'star_gold'], ['wave', 0, 'wave_gold'], ['wave', 110, 'wave_dust'], ['quake', 0, 20]], hero_paladin_voskresenie=[['archangel', 0], ['fx', 0, 'star_gold'], ['beam', 0, 560]],
+    hero_paladin=[['act', 0]], hero_paladin_gnev_nebes=[['quake', 0, 20]],
     hero_skelet_kosar=[['fx', 0, 'slash_red'], ['fx', 150, 'slash_red', -1], ['fx', 200, 'star_red']], hero_skelet_smert=[['fx', 0, 'slash_red'], ['fx', 120, 'slash_steel', -1], ['fx', 240, 'cross_red'], ['wave', 0, 'wave_dust'], ['fling', 0, 'lift', 640], ['quake', 240, 12]])
 def move(u, m, c, t):
     S = pick('star', c, 'steel'); L = pick('slash', c, 'steel'); W = pick('wave', c, 'dust'); X = pick('cross', c, 'steel'); H = pick('shards', c, 'stone'); T = pick('twist', c, 'aqua')

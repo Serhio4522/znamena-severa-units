@@ -93,14 +93,17 @@ def attack(u, way):
     th, sgn = DIRS[way]
     if u.kind == 'swing' and way == 'side':
         th = 96
-    ks = ATK[u.kind](u, th, sgn)
+    own = hasattr(u, 'keys'); ks = u.keys(way, th) if own else ATK[u.kind](u, th, sgn)      # keys: боец бьёт по-своему (големы)
     for i, k in enumerate(ks):
         k['th'] = th; k['t'] = i / 7; k['f'] = i
+        if own: k['stride'] = 0; continue
         if way == 'upl' and i < 6:
             k['sh'] = s = OVER[u.kind][i]; k['hand'] = (k['hand'][0] + s[0], k['hand'][1] + s[1]); k['away'] = i >= 3; k['headx'] = 1.5 if i >= 3 else 0
         if way == 'upl' and i == 6 and u.kind != 'punch': clear(u, k)
         k['behind'] = u.kind == 'swing' and way == 'side' and i in (1, 2) or u.kind == 'thrust' and way == 'upl' and i < 3
         k['stride'] = [0, -.3, -.4, .5, .8, .8, .3, 0][i] * abs(d(th)[0])
+        g = getattr(u, 'drive', 0) * (0, -.5, -.7, .6, 1, 1, .4, 0)[i]      # drive: насколько глубже обычного выпад копьём
+        if g: x, y = d(th); k['dx'] += x * g; k['lean'] += x * g * 1.1; k['hand'] = (k['hand'][0] + x * g, k['hand'][1] + y * g)
     return ks
 
 

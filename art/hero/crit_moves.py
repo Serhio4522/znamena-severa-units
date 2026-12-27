@@ -170,12 +170,12 @@ def loom(u):
     return C(u, z(48, 40, 16, off=(14, 40), dy=-1), z(52, 32, 24, off=(7, 32), dy=-6, lean=-4, light=.4), z(56, 22, 36, off=(3, 22), dy=-12, lean=-9, light=.8, away=True), z(57, 16, 42, off=(2, 15), dy=-16, lean=-10, light=1.2, away=True, mouth=1), z(58, 18, 50, off=(30, 13), dy=-13, lean=9, dx=8, light=1.4, away=True, mouth=1, headx=3), z(58, 20, 52, off=(30, 15), dy=-12, lean=9, dx=8, light=1.1, away=True, mouth=1, headx=3), z(53, 32, 30, off=(14, 32), dy=-5, lean=3, dx=4), z(50, 38, 20, dy=-1), {})
 @at('vopyashchiy')
 def blow(u):
-    """набирает воздух и трубит в костяной рог"""
-    return C(u, z(48, 41, 22, off=(20, 36)), z(47, 42, 26, off=(28, 28), lean=-5, bob=-1, light=.2), z(46, 42, 28, off=(35, 24), lean=-10, bob=-1, light=.6), z(46, 42, 30, off=(38, 25), lean=-11, bob=-2, light=1), z(44, 44, 40, off=(46, 28), lean=9, dx=6, stride=.7, light=1.4, headx=2), z(44, 44, 40, off=(47, 28), lean=10, dx=6, stride=.7, light=1.3, headx=2), z(44, 44, 40, off=(46, 28), lean=8, dx=5, stride=.6, light=.9, headx=2), z(48, 41, 26, off=(28, 34), lean=2), {})
+    """набирает воздух и трубит в боевой рог прямо во врага"""
+    return C(u, z(48, 42, 26, off=(24, 40), lean=-2), z(47, 44, 34, off=(38, 36), lean=-7, bob=1, light=.2), z(46, 45, 46, off=(43, 33), lean=-11, bob=2, light=.5, blow=.6), z(46, 45, 50, off=(44, 31), lean=-9, bob=1, light=.9, blow=.3), z(45, 45, 60, off=(46, 31), lean=9, dx=6, stride=.7, light=1.3, headx=2, blow=-2.6), z(45, 45, 60, off=(46, 31), lean=11, dx=6, stride=.7, light=1.3, headx=2, blow=-3), z(45, 45, 56, off=(46, 31), lean=8, dx=5, stride=.6, light=.9, headx=2, blow=-2), z(47, 43, 34, off=(30, 38), lean=2), {})
 @at('koshmar')
 def grasp(u):
-    """чёрные руки вверх, пальцы сгибаются, и снизу врага хватают такие же"""
-    return C(u, z(48, 42, 24, off=(16, 44)), z(50, 34, 20, off=(20, 32), lean=-3, light=.3), z(51, 20, 12, off=(24, 16), lean=-7, dy=-4, light=.8, away=True, mouth=1), z(51, 13, 10, off=(30, 8), lean=-8, dy=-7, light=1.2, away=True, mouth=1), z(52, 26, 24, off=(52, 26), lean=8, dx=6, dy=-3, light=1.4, mouth=1), z(52, 28, 26, off=(50, 34), lean=9, dx=6, dy=-2, light=1.1), z(51, 36, 24, off=(32, 38), lean=4, dx=3), z(49, 40, 20), {})
+    """все руки вверх, пальцы сгибаются, и снизу врага хватают такие же"""
+    return C(u, z(48, 42, 24, off=(16, 44)), z(50, 34, 20, off=(20, 32), lean=-3, light=.3, reach=.3), z(51, 20, 12, off=(24, 16), lean=-7, dy=-4, light=.8, away=True, mouth=1, reach=.8), z(51, 13, 10, off=(30, 8), lean=-8, dy=-7, light=1.2, away=True, mouth=1, reach=1.2), z(52, 26, 24, off=(52, 26), lean=8, dx=6, dy=-3, light=1.4, mouth=1, reach=.4), z(52, 28, 26, off=(50, 34), lean=9, dx=6, dy=-2, light=1.1), z(51, 36, 24, off=(32, 38), lean=4, dx=3), z(49, 40, 20), {})
 @at('vzglyad')
 def stare(u):
     """отводит капюшон рукой и смотрит"""

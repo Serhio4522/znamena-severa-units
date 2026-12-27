@@ -384,16 +384,21 @@ class Boevoy(Boar):
 
 
 class Klyk(Boevoy):
-    id, name, tier, skill = 'zhelezny_klyk', 'Железный клык', 3, 'Пробивной таран'; size = 1; mat = 'dboar'; dark = 'kwolf'; bristle = 'kwolf'; tusk = 0; lw = (11, 7); eyes = 'flame'
-    look = 'Закован в сталь от рыла до хвоста. Клыки спилены, на их месте два стальных тарана. Щит перед ним всё равно что лист бумаги.'
+    id, name, tier, skill = 'zhelezny_klyk', 'Железный клык', 3, 'Пробивной таран'; size = 1; mat = 'dboar'; dark = 'kwolf'; bristle = 'kwolf'; tusk = 0; ridge = 5; lw = (11, 7); eyes = 'flame'
+    def behind(self, a, p):                                    # шипастый ошейник выглядывает из-за головы
+        [a.P('steel', x - 2.4, y + 1, x + 2.4, y + 1, x + q, y - 7, vol=1) for x, y, q in ((36, 27, -1), (41, 27, 2))]
+    look = 'Старый матёрый вепрь в стальной попоне с шипами. Морда открыта: шрам через глаз, рваное ухо, кольцо в носу. Клыки окованы железом, и щит перед ним всё равно что лист бумаги.'
     def over(self, a, p):
-        a.S('iron_', 10, 40, 14, 33, 24, 28, 38, 25, 43, 30, 42, 44, 34, 46, 24, 47, 12, 46, vol=4)
+        a.S('iron_', 10, 40, 14, 33, 24, 28, 36, 26, 40, 30, 39, 44, 34, 46, 24, 47, 12, 46, vol=4)
         for x in (19, 27, 35): a.l('iron_', 0, 1.4, x, 29 - (x - 19) * .16, x - 1, 46); a.l('steel', 4, 1, x + 1.4, 31, x + .6, 44)
         [a.P('steel', x - 2.6, y, x + 2.6, y - 1, x + 1, y - 9, vol=2) for x, y in ((17, 32), (25, 28.6), (33, 26.6))]; [a.E('gold', x, y, 1.2, 1.2, vol=0, ink=False, lift=1) for x, y in ((15, 42), (23, 43), (31, 42), (39, 40))]
     def gear(self, a, p):
-        a.S('iron_', -5, -8, -1, -15, 7, -17, 15, -12, 22, -8, 22, -1, 15, 1, 6, 1, -2, 3, vol=3); a.l('steel', 4, 1.4, 1, -14, 8, -15, 16, -10); eye(a, p, 9, -8, self.eyes, 1); a.P('gold', 6, -16, 10, -15, 9.4, -22, vol=1)
-        a.S('steel', 10, .4, 11.4, 5, 18, 5.4, 24, .6, 25, -10, 20.4, -3.4, 15.6, -.6, vol=2); a.S('gold', 9, -.8, 12.6, -1.4, 14, 5, 10.4, 5.6, vol=1)      # таран один: второй закрыт мордой
-        a.tone(K, 0, 20, -5, 20, -4)
+        # шлема нет: видна вся морда. Грива дыбом от холки до лба, шрам через глаз, рваное ухо
+        a.P(self.bristle, -7, -7, -9, -15, -4.6, -13, -5, -20, -.4, -16, 1, -22, 4, -16, 7.6, -19.6, 8.6, -14.6, 3, -11.6, -2, -8, vol=2); a.P(self.mat, -4.4, -9, -6.4, -18, -3, -15.6, -1.4, -19, 3.6, -12, vol=2); a.P('snout', -3, -11, -3.8, -15, .8, -12, vol=0, ink=False)
+        eye(a, p, 9, -8, self.eyes, 1.05); a.l(K, 0, 1.8, 5.6, -12, 12.4, -9.6); a.l('snout', 4, 1.4, 12, -13.4, 10.4, -10.6); a.l('snout', 4, 1.4, 8, -5, 6.6, -1.6)
+        # клык один (второй закрыт мордой): кривой, белый, конец окован сталью. Пятак впереди открыт
+        a.S('white', 9.4, .6, 11.4, 5.4, 16.6, 5.2, 20, .4, 19.4, -5, 17, -4.6, 16, -1, 13.4, -.4, vol=2); a.S('steel', 16.4, -3, 15.8, -7, 17.4, -13.4, 20.2, -7, 20.2, -3, vol=2); a.l('gold', 3, 1.8, 16.4, -3, 20.4, -2.8); a.S(self.mat, 6.4, -1.4, 10.4, -2, 12.6, 1, 11.4, 5, 7, 5, vol=1, ink=False)
+        a.E('gold', 21.8, 2.6, 1.9, 1.9, vol=0); a.E(K, 21.8, 2.4, .8, .8, vol=0, ink=False)
     def fx(self, a, p):
         X = bows.tx(self); g = p.f - 5; Boevoy.fx(self, a, p)
         if p.cast != 1 and g >= 0:                               # щит раскалывается
@@ -701,10 +706,60 @@ class YadGidra(Hydra):
             g >= 1 and a.S('slime', X - 5 * min(5, g + 1), 62, X, 57, X + 5 * min(5, g + 1), 62, X, 67, vol=1, ink=False)
 
 
+# ---- новая гидра на оценку. Старая остаётся: автор выберет
+M.update(nhyd=ramp('0a1c24', '143640', '235c5c', '449078', '9adcb0'), nhyd2=ramp('08141e', '102a36', '1a4450', '2f6a68', '5c9c8c'), nbel=ramp('4a2e24', '7e5834', 'b88c50', 'e2c27c', 'fbeebc'), nfin=ramp('2c0a18', '64142a', 'aa2c34', 'e0603c', 'ffb070'))
+class NovGidra(Hydra):
+    id, name, tier = 'gidra_novaya', 'Гидра (новая)', 3; size = .785; scale = 1.6; mat = 'nhyd'; dark = 'nhyd2'; pale = 'nbel'; fin = 'nfin'; eyes = 'amber'; lw = (15, 10); feet = (12, 20, 32, 41); top = ((14, 46), (18, 47), (33, 45), (37, 46)); piv = (35, 37); tipxy = (30, -9); tail0 = (9, 46)
+    look = 'Три шеи растут из одной груди, толстые, как брёвна. По хребту алый гребень, на брюхе костяные щитки, рога загнуты назад.'
+    heads = (((-9, 3), (-18, -12), (-25, -21), .84), ((-1, 0), (-3, -22), (3, -40), .9), ((5, 3), (20, -6), (13, -18), 1.04))
+    def tails(self, a, p):
+        s = p.sway; pts = [(6, 1), (-3, 7), (-11, 5), (-14 + s, -4), (-9 + s * 1.6, -11), (-12 + s * 2, -16)]
+        for i, w in enumerate((13, 10.6, 8, 5.6, 3.4)): a.L(self.mat, w, *pts[i], *pts[i + 1], vol=2)
+        for i in (1, 2, 3): x, y = pts[i]; a.P(self.fin, x - 2, y - 3, x + 2.6, y - 3, x - 3.4, y - 9 + i, vol=1)
+        x, y = pts[5]; a.S(self.fin, x + 2, y + 5, x - 5, y + 1, x - 3, y - 8, x + 2, y - 4, x + 6, y - 9, x + 6, y + 1, vol=2)
+    def trunk(self, a, p):
+        m = self.mat; b = [(8, 41), (14, 34), (21, 30), (28, 28)]
+        for (x, y), h in zip(b, (6, 9, 11, 10)): a.P(self.fin, x - 4, y + 4, x + 4, y + 2, x - 4.6, y - h, vol=2)
+        a.S(m, 4, 52, 5, 43, 12, 35, 23, 30, 36, 28, 46, 33, 49, 42, 46, 52, 37, 57, 14, 57, vol=6)
+        a.S(self.pale, 44, 32, 49, 39, 48.4, 47, 44, 54, 36, 57, 29, 56.6, 35, 51, 39, 43, 39.6, 34, vol=3, ink=False)
+    def over(self, a, p):
+        m = self.mat
+        for x0, y0, x1, y1 in ((42, 36.6, 48.4, 37.4), (43, 40.4, 48.6, 41.2)): a.l(self.pale, 0, 1.3, x0, y0, (x0 + x1) / 2, y0 + 1.6, x1, y1)
+        for x, y in ((13, 41), (18, 37), (24, 34.6), (12, 47), (22, 41), (29, 38), (28, 45)): a.l(m, 4, 1.3, x - 1.6, y + .8, x, y - .6, x + 1.8, y + .6); a.l(m, 1, 1.1, x - 1.4, y + 2.4, x + 1.8, y + 2.2)
+    def leg(self, a, p, i, t, f, hind):                        # лапа со своим объёмом: без плоского круга на плече
+        far = i in (0, 2); m = self.dark if far else self.mat; w0, w1 = self.lw; e = ((t[0] + f[0]) / 2 + (-4 if hind else 2.4), (t[1] + f[1]) / 2)
+        limb(a, m, (t[0], t[1] + 1), e, (f[0], f[1] - 3), w0 + 2 * hind, w1, vol=4); self.foot(a, p, i, f, far)
+    def foot(self, a, p, i, f, far):
+        with a.at(*f):
+            a.S(self.dark if far else self.mat, -6, -6, 1, -7, 7, -4, 8, .4, -6, .4, vol=2)
+            far or [a.P('antler', x - 1.4, -2.4, x + 1.4, -2.4, x + 2.4, 1.4, vol=1) for x in (1, 4.4, 7.6)]
+    def neck_(self, a, m, b, c, e, w0, w1, front):
+        """шея одной дугой: гребень сзади, брюшные щитки спереди"""
+        at = lambda t: tuple((1 - t) ** 2 * b[k] + 2 * t * (1 - t) * c[k] + t * t * e[k] for k in (0, 1)); P_ = [at(i / 10) for i in range(11)]; L, R = [], []
+        for i, (x, y) in enumerate(P_):
+            x0, y0 = P_[max(0, i - 1)]; x1, y1 = P_[min(10, i + 1)]; q = math.hypot(x1 - x0, y1 - y0) or 1; w = (w0 + (w1 - w0) * i / 10) / 2; nx, ny = -(y1 - y0) / q, (x1 - x0) / q; L.append((x + nx * w, y + ny * w)); R.append((x - nx * w, y - ny * w))
+        for i in (2, 4, 6, 8): (x, y), (u, v) = R[i], P_[i]; k = 6.4 - i * .3; dx, dy = x - u, y - v; q = math.hypot(dx, dy) or 1; dx /= q; dy /= q; a.P(self.fin, x - dx - dy * 2.6, y - dy + dx * 2.6, x - dx + dy * 2.6, y - dy - dx * 2.6, x + dx * k + dy * 1.6, y + dy * k - dx * 1.6 + 1.4, vol=1)
+        a.P(m, *[z for q in L + R[::-1] for z in q], vol=4)
+        I = [(l[0] * .97 + r[0] * .03, l[1] * .97 + r[1] * .03) for l, r in zip(L, R)]; J = [(l[0] * .62 + r[0] * .38, l[1] * .62 + r[1] * .38) for l, r in zip(L, R)]
+        a.P(self.pale, *[z for q in I[1:] + J[:0:-1] for z in q], vol=1, ink=False, lift=0 if front else -1); [a.l(self.pale, 0, 1.1, *I[i], *J[i]) for i in range(2, 10)]
+    def one(self, a, p, i, h, n):
+        b, c, t, s = h; w = math.sin(p.t * 6.28 + i * 2.1) if p.pose in ('idle', 'walk') else 0; F = i == n - 1; x, y = t[0] + w * 1.3, t[1] + .8 * w; j = max(p.jaw * (1 if F or p.pose == 'skill' else .6), .3 if i == 0 else .16 if i == 1 else 0); q = (-12, -4, 6)[i]
+        if p.pose in ('attack', 'skill'): r = max(0, p.dx) * (.7, .6, .35)[i]; x += r; y += r * (.9, .8, .2)[i]; q += r * (1.4, 1.2, .3)[i]
+        if p.fall: y = lerp(y, (3, -3, 4)[i], p.fall); x = lerp(x, (-20, 2, 15)[i], p.fall); c = (lerp(c[0], (b[0] + x) / 2, p.fall), lerp(c[1], (-9, -13, -5)[i], p.fall)); q *= 1 - p.fall
+        m = self.dark if i == 0 else self.mat; self.neck_(a, m, b, (c[0] + w * .7, c[1]), (x - 1, y + 3), 14.4 * s, 9.4 * s, F)
+        with a.at(x, y, q, s):
+            for k in (0, 1): a.S('antler', -2 - k * 3, -6 + k * 3, 1.6 - k * 3, -8.4 + k * 3, -6 - k * 2, -15 + k * 5, -14 - k, -16 + k * 7, -9 - k, -10 + k * 5, vol=2)       # рога назад
+            with a.at(0, 2, 36 * j): a.S(m, -3, -1.6, 9, -2, 15, -2.6, 16, .6, 9, 4, -1, 4.6, vol=2); a.l(self.pale, 2, 1.6, 0, 3.6, 8, 3.2, 14, .6); [a.P('white', X - 1.2, -1.4, X + 1.2, -1.4, X + .3, -5, vol=0) for X in (13, 9, 5)] if j > .12 else None
+            if j > .12: a.P('wine', 0, 0, 16, -1.4, 13.4, 1.6 + 7.6 * j, 2, 3 + 3 * j, vol=0, ink=False); a.L('red', 1.8, 3, 2.4 + 2 * j, 9, 2 + 4.4 * j, 13.6, .6 + 5 * j, vol=0, ink=False)
+            a.S(m, -7, 3.4, -8, -4, -3, -9.6, 4, -9.4, 9, -7, 16, -7.4, 19.6, -4.4, 18.6, -.6, 9, .8, 1, 4.6, vol=4)
+            a.S(m, 2, -9.6, 8, -10.4, 11.4, -7, 6, -6.4, vol=1, lift=1); a.tone(K, 0, 17, -5, 17.8, -5); [a.P('white', X - 1.3, -.8, X + 1.3, -.8, X + .2, 3.4 + (X > 14), vol=0) for X in (16, 12, 8)]
+            a.S(self.fin, -4, 1, -11, 4, -10, -2, -14, -4, -6, -6, -2, -3, vol=2); eye(a, p, 6.6, -5, self.eyes, 1.05); a.l(K, 0, 1.6, 3.4, -8, 9.6, -6.4); a.l(m, 4, 1.3, -3, -7.6, 2, -8.2)
+
+
 # ================================================================== сборка
-ALL = [Volk, Materyy, Staryy, Lovchiy, Volkodav, Lyutyy, Vozhak, Belyy, Kaban, Sekach, Boevoy, Klyk, Medved, Buryy, BoevoyM, Strazh, Shatun, Los, StaryyLos, BoevoyLos, Molodoy, Vzroslyy, Ognennyy, Ledyanoy, Gidra, StarayaGidra, YadGidra]
+ALL = [Volk, Materyy, Staryy, Lovchiy, Volkodav, Lyutyy, Vozhak, Belyy, Kaban, Sekach, Boevoy, Klyk, Medved, Buryy, BoevoyM, Strazh, Shatun, Los, StaryyLos, BoevoyLos, Molodoy, Vzroslyy, Ognennyy, Ledyanoy, Gidra, StarayaGidra, YadGidra, NovGidra]
 LINES = [['Волки', 'volk materyy_volk staryy_volk lovchiy_volk volkodav lyutyy_volk vozhak belyy_vozhak'], ['Кабаны', 'kaban sekach boevoy_kaban zhelezny_klyk'], ['Медведи', 'medved buryy_velikan boevoy_medved medved_strazh medved_shatun'],
-         ['Лоси', 'los staryy_los boevoy_los'], ['Драконы', 'molodoy_drakon vzroslyy_drakon ognennyy_drakon ledyanoy_drakon'], ['Гидры', 'gidra staraya_gidra yadovitaya_gidra']]
+         ['Лоси', 'los staryy_los boevoy_los'], ['Драконы', 'molodoy_drakon vzroslyy_drakon ognennyy_drakon ledyanoy_drakon'], ['Гидры', 'gidra staraya_gidra yadovitaya_gidra'], ['Новая гидра, на оценку', 'gidra_novaya']]
 PARENT = dict(materyy_volk='volk', staryy_volk='materyy_volk', lovchiy_volk='volk', volkodav='lovchiy_volk', lyutyy_volk='lovchiy_volk', vozhak='volk', belyy_vozhak='vozhak', sekach='kaban', boevoy_kaban='kaban', zhelezny_klyk='boevoy_kaban', buryy_velikan='medved', boevoy_medved='medved',
               medved_strazh='boevoy_medved', medved_shatun='boevoy_medved', staryy_los='los', boevoy_los='los', vzroslyy_drakon='molodoy_drakon', ognennyy_drakon='molodoy_drakon', ledyanoy_drakon='molodoy_drakon', staraya_gidra='gidra', yadovitaya_gidra='gidra')
 TITLE, START = 'Приручённые звери', 'volk'

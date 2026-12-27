@@ -17,11 +17,38 @@ def dial(a, x, y, r, rim='copper', face_='linen', h=0, m=0, hands=K, ink=True, n
         u, v = d(i * 360 / n); a.l(hands if isinstance(hands, str) else rim, 3, 2.4 if i % 3 == 0 else 1.2, x + u * r * .68, y + v * r * .68, x + u * r * .79, y + v * r * .79)
     for q, L, w in ((h, .4, 1.8), (m, .64, 1.2)): u, v = d(q); a.L(hands if isinstance(hands, str) else rim, w * 1.6, x, y, x + u * r * L * 1.1, y + v * r * L * 1.1, vol=0)
     a.E(rim, x, y, max(1, r * .1), max(1, r * .1), vol=0, ink=False, lift=1)
-def bigdial(a, x, y, r, mat, turn, h, m, t=3, w=1.8):
-    """прозрачные часы из света: ободок, риски, стрелки"""
-    ring(a, x, y, r, r, mat, t, w); ring(a, x, y, r * .8, r * .8, mat, max(1, t - 1), 1)
-    for i in range(12): u, v = d(i * 30 + turn); a.l(mat, t, 2 if i % 3 == 0 else 1, x + u * r * .84, y + v * r * .84, x + u * r * .96, y + v * r * .96)
-    for q, L, g in ((h, .46, 2.4), (m, .72, 1.6)): u, v = d(q); a.l(mat, 4, g, x, y, x + u * r * L, y + v * r * L)
+# часы каждого героя: обод, лицо, стрелки, риски, что торчит по краю. Те же часы стоят и лежат на поле, props_time.py
+CLOCK = dict(vremya=('copper', 'linen', K, 'copper', 'cog'), mgnoveniya=('gold', 'white', 'chrono', 'gold', 'sun'), chasy=('silver', 'navy', 'ice', 'ice', 'spike'), vspyat=('copper', 'plum', 'sand', 'sand', 'saw'), minuvshee=('gold', 'dusk', 'aqua', 'gold', 'bars'))
+def clockface(a, x, y, r, look, ky=1., thick=0):
+    """цельный циферблат: край, обод, лицо, деления. ky < 1 — часы лежат на земле, thick — толщина обода"""
+    rim, face_, _, mark, edge = CLOCK[look]; at = lambda q, k, dy=0: (x + d(q)[0] * r * k, y + d(q)[1] * r * k * ky + dy)
+    for dy, low in ([(thick, -2)] if thick else []) + [(0, 0)]:
+        kw = dict(lift=low, vol=0 if low else 1)
+        if edge == 'cog':
+            for i in range(12): a.P(rim, *at(i * 30 - 7, .9, dy), *at(i * 30 - 5, 1.17, dy), *at(i * 30 + 5, 1.17, dy), *at(i * 30 + 7, .9, dy), **kw)
+        if edge == 'saw':
+            for i in range(14): q = i * 360 / 14; a.P(rim, *at(q - 13, .9, dy), *at(q - 11, 1.2, dy), *at(q + 11, .95, dy), **kw)
+        if edge == 'sun':
+            for i in range(12): a.P(rim, *at(i * 30 - 8, .92, dy), *at(i * 30, 1.28 if i % 3 == 0 else 1.14, dy), *at(i * 30 + 8, .92, dy), **kw)
+        if edge == 'spike':
+            for i in range(8): k = i % 2; a.P(rim if not k else 'ice', *at(i * 45 - (5 if k else 9), .92, dy), *at(i * 45, 1.14 if k else 1.32, dy), *at(i * 45 + (5 if k else 9), .92, dy), **kw)
+        if edge == 'bars':
+            for i in range(12): a.L(rim if i % 3 else 'aqua', max(1.6, r * .1), *at(i * 30, .9, dy), *at(i * 30, 1.14 if i % 3 else 1.22, dy), **kw)
+        a.E(rim, x, y + dy, r, r * ky, vol=0 if low else 2, lift=low)
+    a.E(rim, x, y, r * .87, r * .87 * ky, vol=0, ink=False, lift=-2); a.E(face_, x, y, r * .82, r * .82 * ky, vol=1, ink=False, lift=-1 if face_ in ('navy', 'plum', 'dusk') else 0)
+    if r >= 14:
+        a.l(rim, 4, max(1, r * .045), *[v for q in range(-75, 16, 15) for v in at(q, .94)])
+        if face_ in ('linen', 'white'): a.E(face_, x, y, r * .5, r * .5 * ky, vol=0, ink=False, lift=-1); a.E(face_, x, y, r * .44, r * .44 * ky, vol=0, ink=False)
+        else: [a.star(*at(q, k), 'white', 1) for q, k in ((40, .42), (160, .5), (255, .38))]
+    for i in range(12):
+        if r >= 14 or i % 3 == 0: a.l(mark, 1 if face_ in ('linen', 'white') else 3, max(1, r * (.1 if i % 3 == 0 else .05)), *at(i * 30, .56 if i % 3 == 0 else .66), *at(i * 30, .74))
+def clockhand(a, x, y, L, q, look, w=3., ky=1.):
+    """стрелка: остриё, утолщение и хвостик; контур отделяет её от лица часов"""
+    m = CLOCK[look][2]; u, v = d(q); f = lambda k, s: (x + u * k - v * s, y + (v * k + u * s) * ky)
+    a.P(m, *f(L, 0), *f(L * .62, w * .95), *f(L * .5, w * .4), *f(-L * .2, w * .5), *f(-L * .2, -w * .5), *f(L * .5, -w * .4), *f(L * .62, -w * .95), vol=0, ink=not isinstance(m, tuple))
+    if not isinstance(m, tuple): a.l(m, 4, 1, *f(0, 0), *f(L * .7, 0))
+def bigclock(a, x, y, r, look, h, m, ky=1., thick=0):
+    clockface(a, x, y, r, look, ky, thick); clockhand(a, x, y, r * .48, h, look, max(1.8, r * .11), ky); clockhand(a, x, y, r * .74, m, look, max(1.4, r * .08), ky); a.E(CLOCK[look][0], x, y, max(1.4, r * .11), max(1.2, r * .11 * ky), vol=0, lift=1)
 def hourglass(a, x, y, s=1, q=.5, ang=0, frame='copper', sand='sand', up=False):
     """песочные часы: q — сколько песка уже внизу; up — песок течёт вверх"""
     with a.at(x, y, ang, s):
@@ -64,8 +91,7 @@ class Chrono(Mag):
         rod(a, 23, 18, 'wood', 3.6, (-12, 6), self.trim); a.S(self.trim, -3, -20, 3, -20, 5.4, -25, -5.4, -25, vol=1); hourglass(a, 0, -34, .98, self.q + .12 * p.sway, 0, self.trim, up=self.up)
     def aura(self, a, p):
         z = getattr(p, 'dial', 0)
-        if p.pose == 'skill' and 2 <= p.f <= 8: k = self.turn; bigdial(a, 31, 24, 18 + 1.6 * p.f, self.smear, 0, k * p.f * 25, k * p.f * 80, 3, 1.8)
-        if z: bigdial(a, 31, 24, 30 * z, self.smear, getattr(p, 'turn', 0), getattr(p, 'hh', 0), getattr(p, 'mm', 0))
+        if z and self.id not in ('hero_mag_chasy', 'hero_mag_minuvshee'): bigclock(a, 31, 13, 27 * z, self.id[9:], getattr(p, 'hh', 0), getattr(p, 'mm', 0))      # эти двое носят часы за спиной всегда
     def fx(self, a, p):
         if 3 <= p.f <= 8:
             x, y = p.hand
@@ -99,7 +125,7 @@ class Chasy(Chrono):
     robe_, lap, sleeve, cape_, trim, cuff, hair = 'navy', 'ice', 'navy', 'black', 'silver', 'silver', 'white'; turn = 0; smear = 'ice'; wlen = 34
     look = 'За спиной огромные часы, и стрелки на них стоят. Корона из шестерни, иней на бороде. Посох — часовая стрелка, снятая с башни.'
     def back(self, a, p):
-        dial(a, 31, 15, 29, 'silver', 'navy', -52, 24, 'ice'); Chrono.back(self, a, p)
+        dial(a, 31, 15, 29, 'silver', 'navy', getattr(p, 'hh', -52), getattr(p, 'mm', 24), 'ice'); Chrono.back(self, a, p)
     def neck(self, a, p): furcollar(a, 'white', 14.6, 35, 4)
     def head(self, a, p):
         Chrono.mane(self, a, p); face(a, p, 'skin', 'white', glow='ice'); self.whiskers(a, p)
@@ -136,7 +162,7 @@ class Minuvshee(Chrono):
     def back(self, a, p):
         ring(a, 31, 19, 26, 26, 'gold', 1, 5); ring(a, 31, 19, 26, 26, 'gold', 3, 2.4)
         for i in range(12): u, v = d(i * 30 - p.t * 30); a.L('gold', 2.4 if i % 3 else 4, 31 + u * 23, 19 + v * 23, 31 + u * 28, 19 + v * 28, vol=0)
-        for q, L in ((-p.t * 360, 21), (40 - p.t * 30, 15)): u, v = d(q); a.L('aqua', 2.4, 31, 19, 31 + u * L * 1.1, 19 + v * L * 1.1, vol=0)
+        for q, L in ((getattr(p, 'mm', -p.t * 360), 21), (getattr(p, 'hh', 40 - p.t * 30), 15)): u, v = d(q); a.L('aqua', 2.4, 31, 19, 31 + u * L * 1.1, 19 + v * L * 1.1, vol=0)
         Chrono.back(self, a, p)
     def neck(self, a, p):
         a.S('gold', 15, 37, 14, 29, 20, 32, 31, 35, 42, 32, 48, 29, 47, 37, 39, 40, 31, 42, 23, 40, vol=2); a.gem('aqua', 31, 38, 2.8)
@@ -161,14 +187,14 @@ def P(u, *ks, pose='attack'):
     return out
 SHOT = dict(hand=(54, 37), wa=58, lean=8, dx=5, bob=1, mouth=1, stride=.6)
 def spinback(u):
-    """Повелитель времени: стрелки огромных часов за спиной разгоняются, и посох бьёт накопленным временем"""
-    z = lambda k, h, m: dict(dial=k, hh=h, mm=m)
-    return P(u, dict(z(.3, 0, 0), hand=(48, 34), wa=0, bob=1), dict(z(.7, -30, -140), hand=(47, 26), wa=-10, off=(10, 32), lean=-4, charge=.4), dict(z(1, -80, -330), hand=(46, 18), wa=-18, off=(8, 24), lean=-8, bob=2, charge=.8, away=True), dict(z(1.06, -130, -560), hand=(46, 16), wa=-20, off=(7, 20), lean=-9, bob=2, charge=1.2, away=True, mouth=1),
-             dict({**z(1.1, 90, 90), **SHOT}, shot=1, off=(9, 36)), dict({**z(.95, 90, 90), **SHOT}, hand=(52, 36), wa=54, off=(9, 37)), dict(z(.5, 80, 90), hand=(50, 38), wa=30, lean=3, dx=2), dict(z(.2, 70, 90), hand=(50, 41), wa=10), {})
+    """Повелитель времени: свободной рукой заводит часы за спиной, как ключом, и посох бьёт накопленным временем"""
+    L = leads
+    return P(u, L(.3, (9, 38), 0, hand=(48, 34), bob=1), L(.7, (3, 27), -14, hand=(47, 26), lean=-4, charge=.4), L(1, (5, 14), -26, hand=(46, 18), lean=-8, bob=2, charge=.8, away=True), L(1.06, (11, 7), -30, hand=(46, 16), lean=-9, bob=2, charge=1.2, away=True, mouth=1),
+             dict(SHOT, shot=1, **{k: v for k, v in L(1.1, (9, 30), 58).items()}), dict(SHOT, **dict(L(.95, (9, 33), 58), hand=(52, 36), wa=54)), L(.5, (14, 36), 30, hand=(50, 38), lean=3, dx=2), L(.2, (12, 40), 10, hand=(50, 41)), {})
 def giftblow(u):
     """Дарящий мгновения: подбрасывает часы с ладони, успевает ударить дважды, пока они падают"""
-    return P(u, dict(off=(14, 40), bob=2), dict(off=(12, 28), hand=(48, 36), wa=0, lean=-3, bob=-1, charge=.4), dict(off=(9, 16), hand=(47, 26), wa=-14, lean=-7, charge=.9, away=True, mouth=1), dict(SHOT, hand=(52, 32), wa=48, off=(8, 14), charge=1.1, away=True), dict(SHOT, off=(8, 18), shot=1),
-             dict(hand=(48, 28), wa=-8, off=(8, 20), lean=-4, charge=.9), dict(SHOT, hand=(55, 36), wa=62, off=(9, 24), charge=1.3), dict(hand=(51, 39), wa=26, off=(12, 38), lean=2, bob=1), {})
+    return P(u, dict(off=(14, 40), bob=2), dict(off=(12, 28), hand=(48, 36), wa=0, lean=-3, bob=-1, charge=.4), dict(off=(9, 16), hand=(47, 26), wa=-14, lean=-7, charge=.9, away=True, mouth=1), dict(SHOT, hand=(52, 32), wa=48, off=(8, 14), charge=1.1, away=True, dial=.7, hh=-20, mm=48), dict(SHOT, off=(8, 18), shot=1, dial=.9, hh=0, mm=58),
+             dict(hand=(48, 28), wa=-8, off=(8, 20), lean=-4, charge=.9, dial=.9, hh=-10, mm=-8), dict(SHOT, hand=(55, 36), wa=62, off=(9, 24), charge=1.3, dial=1, hh=20, mm=62), dict(hand=(51, 39), wa=26, off=(12, 38), lean=2, bob=1), {})
 def stopblow(u):
     """Остановивший часы: удар посохом о землю, всё замирает, и стрелка сама указывает на врага"""
     z = lambda k, m: dict(dial=k, hh=m * .1, mm=m)
@@ -176,11 +202,34 @@ def stopblow(u):
              dict(hand=(51, 44), wa=4, off=(7, 30), lean=6, bob=5, charge=1.4, **z(1.12, 0)), dict(SHOT, shot=1, **z(1.12, 90)), dict(SHOT, hand=(53, 37), wa=56, **z(.9, 90)), dict(hand=(51, 40), wa=24, lean=2, **z(.4, 90)), {})
 def ghostblow(u):
     """Идущий вспять: шаг назад, во вчерашний день, и удар оттуда, где он уже стоял"""
-    return P(u, dict(lean=4, dx=2, stride=.4), dict(hand=(46, 38), wa=-12, lean=-8, dx=-8, stride=-.6, bob=1, spin=0), dict(hand=(43, 32), wa=-26, off=(11, 34), lean=-12, dx=-16, stride=-1, bob=2, charge=.6, sheer=.5), dict(hand=(44, 26), wa=-24, off=(9, 28), lean=-8, dx=-20, charge=1.1, sheer=.8, mouth=1),
-             dict(SHOT, dx=9, lean=12, shot=1, stride=1), dict(SHOT, dx=9, lean=11, stride=1), dict(hand=(51, 38), wa=36, lean=5, dx=6, stride=.5), dict(hand=(50, 41), wa=12, dx=2, stride=.2), {})
+    return P(u, dict(lean=4, dx=2, stride=.4), dict(hand=(46, 38), wa=-12, lean=-8, dx=-8, stride=-.6, bob=1, spin=0), dict(hand=(43, 32), wa=-26, off=(11, 34), lean=-12, dx=-16, stride=-1, bob=2, charge=.6, sheer=.5, dial=.7, hh=-40, mm=-26), dict(hand=(44, 26), wa=-24, off=(9, 28), lean=-8, dx=-20, charge=1.1, sheer=.8, mouth=1, dial=1, hh=-90, mm=-60),
+             dict(SHOT, dx=9, lean=12, shot=1, stride=1, dial=1, hh=90, mm=58), dict(SHOT, dx=9, lean=11, stride=1, dial=.7, hh=80, mm=58), dict(hand=(51, 38), wa=36, lean=5, dx=6, stride=.5), dict(hand=(50, 41), wa=12, dx=2, stride=.2), {})
 def rewind(u):
     """Хозяин минувшего: взлетает, переворачивает часы, стрелки несутся назад, и прошлое обрушивается на врага"""
     z = lambda k, h, m: dict(dial=k, hh=h, mm=m)
     return P(u, dict(hand=(48, 34), wa=2, off=(13, 36), bob=2), dict(hand=(48, 22), wa=-4, off=(9, 24), dy=-3, lean=-4, charge=.5, away=True, **z(.6, -20, -90)), dict(hand=(49, 14), wa=8, off=(5, 17), dy=-7, lean=-6, charge=1, away=True, mouth=1, **z(1.05, -60, -260)), dict(hand=(50, 13), wa=16, off=(3, 14), dy=-9, lean=-6, charge=1.3, away=True, mouth=1, **z(1.15, -110, -500)),
              dict(hand=(50, 13), wa=20, off=(3, 13), dy=-9, lean=-6, charge=1.6, away=True, mouth=1, **z(1.2, -170, -760)), dict(SHOT, off=(8, 32), dy=-5, shot=1, **z(1.2, 90, 90)), dict(SHOT, off=(8, 34), dy=-3, hand=(53, 37), wa=56, **z(1, 90, 90)), dict(hand=(51, 38), wa=26, off=(11, 36), dy=-1, lean=2, **z(.5, 90, 90)), {})
+def wind(u, *ks):
+    """10 кадров умения. Стрелки идут за руками: минутная — за посохом, часовая — за свободной рукой"""
+    import rig; out = []
+    for i, k in enumerate(ks): q = dict(rig.rest(u)); q.update(pose='skill', shot=0, smear=None, k=min(1, i / 3) if i < 7 else .4, charge=0, sway=math.sin(i * .9)); q.update(k); q.update(hang=k.get('hang', q['wa']), f=i, t=i / 9); out.append(q)
+    return out
+def leads(k, off, wa, **o): h = math.degrees(math.atan2(off[0] - 18, 37 - off[1])); return dict(dict(dial=k, off=off, wa=wa, hh=h, mm=wa), **o)
+def slowing(u):
+    """Вязкое время: свободная рука ведёт часовую стрелку по кругу, посох — минутную; к концу всё идёт еле-еле"""
+    L = leads; return wind(u, L(.3, (10, 40), -6, hand=(48, 37)), L(.62, (5, 30), -26, hand=(46, 28), lean=-4, charge=.4), L(.92, (4, 19), -34, hand=(46, 22), lean=-7, bob=1, charge=.8), L(1.04, (8, 11), -8, hand=(48, 20), lean=-3, bob=-1, mouth=1, charge=1.1),
+                L(1., (12, 8), 46, hand=(54, 30), lean=6, dx=2, mouth=1, charge=1.2), L(1., (13, 8), 54, hand=(54, 32), lean=7, dx=2, mouth=1, charge=.8), L(1., (13, 9), 58, hand=(54, 33), lean=7, dx=2, charge=.5), L(.9, (12, 14), 60, hand=(54, 34), lean=6, dx=2), L(.5, (11, 30), 30, hand=(51, 38), lean=2), {})
+def giving(u):
+    """Лишний миг: поднимает часы на ладони над головой и отпускает их своему"""
+    L = leads; return wind(u, L(.3, (12, 42), 0, bob=2), L(.6, (9, 32), -8, hand=(48, 36), lean=-2, bob=2, charge=.3), L(.9, (6, 20), -14, hand=(47, 30), lean=-5, bob=-1, charge=.6), L(1.05, (8, 9), -4, hand=(48, 26), lean=-2, bob=-3, mouth=1, charge=1.), L(1.05, (13, 4), 18, hand=(50, 28), lean=3, bob=-3, mouth=1, charge=1.1),
+                L(1., (14, 5), 30, hand=(51, 31), lean=4, bob=-2, charge=.6), L(1., (13, 7), 34, hand=(51, 32), lean=3, bob=-1), L(.8, (11, 18), 24, hand=(50, 35), lean=2), L(.4, (12, 32), 10, hand=(50, 39)), {})
+def stopping(u):
+    """Застывший миг: раскручивает стрелки, бьёт посохом оземь, и всё встаёт: последние кадры не движутся"""
+    L = leads; top = L(1, (6, 22), 0, hand=(50, 45), lean=5, bob=4, sway=0, mouth=1, hh=0, mm=0); return wind(u, L(.5, (9, 34), 0, hand=(48, 38), mm=60, hh=-40), L(1, (6, 24), 0, hand=(48, 28), lean=-4, bob=-1, mm=190, hh=-20, charge=.5), L(1, (5, 15), 0, hand=(48, 18), lean=-7, bob=-2, dy=-3, mm=320, hh=-8, mouth=1, charge=.9), L(1, (5, 13), 0, hand=(48, 15), lean=-8, bob=-2, dy=-5, mm=348, hh=-2, mouth=1, charge=1.2),
+                top, top, top, dict(top, mouth=0), L(1, (9, 32), 0, hand=(50, 42), lean=2, bob=2, hh=0, mm=0), {})
+def backing(u):
+    """Шаг в прошлое и Откат: посох проводит стрелку назад, от врага за плечо"""
+    L = leads; return wind(u, L(.3, (12, 38), 20, hand=(51, 38), lean=2), L(.6, (12, 28), 44, hand=(54, 33), lean=5, dx=1, charge=.4), L(.9, (12, 14), 50, hand=(54, 30), lean=6, dx=2, charge=.8, mouth=1), L(1.05, (8, 9), 14, hand=(50, 20), lean=-1, bob=-2, mouth=1, charge=1.2),
+                L(1.05, (4, 15), -20, hand=(47, 19), lean=-7, dx=-2, bob=-1, mouth=1, charge=1.2), L(1.05, (2, 24), -28, hand=(47, 22), lean=-8, dx=-3, charge=.8), L(1., (2, 29), -30, hand=(47, 23), lean=-8, dx=-3, charge=.4), L(.8, (6, 34), -22, hand=(47, 28), lean=-6, dx=-2), L(.4, (12, 39), -8, hand=(48, 36), lean=-2), {})
+for U, f in zip(ALL, (slowing, giving, stopping, backing, backing)): U.act = staticmethod(f)
 CRIT = dict(hero_mag_vremya=(spinback, 4), hero_mag_mgnoveniya=(giftblow, 4), hero_mag_chasy=(stopblow, 5), hero_mag_vspyat=(ghostblow, 4), hero_mag_minuvshee=(rewind, 5))

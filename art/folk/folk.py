@@ -44,6 +44,9 @@ def hammer(a, m='iron', L=20, s=1, trim=None, spike=False):
     stick(a, L, 'wood', 3.2); a.R(m, -7 * s, -L - 6 * s, 14 * s, 9 * s, vol=2); a.l('white', 4, 1, -6 * s, -L - 5 * s, 5 * s, -L - 5 * s)
     if trim: a.R(trim, -2 * s, -L - 7 * s, 4 * s, 11 * s, vol=1)
     if spike: a.P('steel', 7 * s, -L - 4 * s, 13 * s, -L - 1.6 * s, 7 * s, -L + 1, vol=1)
+def longhammer(a, m, L, tail, s=1, trim=None, spike=False):
+    """молот на длинной рукояти"""
+    a.L('wood', 3.4, 0, tail, 0, -L, vol=1); hammer(a, m, L, s, trim, spike); a.L('iron', 4.2, 0, tail - 1, 0, tail + 1, vol=1)
 def sword(a, m='steel', L=22, w=2.8, g='gold', gem=None):
     a.L('leath', 3.2, 0, 5.6, 0, -3, vol=1); a.P(m, -w, -4, w, -4, w, -L + 3, 0, -L - 2, -w, -L + 3, vol=1); a.l('white', 4, 1, -w + 1, -5, -w + 1, -L + 4); a.L(g, 2.8, -5.6, -3.6, 5.6, -3.6, vol=1)
     a.gem(gem, 0, 7, 1.8) if gem else a.E(g, 0, 6.6, 2, 2, vol=1)
@@ -54,8 +57,15 @@ def spear(a, m='steel', L=32, tail=14, head='leaf', trim=None):
     elif head == 'pike': a.P(m, -2.2, -L + 2, 0, -L - 13, 2.2, -L + 2, vol=1)
     elif head == 'halberd': a.P(m, -2, -L, 0, -L - 14, 2, -L, vol=1); a.P(m, -1, -L + 2, -5, -L + 1, -9, -L + 5, -5, -L + 5.4, -1, -L + 7, vol=1); blade(a, m, -L + 5, 1.06); a.R('dgold', -2.4, -L, 4.8, 10, vol=1)
     elif head == 'berdysh':
+        a.L('wood', 3, 0, -L + 8, 0, -L - 6, vol=1)      # древко доходит до верхней втулки, просвета под ней нет
         a.P(m, 0, -L - 8, 4, -L - 15, 8.6, -L - 11, 12, -L - 3, 12.6, -L + 5, 10.6, -L + 12, 6, -L + 18, 0, -L + 19, 0, -L + 16, 4.4, -L + 12, 6, -L + 5, 5, -L - 2, 0, -L - 5, vol=2); a.l('white', 4, 1.6, 7.4, -L - 10, 10.6, -L - 3, 11.2, -L + 5, 9.4, -L + 11, 5.4, -L + 16.4); a.l(m, 1, 1.2, 6, -L - 8, 8, -L - 2, 8.4, -L + 5, 7, -L + 11); [a.R('dgold', -2.2, -L + v, 4.4, 4, vol=1) for v in (-8, 15)]
     if trim: a.S(trim, -1, -L + 6, -8, -L + 9, -5, -L + 14, -1, -L + 12, vol=2)
+def fork(a, L=27, tail=15):
+    """простые крестьянские вилы: длинный черенок и три тонких зуба, крайние изогнуты"""
+    a.L('wood', 3, 0, tail, 0, -L + 9, vol=1); [a.tone('wood', 1, -1, y) for y in (10, 3, -5, -11)]
+    a.L('iron', 2.2, -6, -L - 7, -6.2, -L, -4.6, -L + 4.4, 0, -L + 6.4, 4.6, -L + 4.4, 6.2, -L, 6, -L - 7, vol=1); a.L('iron', 2.2, 0, -L + 7, 0, -L - 9, vol=1)
+    [a.tone('steel', 4, x - .4, y) for x, y in ((-6, -L - 6), (0, -L - 8), (6, -L - 6), (-6, -L - 2), (0, -L - 3), (6, -L - 2))]
+    a.R('iron', -2, -L + 6, 4, 5, vol=1)
 def mace(a, m='gold', L=18, spikes=True):
     stick(a, L, 'wood', 3); a.E(m, 0, -L - 2, 5.6, 5.6, vol=3)
     if spikes:
@@ -217,20 +227,48 @@ def rested(a, p, y0=-3, y1=-16):
     """оружие лежит на плече: слой между плечом и головой, под ним на плече тень. Линия идёт над плечом и за щекой, шею не пересекает"""
     a.use('wmid'); im = a.img; a.img = np.zeros_like(im); a.l((9, 9, 9), 0, 3, -2.4, y0, -2.4, y1); k = a.img[..., 3] > 0; a.img = im
     for n in ('body', 'armR'): q = a.layers[n]; m = k & (q[..., 3] > 0) & (q[..., :3].astype(int).sum(-1) > 200); q[m, :3] = (q[m, :3] * .55).astype(np.uint8)
-def greatsword(a, p, u, L=52, w=2.7, m='steel', g='gold', gem='ruby'):
+def greatsword(a, p, u, L=52, w=2.7, m='steel', g='gold', gem='ruby', core=None):
     """длинный тонкий двуручный меч. В покое лежит на плече: одна рука держит рукоять перед плечом, клинок опирается на наплечник и уходит назад и вверх за шлемом"""
     if p.pose == 'turn' and not getattr(p, 'up_', 0):         # разворот: клинок снимается с плеча и проходит над головой на другое плечо, лица не закрывает
         p.up_ = 1
-        with a.at(0, 0, (-52, -26, -26, -52)[p.f] - p.wa): greatsword(a, p, u, L, w, m, g, gem)
+        with a.at(0, 0, (-52, -26, -26, -52)[p.f] - p.wa): greatsword(a, p, u, L, w, m, g, gem, core)
         return
     x, y = d(p.wa); past = p.pose == 'turn' or not p.drop and not p.behind and x < .12 and y < -.3 and p.hand[0] > 26      # клинок прошёл бы поперёк шлема: он сзади, рукоять спереди
     if past: a.use('wback')
     if laid(p): rested(a, p); L += 11 * (p.pose != 'attack')
     a.P(m, -w - 1.4, -9, -w, -11, -w, -L + 7, 0, -L - 2, w, -L + 7, w, -11, w + 1.4, -9, w, -4, -w, -4, vol=1)      # у гарды два коротких уса, дальше ровный узкий клинок
-    a.l('white', 4, 1.2, -w + .9, -6, -w + .9, -L + 7, 0, -L); a.l(m, 1, 1.2, .5, -9, .5, -L + 14)
+    a.l('white' if not core else 'steel', 4, 1.2, -w + .9, -6, -w + .9, -L + 7, 0, -L); a.l(core or m, 3 if core else 1, 1.8 if core else 1.2, .5, -9, .5, -L + 14)
+    if core: a.l('steel', 2, 1.1, w - .7, -9, w - .7, -L + 8)
     if past or laid(p): a.use('weapon')
     a.L('leath', 3, 0, 11, 0, -3, vol=1); [a.l('gold', 2, 1, -1.4, v + 1, 1.4, v) for v in (1, 4.6, 8.2)]; a.gem(gem, 0, 13.4, 2.2)
     a.L(g, 3, -7, -3, -5.6, -4, 5.6, -4, 7, -3, vol=1); [a.E(g, k * 7.4, -2.8, 1.7, 1.7, vol=1) for k in (-1, 1)]
+
+
+def pole(a, m, L, tail, head, k=1.2, trim='gold', wood='wood'):
+    """длинное древковое: окованное древко выше бойца, крупная голова"""
+    a.L(wood, 3, 0, tail, 0, -L, vol=1); a.P('steel', -1.8, tail - 1, 1.8, tail - 1, 0, tail + 4, vol=1); a.L('leath', 3.8, 0, 6, 0, -6, vol=1); [a.l(trim, 3, 1, -1.8, y + 1, 1.8, y - .4) for y in (-5, 0, 5)]; a.L(trim, 3.8, 0, -L + 21, 0, -L + 22.6, vol=1)
+    with a.at(0, -L, 0, k): spear(a, m, 0, 0, head)
+def greataxe(a, m, L, tail, s=1.4, trim=None, two=False):
+    """огромный топор палача на длинном топорище"""
+    a.L('wood', 3.8, 0, tail, 0, -L - 2, vol=1); a.L(trim or 'iron', 4.6, 0, tail - 1, 0, tail + 1.4, vol=1); a.L('leath', 4.4, 0, 6, 0, -6, vol=1); [a.l(trim or 'grey', 3, 1, -2, y + 1, 2, y - .4) for y in (-5, -1, 3)]; y = -L + 4
+    a.P(m, -2.2, y - 6, 0, y - 15, 2.2, y - 6, vol=1); blade(a, m, y, s, 'broad'); two and blade(a, m, y, s, 'broad', -1); two or a.P(m, -1, y - 3.4, -9 * s, y - .4 * s, -1, y + 3.4, vol=1)
+    a.R(trim or 'iron', -3, y - 5, 6, 10, vol=1); a.gem('ruby', 0, y, 1.9)
+def carried(a, p, u, fn, L, far=0):
+    """тяжёлое древковое в две руки. В покое лежит на плече лезвием за спину: рука держит ближе к концу топорища, поэтому голова видна за шлемом. fn(a, L, tail)"""
+    if p.pose == 'turn' and not getattr(p, 'up_', 0):
+        p.up_ = 1
+        with a.at(0, 0, (-52, -26, -26, -52)[p.f] - p.wa): carried(a, p, u, fn, L, far)
+        return
+    x, y = d(p.wa); past = p.pose == 'turn' or not p.drop and not p.behind and x < .12 and y < -.3 and p.hand[0] > 26; q = laid(p); e = far * (.5 if p.pose == 'attack' and p.f == 0 else 1) if q else 0
+    if past: a.use('wback')
+    if q: rested(a, p, -4, -18)
+    fn(a, L + e, 13 - e * .5)
+    if past or q: a.use('weapon'); a.L('leath', 4.2, 0, 6, 0, -4, vol=1); [a.l('dgold', 3, 1, -2, y + 1, 2, y - .4) for y in (-2, 3)]
+def shouldered(u, way):
+    """удар с плеча двумя руками: топор снимается с плеча, замах из-за головы (тот же, что у палаша Святого воителя, но тяжелее)"""
+    ks = cleaved(u, way)
+    for i in (4, 5): ks[i]['bob'] += 1
+    return ks
 
 
 # ---------------- замахи этих бойцов: 10 кадров, раскрутка на 1–5, бросок на 6
@@ -272,6 +310,15 @@ def belfry(a, p, u, L=26, s=.75, m='gold', big=False):
     q = (p.hang - 180) * .8 + p.ring_ * 34
     with a.at(9 + big * 2.4, -L + 1, q - p.wa): belly(a, s, m, swing=-p.ring_ * 1.4)
 def horsebow(a, p, u, L=16, D=8, mat='leath', tip='bone', grip='red'): bow(a, p, L, D, mat, 3.4, 3.4, grip, tip)
+def horseshot(u, way):
+    """конный выстрел. Вверх: конь привстаёт, всадник откидывается, лук уходит вбок от головы и не ложится на шапку; тянет к щеке"""
+    import bows
+    if way not in ('up', 'upl'): return bows.attack(u, way)
+    th, sgn = rig.DIRS[way]; k = 1 if way == 'up' else -1; ks = bows.bow_keys(u, th, (11, 3) if k > 0 else (-19, 3)); T = (6, 12, 15, 16, 13, 8, 3, 0)
+    for i, q in enumerate(ks):
+        t = T[i]; lean = q.get('lean', 0) * .5 + t * .85; q.update(th=th, t=i / 7, f=i, smear=None, stride=0, shot=int(i == engine.HIT), tilt=-t, dy=-12 * math.sin(math.radians(t)), dx=26 * math.sin(math.radians(t)), lean=lean, steed=dict(legs='rear') if t > 5 else {}, away=False, headx=-k)
+        if 0 < i < 6: q['wa'] = q['hang'] = th + t - lean * .8
+    return ks
 def waves(a, x, y, th, k, m='glow', n=3, w=38):
     """звук расходится дугами"""
     for i in range(n):
@@ -294,11 +341,13 @@ def heavy(u, way):
         x, y = d(k['wa']); t = (.6, 1, 1, 1, 1, 1, .5, 0)[i]; o = (k['hand'][0] - x * 9, k['hand'][1] - y * 9); k['off'] = rig.lerp(u.off, o, t)
     return ks
 def twin(u, way):
-    """два топора: правый рубит на кадре 4, левый сразу следом на кадре 5"""
+    """два топора: правый рубит на кадре 4, левый висит над плечом и падает только на кадре 7. twice — кадр второго удара"""
     ks = rig.attack(u, way); th = rig.DIRS[way][0]; x, y = d(th); up = way in ('up', 'upl')
-    pts = [((13, 34), -20), ((13, 21), -34), ((12, 19), -40), ((14, 18), -26), ((22, 20), 10), ((31 + x * 15, 40 + y * 11), th + 8), ((30 + x * 12, 43 + y * 8), th + 26), (u.off, 0)]
-    for k, (o, g) in zip(ks, pts): k['off'] = o; k['oa'] = g
-    if not up: ks[5]['lean'] += 3 * x; ks[5]['dx'] += 2 * x
+    hold = dict(rig.mix(ks[5], ks[6], .45), th=th, pose='attack', smear=None, stride=.6 * abs(x), away=ks[5].get('away', 0), behind=0)
+    ks = [ks[0], ks[1], ks[2], ks[3], ks[4], ks[5], hold, dict(ks[6]), dict(ks[6]), ks[7]]; ks = [dict(k) for k in ks]
+    pts = [((13, 34), -20), ((13, 23), -30), ((12, 21), -36), ((12, 19), -40), ((12, 17), -44), ((12, 14), -52), ((21, 14), -8), ((31 + x * 17, 40 + y * 12), th + 8), ((30 + x * 14, 44 + y * 9), th + 28), (u.off, 0)]
+    for i, (k, (o, g)) in enumerate(zip(ks, pts)): k.update(off=o, oa=g, t=i / 9, f=i if i < 5 else i + 10)
+    ks[7].update(lean=11 * x, dx=8 * x, dy=4 * max(0, y) * .5, bob=1.4, stride=.9 * abs(x), mouth=1, away=up, arcs=[(u.smear if u.smear != 'linen' else 'steel', 26, 38, 40, th - 118, th + 8, 10)]); ks[8].update(lean=9 * x, dx=6 * x, bob=1.4, stride=.8 * abs(x), away=up); ks[6].update(lean=2 * x, dx=4 * x)
     return ks
 SWEEP = (120, 60, 0, -60, -120, -180)                      # по часовой стрелке через шесть соседних клеток, по кадру на клетку
 def whirl(u):
@@ -424,6 +473,9 @@ def shield(a, kind, m, trim):
         a.S(trim, -12, -14, 0, -19, 12, -14, 12, 9, 7, 16, 0, 20, -7, 16, -12, 9, vol=3); a.S(m, -9.4, -12, 0, -16, 9.4, -12, 9.4, 8, 5.4, 13.6, 0, 17, -5.4, 13.6, -9.4, 8, vol=2, ink=False)
         a.P('silver', -5.4, 7, -4.4, -4, -5.8, -4, -5.8, -9, -3.4, -9, -3.4, -7, -1.2, -7, -1.2, -9, 1.2, -9, 1.2, -7, 3.4, -7, 3.4, -9, 5.8, -9, 5.8, -4, 4.4, -4, 5.4, 7, vol=1); a.S(K, -1.8, 7, -1.8, 2, 0, .4, 1.8, 2, 1.8, 7, vol=0, ink=False); a.R(K, -.8, -4, 1.6, 2.4, vol=0, ink=False)
         [a.E('white', x, y, 1, 1, vol=0, ink=False) for x, y in ((-10.6, -11), (10.6, -11), (-10.6, 7), (10.6, 7))]
+    elif kind == 'crusader':                                  # Паладин: белое поле, золотой край, красный крест
+        a.S('gold', -10, -12, 0, -14.4, 10, -12, 9, 5, 0, 17.6, -9, 5, vol=3); a.S(m, -7.8, -10, 0, -12, 7.8, -10, 6.8, 4, 0, 14.4, -6.8, 4, vol=2, ink=False)
+        cross(a, trim, 3.4, 0, -9.6, 11, 5.8, -3, vol=1); [a.E('white', x, y, .9, .9, vol=0, ink=False) for x, y in ((-8.6, -10.4), (8.6, -10.4), (0, 15.6))]
     elif kind == 'heater': a.S(m, -9, -11, 9, -11, 9, 1, 0, 12, -9, 1, vol=3); cross(a, trim, 2.2, 0, -8, 7, 5, -3, vol=0)
     elif kind == 'spike': a.S(m, -10, -14, 10, -14, 11, 6, 0, 15, -11, 6, vol=3); [a.P('steel', x - 3, y - 2, x - 1, y - 9, x + 2, y - 2, vol=1) for x, y in ((-5, -5), (6, -5), (0, 6))]; a.L(trim, 2, -10, -13, 10, -13, vol=1)
     elif kind == 'book': a.R(m, -6, -8, 12, 14, vol=2); a.R('paper', -5, 5, 10, 2, vol=0); a.gem(trim, 0, -1, 2.4)
@@ -630,8 +682,19 @@ def hat(a, p, u):
         a.l(m, 1, 1, 31, 1.6, 30.4, 5, 31.6, 8); [a.P('white', x - w, y, x + w, y, x + (x > 31) * -.4, y + l, vol=0) for x, y, w, l in ((21.6, 18.6, 1.9, 6.4), (26, 18.8, 1.5, 4), (31, 19.2, 1.4, 3.4), (36, 18.8, 1.5, 4), (41, 18.6, 1.9, 6.4))]
         return
     if h == 'cap': a.S(m, 17, 20, 19, 9, 30, 5, 42, 8, 46, 18, 50, 20, 40, 19.6, 30, 17.6, vol=3); a.l(t, 2, 2.2, 18, 18, 30, 15, 44, 17.6)
+    elif h == 'shlyk':                                        # папаха набекрень: косматый мех, красный верх свисает набок и кончается золотой кистью
+        a.S(m, 19, 11, 24, 2, 35, -1, 45, 3, 51, 11 + s * .4, 54, 20 + s, 49, 22 + s, 46, 14, 34, 9, vol=3); a.l(m, 1, 1.2, 30, 2, 40, 5, 47, 13); a.L('gold', 2, 51.4, 21 + s, 52, 25 + s * 1.3, vol=1); a.S('gold', 49.8, 25 + s * 1.3, 54.2, 25 + s * 1.3, 55, 31 + s * 1.5, 49.4, 31 + s * 1.5, vol=1)
+        a.S(t, 14.6, 21, 14, 13, 20, 7.6, 31, 5.6, 42, 8, 48, 14, 47.4, 21.6, 40, 18.6, 31, 17, 22, 19, vol=4); [a.l(t, (4, 1)[i % 2], 1.3, 16.6 + i * 3.4, 10.6 + abs(i - 4) * .8, 15.6 + i * 3.7, 15.4 + abs(i - 4) * .6) for i in range(9)]; a.gem('gold', 24, 12.6, 1.9)
+    elif h == 'kalpak':                                       # степной войлочный колпак: высокий, с отворотом и вышивкой
+        a.S(m, 18.6, 15, 24, 4, 30, -4, 33, -5, 37, 1, 43, 9, 45, 16, 31, 13, vol=4); a.l(t, 3, 1.4, 31.6, -3, 31, 5, 31, 12); a.E('gold', 32, -5.6, 2, 2, vol=1); a.S(t, 14.6, 20.6, 17, 13.4, 31, 10.6, 45, 13.4, 48, 20.6, 40, 18.4, 31, 17, 22, 18.4, vol=3); a.l('gold', 3, 1.3, 18, 17, 31, 14, 44.6, 17)
     elif h == 'straw': a.S(m, 7, 19, 20, 14, 31, 13, 43, 14, 55, 18, 44, 21, 31, 19, 18, 22, vol=2); a.S(m, 20, 16, 23, 6, 31, 4, 39, 6, 42, 15, 31, 14, vol=3); a.l(t, 2, 2.6, 21, 14.8, 31, 12.6, 41, 14)
     elif h == 'hood': a.S(m, 14, 36, 14, 18, 21, 7, 32, 3, 43, 9, 48, 20, 46, 33, 43, 28, 41, 19, 32, 15, 22, 19, 20, 29, 22, 37, vol=4); t and a.l(t, 3, 1.4, 21, 28, 23, 19.6, 32, 16, 41, 20, 43, 28)
+    elif h == 'cowl':                                         # небольшой капюшон по голове: лицо открыто, плечи и грудь не закрыты
+        a.S(m, 16.4, 31, 15.8, 18, 21, 9, 29, 4.6, 36, 4.4, 43, 9.6, 46.6, 18, 46, 30, 43, 27, 41.6, 19.4, 32, 16, 22, 19.4, 20, 29, vol=4); a.l(m, 1, 1.3, 34, 6.4, 40, 10, 43.6, 17)
+        if t: a.l(t, 3, 1.6, 21, 27, 22.6, 20, 32, 16.6, 41, 20, 42.6, 26)
+    elif h == 'coif':                                         # Целитель: белый платок по голове, зелёная лента с крестиком, сзади короткий узелок
+        a.S(m, 17.4, 24, 13, 25 + s * .5, 11.6, 29 + s, 15, 29.4 + s, 19.6, 27, vol=2); a.S(m, 17, 23, 17, 14, 22, 7.6, 30, 5, 38, 6.6, 43.6, 12, 45.6, 20, 44, 24, 42, 18.6, 32, 15.4, 22, 18.4, 20, 24, vol=4)
+        a.L(t, 2.8, 18.4, 18.6, 31.6, 14.6, 44.6, 18.2, vol=1); a.E('gold', 31.8, 13.8, 3, 3, vol=1); a.L('white', 1.2, 31.8, 12.4, 31.8, 15.4, vol=0, ink=False); a.L('white', 1.2, 30.4, 13.8, 33.2, 13.8, vol=0, ink=False)
     elif h == 'kettle': a.S(m, 10, 19, 20, 14, 31, 13, 43, 14, 52, 18, 44, 21, 31, 19, 18, 22, vol=2); a.S(m, 19, 16, 22, 6, 31, 3, 40, 6, 43, 15, 31, 14, vol=3); a.L(t, 2.2, 31, 4, 31, 14, vol=0)
     elif h == 'helm': a.S(m, 16, 26, 16, 12, 24, 4, 38, 4, 46, 12, 46, 26, 43, 26, 42, 18, 31, 15.6, 21, 18, 20, 27, vol=4); a.L(t, 2.6, 17, 19, 31, 15, 45, 18.6, vol=1); a.P(t, 32, 15, 35, 15, 34, 26, vol=1)
     elif h == 'spikehelm': a.S(m, 16, 28, 17, 13, 25, 6, 31, 0, 37, 6, 45, 13, 46, 27, 42, 24, 41, 18, 31, 15.6, 21, 18, 20, 28, vol=4); a.L(t, 2.6, 17, 19, 31, 15, 45, 18.6, vol=1); a.P(t, 29.6, 2, 31, -7, 32.4, 2, vol=1)
@@ -680,7 +743,7 @@ def hat(a, p, u):
         [a.R(m, x, 9.4, 4.8, 5.4, vol=1) for x in (20.6, 29.2, 37.8)]; a.P(m, 20.2, 13.6, 43, 13.6, 43.6, 31, 38.6, 37, 31.8, 38.6, 25, 37, 19.6, 31, vol=4); a.L(t, 2.4, 20.2, 15, 43, 15, vol=1); a.R(K, 22.4, 21.4, 18.6, 4, vol=0, ink=False); [a.E('glow', x, 23.4, 1.6, 1.1, vol=0, ink=False) for x in (27, 36.4)]
         a.L(t, 1.8, 21, 20, 42.4, 20, vol=0); a.L(t, 2.4, 31.8, 26, 31.8, 37, vol=1); [a.tone(K, 0, x, y) for x in (25, 28, 36, 39) for y in (29, 33)]; [a.E('silver', x, 17.8, .9, .9, vol=0, ink=False, lift=1) for x in (23.4, 31.8, 40.2)]
     elif h == 'shishak':                                      # Богатырь: высокий шлем, бармица, алый флажок
-        [a.S('grey', 31 + k * 16, 18, 31 + k * 17.4, 28, 31 + k * 16.4, 39, 31 + k * 9.6, 42, 31 + k * 11, 30, 31 + k * 11, 18, vol=2) for k in (-1, 1)]; [a.tone('silver', 3, x, y) for y in range(20, 41, 3) for x in (16 + y % 2, 19 + y % 2, 43 + y % 2, 46 + y % 2)]
+        [a.S('grey', 31 + k * 13.4, 17, 31 + k * 15.6, 17, 31 + k * 16.4, 26, 31 + k * 18.6, 33, 31 + k * 21, 38.4, 31 + k * 14, 41, 31 + k * 8.6, 41.6, 31 + k * 11.4, 36, 31 + k * 13, 28, vol=2) for k in (-1, 1)]; [a.tone('silver', 3, 31 + k * x, y) for k in (-1, 1) for x, y in ((15, 21), (14.6, 25), (15.6, 28), (14.6, 31), (17, 32), (13.6, 35), (16.4, 35), (18.6, 37), (12, 38.6), (15, 38.6))]; [a.l('gold', 3, 1.4, 31 + k * 20.6, 38.8, 31 + k * 14, 41.4, 31 + k * 8.8, 42) for k in (-1, 1)]
         a.P('red', 31, -13, 21, -11 + s, 25, -8.6 + s, 20, -6 + s, 31, -6.6, vol=1); a.L('gold', 1.8, 31.4, -13, 31.4, 0, vol=1); a.S(m, 16.4, 20, 17, 12, 24, 5, 29.4, -1, 31.4, -6, 33.4, -1, 39, 5, 45, 12, 46, 20, 31, 15.6, vol=4); [a.l(m, 1, 1.2, 31.4, -2, x, 14) for x in (24, 38)]; a.L(t, 3.2, 17, 19, 31, 14.6, 45.6, 18.6, vol=1); a.gem('ruby', 31.4, 13.6, 2.4)
     elif h == 'plume': a.S(m, 16, 26, 16, 12, 24, 5, 38, 5, 46, 12, 46, 26, 42, 18, 31, 15.6, 20, 19, vol=4); a.L('gold', 2.6, 17, 19, 31, 15, 45, 18.6, vol=1); a.S(t, 28, 6, 32, -4, 22, -7 + s, 10, -1 + s, 7, 12 + s, 14, 6, 22, 4, vol=3)
     elif h == 'monk': a.S(u.hair, 16, 29, 16, 15, 23, 7, 39, 7, 46, 15, 46, 28, 42, 26, 42, 20, 31, 17.6, 20, 20, 20, 28, vol=3); a.E(u.skin, 31, 8.6, 9.4, 4.6, vol=3); a.l('white', 4, 1.2, 27, 7, 31, 6)
@@ -727,7 +790,7 @@ class Folk(Fighter):
     def aura(self, a, p):
         if getattr(p, 'choir', 0):                               # за спиной проступают призрачные певцы и поют вместе с ним
             a.use('fxback'); o = lambda i: abs(math.sin((p.f + i) * 1.57)) * .8 + .2 if p.choir > .7 else .2; big = getattr(p, 'saints', 0)
-            for i, (x, y, s) in enumerate((((10, 6, 1.02), (52, 6, 1.02), (31, -12, 1.1)) if not big else ((13, 2, 1.06), (49, 2, 1.06), (31, -15, 1.2), (-7, 14, .98), (69, 14, .98), (-14, -8, .86), (76, -8, .86)))): ghosted(a, .68 * min(1, p.choir), lambda: singer(a, x, y + 6 * (1 - min(1, p.choir)), s, o(i)))
+            for i, (x, y, s) in enumerate((((10, 6, 1.02), (52, 6, 1.02), (31, -12, 1.1)) if not big else ((3, 4, 1.04), (59, 4, 1.04)))): ghosted(a, .68 * min(1, p.choir), lambda: singer(a, x, y + 6 * (1 - min(1, p.choir)), s, o(i)))
         if getattr(p, 'light', 0):                               # крылья света за спиной
             import angel
             a.use('fxback'); ghosted(a, .7 * min(1, p.light), lambda: [angel.wing(a, k, min(1, p.light), 34 + p.dy, 18 * p.light) for k in (-1, 1)])
@@ -767,7 +830,7 @@ class Folk(Fighter):
             if self.hat: a.L(self.ht or 'iron', 2.6, 17, 23, 31, 26.4, 45, 23, vol=1); a.l(m, 1, 1.4, 31, 7, 31, 24)
             return
         if self.hat not in ('great', 'crest', 'keep', 'order', 'order2', 'order3'):
-            if self.hair and self.hat not in ('hood', 'veil', 'monk', 'exec'): a.S(self.hair, 17, 31, 17, 15, 24, 8, 38, 8, 44, 15, 44, 29, vol=2)
+            if self.hair and self.hat not in ('hood', 'cowl', 'veil', 'monk', 'exec'): a.S(self.hair, 17, 31, 17, 15, 24, 8, 38, 8, 44, 15, 44, 29, vol=2)
             if self.hat in ('hood', 'veil'): a.S(self.hm, 15, 36, 15, 18, 22, 8, 42, 9, 47, 20, 45, 35, vol=1)
             face(a, p, self.skin, self.hair or 'brown', evil=self.evil)
             if self.hat == 'crownhelm': a.S(self.hair, 18, 22, 19, 12, 31, 9, 43, 12, 45, 21, 41, 17.6, 31, 16, 22, 17.6, vol=2)
@@ -865,26 +928,47 @@ class Folk(Fighter):
             elif self.ammo == 'holy': a.E('glow', 0, 0, 5, 5, vol=1, ink=False); a.star(0, 0, 'glow', 5)
             elif self.ammo == 'shaft': pass
             else: a.L('wood', 2, 0, 14, 0, -6, vol=1); a.P('steel', -3, -5, 0, -13, 3, -5, vol=1); [a.P('white', k * 3, 15, 0, 10, 0, 14, vol=0) for k in (-1, 1)]
-def banner_(a): banner(a, 'red')
+def flagpole(a, m, trim, L, big):
+    """высокое знамя: в покое древко стоит почти у земли, а в ударе боец перехватывает его ближе к середине, чтобы достать остриём"""
+    p = getattr(a, 'pose_', None); g = 0
+    if p is not None and p.pose in ('attack', 'crit', 'skill'): g = 17 * min(1, 4.5 * p.t, 4.5 * (1 - p.t) + .15) * min(1, abs(p.wa) / 70) + max(0, -p.dy)      # стоймя воткнутое древко под землю не уходит
+    s = 0 if p is None else p.sway
+    with a.at(0, g):
+        a.L('wood', 3, 0, 17, 0, -L, vol=1); a.P(trim, -2, 16, 2, 16, 0, 21, vol=1); y = -L + 2
+        a.S(m, 1, y, 11 * big, y + 1.6 + s, 21 * big, y - 1 + s, 19 * big, y + 9 * big + s, 23 * big, y + 19 * big + s, 12 * big, y + 16 * big + s, 1, y + 19 * big, vol=3)
+        a.l(trim, 3, 1.6, 2, y + 1, 11 * big, y + 3 + s, 20 * big, y + .6 + s); a.l(trim, 2, 1.4, 21 * big, y + 17.4 * big + s, 12 * big, y + 14.6 * big + s, 2, y + 17.4 * big); a.gem(trim, 10 * big, y + 9 * big + s * .6, 3)
+        a.L(trim, 2.6, -4.6, -L, 4.6, -L, vol=1); a.P('steel', 0, -L - 13, 3.6, -L - 5, 1.6, -L, -1.6, -L, -3.6, -L - 5, vol=1); a.l('white', 4, 1, -1, -L - 9, -1.6, -L - 4)
+def banner_(a): flagpole(a, 'red', 'gold', 49, .95)
+def prince_(a): flagpole(a, 'red', 'gold', 53, 1.1)
 
 
 def f(name, tier, parent, wp, **k): return dict(name=name, tier=tier, parent=parent, wp=wp, **k)
 L = lambda fn, *a, **k: (lambda c: fn(c, *a, **k))
 TH = dict(kind='throw', wa=10, alen=10, muzzle=2, offfree=True)
 A_ = lambda fn, **k: staticmethod(lambda a, p, u: fn(a, p, u, **k))
+def AR(n, *q, **k):
+    """клинок, булава или секира из hero/arms.py: образец — меч Святого воителя"""
+    c = []
+    def w(a, p=None, u=None):
+        if not c: import arms; c.append(getattr(arms, n)(*q, **k))
+        c[0](a, p, u)
+    return w
 SLING = lambda **k: dict(kind='throw', arms=A_(slinger, **k), own=staticmethod(spun), hit=6, hand=(47, 39), wa=0, alen=6, muzzle=12, offfree=True)
 POLE = lambda **k: dict(kind='throw', arms=A_(poleman, **k), own=staticmethod(spun), hit=6, hand=(50, 37), wa=-61, alen=6, muzzle=k.get('L', 44) * .8 + 6, offfree=True, top=(40, 5), topoff=(33, 10), cast=dict(hand=(46, 32), wa=-58, off=(10, 36), lean=-2, bob=-1), lie=88)
 WHIP = lambda m='leath', **k: dict(kind='throw', arms=A_(lash, m=m), own=staticmethod(cracked), hit=5, wa=16, hand=(47, 40), alen=6, muzzle=6, tether=[m, 0], **k)
 ROPE = lambda m='rope', s=1.: dict(kind='throw', arms=A_(noose, m=m, s=s), own=staticmethod(spun), hit=6, wa=0, hand=(47, 39), alen=6, muzzle=6, offfree=True, tether=[m, 1])
 BOOM = dict(kind='throw', own=staticmethod(hurled), hit=4, wa=10, hand=(46, 41), alen=8, muzzle=8, offfree=True, ammo='boom')
-HBOW = lambda **k: dict(kind='bow', sk='cast', arms=A_(horsebow, **k), hand=(54, 33), wa=66, off=(15, 42), reach=15, bd=7, pull=15, alen=24, muzzle=4, ammo='shaft')
+HBOW = lambda **k: dict(kind='bow', sk='cast', own=staticmethod(horseshot), arms=A_(horsebow, **{**dict(L=19, D=9), **k}), hand=(54, 33), wa=66, off=(15, 42), reach=15, bd=7, pull=15, alen=24, muzzle=4, ammo='shaft')
 MAG = dict(kind='magic', wa=8, wlen=36, smear='glow', alen=10, muzzle=2)
 JUDGE = dict(kind='beat', own=staticmethod(judge), hit=5, wa=14, wlen=36, hand=(46, 43), smear='glow', miracle='brand')
 BLEST = dict(kind='beat', own=staticmethod(blest), hit=5, wa=8, smear='glow')
 HEAVY = dict(own=staticmethod(heavy), hand=(44, 38), wa=34, off=(38, 47.4))
+STAND = dict(HEAVY, hand=(49, 39), wa=3, off=(14, 43))       # древко стоит на земле, вторая рука свободна
+SHOULDER = dict(own=staticmethod(shouldered), hand=(50, 37), wa=-52, off=(14, 43), steel_=True)
+CARRY = lambda fn, L, far=0: dict(SHOULDER, arms=staticmethod(lambda a, p, u: carried(a, p, u, fn, L, far)))
 WHIRL = dict(HEAVY, act=staticmethod(whirl), act_hit=2, round='sweep')
 SLAM = dict(HEAVY, act=staticmethod(slam), act_hit=6, round='quake')
-TWIN = dict(own=staticmethod(twin), off_='axe', off=(14, 42), wa=14)
+TWIN = dict(own=staticmethod(twin), twice=7, pace=11,  off_='axe', off=(14, 42), wa=14)
 SONG = dict(kind='beat', own=staticmethod(sung), hit=4)
 CHOIR = dict(kind='beat', own=staticmethod(hymn), act=staticmethod(hymnall), hit=6)
 TOLL = dict(act=staticmethod(toll), act_hit=6)
@@ -895,64 +979,64 @@ H = lambda m, mane, cloth, **k: dict(steed=(m, mane, cloth), long=15, size=.84, 
 F = dict(
  peasant=[
   f('Оборванец', -1, None, L(stick, 18), main='rag', trim='rag', sleeve='rag', leg='rag', boot='brown', hair='hair', size=.9),
-  f('Крестьянин', 0, 'Оборванец', L(tool, 'rust') if 0 else L(spear, 'steel', 22, 8, 'pike'), kind='thrust', wlen=26, main='linen', trim='brown', sleeve='linen', hat='straw', hm='blond', ht='red', size=.92),
+  f('Крестьянин', 0, 'Оборванец', L(fork, 27, 15), kind='thrust', wlen=34, hand=(48, 42), wa=10, main='linen', trim='brown', sleeve='linen', hat='straw', hm='blond', ht='red', size=.92),
   f('Дровосек', 1, 'Крестьянин', L(axe, 'steel', 20, 1, kind='wood'), main='red', trim='leath', sleeve='red', hair='ginger', hat='cap', hm='brown', ht='red', size=.95),
   f('Юный викинг', 2, 'Дровосек', L(axe, 'steel', 21, 1, kind='beard'), main='blue', trim='fur', sleeve='tan', collar='fur', hair='blond', hat='horned', hm='iron', ht='dgold', off_='round', om='blue', ot='dgold', size=.97),
   f('Викинг', 3, 'Юный викинг', L(axe, 'steel', 20, 1.02, trim='gold', kind='beard'), **TWIN, body_='mail', main='red', trim='gold', sleeve='grey', collar='dfur', hair='ginger', brd=4, hat='horned', hm='steel', ht='gold', cloak='wine'),
   f('Берсерк', 4, 'Викинг', L(axe, 'steel', 21, 1.16, trim='ruby', kind='beard'), **TWIN, body_='bare', main='dfur', trim='fur', sleeve='skin', glove='leath', hair='ginger', brd=6, hat='wolf', hm='grey', ht='fur', collar='dfur', cloak='dfur', evil=True, aw=9, size=1.03),
-  f('Двуручник', 3, 'Юный викинг', L(axe, 'steel', 30, 1.34, trim='gold'), **WHIRL, body_='mail', main='navy', trim='gold', sleeve='grey', hair='blond', brd=3, hat='helm', hm='steel', ht='gold', pad='steel', wlen=34),
-  f('Хускарл', 4, 'Двуручник', L(axe, 'steel', 31, 1.42, True, 'gold', spike=True), **WHIRL, body_='plate', main='blue', trim='gold', sleeve='steel', glove='steel', hair='blond', brd=6, hat='winged', hm='gold', ht='steel', pad='gold', cloak='navy', wlen=34, size=1.05),
+  f('Двуручник', 3, 'Юный викинг', L(axe, 'steel', 30, 1.34, trim='gold'), **{**WHIRL, **CARRY(lambda a, L, tail: axe(a, 'steel', L, 1.4, trim='gold'), 33, 13)}, body_='mail', main='navy', trim='gold', sleeve='grey', hair='blond', brd=3, hat='helm', hm='steel', ht='gold', pad='steel', wlen=34),
+  f('Хускарл', 4, 'Двуручник', L(axe, 'steel', 31, 1.42, True, 'gold', spike=True), **{**WHIRL, **CARRY(lambda a, L, tail: axe(a, 'steel', L, 1.46, True, 'gold', spike=True), 34, 14)}, body_='plate', main='blue', trim='gold', sleeve='steel', glove='steel', hair='blond', brd=6, hat='winged', hm='gold', ht='steel', pad='gold', cloak='navy', wlen=34, size=1.05),
   f('Рубака', 2, 'Дровосек', L(axe, 'steel', 18, .92, kind='wood'), main='green', trim='leath', sleeve='green', body_='leather', hair='hair', brd=1, hat='bandana', hm='red', size=.96),
   f('Метатель топоров', 3, 'Рубака', L(axe, 'steel', 15, .96, trim='red', kind='beard'), **TH, ammo='axe', body_='leather', main='emer', trim='gold', sleeve='tan', hair='ginger', brd=2, hat='headband', hm='red', quiver=True, sash='leath'),
   f('Вышибала', 3, 'Рубака', L(hammer, 'wood', 18, 1.1), main='wine', trim='gold', sleeve='skin', body_='leather', hair='coal', brd=1, hat='bandana', hm='wine', aw=10, size=1.02),
-  f('Богатырь', 4, 'Вышибала', L(club, 27), **HEAVY, body_='mail', main='wine', trim='gold', sleeve='grey', glove='leath', hair='hair', brd=7, hat='shishak', hm='steel', ht='gold', pad='steel', cloak='red', aw=10.4, size=1.1, wlen=30),
+  f('Богатырь', 4, 'Вышибала', L(club, 27), **dict(HEAVY, hand=(47, 40), wa=38, off=(39, 47.6)), body_='mail', main='wine', trim='gold', sleeve='grey', glove='leath', hair='hair', brd=7, hat='shishak', hm='steel', ht='gold', pad='steel', cloak='red', aw=10.4, size=1.1, wlen=30),
   f('Кузнец', 1, 'Крестьянин', L(hammer, 'grey', 16, .85), main='linen', trim='leath', apron='leath', sleeve='tan', hair='coal', size=.96),
   f('Подмастерье', 2, 'Кузнец', L(hammer, 'steel', 15, .8), main='olive', trim='leath', apron='leath', sleeve='linen', hair='hair', hat='goggles', hm='leath', ht='aqua', off_='anvil', size=.95),
-  f('Оружейник', 3, 'Подмастерье', L(sword, 'steel', 22, 3, 'gold', 'ruby'), main='blue', trim='gold', apron='leath', sleeve='white', hair='grey', brd=3, hat='cap', hm='leath', ht='gold', pad='leath', off_='anvil'),
+  f('Оружейник', 3, 'Подмастерье', L(hammer, 'steel', 18, .95, 'gold'), main='blue', trim='gold', apron='leath', sleeve='white', hair='grey', brd=3, hat='cap', hm='leath', ht='gold', pad='leath', off_='anvil'),
   f('Мастер-оружейник', 4, 'Оружейник', L(hammer, 'gold', 20, 1.05, 'ruby'), body_='plate', arm_='dgold', main='red', trim='gold', sleeve='red', apron='leath', hair='white', brd=7, hat='goggles', hm='dgold', ht='flame', pad='gold', cloak='wine', size=1.02),
   f('Бронник', 4, 'Оружейник', L(hammer, 'steel', 20, 1), body_='plate', main='navy', trim='gold', sleeve='steel', glove='steel', hair='white', brd=5, hat='helm', hm='steel', ht='gold', pad='steel', off_='heater', om='steel', ot='gold', size=1.03),
   f('Механик', 3, 'Подмастерье', L(cbow), **BOLT, ammo='bolt', main='teal', trim='gold', apron='leath', sleeve='white', hair='ginger', hat='goggles', hm='leath', ht='glow', quiver=True),
   f('Инженер', 4, 'Механик', L(cbow, 'gold'), **BOLT, ammo='bolt', body_='leather', main='navy', trim='gold', sleeve='white', hair='grey', brd=2, hat='goggles', hm='dgold', ht='aqua', quiver=True, cloak='navy', pad='dgold', size=1.02),
-  f('Молотобоец', 2, 'Кузнец', L(hammer, 'grey', 24, 1.2), **HEAVY, body_='bare', main='brown', trim='leath', sleeve='skin', hair='coal', brd=2, wlen=28, aw=9),
-  f('Щитолом', 3, 'Молотобоец', L(hammer, 'steel', 25, 1.3, 'dgold', True), **HEAVY, body_='leather', main='rust', trim='gold', sleeve='skin', glove='leath', hair='coal', brd=4, hat='helm', hm='iron', ht='rust', pad='iron', wlen=30, aw=9),
-  f('Стенолом', 4, 'Щитолом', L(hammer, 'iron', 27, 1.7, 'gold', True), **SLAM, body_='plate', arm_='iron', main='rust', trim='gold', sleeve='iron', glove='iron', hair='ginger', brd=7, hat='bighorn', hm='iron', ht='gold', pad='iron', cloak='dfur', wlen=32, aw=10, size=1.06)],
+  f('Молотобоец', 2, 'Кузнец', L(hammer, 'grey', 24, 1.2), **CARRY(lambda a, L, tail: longhammer(a, 'grey', L, tail, 1.25), 27, 15), body_='bare', main='brown', trim='leath', sleeve='skin', hair='coal', brd=2, wlen=28, aw=9),
+  f('Щитолом', 3, 'Молотобоец', L(hammer, 'steel', 25, 1.3, 'dgold', True), **CARRY(lambda a, L, tail: longhammer(a, 'steel', L, tail, 1.35, 'dgold', True), 28, 15), body_='leather', main='rust', trim='gold', sleeve='skin', glove='leath', hair='coal', brd=4, hat='helm', hm='iron', ht='rust', pad='iron', wlen=30, aw=9),
+  f('Стенолом', 4, 'Щитолом', L(hammer, 'iron', 27, 1.7, 'gold', True), **{**SLAM, **CARRY(lambda a, L, tail: longhammer(a, 'iron', L, tail, 1.7, 'gold', True), 29, 16)}, body_='plate', arm_='iron', main='rust', trim='gold', sleeve='iron', glove='iron', hair='ginger', brd=7, hat='bighorn', hm='iron', ht='gold', pad='iron', cloak='dfur', wlen=32, aw=10, size=1.06)],
  militia=[
-  f('Ополченец', 0, None, L(spear, 'steel', 22, 10), **dict(THR, wlen=28), main='linen', trim='blue', sleeve='blue', hat='kettle', hm='iron', ht='iron', off_='round', om='wood', ot='iron', size=.93),
-  f('Копейщик', 1, 'Ополченец', L(spear, 'steel', 32), **THR, body_='leather', main='blue', trim='leath', sleeve='blue', hat='kettle', hm='steel', ht='steel', size=.96),
-  f('Алебардист', 2, 'Копейщик', L(spear, 'steel', 31, 14, 'halberd'), **HEAVY, wlen=36, body_='mail', main='blue', trim='gold', sleeve='grey', hat='kettle', hm='steel', ht='gold'),
-  f('Бердышник', 3, 'Алебардист', L(spear, 'steel', 30, 14, 'berdysh'), **HEAVY, wlen=36, body_='mail', main='red', trim='gold', sleeve='red', hair='hair', brd=3, hat='fur', hm='dfur', ht='red', pad='steel'),
-  f('Сотник', 4, 'Бердышник', L(spear, 'gold', 31, 14, 'berdysh'), **HEAVY, wlen=37, body_='plate', main='red', trim='gold', sleeve='steel', glove='steel', hair='coal', brd=5, hat='plume', hm='steel', ht='red', pad='gold', cloak='red', size=1.04),
-  f('Пикинёр', 2, 'Копейщик', L(spear, 'steel', 40, 16, 'pike'), **dict(THR, wlen=44), body_='mail', main='green', trim='gold', sleeve='grey', hat='helm', hm='steel', ht='steel'),
-  f('Мастер пик', 3, 'Пикинёр', L(spear, 'gold', 38, 16, 'pike', 'emer'), **dict(THR, wlen=42), body_='plate', main='emer', trim='gold', sleeve='steel', glove='steel', hair='blond', brd=2, hat='plume', hm='steel', ht='emer', pad='steel', cloak='green'),
-  f('Стражник', 1, 'Ополченец', L(sword, 'steel', 19), body_='leather', main='navy', trim='leath', sleeve='navy', hat='helm', hm='iron', ht='iron', off_='heater', om='navy', ot='silver', size=.96),
-  f('Гвардеец', 2, 'Стражник', L(sword, 'steel', 21), body_='mail', main='navy', trim='gold', sleeve='grey', hat='helm', hm='steel', ht='gold', off_='heater', om='blue', ot='gold', cloak='navy'),
-  f('Гридень', 3, 'Гвардеец', L(sword, 'steel', 23, 3.2), body_='plate', main='wine', trim='gold', sleeve='steel', hair='hair', brd=4, hat='spikehelm', hm='steel', ht='gold', off_='kite', om='wine', ot='gold', pad='steel', cloak='wine'),
-  f('Княжий гридень', 4, 'Гридень', L(sword, 'gold', 24, 3.4, 'gold', 'ruby'), body_='plate', arm_='gold', main='purp', trim='white', sleeve='steel', glove='gold', hair='blond', brd=5, hat='crownhelm', hm='steel', ht='gold', off_='kite', om='purp', ot='gold', pad='gold', cloak='purp', size=1.05),
-  f('Тюремщик', 2, 'Стражник', L(mace, 'iron', 17), body_='leather', main='grey', trim='iron', sleeve='grey', hair='coal', brd=1, hat='cap', hm='coal', ht='iron', sash='silver', evil=True),
-  f('Палач', 3, 'Тюремщик', L(axe, 'steel', 27, 1.4), **HEAVY, body_='bare', main='coal', trim='red', sleeve='skin', glove='leath', hat='exec', hm='coal', ht=None, wlen=30, aw=9.4),
-  f('Верховный палач', 4, 'Палач', L(axe, 'steel', 30, 1.66, trim='gold', spike=True), **HEAVY, body_='plate', arm_='black', main='red', trim='gold', sleeve='black', glove='black', hat='exec', hm='red', ht='gold', evil=True, pad='gold', cloak='red', wlen=34, aw=10, size=1.06),
-  f('Щитник', 1, 'Ополченец', L(sword, 'steel', 17, 2.6, 'iron'), body_='leather', main='olive', trim='leath', sleeve='olive', hair='hair', hat='nasal', hm='iron', ht='steel', off_='tower', om='wood', ot='iron', size=.96),
-  f('Латник', 2, 'Щитник', L(sword, 'steel', 19), body_='plate', main='olive', trim='gold', sleeve='steel', hat='great', hm='steel', ht='iron', off_='tower', om='green', ot='steel'),
-  f('Бастион', 3, 'Латник', L(mace, 'steel', 17), body_='plate', arm_='iron', main='green', trim='gold', sleeve='iron', glove='iron', hat='keep', hm='iron', ht='gold', off_='bastion', om='navy', ot='gold', pad='iron', aw=10, size=1.05),
-  f('Таранщик', 2, 'Щитник', L(mace, 'iron', 15), body_='plate', arm_='rust', main='brown', trim='gold', sleeve='iron', hat='horned', hm='iron', ht='rust', off_='spike', om='rust', ot='iron', aw=9),
-  f('Знаменосец', 3, 'Латник', banner_, **dict(THR, wlen=40), body_='mail', main='blue', trim='gold', sleeve='steel', hair='blond', hat='helm', hm='steel', ht='gold', om='blue', ot='gold', off_=None, pad='steel'),
-  f('Княжий знаменосец', 4, 'Знаменосец', banner_, **dict(THR, wlen=40), body_='plate', arm_='gold', main='red', trim='gold', sleeve='gold', glove='steel', hair='ginger', brd=4, hat='winged', hm='gold', ht='steel', om='red', ot='gold', pad='gold', cloak='red', size=1.05)],
+  f('Ополченец', 0, None, L(spear, 'steel', 30, 16), **dict(THR, wlen=36), main='linen', trim='blue', sleeve='blue', hat='kettle', hm='iron', ht='iron', off_='round', om='wood', ot='iron', size=.93),
+  f('Копейщик', 1, 'Ополченец', L(pole, 'steel', 34, 17, 'leaf', 1.15, 'iron'), **dict(THR, wlen=44), body_='leather', main='blue', trim='leath', sleeve='blue', hat='kettle', hm='steel', ht='steel', size=.96),
+  f('Алебардист', 2, 'Копейщик', L(pole, 'steel', 37, 18, 'halberd', 1.16), **STAND, wlen=44, body_='mail', main='blue', trim='gold', sleeve='grey', hat='kettle', hm='steel', ht='gold'),
+  f('Бердышник', 3, 'Алебардист', None, **CARRY(lambda a, l, t: pole(a, 'steel', l, t, 'berdysh', 1.2), 34, 14), wlen=42, body_='mail', main='red', trim='gold', sleeve='red', hair='hair', brd=3, hat='fur', hm='dfur', ht='red', pad='steel'),
+  f('Сотник', 4, 'Бердышник', L(pole, 'gold', 36, 18, 'berdysh', 1.28, 'ruby'), **STAND, wlen=46, body_='plate', main='red', trim='gold', sleeve='steel', glove='steel', hair='coal', brd=5, hat='plume', hm='steel', ht='red', pad='gold', cloak='red', size=1.04),
+  f('Пикинёр', 2, 'Копейщик', L(pole, 'steel', 44, 18, 'pike', 1.1, 'iron'), **dict(THR, wlen=54, wa=6, hand=(48, 41)), body_='mail', main='green', trim='gold', sleeve='grey', hat='helm', hm='steel', ht='steel', reach_=9),
+  f('Мастер пик', 3, 'Пикинёр', L(pole, 'gold', 45, 18, 'pike', 1.3, 'emer'), **dict(THR, wlen=56, wa=9, hand=(48, 41)), body_='plate', main='emer', trim='gold', sleeve='steel', glove='steel', hair='blond', brd=2, hat='plume', hm='steel', ht='emer', pad='steel', cloak='green', reach_=10),
+  f('Стражник', 1, 'Ополченец', AR('blade_', 'broad', 29, 3.2, 'steel', 'dgold', None, 'cross'), wa=16, wlen=29, steel_=True, body_='leather', main='navy', trim='leath', sleeve='navy', hat='helm', hm='iron', ht='iron', off_='heater', om='navy', ot='silver', size=.96),
+  f('Гвардеец', 2, 'Стражник', AR('blade_', 'broad', 33, 3.4, 'steel', 'gold', 'aqua', 'wing'), hand=(49, 27), wa=178, planted=True, wlen=33, steel_=True, body_='mail', main='navy', trim='gold', sleeve='grey', hat='helm', hm='steel', ht='gold', off_='heater', om='blue', ot='gold', cloak='navy'),
+  f('Гридень', 3, 'Гвардеец', AR('blade_', 'broad', 35, 3.8, 'steel', 'gold', 'ruby', 'down'), wa=9, hand=(48, 43), wlen=35, steel_=True, body_='plate', main='wine', trim='gold', sleeve='steel', hair='hair', brd=4, hat='spikehelm', hm='steel', ht='gold', off_='kite', om='wine', ot='gold', pad='steel', cloak='wine'),
+  f('Княжий гридень', 4, 'Гридень', AR('blade_', 'leaf', 39, 4, 'silver', 'gold', 'ruby', 'sun'), wa=18, hand=(48, 42), wlen=39, steel_=True, swidth=15, body_='plate', arm_='gold', main='purp', trim='white', sleeve='steel', glove='gold', hair='blond', brd=5, hat='crownhelm', hm='steel', ht='gold', off_='kite', om='purp', ot='gold', pad='gold', cloak='purp', size=1.05),
+  f('Тюремщик', 2, 'Стражник', AR('mace', 'star', 24, 'iron', 'grey', None, .8), wa=24, body_='leather', main='grey', trim='iron', sleeve='grey', hair='coal', brd=1, hat='cap', hm='coal', ht='iron', sash='silver', evil=True),
+  f('Палач', 3, 'Тюремщик', None, **CARRY(lambda a, l, t: greataxe(a, 'steel', l, t, 1.4), 33, 13), body_='bare', main='coal', trim='red', sleeve='skin', glove='leath', hat='exec', hm='coal', ht=None, wlen=36, aw=9.4),
+  f('Верховный палач', 4, 'Палач', None, **CARRY(lambda a, l, t: greataxe(a, 'steel', l, t, 1.62, 'gold'), 36, 13), body_='plate', arm_='black', main='red', trim='gold', sleeve='black', glove='black', hat='exec', hm='red', ht='gold', evil=True, pad='gold', cloak='red', wlen=40, aw=10, size=1.06, reach_=6),
+  f('Щитник', 1, 'Ополченец', AR('blade_', 'falch', 28, 3.2, 'steel', 'iron', None, 'cross'), wa=24, wlen=28, steel_=True, body_='leather', main='olive', trim='leath', sleeve='olive', hair='hair', hat='nasal', hm='iron', ht='steel', off_='tower', om='wood', ot='iron', size=.96),
+  f('Латник', 2, 'Щитник', AR('blade_', 'broad', 32, 3.6, 'steel', 'dgold', 'emer', 'cross'), hand=(49, 28), wa=178, planted=True, wlen=32, steel_=True, body_='plate', main='olive', trim='gold', sleeve='steel', hat='great', hm='steel', ht='iron', off_='tower', om='green', ot='steel'),
+  f('Бастион', 3, 'Латник', AR('mace', 'flange', 25, 'steel', 'gold', 'aqua', 1), wa=22, wlen=28, body_='plate', arm_='iron', main='green', trim='gold', sleeve='iron', glove='iron', hat='keep', hm='iron', ht='gold', off_='bastion', om='navy', ot='gold', pad='iron', aw=10, size=1.05),
+  f('Таранщик', 2, 'Щитник', AR('mace', 'star', 22, 'iron', 'dgold', None, .8), wa=26, wlen=25, body_='plate', arm_='rust', main='brown', trim='gold', sleeve='iron', hat='horned', hm='iron', ht='rust', off_='spike', om='rust', ot='iron', aw=9),
+  f('Знаменосец', 3, 'Латник', banner_, **dict(THR, wlen=42), body_='mail', main='blue', trim='gold', sleeve='steel', hair='blond', hat='helm', hm='steel', ht='gold', om='blue', ot='gold', off_=None, pad='steel'),
+  f('Княжий знаменосец', 4, 'Знаменосец', prince_, **dict(THR, wlen=49), body_='plate', arm_='gold', main='red', trim='gold', sleeve='gold', glove='steel', hair='ginger', brd=4, hat='winged', hm='gold', ht='steel', om='red', ot='gold', pad='gold', cloak='red', size=1.05, reach_=2)],
  church=[
   f('Послушник', 0, None, L(stick, 24), body_='robe', main='brown', trim='leath', sleeve='brown', cuff=None, hair='hair', hat='monk', size=.92),
-  f('Храмовник', 1, 'Послушник', L(mace, 'steel', 16, False), body_='mail', main='white', trim='ruby', sleeve='grey', hat='kettle', hm='steel', ht='steel', off_='heater', om='white', ot='red', size=.97),
-  f('Рыцарь ордена', 2, 'Храмовник', L(sword, 'steel', 30, 3.8), body_='mail', main='white', trim='ruby', sleeve='steel', hat='order', hm='steel', ht='gold', off_='heater', om='white', ot='red', cloak='white'),
-  f('Паладин', 3, 'Рыцарь ордена', L(sword, 'steel', 24, 3.2, 'gold', 'aqua'), body_='plate', arm_='silver', main='blue', trim='gold', sleeve='steel', glove='steel', hair='blond', hat='order2', hm='steel', ht='gold', off_='kite', om='white', ot='gold', pad='gold', cloak='blue'),
+  f('Храмовник', 1, 'Послушник', AR('mace', 'flange', 23, 'steel', 'dgold', None, .92), wa=26, hand=(47, 42), body_='mail', main='white', trim='ruby', sleeve='grey', hat='kettle', hm='steel', ht='steel', off_='heater', om='white', ot='red', size=.97),
+  f('Рыцарь ордена', 2, 'Храмовник', AR('blade_', 'broad', 33, 3.4, 'steel', 'gold', 'ruby', 'cross'), hand=(49, 27), wa=178, planted=True, wlen=33, steel_=True, swidth=14, body_='mail', main='white', trim='ruby', sleeve='steel', hat='order', hm='steel', ht='gold', off_='heater', om='white', ot='red', cloak='white'),
+  f('Паладин', 3, 'Рыцарь ордена', AR('blade_', 'broad', 36, 3.6, 'silver', 'gold', 'aqua', 'wing'), wa=10, hand=(48, 43), wlen=36, steel_=True, swidth=15, body_='plate', arm_='silver', main='blue', trim='gold', sleeve='steel', glove='steel', hair='blond', hat='order2', hm='steel', ht='gold', off_='crusader', om='white', ot='red', pad='gold', cloak='blue'),
   f('Святой воитель', 4, 'Паладин', None, **{**HEAVY, 'hand': (50, 37), 'wa': -61, 'off': (14, 43), 'own': staticmethod(cleaved)}, arms=A_(greatsword), wlen=48, steel_=True, swidth=17, body_='plate', arm_='silver', main='white', trim='gold', sleeve='steel', glove='steel', hair='blond', hat='order3', hm='steel', ht='gold', pad='silver', cloak='white', size=1.05),
-  f('Защитник веры', 3, 'Рыцарь ордена', L(mace, 'gold', 19), body_='plate', main='red', trim='gold', sleeve='steel', glove='steel', hair='hair', brd=3, hat='crest', hm='gold', ht='red', off_='tower', om='white', ot='gold', pad='steel', cloak='red'),
-  f('Магистр ордена', 4, 'Защитник веры', L(sword, 'steel', 26, 3.4, 'gold', 'ruby'), body_='plate', arm_='white', main='red', trim='gold', sleeve='white', glove='gold', hair='white', brd=7, hat='crownhelm', hm='white', ht='gold', off_='kite', om='red', ot='gold', pad='gold', cloak='red', size=1.05),
-  f('Охотник на ведьм', 2, 'Храмовник', L(sabre, 'silver', 'silver', 24), wa=22, body_='leather', main='coal', trim='silver', sleeve='white', hair='coal', hat='feather', hm='coal', ht='red', cloak='coal', evil=True),
+  f('Защитник веры', 3, 'Рыцарь ордена', AR('mace', 'flange', 27, 'gold', 'steel', 'ruby', 1.12), wa=20, hand=(48, 42), wlen=30, body_='plate', main='red', trim='gold', sleeve='steel', glove='steel', hair='hair', brd=3, hat='crest', hm='gold', ht='red', off_='tower', om='white', ot='gold', pad='steel', cloak='red'),
+  f('Магистр ордена', 4, 'Защитник веры', AR('blade_', 'flame', 40, 3.4, 'steel', 'gold', 'ruby', 'sun'), wa=16, hand=(48, 43), wlen=40, steel_=True, swidth=16, body_='plate', arm_='white', main='red', trim='gold', sleeve='white', glove='gold', hair='white', brd=7, hat='crownhelm', hm='white', ht='gold', off_='kite', om='red', ot='gold', pad='gold', cloak='red', size=1.05),
+  f('Охотник на ведьм', 2, 'Храмовник', AR('saber', 33, 'silver', 'silver', 'ruby'), wa=20, hand=(48, 42), wlen=33, steel_=True, body_='leather', main='coal', trim='silver', sleeve='white', hair='coal', hat='feather', hm='coal', ht='red', cloak='coal', evil=True),
   f('Инквизитор', 3, 'Охотник на ведьм', L(staff, 'gold', 28, 'cross'), **JUDGE, book='coal', body_='robe', main='wine', trim='gold', sleeve='wine', hair='grey', hat='hood', hm='wine', ht='gold', stole='coal', evil=True),
   f('Великий инквизитор', 4, 'Инквизитор', L(staff, 'gold', 30, 'sun'), **JUDGE, book='coal', body_='robe', main='red', trim='gold', sleeve='coal', cuff='gold', hair='white', brd=5, hat='bishop', hm='red', ht='gold', stole='gold', pad='coal', cloak='coal', evil=True, size=1.05),
   f('Лекарь', 1, 'Послушник', L(staff, 'silver', 24, 'crook'), body_='robe', main='linen', trim='green', sleeve='linen', hair='hair', hat='cap', hm='white', ht='red', off_='bag', om='tan', size=.95),
-  f('Целитель', 2, 'Лекарь', L(staff, 'gold', 26, 'cross'), **MAG, ammo='ray', body_='robe', main='white', trim='emer', sleeve='white', hair='blond', hat='veil', hm='white', ht='emer', sash='emer'),
+  f('Целитель', 2, 'Лекарь', L(staff, 'gold', 26, 'cross'), **MAG, ammo='ray', body_='robe', main='white', trim='emer', sleeve='white', hair='blond', hat='coif', hm='white', ht='emer', stole='emer'),
   f('Священник', 3, 'Целитель', L(staff, 'gold', 28, 'cross'), **MAG, ammo='cross', book='wine', body_='robe', main='white', trim='gold', sleeve='white', hair='grey', brd=4, hat='skuf', hm='purp', ht='gold', stole='purp'),
   f('Святитель', 4, 'Священник', L(staff, 'gold', 30, 'sun'), **BLEST, wlen=34, miracle='angel', book='blue', body_='robe', main='white', trim='gold', sleeve='gold', hair='white', brd=9, hat='bishop', hm='white', ht='gold', stole='gold', cloak='white', size=1.05),
-  f('Травник', 3, 'Целитель', L(staff, 'green', 28, 'herb'), **HERB, wlen=30, miracle='shroom', body_='robe', main='green', trim='lime', sleeve='olive', hair='grey', brd=5, hat='hood', hm='green', ht='lime', off_='bag', om='tan'),
+  f('Травник', 3, 'Целитель', L(staff, 'green', 28, 'herb'), **HERB, wlen=30, miracle='shroom', body_='robe', main='green', trim='lime', sleeve='olive', hair='grey', brd=5, hat='cowl', hm='green', ht='lime', off_='bag', om='tan'),
   f('Звонарь', 1, 'Послушник', L(handbell, .78), act=staticmethod(peal), act_hit=6, wa=164, hand=(48, 36), wlen=20, body_='robe', main='grey', trim='dgold', sleeve='grey', hair='hair', hat='skuf', hm='coal', ht='dgold', size=.95),
   f('Набатчик', 2, 'Звонарь', None, **TOLL, arms=A_(belfry), wlen=27, wa=4, body_='robe', main='red', trim='gold', sleeve='linen', hair='ginger', brd=2, hat='skuf', hm='red', ht='gold', sash='gold'),
   f('Мастер колоколов', 3, 'Набатчик', None, **SONG, **TOLL, arms=A_(belfry, L=30, s=1., big=True), song='bell', wa=4, body_='robe', main='navy', trim='gold', sleeve='navy', cuff='gold', hair='white', brd=6, hat='skuf', hm='navy', ht='gold', stole='gold', cloak='navy', size=1.03),
@@ -961,38 +1045,38 @@ F = dict(
  shepherd=[
   f('Пастух', 0, 'Оборванец', None, **WHIP(), off_='crook', om='wood', main='olive', trim='leath', sleeve='linen', hair='hair', hat='straw', hm='blond', ht='green', size=.92),
   f('Пращник', 1, 'Пастух', None, **SLING(), main='tan', trim='red', sleeve='tan', hair='hair', hat='headband', hm='red', off_='bag', om='leath', size=.94),
-  f('Шестовик', 2, 'Пращник', None, **POLE(r=3.6), body_='leather', main='olive', trim='leath', sleeve='olive', hair='hair', hat='hood', hm='olive', ht=None),
+  f('Шестовик', 2, 'Пращник', None, **POLE(r=3.6), body_='leather', main='olive', trim='leath', sleeve='olive', hair='hair', hat='cowl', hm='olive', ht=None),
   f('Камнемёт', 3, 'Шестовик', None, **POLE(L=45, r=5, trim='iron'), body_='leather', main='grey', trim='iron', sleeve='tan', hair='coal', brd=4, hat='cap', hm='iron', ht='iron', pad='iron', aw=9, size=1.02),
   f('Камнебой', 4, 'Камнемёт', None, **POLE(L=46, r=6, trim='gold'), body_='plate', arm_='iron', main='navy', trim='gold', sleeve='iron', hair='coal', brd=6, hat='horned', hm='iron', ht='gold', pad='iron', cloak='dfur', aw=10, size=1.06),
-  f('Поджигатель', 4, 'Камнемёт', None, **POLE(L=46, r=4.4, m='pot', trim='gold', fire=True), ammo='fire', body_='leather', main='rust', trim='gold', sleeve='coal', hair='ginger', brd=3, hat='hood', hm='rust', ht='flame', pad='coal', cloak='coal', evil=True, size=1.04),
-  f('Градобой', 3, 'Шестовик', None, **POLE(L=45, r=4, trim='silver'), body_='leather', main='blue', trim='silver', sleeve='blue', hair='grey', hat='hood', hm='blue', ht='silver', off_='bag', om='navy'),
+  f('Поджигатель', 4, 'Камнемёт', None, **POLE(L=46, r=4.4, m='pot', trim='gold', fire=True), ammo='fire', body_='leather', main='rust', trim='gold', sleeve='coal', hair='ginger', brd=3, hat='cowl', hm='rust', ht='flame', pad='coal', cloak='coal', evil=True, size=1.04),
+  f('Градобой', 3, 'Шестовик', None, **POLE(L=45, r=4, trim='silver'), body_='leather', main='blue', trim='silver', sleeve='blue', hair='grey', hat='cowl', hm='blue', ht='silver', off_='bag', om='navy'),
   f('Мастер града', 4, 'Градобой', None, **POLE(L=47, r=4.4, trim='gold'), body_='robe', main='navy', trim='gold', sleeve='ice', hair='white', brd=6, hat='fur', hm='white', ht='blue', cloak='blue', pad='silver', size=1.04),
   f('Меткий пращник', 3, 'Шестовик', None, **POLE(L=45, r=3.4, trim='red'), body_='leather', main='red', trim='gold', sleeve='linen', hair='blond', hat='feather', hm='green', ht='white'),
   f('Мастер пращи', 4, 'Меткий пращник', None, **POLE(L=47, r=3.6, trim='gold'), body_='mail', main='red', trim='gold', sleeve='red', hair='blond', brd=1, hat='plume', hm='gold', ht='red', cloak='red', pad='gold', size=1.03),
-  f('Метатель бумеранга', 2, 'Пращник', L(boom, 'wood', 1, 'linen'), **BOOM, body_='leather', main='teal', trim='leath', sleeve='tan', hair='coal', hat='headband', hm='teal'),
-  f('Крючник', 3, 'Метатель бумеранга', L(boom, 'brown', 1, 'red', 'hook'), **BOOM, mid=(-10, 10), body_='leather', main='navy', trim='red', sleeve='tan', hair='coal', brd=1, hat='bandana', hm='navy', pad='leath'),
-  f('Мастер крюка', 4, 'Крючник', L(boom, 'grey', 1.1, 'gold', 'hook'), **BOOM, mid=(-11, 10), body_='mail', main='navy', trim='gold', sleeve='grey', hair='grey', brd=4, hat='bandana', hm='red', pad='steel', cloak='navy', size=1.04),
-  f('Срыватель', 4, 'Крючник', L(boom, 'dgold', 1.1, 'aqua', 'hook'), **BOOM, mid=(-11, 10), body_='leather', main='wine', trim='gold', sleeve='wine', hair='coal', brd=3, hat='hood', hm='wine', ht='gold', pad='dgold', cloak='wine', off_='round', om='wine', ot='gold', evil=True, size=1.03),
-  f('Вихревик', 3, 'Метатель бумеранга', L(boom, 'aqua', .9, 'gold', 'x'), **BOOM, body_='leather', main='aqua', trim='white', sleeve='white', hair='white', hat='headband', hm='aqua', sash='white'),
-  f('Мастер вихря', 4, 'Вихревик', L(boom, 'steel', 1.1, 'aqua', 'tri'), **BOOM, body_='mail', main='teal', trim='gold', sleeve='aqua', hair='white', brd=5, hat='winged', hm='steel', ht='aqua', cloak='teal', pad='steel', size=1.04),
-  f('Огнекрут', 4, 'Вихревик', L(boom, 'rust', 1, 'gold', 'x', True), **BOOM, body_='bare', main='red', trim='gold', sleeve='tan', skin='tan', hair='white', brd=3, hat='turban', hm='red', ht='ruby', cloak='red', size=1.03),
-  f('Пугач', 3, 'Метатель бумеранга', L(boom, 'wood', 1, 'linen', 'hawk'), **BOOM, mid=(-12, 9), pet='hawk', rest_=(29, 32), body_='leather', main='brown', trim='fur', sleeve='olive', hair='hair', hat='hawk', hm='brown', ht='white', collar='fur'),
-  f('Ястребник', 4, 'Пугач', L(boom, 'dgold', 1.1, 'white', 'hawk2'), **BOOM, mid=(-13.5, 9.6), pet='hawk', rest_=(22, 32), bird='lhawk', circle=True, still=slow, body_='leather', main='dfur', trim='gold', sleeve='brown', hair='grey', brd=3, hat='hawk', hm='dgold', ht='red', collar='white', cloak='brown', pad='dgold', size=1.04),
-  f('Боевой метатель', 4, 'Пугач', L(boom, 'iron', 1.1, 'ruby', 'war'), **BOOM, mid=(-14, 10), body_='plate', arm_='iron', main='red', trim='gold', sleeve='tan', skin='tan', hair='coal', brd=2, hat='horned', hm='iron', ht='red', pad='iron', cloak='wine', aw=9.4, size=1.06),
+  f('Метатель бумеранга', 2, 'Пращник', L(boom, 'wood', 0.64, 'linen'), **BOOM, body_='leather', main='teal', trim='leath', sleeve='tan', hair='coal', hat='headband', hm='teal'),
+  f('Крючник', 3, 'Метатель бумеранга', L(boom, 'brown', 0.64, 'red', 'hook'), **BOOM, mid=(-6.6, 7.2), body_='leather', main='navy', trim='red', sleeve='tan', hair='coal', brd=1, hat='bandana', hm='navy', pad='leath'),
+  f('Мастер крюка', 4, 'Крючник', L(boom, 'grey', 0.7, 'gold', 'hook'), **BOOM, mid=(-7.3, 7.2), body_='mail', main='navy', trim='gold', sleeve='grey', hair='grey', brd=4, hat='bandana', hm='red', pad='steel', cloak='navy', size=1.04),
+  f('Срыватель', 4, 'Крючник', L(boom, 'dgold', 0.7, 'aqua', 'hook'), **BOOM, mid=(-7.3, 7.2), body_='leather', main='wine', trim='gold', sleeve='wine', hair='coal', brd=3, hat='cowl', hm='wine', ht='gold', pad='dgold', cloak='wine', off_='round', om='wine', ot='gold', evil=True, size=1.03),
+  f('Вихревик', 3, 'Метатель бумеранга', L(boom, 'aqua', 0.58, 'gold', 'x'), **BOOM, body_='leather', main='aqua', trim='white', sleeve='white', hair='white', hat='headband', hm='aqua', sash='white'),
+  f('Мастер вихря', 4, 'Вихревик', L(boom, 'steel', 0.7, 'aqua', 'tri'), **BOOM, body_='mail', main='teal', trim='gold', sleeve='aqua', hair='white', brd=5, hat='winged', hm='steel', ht='aqua', cloak='teal', pad='steel', size=1.04),
+  f('Огнекрут', 4, 'Вихревик', L(boom, 'rust', 0.64, 'gold', 'x', True), **BOOM, body_='bare', main='red', trim='gold', sleeve='tan', skin='tan', hair='white', brd=3, hat='turban', hm='red', ht='ruby', cloak='red', size=1.03),
+  f('Пугач', 3, 'Метатель бумеранга', L(boom, 'wood', 0.64, 'linen', 'hawk'), **BOOM, mid=(-7.9, 6.5), pet='hawk', rest_=(29, 32), body_='leather', main='brown', trim='fur', sleeve='olive', hair='hair', hat='hawk', hm='brown', ht='white', collar='fur'),
+  f('Ястребник', 4, 'Пугач', L(boom, 'dgold', 0.7, 'white', 'hawk2'), **BOOM, mid=(-8.9, 6.9), pet='hawk', rest_=(22, 32), bird='lhawk', circle=True, still=slow, body_='leather', main='dfur', trim='gold', sleeve='brown', hair='grey', brd=3, hat='hawk', hm='dgold', ht='red', collar='white', cloak='brown', pad='dgold', size=1.04),
+  f('Боевой метатель', 4, 'Пугач', L(boom, 'iron', 0.7, 'ruby', 'war'), **BOOM, mid=(-9.2, 7.2), body_='plate', arm_='iron', main='red', trim='gold', sleeve='tan', skin='tan', hair='coal', brd=2, hat='horned', hm='iron', ht='red', pad='iron', cloak='wine', aw=9.4, size=1.06),
   f('Укротитель', 2, 'Зверолов', None, **WHIP(), body_='leather', main='green', trim='dfur', sleeve='linen', hair='hair', brd=1, hat='cap', hm='dfur', ht='fur', fangs='bone', leash=True, gaunt='leath'),
   f('Псарь', 3, 'Укротитель', None, **WHIP('red'), body_='leather', main='brown', trim='gold', sleeve='green', hair='ginger', brd=2, hat='fur', hm='dfur', ht='green', collar='dfur'),
   f('Повелитель стаи', 4, 'Псарь', None, **WHIP('grey'), off_='crook', om='bone', body_='leather', main='grey', trim='fur', sleeve='grey', hair='white', brd=5, hat='wolf', hm='grey', ht='fur', collar='fur', cloak='grey', size=1.04),
   f('Дрессировщик', 3, 'Укротитель', None, **WHIP('coal'), body_='leather', main='red', trim='gold', sleeve='red', cuff='gold', hair='coal', brd=3, hat='tamer', hm='brown', ht='red', collar='dfur', fangs='bone', leash=True, gaunt='leath', scar=True, pet='hawk', rest_=(29, 33)),
   f('Хозяин чудовищ', 4, 'Дрессировщик', None, **WHIP('emer'), body_='plate', arm_='emer', main='emer', trim='gold', sleeve='green', cuff='gold', skin='tan', hair='coal', brd=4, hat='skull', hm='bone', ht='emer', pad='emer', cloak='green', evil=True, size=1.05, fangs='white', leash=True, gaunt='leath', scar=True, pet='drake', hold=True, perch=(6, 33)),
-  f('Кочевник', 1, 'Пастух', L(sabre, 'steel', 'dgold', 18), wa=24, **H('brown', 'coal', 'red'), main='tan', trim='red', sleeve='tan', hat='fur', hm='dfur', ht='red'),
+  f('Кочевник', 1, 'Пастух', AR('saber', 27, 'steel', 'dgold', None, None, 2.7, 7), wlen=27, wa=24, **H('brown', 'coal', 'red'), main='tan', trim='red', sleeve='tan', hat='fur', hm='dfur', ht='red'),
   f('Конный лучник', 2, 'Кочевник', None, **{**HBOW(mat='wood', grip='green'), **H('dfur', 'coal', 'green')}, main='green', trim='gold', sleeve='green', hat='fur', hm='dfur', ht='green', quiver=True),
-  f('Налётчик', 3, 'Конный лучник', None, **{**HBOW(L=17, D=9, mat='coal', tip='gold', grip='purp'), **H('coal', 'grey', 'purp')}, body_='leather', main='purp', trim='gold', sleeve='purp', hat='turban', hm='purp', ht='gold', quiver=True, cloak='purp'),
-  f('Арканщик', 2, 'Кочевник', None, **{**ROPE(), **H('hair', 'dfur', 'teal')}, ammo='bolt', main='teal', trim='gold', sleeve='linen', hat='cap', hm='teal', ht='fur'),
+  f('Налётчик', 3, 'Конный лучник', None, **{**HBOW(L=20, D=10, mat='coal', tip='gold', grip='purp'), **H('coal', 'grey', 'purp')}, body_='leather', main='purp', trim='gold', sleeve='purp', hat='turban', hm='purp', ht='gold', quiver=True, cloak='purp'),
+  f('Арканщик', 2, 'Кочевник', None, **{**ROPE(), **H('hair', 'dfur', 'teal')}, ammo='bolt', main='teal', trim='gold', sleeve='linen', hat='kalpak', hm='teal', ht='linen'),
   f('Конный загонщик', 3, 'Арканщик', None, **{**ROPE(s=1.1), **H('grey', 'coal', 'blue')}, ammo='bolt', body_='leather', main='blue', trim='gold', sleeve='blue', brd=1, hat='fur', hm='dfur', ht='blue', collar='dfur'),
   f('Мастер аркана', 4, 'Конный загонщик', None, **{**ROPE('gold', 1.2), **H('white', 'grey', 'navy')}, ammo='bolt', body_='plate', arm_='dgold', main='navy', trim='gold', sleeve='navy', brd=3, hat='turban', hm='white', ht='aqua', cloak='navy', pad='gold'),
-  f('Лихач', 2, 'Кочевник', L(sabre, 'steel', 'gold', 21), wa=24, **H('ginger', 'coal', 'red'), main='red', trim='gold', sleeve='red', hat='cap', hm='red', ht='fur'),
-  f('Сабельник', 3, 'Лихач', L(sabre, 'steel', 'gold', 24), wa=24, **H('dfur', 'coal', 'wine'), body_='mail', main='wine', trim='gold', sleeve='grey', brd=2, hat='spikehelm', hm='steel', ht='gold', pad='steel', cloak='wine'),
-  f('Буря степи', 4, 'Сабельник', L(sabre, 'gold', 'ruby', 26), wa=24, **H('black', 'red', 'gold'), body_='plate', arm_='gold', main='red', trim='gold', sleeve='gold', brd=4, hat='plume', hm='gold', ht='red', pad='gold', cloak='red', evil=True)])
+  f('Лихач', 2, 'Кочевник', AR('saber', 30, 'silver', 'gold', 'ruby', None, 2.9, 9), wlen=30, wa=24, **H('ginger', 'coal', 'red'), main='red', trim='gold', sleeve='red', hat='shlyk', hm='red', ht='dfur'),
+  f('Сабельник', 3, 'Лихач', AR('saber', 33, 'steel', 'gold', 'ruby', None, 3.3, 10), wlen=33, wa=24, **H('dfur', 'coal', 'wine'), body_='mail', main='wine', trim='gold', sleeve='grey', brd=2, hat='spikehelm', hm='steel', ht='gold', pad='steel', cloak='wine'),
+  f('Буря степи', 4, 'Сабельник', AR('saber', 36, 'silver', 'gold', 'ruby', 'ruby', 3.6, 11), wlen=36, wa=24, **H('black', 'red', 'gold'), body_='plate', arm_='gold', main='red', trim='gold', sleeve='gold', brd=4, hat='plume', hm='gold', ht='red', pad='gold', cloak='red', evil=True)])
 
 M.setdefault('rope', ramp('4a3024', '86603c', 'c49a5e', 'e8c888', 'fff0c0')); M.setdefault('iron', ramp('1c2036', '363e5a', '5c6888', '8c9cb8', 'c8d8ea')); M.setdefault('olive', ramp('28281c', '484a26', '76783a', 'a4a656', 'd4d48c'))
 T_ = str.maketrans(dict(zip('абвгдеёжзийклмнопрстуфхцчшщъыьэюя', 'a b v g d e yo zh z i y k l m n o p r s t u f kh ts ch sh shch _ y _ e yu ya'.split())))

@@ -21,6 +21,18 @@ def legs(a, p, mat, boot, wide=6, w=7, cuff=None, trim=None):
                 a.gem(trim, 1, -3, 1.4)
 
 
+def eye(a, x, ex, c, glow):
+    """глаз бойца не в натуральную величину: ровно 3 на 4 точки и всегда на одном расстоянии от второго, иначе при дыхании точки округляются по-разному и глаза гуляют"""
+    s = abs(a.mat[0]); n = -1 if a.mat[0] < 0 else 1; u, v = a.tr(27 + x + .5, 22.5); u = math.floor(u) + n * round((ex - 27 - x) * s); v = math.floor(v)
+    def dot(i, j, q):
+        if 0 <= u + n * i < a.img.shape[1] and 0 <= v + j < a.img.shape[0]: a.img[v + j, u + n * i] = tuple(q) + (255,)
+    w, h = max(2, round(3 * s)), max(3, round(4 * s))
+    for j in range(h):
+        for i in range(w): dot(i, j, c)
+    dot(0, 0, M['white'][4])
+    if glow: dot(1, 1, M[glow][3]); dot(1, 2, M[glow][3])
+
+
 def face(a, p, skin='skin', brow='hair', evil=False, glow=None, wink=False, x=0, smile=1):
     """лицо в три четверти, как у бойцов из игры"""
     a.S(skin, 22 + x, 20, 31 + x, 17, 40 + x, 19, 42 + x, 25, 40 + x, 31, 33 + x, 34, 25 + x, 32, 21 + x, 26, vol=2)
@@ -32,11 +44,13 @@ def face(a, p, skin='skin', brow='hair', evil=False, glow=None, wink=False, x=0,
             a.l(K, 0, 1, ex - .5, 26, ex + 2.5, 26 if not p.hurt else 25)
         else:
             c = M[glow][1] if glow else K
-            for yy in range(22, 26):
-                a.tone(c, 0, ex, yy, ex + 1, yy, ex + 2, yy)
-            a.tone('white', 4, ex, 22)
-            if glow:
-                a.tone(glow, 3, ex + 1, 23, ex + 1, 24)
+            if a.mat[0] != 1 and abs(a.mat[1]) < .13: eye(a, x, ex, c, glow)
+            else:
+                for yy in range(22, 26):
+                    a.tone(c, 0, ex, yy, ex + 1, yy, ex + 2, yy)
+                a.tone('white', 4, ex, 22)
+                if glow:
+                    a.tone(glow, 3, ex + 1, 23, ex + 1, 24)
         dy = (1 if i == 0 else 0) if not evil else (-1 if i == 0 else 1)
         a.l(brow, 1, 1.5, ex - 1, 20.5 + (0 if not evil else -.5) + (dy if i else 0), ex + 3, 20.5 + (1.2 if (evil and not i) else -.6 if not evil else -.4))
     a.tone(skin, 1, 34 + x, 27, 35 + x, 27).tone(skin, 4, 34 + x, 25, 34 + x, 26)

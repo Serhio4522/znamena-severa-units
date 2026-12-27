@@ -2,6 +2,7 @@
 from gearkit import *
 from gearkit import _at
 from heroes import Mag
+import fire
 
 # ---- сила: что поднимается вокруг мага в миг чар и крита, k от 0 до 1.3
 def prock(m='hstone'):
@@ -140,4 +141,51 @@ add('lom_volya', 'Ломающий волю', 3, 'Ворует чужую сил
 add('pov_voli', 'Повелитель воли', 4, 'Держит чужие жизни на красных нитях. Мантия цвета запёкшейся крови, корона из шипов, сделка уже подписана.', pact, **{**pr, 'robe_': 'blood', 'lap': 'black', 'trim': 'gold', 'cape_': 'blood'}, beard_=3, glow='ruby', neck=SEQ(nspikes('black'), nplate('gold', 'ruby')), hat=SEQ(bangs('coal'), circlet('black', 'ruby', FIVE)), backs=halo('blood', 23, 15, 12, 2), wpn=staff('black', 'gold', heye('ruby', 'gold')), off_=lambda a, p, u: (u.palm(a), [a.l('ruby', 3, 1.2, x, 2, x * 2 + p.sway, 13) or a.E('bone', x * 2 + p.sway, 14, 1.8, 2.2, vol=1) for x in (-3, 0, 3)]) and None)
 de = dict(robe_='wrath', lap='black', trim='dgold', cape_='black', smear='flame', power=pfire(), hair='coal')
 add('sosud_demona', 'Сосуд демона', 3, 'Демон сидит внутри и примеряет его тело: одна рука уже чужая, рога режутся сквозь волосы.', heave, **{**de, 'robe_': 'black', 'lap': 'wrath'}, beard_=3, glow='flame', glove='wrath', hat=SEQ(bangs('coal'), horned('wrath', .7, 1, 12, 10)), neck=nplate('dgold', 'ruby'), wpn=staff('black', 'dgold', hclaw()), off_=ofloat(tflame('flame', .9), 7))
-add('voploshchenie', 'Воплощение тьмы', 4, 'Человека больше нет. Красная кожа, большие рога, перепончатые крылья, в когтях горит ад.', heave, **{**de, 'robe_': 'black', 'trim': 'flame', 'skin': 'wrath', 'sleeve': 'wrath', 'cuff': 'black', 'glove': 'wrath'}, beard_=3, glow='flame', hat=SEQ(bangs('coal'), horned('bone', 1.3, 1, 12, 9)), neck=nspikes('black'), backs=wings('wrath', 1.05, 34, 'bat'), front=lambda a, p, u: flames(a, 31, 59, 1.15, 'flame', p.t, 5), wpn=staff('black', 'flame', hclaw('black', 'flame')), off_=ofloat(tflame('flame', 1.2), 7))
+add('voploshchenie', 'Воплощение тьмы', 4, 'Человека больше нет. Красная кожа, большие рога, перепончатые крылья, в когтях горит ад.', heave, **{**de, 'robe_': 'black', 'trim': 'flame', 'skin': 'wrath', 'sleeve': 'wrath', 'cuff': 'black', 'glove': 'wrath'}, beard_=3, glow='flame', hat=SEQ(bangs('coal'), horned('bone', 1.3, 1, 12, 9)), neck=nspikes('black'), backs=wings('wrath', 1.05, 34, 'bat'), front=lambda a, p, u: (fire.fire(a, 31, 64, 58, 27, p.t, 'flame', 4, arch=.35, cup=True), fire.fire(a, 31, 63, 34, 13, p.t + .4, 'flame', 7, arch=.5, cup=True)) and None, wpn=staff('black', 'flame', hclaw('black', 'flame')), off_=ofloat(tflame('flame', 1.2), 7))
+def lushwings(a, p, u):
+    """крылья истинного облика: четыре пальца, рваная перепонка с огнём по краю, взмах вместе с дыханием"""
+    for k in (-1, 1):
+        with a.at(31 + k * 9, 33, k * p.sway * 3, k, 1):
+            a.P('wrath', 0, 6, 4, -12, 13, -31, 25, -40, 28, -29, 41, -31, 38, -19, 47, -13, 39, -5, 43, 6, 32, 4, 31, 15, 22, 8, 17, 17, 10, 8, vol=3)
+            a.P('blood', 6, 2, 12, -22, 22, -30, 25, -20, 34, -20, 32, -10, 37, -6, 29, -1, 29, 7, 20, 3, 13, 9, vol=2, ink=False)
+            for x, y in ((25, -40), (41, -31), (47, -13), (43, 6), (31, 15)): a.L('black', 2.6, 8, -16, (8 + x) / 2 + 1, (y - 16) / 2 - 3, x, y, vol=1)
+            a.L('black', 4.4, 0, 4, 4, -6, 8, -16, vol=1); a.E('black', 8, -16, 3.2, 3.2, vol=1); a.P('bone', 5, -17, 6, -27, 10, -18, vol=1); [a.P('bone', x - 1.6, y + 1, x + 1.6, y + 1, x + 1.4, y - 6, vol=1) for x, y in ((25, -40), (41, -31), (47, -13))]
+def trident(a, p, u):
+    a.L('black', 3.8, 0, 22, 0, -24, vol=1); [a.L('flame', 2.6, -2, y, 2, y - 1.6, vol=0) for y in (14, 2, -10)]; a.P('black', -2, 21, 2, 21, 0, 28, vol=1)
+    [a.S('black', k * 1, -22, k * 7, -24, k * 10, -31, k * 8.4, -42, k * 6, -33, k * 3, -28, vol=1) for k in (-1, 1)]; a.P('black', -2.6, -22, 2.6, -22, 3, -36, 0, -49, -3, -36, vol=2); [a.l('flame', 3, 1.6, *q) for q in ((0, -45, 0, -28), (-8.4, -39, -8, -31), (8.4, -39, 8, -31))]; fire.fire(a, 0, -23, 13, 17, p.t, 'flame', 6, arch=.8, cup=True)
+class Istinnyy(Wiz):
+    """Истинный облик Воплощения тьмы. В списке героев его нет: в него превращаются умением"""
+    id, name, tier, look = 'hero_mag_istinnyy', 'Истинный облик', 4, 'Демон во весь рост: крылья закрывают небо, грудь треснула и видно пекло, копыта прожигают землю.'
+    size = 1.2; skin = sleeve = 'wrath'; glove = 'black'; cuff = 'gold'; aw = 11; smear = 'flame'; wlen = 28; sh = (45, 35); so = (17, 35); hand = (55, 41); off = (6, 43); fat = 14; power = staticmethod(pfire())
+    def legs(self, a, p): from units import legs as l; l(a, p, 'wrath', 'black', 8, 10, 'gold')
+    def back(self, a, p): lushwings(a, p, self); s = p.sway; a.L('wrath', 4, 30, 50, 12, 56 + s, 4, 50 + s, 1, 42 + s * 2, vol=2); a.P('black', 1, 45 + s * 2, -6, 40 + s * 2, 0, 30 + s * 2, 6, 40 + s * 2, vol=1)
+    def body(self, a, p):
+        a.S('wrath', 11, 34, 20, 27, 31, 29, 42, 27, 51, 34, 46, 44, 40, 51, 22, 51, 16, 44, vol=4)
+        [a.S('wrath', 31 + k * 1.4, 32, 31 + k * 11, 30.6, 31 + k * 15, 35, 31 + k * 9, 40.6, 31 + k * 1.4, 39.4, vol=3) for k in (-1, 1)]; [a.S('wrath', 31 + k * 1.2, y, 31 + k * 6.6, y, 31 + k * 6, y + 3.4, 31 + k * 1.2, y + 3.6, vol=1) for k in (-1, 1) for y in (41.4, 45.4)]
+        g = 3 + (p.t * 6 % 2 > 1); a.l('flame', 3, 2.4, 31, 30, 29, 34, 33, 37, 30, 41, 32, 46); a.l('glow', g, 1.1, 31, 31, 29.6, 34, 32.4, 37, 30.6, 41); [a.l('flame', 3, 1.5, *q) for q in ((29, 34, 23, 33, 20, 36), (33, 37, 39, 36, 43, 38), (30, 41, 25, 43))]
+        a.P('black', 19, 49, 43, 49, 45 + p.sway, 58, 38 + p.sway, 55, 31 + p.sway, 60, 24 + p.sway, 55, 17 + p.sway, 58, vol=2); belt(a, 49, 13, 'black', 'gold', 4); smallskull_(a, 31, 49)
+        [(a.S('black', 31 + k * 12, 33, 31 + k * 15, 26, 31 + k * 22, 26, 31 + k * 25, 34, 31 + k * 18, 37, vol=3), [a.P('bone', 31 + k * x - 2, 28, 31 + k * x + 2, 28, 31 + k * (x + 2), 18 + q, vol=1) for x, q in ((15.6, 0), (21, 3))]) for k in (-1, 1)]
+        fire.fire(a, 31, 64, 62, 17, p.t, 'flame', 4, arch=.35, cup=True)
+    def head(self, a, p):
+        m = 3 if p.mouth else 0
+        for k in (-1, 1): a.S('black', 31 + k * 9, 15, 31 + k * 17, 13, 31 + k * 25, 5, 31 + k * 25, -6, 31 + k * 19, -16, 31 + k * 19.6, -5, 31 + k * 15, 2, 31 + k * 7, 7, vol=3); [a.l('flame', 3, 1.5, 31 + k * x, y, 31 + k * (x + 1.6), y + 5) for x, y in ((15, 5), (19.6, 0))]; a.P('wrath', 31 + k * 13, 19, 31 + k * 23, 14, 31 + k * 14, 26, vol=1)
+        # голова зверя, а не человека: рогатый костяной гребень вместо лысины, тяжёлые брови, морда с ноздрями, клыки снизу и сверху
+        a.S('wrath', 17.6, 19, 21, 11, 31, 8, 41, 11, 44.4, 19, 42.6, 27, 39.6, 33, 37, 38 + m, 25, 38 + m, 22.4, 33, 19.4, 27, vol=4)
+        a.P('black', 16.6, 19.4, 17.4, 9, 22, 3.6, 23.4, -3, 27, 1.4, 31, -8, 35, 1.4, 38.6, -3, 40, 3.6, 44.6, 9, 45.4, 19.4, 39.4, 14.4, 35.6, 14.6, 31, 21, 26.4, 14.6, 22.6, 14.4, vol=3)
+        a.l('flame', 3, 1.4, 31, -2, 31, 12); [a.l('black', 4, 1.2, 31 + k * 5, 4, 31 + k * 6, 11) for k in (-1, 1)]
+        a.P('black', 18.4, 16, 29.6, 21.6, 28.8, 24, 18.4, 19.4, vol=1); a.P('black', 43.6, 16, 32.4, 21.6, 33.2, 24, 43.6, 19.4, vol=1)
+        [(a.P('flame', 31 - k * 10.4, 20.4, 31 - k * 3.6, 23.8, 31 - k * 5, 26, 31 - k * 9.6, 24.6, vol=0, lift=1), a.tone(K, 0, 31 - k * 6.4, 24)) for k in (-1, 1)] if not (p.blink or p.hurt) else None
+        a.P('wrath', 29.4, 22.4, 32.6, 22.4, 35.4, 27, 33, 28.4, 29, 28.4, 26.6, 27, vol=0, ink=False); a.l('wrath', 0, 1.1, 26.8, 27.4, 29, 29, 33, 29, 35.2, 27.4); [a.S(K, 31 + k * 1.9 - .8, 25.6, 31 + k * 1.9 + .8, 25.4, 31 + k * 2.4, 27.4, 31 + k * 1.2, 27.2, vol=0, ink=False) for k in (-1, 1)]
+        # пасть: чёрный зев, в глубине тлеет горло, внизу язык, ровные зубы сверху и снизу
+        a.P(K, 21.6, 28.8, 26, 30, 36, 30, 40.4, 28.8, 38.6, 35 + m, 34, 37 + m, 28, 37 + m, 23.4, 35 + m, vol=0, ink=False)
+        a.S('blood', 26.4, 36 + m, 28, 33.6 + m * .6, 31, 34.4 + m * .6, 34, 33.6 + m * .6, 35.6, 36 + m, 31, 37 + m, vol=1, ink=False)
+        if m: a.E('flame', 31, 33.4, 2.6, 1.3, vol=0, ink=False); a.tone('flame', 4, 31, 33)
+        [a.P('bone', x - 1.5, 29.8, x + 1.5, 29.8, x, 29.8 + h, vol=0, ink=False) for x, h in ((24.6, 2.6), (27.8, 3.2), (31, 2.4), (34.2, 3.2), (37.4, 2.6))]
+        [a.P('bone', x - 1.2, 36.8 + m, x + 1.2, 36.8 + m, x, 34.8 + m, vol=0, ink=False) for x in (27.6, 34.4)]
+        [a.P('bone', 31 + k * 8.6 - 2, 36.4 + m, 31 + k * 8.6 + 2, 35.6 + m, 31 + k * 9.8, 26 + m * .6, vol=1) for k in (-1, 1)]
+        a.P('black', 28.4, 38 + m, 33.6, 38 + m, 31 + p.sway * .5, 44 + m, vol=1)
+    def headfire(self, a, p, k=1): fire.fire(a, 31, 6, 27, 24 * k, p.t, 'flame', 9, arch=.7, cup=True) if k > .2 else None
+    def offhand(self, a, p): self.palm(a); [a.P('bone', x - 1.3, 3, x + 1.3, 3, x, 8, vol=0) for x in (-3, 0, 3)]; fire.fire(a, 0, -1, 17, 22, p.t + .3, 'flame', 2, arch=.8, cup=True)
+    def weapon(self, a, p): trident(a, p, self)
+def smallskull_(a, x, y): a.S('bone', x - 4, y - 3, x, y - 4.6, x + 4, y - 3, x + 3, y + 1.6, x + 1.6, y + 4, x - 1.6, y + 4, x - 3, y + 1.6, vol=2); [a.tone(K, 0, x + k * 1.8, y - .6) for k in (-1, 1)]
+ALL.append(Istinnyy); CRIT['hero_mag_istinnyy'] = (heave, 4)

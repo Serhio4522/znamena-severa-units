@@ -9,7 +9,7 @@ UNDEAD = ['skeleton', 'spirit']
 R = {
  # ---- Маг: пространство
  'Поднять в воздух': [('Бросить гекс', act('shot', 3, 'knock', 'tear', flat=30)), ('Поднять врага', act('shot', 3, 'wind', 'carry', far=3))],
- 'Скачок': act(icon='swap', pw='blink', cell=40, cd=3, useMove=1), 'Врата': act(icon='swap', pw='gates', cell=40, cd=5), 'Общий скачок': act(icon='swap', pw='blink', cell=40, cd=3, team=2, useMove=1),
+ 'Скачок': act(icon='swap', pw='blink', cell=40, cd=3, useMove=1), 'Врата': act(icon='swap', pw='gates', cell=40, cd=5), 'Массовый скачок': act(icon='swap', pw='blink', cell=40, cd=4, team=6, mass=.25, useMove=1),
  'Огромная глыба': act('shot', 4, 'stone', 'tear', x=1.2, side=.4, big=1, stay=2), 'Каменный град': act('shot', 5, 'rocks', 'stones', x=.6, n=3, cd=2), 'Гора с небес': act('shot', 5, 'peak', 'mountain', x=1.2, area=2, cd=3),
  'Перестройка поля': act(icon='bonewall', pw='wall', cell=4, look='stonewall', n=3, cd=3), 'Тяготение': act('shot', 4, 'tornado', 'gravity', x=.6, area=2, cd=4, st=[S('slow', 1, move=-2)]),
  'Крепкие цепи': act('shot', 3, 'lunge', 'chains', n=1, cd=3, st=[STUN, S('trap', 2, move=-99)]), 'Нерушимые оковы': act('shot', 4, 'lunge', 'chains', n=3, cd=5, st=[S('stun', 2, stun=1), S('trap', 2, move=-99)]),
@@ -17,6 +17,8 @@ R = {
  'Общий поток': pas('soul', 'flow', magup=.15),
  'Водяной вал': act('shot', 4, 'drain', 'wave', x=.7, len=4, push=1, st=[S('slow', 2, wet=1)]), 'Великая волна': act('shot', 14, 'drain', 'wave', x=.8, len=20, wide=1, push=2, hl=15, cd=4),
  'Ледяной плен': act('shot', 4, 'frost', 'icebolt', x=.8, cd=2, st=[S('frost', 1, move=-2)]), 'Вечная зима': act('shot', 5, 'blizzard', 'winter', area=3, n=3, x=.25, cd=5, st=[S('frost', 1, move=-2)]),
+ 'Сила прилива': pas('soul', 'tide', sea=dict(out=.5, df=4, near=.9, ndf=8)), 'Воля океана': pas('soul', 'tide', sea=dict(out=1.2, df=12, near=1.2, ndf=12, inn=-.4, regen=.15, fast=1)),
+ 'Разлив': act(icon='drain', pw='flood', x=.5, dmg=.4, n=3, cd=4, st=[S('slow', 2, wet=1)]),
  'Живая вода': act(icon='heart', pw='mend', cell='ally', r=3, hl=25, cd=2, look='aqua', clean=1),
  'Вязкое время': act('shot', 4, 'slow', 'timeslow', cd=2, st=[S('slow', 2, move=-2, ini=-3)]), 'Застывший миг': act('shot', 4, 'stun', 'timestop', area=1, cd=5, st=[STUN]), 'Лишний миг': act(icon='swap', pw='gift', cell='ally', r=3, cd=3),
  'Шаг в прошлое': act(icon='swap', pw='stepback', cd=4), 'Откат времени': act(icon='swap', pw='rewind', once=1),
@@ -27,7 +29,7 @@ R = {
  'Собранные души': pas('soul', 'souls', reap=[4, .05, 0, 3]), 'Сытость': pas('soul', 'souls', reap=[4, .05, 0, 5], flat_heal=10), 'Взрыв душ': act('shot', 4, 'soul', 'soulburst', x=.25, area=2, cd=3),
  'Голос с того света': act(icon='ghost', pw='ghost', life=1, cd=5), 'Душа с того света': act(icon='ghost', pw='ghost', life=2, cd=5, any=1),
  'Чёрная метка': act('shot', 4, 'curse', 'hexmark', cd=2, st=[S('curse', 2, out=-.2, noheal=1)]), 'Чёрная метка@Ломающий волю': act('shot', 4, 'curse', 'hexmark', cd=3, rob=.35, st=[S('curse', 2, out=-.35, noheal=1)]),
- 'Облик демона': act(icon='horns', pw='demon', n=3, cd=6), 'Истинный облик': act(icon='horns', pw='demon', n=0, once=1, killheal=20),
+ 'Облик демона': act(icon='horns', pw='demon', n=3, cd=6, form=dict(out=1.2, df=10, inn=-.3, mv=6)), 'Истинный облик': act(icon='horns', pw='demon', n=0, once=1, killheal=40, form=dict(out=2, df=16, inn=-.5, mv=7)),
  # ---- Паладин: щит
  'Клятва щита': act(icon='shield', pw='oath', cell='ally', r=1, only=1, st=[S('shield', 0, inn=-.3)]), 'Ни шагу назад': act(icon='shield', pw='stand', cd=2, self=[S('shield', 1, inn=-.3)]), 'Ответ щитом': act(icon='shield', pw='stand', cd=2, ret=.2, self=[S('shield', 1, inn=-.3, thorns=.2)]),
  'Последний рубеж': pas('shield', 'laststand', last=1), 'Стяг обета': act(icon='crown', pw='banner', look='flag', area=2, n=3, cd=5, st=[S('up', 1, out=.1, **{'def': 2})]), 'Великое знамя': act(icon='crown', pw='banner', look='flagbig', area=3, n=99, cd=4, st=[S('up', 1, out=.15, **{'def': 4})]),
@@ -72,13 +74,14 @@ R = {
  'Собраться заново': pas('heart', 'rise', reborn=[2, .3]), 'Не время умирать': pas('heart', 'rise', reborn=[1, .45]), 'Смерть отказалась': pas('heart', 'rise', reborn=[1, .45], twice=.1),
  'Череп со щита': act('shot', 4, 'skull', 'skulls', x=.8, n=1, cd=2, st=[ROOT]), 'Стая черепов': act('shot', 4, 'skull', 'skulls', x=.5, n=3, cd=3, st=[ROOT]),
 }
+from heroicons import NAMES      # у каждой способности героя свой значок
 def abilities(skills, unit):
     """кнопки облика: skills — его способности из heroes_v8"""
     out = []
     for s in skills:
         q = R.get(s['name'] + '@' + unit) or R[s['name']]
         for n, r in ([(s['name'] + ': ' + n.lower(), r) for n, r in q] if isinstance(q, list) else [(s['name'], q)]):
-            r = dict(r); aim, icon = r.pop('aim'), r.pop('icon'); rr = r.get('r') or r.get('cell') or r.get('area') or 0
+            r = dict(r); aim, icon = r.pop('aim'), NAMES.get(n, NAMES.get(s['name'], r['icon'])); r.pop('icon'); rr = r.get('r') or r.get('cell') or r.get('area') or 0
             k = dict(aim=aim, r=0 if isinstance(rr, str) else rr, icon=icon, st=[z[:2] for z in r.get('st', [])]); r['of'] = s['name']
             out.append(dict(n=n, k=k, d='', R=r, c=None, csrc='', bsrc='', an=None, far_hit=None, auto=0, p=1))
     return sorted(out, key=lambda a: a['R']['m'] == 'pass')

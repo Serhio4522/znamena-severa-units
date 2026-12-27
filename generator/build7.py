@@ -209,6 +209,7 @@ def folk_pics(branch):        # страницы 4–7: картинки из ar
 PICS = {}
 BETA = '<div style="text-align:center;font-size:11px;font-weight:bold;color:#C05621;margin-top:2px">бета</div>'      # модельку автор ещё не утвердил: слово стоит под каждой картинкой
 DONE = ('Святой воитель',)      # утверждённые модельки на страницах с «бетой»: под ними слова нет
+WAIT = ()      # если не пусто: «бета» на странице только у этих, остальные утверждены
 BETAS = False      # на каких страницах под картинками стоит «бета»: сейчас 4–11
 SLOT = None        # страница Шута: рядом с нашей картинкой место для картинки второго разработчика
 def second_pics():      # картинки второго разработчика: generator/pics/jester/Имя бойца.png или sizes.json, как раньше. Чего нет, то пустая рамка
@@ -226,7 +227,7 @@ def with_pic(n, h_, height):
     if n['name'] not in PICS: return h_, height
     b, w, h = PICS[n['name']]
     return (f'<table style="border-collapse:collapse;width:100%"><tr><td style="width:237px;vertical-align:top;padding:0">{h_}</td>'
-            f'<td style="vertical-align:middle;text-align:center;padding:0 0 0 6px">{img_tag(b, w, h, n["name"])}{BETA if BETAS and n["name"] not in DONE else ""}</td>{'<td style="width:134px;padding:0"></td>' if SLOT is not None else ""}</tr></table>'), max(height, h + 12 + 18 * BETAS)
+            f'<td style="vertical-align:middle;text-align:center;padding:0 0 0 6px">{img_tag(b, w, h, n["name"])}{BETA if BETAS and n["name"] not in DONE and (not WAIT or n["name"] in WAIT) else ""}</td>{'<td style="width:134px;padding:0"></td>' if SLOT is not None else ""}</tr></table>'), max(height, h + 12 + 18 * BETAS)
 
 STYLE = 'rounded=1;whiteSpace=wrap;html=1;align=center;verticalAlign=top;arcSize=6;spacingLeft=4;spacingRight=4;fontColor=#1A202C;' + F
 NO_OVERLAP = True
@@ -605,14 +606,16 @@ def names_page():
 rule_page()
 my_page()
 names_page()
-BETAS = True       # Крестьянин, Ополченец, Церковь и Пастух собраны из общих деталей, автор их ещё не смотрел
+BETAS = True       # Крестьянина автор ещё обсудит
 tree_page('2. Крестьянин', 'v2_peasant', 'Ветка Крестьянина', 'Навыки наследуются. Цифры в черновике, для проверки в бою.',
           from_drawio('Крестьянина'), '#EBF8FF', '#2B6CB0', pics=folk_pics('peasant'), nodew=391)
+BETAS = False      # Ополченца, Церковь и Пастуха автор утвердил 27 декабря
 tree_page('5. Ополченец', 'v4_town', 'Ветка Ополченца (город)', 'Нанимается в городах и замках. Строй, стража, суд и храм.', V.TOWN, '#FFFFF0', '#B7791F', pics=folk_pics('militia'), nodew=391)
 tree_page('6. Церковь', 'v6_church', 'Ветка Церкви', 'Послушника нанимают при церкви. Храмовники, лекари, звонари.', V.CHURCH, '#FAF5FF', '#6B46C1', pics=folk_pics('church'), nodew=391)
 tree_page('3. Пастух', 'v2_shepherd', 'Ветка Пастуха', 'Лучники и охотники ушли в будущую ветку замка. Пращник растёт в камни или бумеранг.', from_drawio('Пастуха'), '#E6FFFA', '#2C7A7B', extra=lambda p, y: (p.box(V.BOOMERANG_FACTS, 30, y, WIDE - 60, 84, fill='#F7FAFC', stroke='#A0AEC0', fs=12), y + 96)[1], pics=folk_pics('shepherd'), nodew=391)
 
-BETAS = True      # Звери, Шут, Убийца и ловцы: автор ещё обсудит, утвердит — поставить False
+BETAS = True      # Шут, Убийца и ловцы: автор ещё обсудит, утвердит — поставить False. Из зверей ждут только те, кто в WAIT
+WAIT = ('Железный клык', 'Молодой дракон', 'Взрослый дракон', 'Огненный дракон', 'Ледяной дракон', 'Гидра', 'Старая гидра', 'Ядовитая гидра')
 
 def beasts_extra(p, y):
     p.box('<b>Без хозяина</b> пойманный зверь растёт по одной ветке: только крепче и сильнее (серые карточки).<br>'
@@ -630,7 +633,7 @@ for t in V.BEASTS2:
     b = tree(pb, t, y, 1, '#EDF2F7', '#718096', used)
     pb.add('', 'line;strokeWidth=1;html=1;strokeColor=#CBD5E0;dashed=1;', 30, b + 10, X0 + 4 * COLW - 40, 4)
     y = b + 26
-pb.finish(hex_cards(pb, used, y + 10)); COLW, NODEW, PICS, GAPY = old
+pb.finish(hex_cards(pb, used, y + 10)); COLW, NODEW, PICS, GAPY = old; WAIT = ()
 
 def jester_extra(text):
     def f(p, y):

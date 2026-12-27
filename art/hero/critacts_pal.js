@@ -1,0 +1,35 @@
+// Криты ветки: pal. Вставляется в страницу после critacts.js, общие кисти там.
+// ---- паладины
+CA.solntse=x=>{const p=[x.o[0]-6*x.f,x.o[1]-98],C_=[p[0],p[1]-26];x.F('pal_sun',-760,{p,ms:1700,d:.9,grow:300,out:240,y:x.o[1]+300});x.dust(12,GLD,-520,{p:[p[0],p[1]-4],into:1,r:60,ms:460});lightRay('sun',C_,x.m,600,{at:x.T-90,go:90,y:x.g[1]+300,k:1.3,bare:1});x.F('pal_hit_dawn',0,{k:1.3});x.F('shards_fire',20);x.F('pal_sunground',0,{low:1,ms:900,d:-.5,grow:160,out:300});x.run(40,()=>demoSt(x.q,[['fire',1,{burn:1}]]));x.shake('back',0,520);x.run(-90,()=>sing('light_hit+inferno*.4@1.2'))};
+CA.styag=x=>{x.F('pal_styag',-260,{p:[x.g[0]+22*x.f,x.g[1]+2],fall:200,ms:1300,out:240,d:-.05});x.F('pal_hit_steel',0,{k:1.1});x.shake('back',0,420);x.F('wave_dust',-40,{low:1,d:-.2})};
+CA.znamya=x=>{x.F('pal_znamya',-200,{p:[x.g[0]-6,x.g[1]-8],fall:260,ms:1500,out:260,d:-.2});x.F('pal_hit_gold',0,{k:1.3});x.F('wave_gold',0,{low:1,d:-.2,k:1.2});x.F('shards_stone',10,{low:1,k:.9});for(const s of[-1,1])x.F('pal_pennon',60,{p:[x.g[0]+34*s-4,x.g[1]+10],fall:60,ms:1100,out:200});x.shake('hop',0,520)};
+CA.svetoch=x=>{x.F('pal_lantern',-460,{p:[x.o[0]-4*x.f,x.o[1]-62],ms:900,d:.7,grow:160,out:200});for(let i=0;i<3;i++)x.ball('pal_mote',[x.o[0],x.o[1]-86],[x.m[0]+(i%2?8:-8),x.m[1]+i*6-6],300,-300+i*90,{h:(i-1)*26,trail:'#ffe28a',k:1.1});x.F('pal_hit_dawn',0,{k:1.1});x.F('pal_hit_gold',180,{k:.8});x.shake('shiver',0,420)};
+CA.bastion=x=>{x.F('pal_sh_bastion',-120,{p:[x.o[0]+36*x.f,x.o[1]+6],ms:620,k:1.05,d:.4});x.F('pal_hit_steel',0,{k:1.1});x.F('wave_dust',0,{low:1,d:-.2});x.shake('back',0,520)};
+CA.posledniy=x=>{x.run(-460,()=>fxh('pal_fort',x.o,{ms:1250,d:.3,out:250}));x.F('pal_hit_gold',0,{k:1.35});x.F('shards_stone',10);x.F('wave_dust',0,{low:1,d:-.2,k:1.3});x.shake('back',0,620)};
+CA.brat=x=>{x.F('pal_sh_brat',-60,{p:[x.m[0]-26*x.f,x.g[1]+4],ms:420,k:.9});x.F('pal_hit_steel',0,{k:.9});x.F('cross_steel',90,{k:.9});x.F('pal_heart_brat',160,{p:[x.o[0],x.o[1]-62],ms:700,rise:-8});x.shake('back',0,460)};
+CA.nepreklonny=x=>{x.F('pal_hit_steel',0,{k:1.2});x.run(20,()=>fxh('pal_plates',x.m,{ms:560,d:.3}));x.F('wave_dust',40,{low:1,d:-.2});x.shake('back',0,560)};
+CA.mstitel=x=>{for(let i=0;i<3;i++)x.ball('pal_wrath',[x.o[0]+[-58,-40,30][i]*x.f,x.o[1]+[-52,20,-74][i]],[x.o[0]+10*x.f,x.o[1]-46],300,-480+i*70,{});x.F('cross_red',0,{k:1.3});x.F('pal_hit_red',90,{k:1.1});x.shake('nudge',0,420)};
+CA.nechist=x=>{x.F('firecross',-80,{low:1,ms:950,out:260});x.F('cross_gold',0,{k:1.1});x.run(60,()=>demoSt(x.q,[['fire',1,{burn:1}]]));x.shake('nudge',0,460)};
+CA.zhizn=x=>{x.F('slash_green',0,{k:1.2});x.F('pal_hit_lime',40);x.ball('pal_lifemote',x.m,[x.o[0]+8*x.f,x.o[1]-34],420,140,{h:30});x.run(540,()=>fxh('pal_lotus',[x.o[0],x.o[1]+10],{ms:900,from:3,d:.15}));x.shake('nudge',0,400)};
+CA.zarya=x=>{x.run(-140,()=>fxh('pal_dawn',[x.g[0],x.g[1]+4],{ms:900,from:0,d:-.4,k:.9,out:260}));x.F('slash_gold',0,{k:1.2});x.F('pal_hit_dawn',50,{k:1.2});x.rise(20,460,0)};
+CA.rassvet=x=>{x.run(-520,()=>fxh('pal_dawn',[x.g[0],x.g[1]+4],{ms:1350,from:0,d:-.7,out:300}));lightRay('rassvet',[x.g[0]-90*x.f,x.g[1]-170],x.m,480,{at:x.T-90,go:90,y:x.g[1]+60});x.F('pal_hit_dawn',0,{k:1.4});x.F('wave_gold',0,{low:1,d:-.2,k:1.2});x.shake('hop',0,460)};
+CA.vikhr=x=>{x.F('pal_bladestorm',-140,{low:1,ms:820,out:160});x.F('wave_dust',-100,{low:1,d:-.2});for(let i=0;i<2;i++)x.F('slash_steel',i*160,{f:i%2?-x.f:x.f,rot:(i-.5)*.7});x.F('pal_hit_steel',300,{k:1.2});x.shake('spin',0,560)};
+CA.rassekayushchiy=x=>{x.F('slash_steel',0,{k:1.5});x.F('slash_red',90,{k:1.05});x.run(30,()=>fxh('pal_plates',x.m,{ms:520,d:.3,k:.85}));x.shake('spin',0,460)};
+CA.vershitel=x=>{x.F('pal_execsword',0,{p:[x.g[0],x.g[1]+4],fall:190,ms:900,out:220});x.F('pal_hit_red',190,{k:1.3});x.F('shards_stone',190,{low:1,k:.8});x.shake('hop',190,420);x.run(190,()=>{thud(x.c,12);sing('gong*.6')})};
+CA.sokrushitel=x=>{x.run(0,()=>fxh('pal_plates',[x.m[0],x.m[1]-8],{ms:620,d:.3}));x.F('pal_hit_steel',0,{k:1.1});x.F('shards_stone',40,{low:1,k:.8});x.rise(24,480,0)};
+CA.natisk=x=>{x.F('pal_hit_steel',0,{k:1.2});x.F('puff',-160,{p:[x.o[0]-16*x.f,x.o[1]-4]});x.shake('back',0,560)};
+CA.stroy=x=>{const n=wayTo(pos,x.c);x.beam([x.m[0]-n[0]*40,x.m[1]-n[1]*40],[x.m[0]+n[0]*110,x.m[1]+n[1]*110],320,'#ffe28a',7,-20,{go:110});x.F('star_gold',0,{k:1.3});x.shake('back',0,560)};
+CA.burya=x=>{x.paint(-300,900,.5,t=>{const a=clamp(t/160)*clamp((900-t)/240);for(let i=0;i<34;i++){const w=i*1.7+t*.014,r=16+i*1.2,y=(i*29%60)-54;v.globalAlpha=a;v.fillStyle=ICY[i%3];v.fillRect(Math.round(x.g[0]+Math.cos(w)*r),Math.round(x.g[1]+y+Math.sin(w)*r*.35),3,3)}v.globalAlpha=1});x.F('star_ice',0,{k:1.4});x.F('wave_ice',0,{low:1,d:-.2});x.run(0,()=>rime(x.q));x.shake('back',0,620)};
+CA.zastupnik=x=>{x.F('pal_hit_steel',0,{k:1.05});x.F('pal_heart_brat',120,{p:[x.o[0],x.o[1]-62],ms:650,rise:-8});x.shake('back',0,420)};
+CA.nepobezhdyonny=x=>{x.run(-420,()=>fxh('pal_laurel3',[x.o[0],x.o[1]-64],{ms:1200,from:0,d:.6,fall:20,out:240}));x.F('cross_gold',0,{k:1.3});x.F('pal_hit_gold',90,{k:1.2});x.shake('nudge',0,460)};
+CA.poedinshchik=x=>{x.F('cross_steel',0,{k:1.1});x.F('pal_hit_red',150,{k:.7});x.shake('nudge',0,300)};
+CA.desnitsa=x=>{x.F('pal_fist',-190,{p:[x.g[0],x.g[1]-2],fall:220,ms:760,out:180,d:.3});x.F('pal_hit_red',10,{low:1,k:1.3,d:.35});x.F('shards_fire',10,{low:1});x.F('wave_dust',0,{low:1,d:-.2,k:1.3});x.shake('hop',0,520)};
+CA.otets=x=>{[-1,1].forEach((s,i)=>shade_(cur,'attack_side',[x.g[0]+62*s,x.g[1]+(i?6:-2)],-s,0,x.T+90+i*120,.55,'sepia(1) saturate(2.4) brightness(1.4)'));x.F('slash_gold',90);x.F('slash_gold',210,{f:-x.f});x.F('pal_hit_gold',0,{k:1.2});x.F('pal_heart_otets',200,{p:[x.o[0],x.o[1]-70],ms:700,rise:-8});x.F('wave_dust',0,{low:1,d:-.2});x.shake('shiver',0,460)};
+
+CA.svet=x=>{x.F('pal_shaft',-220,{low:1,ms:560,d:.05,k:.85,fall:60});x.F('slash_gold',0);x.F('pal_hit_gold',70);x.shake('nudge',0,360)};
+CA.vrachuyushchiy=x=>{x.F('pal_hit_gold',0);x.ball('pal_lifemote',x.m,[x.o[0],x.o[1]-40],380,140,{h:26});x.run(500,()=>fxh('pal_hand',[x.o[0],x.o[1]-50],{ms:760,from:2,d:.5,rise:8}));x.shake('nudge',0,400)};
+CA.voskresenie=x=>{x.run(-520,()=>fxh('pal_angel',[x.g[0]-54*x.f,x.g[1]-64],{ms:1250,from:0,f:x.f,d:.6,rise:20,out:320}));x.F('pal_shaft',-210,{low:1,ms:900,d:-.05,fall:80,out:220});x.F('pal_hit_gold',0,{k:1.2});x.shake('hop',0,420)};
+CA.svetonosets=x=>{x.F('cross_gold',0);x.F('pal_flash',90,{p:[x.m[0],x.m[1]+26],k:.75,d:.4});x.shake('nudge',0,420)};
+CA.gnev_nebes=x=>{x.F('pal_shaft',-215,{low:1,ms:980,d:.05,k:1.25,fall:140,out:240});x.F('pal_sunground',0,{low:1,ms:900,d:-.5,grow:120,out:300});x.F('pal_hit_gold',0,{k:1.35});x.F('shards_stone',20,{low:1});x.F('wave_gold',60,{low:1,d:-.2,k:1.2});x.shake('hop',0,560)};
+CA.hero_paladin=x=>{x.F('slash_steel',0,{k:1.05});x.F('pal_hit_steel',40,{k:1.05});x.shake('nudge',0,360)};
+CA.obet=x=>{x.F('pal_sh_obet',-60,{p:[x.m[0]-24*x.f,x.g[1]+4],ms:480,k:.95,d:.4});x.F('pal_hit_steel',0,{k:1.1});x.F('pal_heart_obet',160,{p:[x.o[0],x.o[1]-62],ms:650,rise:-8});x.shake('back',0,460)};

@@ -163,8 +163,8 @@ def links_(a, y): [a.E('iron', 0, y + 17 + i * 3, 1.8 if i % 2 else 1.2, 1.2 if 
 
 
 class UbiytsaTitanov(Lovets):
-    id, name, tier, skill = 'lov_titanov', 'Убийца титанов', 4, 'Капкан на титана'; size = .98; trap = 'titan'; tk = 1; sleeve = 'titan'; cuff = 'bone'; glove = 'leath'; aw = 9.4; alen = 38; hand = (53, 44); wa = 20; swidth = 6
-    look = 'Шлем из черепа великана, рёбра титана вместо кирасы, гарпун толщиной с оглоблю. Всё, что крупнее лошади, он называет «дичь».'
+    id, name, tier, skill = 'lov_titanov', 'Убийца титанов', 4, 'Капкан на титана'; size = .98; trap = 'titan'; tk = 1; sleeve = 'titan'; cuff = 'bone'; glove = 'leath'; aw = 9.4; alen = 56; hand = (53, 42); wa = 14; swidth = 8; tall = True
+    look = 'Шлем из черепа великана, рёбра титана вместо кирасы, гарпун выше хозяина, с наконечником из драконьего клыка. Всё, что крупнее лошади, он называет «дичь».'
     def back(self, a, p): cape(a, p, 'titan', 21, 60, trim='gold'); s = p.sway; [a.S('bone', 31 + k * 15, 34, 31 + k * 25, 28, 31 + k * 28, 15, 31 + k * 22, 24, 31 + k * 13, 28, vol=2) for k in (-1, 1)]
     def legs(self, a, p): legs(a, p, 'titan', 'dfur', wide=6.4, w=8, cuff='bone')
     def body(self, a, p): torso(a, 'titan', 13); [a.S('bone', 31 + k * 2, y, 31 + k * 8, y - 2.4, 31 + k * 12.6, y + 1, 31 + k * 8, y + .6, 31 + k * 2, y + 2.8, vol=1) for k in (-1, 1) for y in (36, 40.4, 44.8)]; a.L('bone', 3, 31, 34, 31, 47, vol=1); skirt(a, p, 'dfur', w=15, hem=56); belt(a, 48.6, 13, 'leath', 'gold', 5); a.gem('glow', 31, 48.6, 2); furcollar(a, 'dfur', 16, 34, 4.6)
@@ -172,7 +172,7 @@ class UbiytsaTitanov(Lovets):
         face(a, p, 'tan', 'coal', evil=True, glow='glow'); beard(a, 'coal', 1); lip(a, p, 'tan')
         for k in (-1, 1): a.S('antler', 31 + k * 12, 12, 31 + k * 20, 10, 31 + k * 26, 3, 31 + k * 25, -2, 31 + k * 30, 3, 31 + k * 27, 14, 31 + k * 14, 19, vol=3); [a.l('antler', 1, 1.4, 31 + k * x, y, 31 + k * (x + 2), y + 5) for x, y in ((18, 10.6), (22, 8))]
         a.S('bone', 14, 24, 15, 11, 23, 3, 39, 3, 47, 11, 48, 23, 43, 26, 38, 20, 34, 22, 31, 19, 28, 22, 24, 20, 19, 27, vol=4); [a.S(K, x - 4, 12, x, 8.6, x + 4, 12, x + 1, 16, x - 2, 16, vol=0, ink=False) for x in (24, 38)]; [a.E('glow', x, 12.6, 1.6, 1.6, vol=0, ink=False, lift=1) for x in (24, 38)]; a.P(K, 31, 14, 32.6, 17, 29.4, 17, vol=0, ink=False); [a.P('bone', x - 1.8, 20, x + 1.8, 20, x, 26, vol=1) for x in (21, 41)]; a.l('bone', 1, 1.2, 33, 4, 31, 8, 34, 10)
-    def tool(self, a, y): a.L('wood', 3.8, 0, y + 12, 0, y + 40, vol=1); a.S('bone', -2.4, y + 14, -7, y + 16, -5, y + 9, 0, y - 3, 5, y + 9, 7, y + 16, 2.4, y + 14, vol=2); a.l('glow', 3, 1.4, 0, y + 3, 0, y + 11); a.L('gold', 4.4, 0, y + 15, 0, y + 18, vol=1); a.L('rope', 2, -1, y + 24, 2, y + 28, vol=0)
+    def tool(self, a, y): a.L('wood', 4.2, 0, y + 18, 0, y + 60, vol=1); [a.S('bone', k * 2, y + 21, k * 8, y + 19, k * 11.6, y + 25, k * 10, y + 14, k * 5, y + 11, vol=1) for k in (-1, 1)]; a.S('bone', -3, y + 20, -6.4, y + 12, -5, y + 3, 0, y - 8, 5, y + 3, 6.4, y + 12, 3, y + 20, vol=3); a.l('glow', 3, 1.8, 0, y - 2, 0, y + 14); a.l('bone', 4, 1.2, -2.4, y - 1, -4.4, y + 8); a.L('gold', 5, 0, y + 20, 0, y + 25, vol=1); [a.L('rope', 2.2, -2, v, 2, v + 3, vol=0) for v in (y + 29, y + 33, y + 37)]; a.P('gold', -2.2, y + 59, 2.2, y + 59, 0, y + 65, vol=1)
 
 
 ALL = [Zverolov, Kapkanshchik, Brakoner, Setochnik, Zhelezny, UbiytsaTitanov]

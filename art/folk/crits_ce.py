@@ -38,7 +38,7 @@ def leap(u):
 def rise(u):
     """Защитник веры: прикрылся щитом, булава за спиной у земли; широкий шаг с разворотом корпуса, и булава выходит из-под щита снизу вверх"""
     return P(u, dict(off=(20, 40), hand=(44, 48), wa=168, lean=2, bob=2), dict(off=(30, 38), oa=2, hand=(27, 50), wa=226, lean=6, bob=4, dx=-3, stride=-.5, behind=True), dict(off=(37, 38), oa=4, hand=(20, 49), wa=246, lean=10, bob=6, dx=-6, stride=-.8, behind=True), dict(off=(32, 38), oa=2, hand=(44, 53), wa=150, lean=14, bob=5, dx=8, smear=(236, 150), stride=.8),
-             dict(off=(19, 38), oa=-6, hand=(58, 32), wa=58, lean=12, bob=2, dx=17, smear=(172, 58), stride=1.1, mouth=1), dict(off=(14, 37), oa=-10, hand=(57, 17), wa=26, lean=4, bob=1, dx=18, away=True, smear=(84, 28), stride=1.1, mouth=1), dict(off=(15, 38), oa=-8, hand=(54, 20), wa=20, lean=2, bob=1, dx=15, away=True, stride=.8), dict(off=(18, 41), hand=(49, 36), wa=34, lean=1, dx=6, bob=1, stride=.3), {})
+             dict(off=(19, 38), oa=-6, hand=(58, 32), wa=58, lean=12, bob=2, dx=12, smear=(172, 58), stride=1.1, mouth=1), dict(off=(14, 37), oa=-10, hand=(57, 17), wa=26, lean=4, bob=1, dx=18, away=True, smear=(84, 28), stride=1.1, mouth=1), dict(off=(15, 38), oa=-8, hand=(54, 20), wa=20, lean=2, bob=1, dx=15, away=True, stride=.8), dict(off=(18, 41), hand=(49, 36), wa=34, lean=1, dx=6, bob=1, stride=.3), {})
 def verdict(u):
     """Магистр ордена: меч к небу, потом указывает им на врага, и с неба падают мечи"""
     return P(u, dict(hand=(39, 33), wa=2, off=(13, 41), lean=-1, bob=-.5), dict(hand=(44, 20), wa=2, lean=-3, bob=-1, off=(12, 40)), dict(hand=(46, 7), wa=4, lean=-6, bob=-2, away=True, off=(9, 38), mouth=1), dict(hand=(46, 6), wa=6, lean=-6, bob=-2, away=True, off=(9, 38), mouth=1), dict(hand=(52, 22), wa=48, lean=4, dx=3, smear=(8, 48)), dict(hand=(55, 36), wa=94, lean=12, dx=9, bob=1, smear=(20, 92), stride=.8, mouth=1), dict(hand=(55, 37), wa=95, lean=12, dx=9, bob=1.6, stride=.8, mouth=1), dict(hand=(54, 37), wa=88, lean=9, dx=7, stride=.6), dict(hand=(50, 40), wa=40, lean=3, dx=3), {})
@@ -95,3 +95,6 @@ MOVES = {'ce_' + k: v for k, v in dict(
     lekar=(bagged, 4), tselitel=(dawn, 5), svyashchennik=(summon, 5), svyatitel=(rapture, 5), travnik=(sowing, 5), zvonar=(uppercut, 4), nabatchik=(ear, 4), master_kolokolov=(skybell, 6), pevchiy=(highnote, 5), regent_khora=(allsaints, 5)).items()}
 # второй вариант обычного удара вбок, строка kick в листе: игра берёт её вместо attack_side примерно в каждом четвёртом ударе. Урон и кадр удара те же
 KICKS = dict(ce_khramovnik=(kick, engine.HIT))
+FX = dict(
+    ce_master_kolokolov=dict(w=320, k=[['act', 0], ['wave', 0, 'wave_dust'], ['toll', 60, 2], ['quake', 0, 9], ['snd', 0, 'gold_heavy@.6+stone_hit*.5@.7'], ['snd', 260, 'gold_hit*.6@.7']]),
+    ce_regent_khora=dict(w=360, k=[['act', 0], ['fx', 60, 'star_gold'], ['wave', 60, 'wave_gold'], ['fling', 60, 'shiver', 380], ['snd', -420, 'choir*.8'], ['snd', 60, 'gold_hit@.9'], ['snd', 130, 'gold_hit*.8@1.13'], ['snd', 200, 'gold_hit*.8@1.35']]))

@@ -88,8 +88,10 @@ const passive=e=>e.ill||!e.unit&&!e.pl;                                    // м
 // лучшая прибавка от своих рядом: знамёна, командиры, псалмы
 const aura=(e,k)=>{let m=0;for(const a of live())if(!foeOf(a,e)&&!a.ill&&(a!==e||k==='def'))for(const r of rl(a))if(r.aura&&r.aura[k]&&dist(P(a),P(e))<=r.aura.r)m=Math.max(m,r.aura[k]);return m};
 const mage=e=>base(e).branch.id==='sorcerer'||kindOf(e)==='magic',rngOf=e=>base(e).range+(has(e,'reachup')&&!e.ran?has(e,'reachup'):0)+(base(e).range>1&&live().some(a=>a!==e&&!foeOf(a,e)&&has(a,'scope')&&dist(P(a),P(e))<=has(a,'scope')[0])?1:0);
-const armorOf=e=>Math.max(0,base(e).def+aura(e,'def')+(has(e,'phalanx')?Math.min(has(e,'phalanx'),live().filter(a=>a!==e&&!foeOf(a,e)&&dist(P(a),P(e))===1).length):0)+(has(e,'purse')?Math.min(has(e,'purse'),Math.floor(gold/100)):0)+sum(e,'def')+(e.bones||0)),
- atkOf=e=>base(e).atk*(1+(e.atkUp||0))*(base(e).branch.id==='spirit'?1+Math.max(0,...live().filter(a=>!foeOf(a,e)).map(a=>has(a,'spirits')||0)):1)*(isBeast(e)?1+Math.min(HERD,live().filter(a=>!foeOf(a,e)).reduce((s,a)=>s+(has(a,'herd')||0),0)):1),
+// сила воды: у Мага приливов и Хозяина океана она есть, пока на поле есть река, болото или разлив. near — на мосту и в двух клетках от воды
+const seaOf=e=>{const S=e.unit&&!e.ill&&has(e,'sea'),F=zones.some(z=>z.kind==='flood');if(!S||earth==='meadow'&&!F)return null;const c=P(e),n=S.near>S.out&&(ring(c,2).some(x=>deep(x))||bridge(c)||zones.some(z=>z.kind==='flood'&&z.l.some(x=>dist(x,c)<=2)));return n?{...S,out:S.near,df:S.ndf}:S};
+const armorOf=e=>Math.max(0,(seaOf(e)||{df:0}).df+base(e).def+aura(e,'def')+(has(e,'phalanx')?Math.min(has(e,'phalanx'),live().filter(a=>a!==e&&!foeOf(a,e)&&dist(P(a),P(e))===1).length):0)+(has(e,'purse')?Math.min(has(e,'purse'),Math.floor(gold/100)):0)+sum(e,'def')+(e.bones||0)),
+ atkOf=e=>base(e).atk*(1+(e.atkUp||0))*(1+(seaOf(e)||{out:0}).out)*(base(e).branch.id==='spirit'?1+Math.max(0,...live().filter(a=>!foeOf(a,e)).map(a=>has(a,'spirits')||0)):1)*(isBeast(e)?1+Math.min(HERD,live().filter(a=>!foeOf(a,e)).reduce((s,a)=>s+(has(a,'herd')||0),0)):1),
  iniOf=e=>Math.max(0,base(e).ini+sum(e,'ini')+aura(e,'ini'))*(sum(e,'iniHalf')?.5:1),moveOf=e=>Math.max(0,base(e).move+sum(e,'move')),
  near2=(e,k,foe)=>live().filter(a=>a!==e&&foeOf(a,e)===foe&&has(a,k)&&dist(P(a),P(e))<=has(a,k)[0]);
 // невидимку замечают вплотную, а самых скрытных (deep) и вплотную нет: только чутьём (see)
@@ -108,7 +110,7 @@ const react=(q,k)=>{const A=q!==me&&rl(q).length&&q.unit.ab.find(A=>A.r[k]!==und
 
 // сколько урона нанесёт a по t: [от, до]
 // бумеранг летит петлёй: туда одной стороной, обратно другой. Клетки под ней по порядку: [клетка, когда над ней: 0–1 туда, 1–2 обратно]
-const CRIT=[.2,1.5],wild=e=>['shepherd','trapper','church'].includes(base(e).branch.id),loopOf=e=>has(e,'loop')||(base(e).fly&&base(e).fly.t==='back'?.6:0);
+const CRIT=[.2,1.5],KICK=[.2],wild=e=>!!base(e).anims.crit&&!['jester','jester2'].includes(base(e).branch.id),loopOf=e=>has(e,'loop')||(base(e).fly&&base(e).fly.t==='back'?.6:0);
 function loopCells(p,t){const v=[t[0]-p[0],t[1]-p[1]],at=c=>[c[0]*HW/2,c[1]*HR],B=at(v),L=Math.hypot(...B)||1,w=Math.min(62,Math.max(32,L*.3)),n=[B[1]/L*w,-B[0]/L*w],near=ring([0,0],dist([0,0],v)+1),l=[];
  for(let i=0;i<81;i++){const k=i/40,u=k<1?k:2-k,s=Math.sin(Math.PI*u)*(k<1?1:-1),q=[B[0]*u+n[0]*s,B[1]*u+n[1]*s];let b=null,d=1e9;for(const c of near){const z=at(c),e=Math.hypot(z[0]-q[0],z[1]-q[1]);if(e<d){d=e;b=c}}if(same(b,[0,0])||same(b,v)||d>28)continue;const o=l[l.length-1];if(o&&same(o[0],b)&&k-o[3]<.1){o[3]=k;if(d<o[2]){o[1]=k;o[2]=d}}else l.push([b,k,d,k])}
  return l.map(z=>[[p[0]+z[0][0],p[1]+z[0][1]],z[1]]).filter(z=>inside(z[0]))}
@@ -118,7 +120,7 @@ const bulwark=(a,t)=>{if(base(a).branch.id==='giant'||base(a).lob||dist(P(a),P(t
 function calc(a,t,o={}){const k=kindOf(a),far=dist(P(a),P(t))>1,shot=k==='arrow'||base(a).range>1&&k!=='magic';let x=o.x??1,def=armorOf(t)*(1-Math.max(o.pierce||0,(o.strike?has(a,'pierce')||0:0)+sum(a,'pierce')));def=Math.max(0,def);
  x*=Math.max(.1,1+sum(a,'out')+aura(a,'out')-Math.max(0,...near2(a,'dread',true).map(e=>has(e,'dread')[1])));
  if(has(a,'anger')){const g=has(a,'anger');x*=1+Math.min(g[2],Math.floor((1-a.hp/a.max)/g[0])*g[1])}if(has(a,'bane')&&has(a,'bane').includes(base(t).branch.id))x*=has(a,'baneX');
- if(o.strike){if(has(a,'cav')&&base(t).cav)x*=has(a,'cav');if(has(a,'charge'))x*=1+Math.min(has(a,'charge')[1],(a.ran||0)*has(a,'charge')[0]);if(k==='arrow'&&!far)x*=CLOSE;if(sum(a,'hide')&&base(a).range>1)x*=1.3;if(has(a,'vs')&&(base(t).branch.id==='sorcerer'||base(t).range>1))x*=has(a,'vs');if(has(a,'beast')&&isBeast(t))x*=1+has(a,'beast');
+ if(o.strike){if(has(a,'cav')&&base(t).cav)x*=has(a,'cav');if(has(a,'charge'))x*=1+Math.min(has(a,'charge')[1],(a.ran||0)*has(a,'charge')[0]);if(k==='arrow'&&!far&&!(base(a).anims&&base(a).anims.stab))x*=CLOSE;if(sum(a,'hide')&&base(a).range>1)x*=1.3;if(has(a,'vs')&&(base(t).branch.id==='sorcerer'||base(t).range>1))x*=has(a,'vs');if(has(a,'beast')&&isBeast(t))x*=1+has(a,'beast');
   if(has(a,'wounded')&&t.hp<t.max*.5)x*=1+has(a,'wounded');if(has(a,'back')&&behind(t,P(a)))x*=has(a,'back');if(has(a,'surprise')&&(a.amb||sum(a,'hide')))x*=has(a,'surprise');
   if(has(a,'prey')&&(sum(t,'stun')||sum(t,'daze')))x*=has(a,'prey');if(snared(t))x*=Math.max(1,...live().filter(e=>!foeOf(e,a)).map(e=>has(e,'snared')||1));if(k==='blunt'&&t.st.some(e=>e.i==='frost'))x*=BRITTLE}
  if(isBeast(a)&&near2(a,'pack',false).length)x*=1+near2(a,'pack',false)[0].unit.ab.find(A=>A.r.pack).r.pack[1];if(sum(t,'hide')&&live().some(e=>!foeOf(e,a)&&has(e,'bare')))x*=1.2;
@@ -128,7 +130,7 @@ function calc(a,t,o={}){const k=kindOf(a),far=dist(P(a),P(t))>1,shot=k==='arrow'
  if(has(t,'undead'))n*=k==='arrow'||k==='stab'?.7:k==='blunt'?1.3:1;if(has(t,'ether')&&k!=='magic'&&!holy(a))n*=ETHER;if(has(t,'iron')&&k!=='magic')n*=1-has(t,'iron');if(k==='magic')n*=1-aura(t,'mag');
  const past=o.breach||o.hook||o.strike&&has(a,'vs');if(!past&&has(t,'front')&&inFront(t,a))n*=1-has(t,'front');if(shot){if(!past&&sum(t,'pavise'))n*=.5;if(has(t,'windy'))n*=1-has(t,'windy');
   if(!past&&bulwark(a,t))n=0}
- n*=Math.max(.1,1+sum(t,'inn'));if(has(t,'phantom')&&foes.some(q=>q.ill&&q.by===t.uid))n*=1-has(t,'phantom');if(!o.breach)n*=1-Math.max(0,...near2(t,'guard',false).map(e=>has(e,'guard')[1]));if(a.ill)n=0;
+ n*=Math.max(.1,1+sum(t,'inn')+((seaOf(t)||{}).inn||0));if(has(t,'phantom')&&foes.some(q=>q.ill&&q.by===t.uid))n*=1-has(t,'phantom');if(!o.breach)n*=1-Math.max(0,...near2(t,'guard',false).map(e=>has(e,'guard')[1]));if(a.ill)n=0;
  const pure=o.strike&&!a.ill&&has(a,'gold')?gold*has(a,'gold'):0,lo=n?Math.max(1,Math.round(n*(1-SPREAD))):0,hi=n?Math.max(1,Math.round(n*(1+SPREAD))):0;return[lo+Math.round(pure),hi+Math.round(pure)]}
 const float=(q,s,col='#fff')=>{const c=P(q),k=floats.filter(f=>same(f.c,c)&&clock-f.t<350).length;floats.push({c:[...c],s,col,t:clock+k*170,up:(base(q).scale||1)>1?74:60})},wait=(ms,fn)=>waits.push({t:clock+ms,fn});
 const noise=(r,q)=>{if(r&&sound&&ac&&ac.state==='running')play(r,0,(P(q)[0]*HW/2-camX)/500)};
@@ -152,7 +154,7 @@ function die(t,src,why){t.hp=0;t.dead=clock;const c=[...P(t)],mor=t.st.find(e=>e
  const B=SD.body[(SD.units[base(t).id]||{}).body];if(t!==me){foes=foes.filter(q=>q!==t);t.c=c;fallen.push(t);if(B)B[2].forEach(([f,r])=>wait(f*90,()=>noise(r,t)))}
  if(why==='яд'&&mor&&by.skelet)wait(900,()=>{fallen=fallen.filter(q=>q!==t);spawn(by.skelet,c,mor.v.side,2)});wayKey='';panel()}
 // новый боец на поле: на саму клетку или на ближайшую свободную
-const free=c=>inside(c)&&!same(c,pos)&&!foeAt(c)&&!iced(c),closest=(c,r=3)=>{for(let i=0;i<=r;i++){const l=ring(c,i).filter(x=>dist(c,x)===i&&free(x));if(l.length)return l[0]}return null};
+const free=c=>inside(c)&&!same(c,pos)&&!foeAt(c)&&!iced(c)&&!deep(c),closest=(c,r=3)=>{if(c[0]+c[1]&1)c=[c[0]+1,c[1]];for(let i=0;i<=r;i++){const l=ring(c,i).filter(x=>dist(c,x)===i&&free(x));if(l.length)return l[0]}return null};
 function spawn(u,c,ally,life,o){c=closest(c);if(!c)return null;const q=Object.assign(mk(u,c,ally,ally?1:-1),{born:clock,life:life||0,done:1},o);foes.push(q);wayKey='';return q}
 function revive(t,part){const c=closest(t===me?pos:t.c);if(!c&&t!==me)return;t.dead=0;t.gone=0;t.started=0;t.rise=null;t.hp=Math.max(1,Math.round(t.max*part));t.hit=-1e9;t.done=1;if(t!==me){fallen=fallen.filter(q=>q!==t);t.c=c;t.born=clock;foes.push(t)}float(t,'встал','#9be88a');wayKey=''}
 
@@ -255,7 +257,7 @@ function upkeep(e){e.started=1;e.act=1;e.ran=0;e.fought=0;e.mv=moveOf(e);if(e.cd
  for(const a of near2(e,'chill',true)){e.mv=Math.max(0,e.mv-1);const p=has(a,'chill')[1];float(e,'−1 ход','#8fd0ff');if(p)hurt(e,e.max*p,a,'холод')}
  if(auras(e))return true;
  if(fires.some(f=>same(f.c,P(e))))addSt(e,[FIRE(1)],{ally:!e.ally});
- const rg=aura(e,'regen')+sum(e,'regen');if(rg&&e.hp<e.max)heal(e,e.max*rg);const G=gases.find(g=>same(g.c,P(e))&&!!g.ally!==!!e.ally);if(G)addSt(e,G.st,G.by);const safe=near2(e,'antidote',false).length,weak=live().some(a=>!foeOf(a,e)&&has(a,'antidote'));
+ const rg=aura(e,'regen')+sum(e,'regen');if(rg&&e.hp<e.max)heal(e,e.max*rg);const W_=seaOf(e);if(W_&&W_.regen&&e.hp<e.max){heal(e,e.max*W_.regen);fxp('mag_spray',mid_(e))}const G=gases.find(g=>same(g.c,P(e))&&!!g.ally!==!!e.ally);if(G)addSt(e,G.st,G.by);const safe=near2(e,'antidote',false).length,weak=live().some(a=>!foeOf(a,e)&&has(a,'antidote'));
  for(const s of[...e.st])if(s.v&&!e.dead){if(s.v.doom){e.st=e.st.filter(x=>x!==s);hurt(e,atkOf(s.by)*s.v.doom,s.by,'метка');if(e.dead&&s.v.verdict&&!s.by.dead){Object.assign(s.by,{done:0,started:0,qi:50});addSt(s.by,[ST('hide',0,{hide:1})]);float(s.by,'приговор: ходит ещё раз','#ffd866')}continue}
   if(s.v.pct||s.v.flat){if(safe)float(e,'яд не берёт','#9be88a');else hurt(e,(s.v.flat||e.max*s.v.pct)*(weak?.5:1),s.by,'яд')}if(s.v.burn&&!e.dead)hurt(e,e.max*BURN*(e.st.some(z=>z.v&&(z.v.pct||z.v.flat))?BLAZE:1),s.by,'огонь')}
  if(e.dead)return true;const f=e.st.find(s=>s.v&&s.v.skip);if(sum(e,'stun')||f&&rnd()<f.v.skip){float(e,f&&!sum(e,'stun')?'боится':'пропускает ход','#ffd866');for(const s of e.st)if(s.v&&s.v.stun){s.v={daze:1};s.n=1;s.fresh=true}      // очнулся, но до конца своего следующего хода ещё шатается: убийцы успевают добить
@@ -263,7 +265,7 @@ function upkeep(e){e.started=1;e.act=1;e.ran=0;e.fought=0;e.mv=moveOf(e);if(e.cd
  return false}
 function finishTurn(e){if(e.done)return;e.done=1;e.started=0;if(turns)e.act=e.mv=0;e.qi=0;e.extra=e.amb=0;if(has(e,'again')&&!e.fought&&!e.dead){e.out=0;if(!sum(e,'hide'))addSt(e,[ST('hide',0,{hide:1})])}e.fought=0;if(e.flip){e.ally=e.ally?0:1;e.flip=0}
  for(const s of[...e.st]){if(s.fresh){s.fresh=false;continue}if(s.n&&--s.n<=0){e.st=e.st.filter(x=>x!==s);if(s.v&&s.v.mark&&s.by&&!e.dead)hurt(e,atkOf(s.by)*s.v.mark,s.by,'метка')}}
- for(const k in e.cd)if(--e.cd[k]<=0)delete e.cd[k];for(const a of live())if(a.leap)a.leap.who=a.leap.who.filter(u=>u!==e.uid);
+ for(const k in e.cd)if((e.cd[k]-=k!=='shot'&&(seaOf(e)||{}).fast?2:1)<=0)delete e.cd[k];for(const a of live())if(a.leap)a.leap.who=a.leap.who.filter(u=>u!==e.uid);
  if(e.life&&--e.life<=0&&!e.dead){if(e===me){e.hp=0;e.dead=clock}else{foes=foes.filter(q=>q!==e);float(e,'исчез','#cfd8dc')}}wayKey=''}
 function newRound(){round++;zones=zones.filter(z=>z.demo||--z.n>0);HIST.push(live().map(e=>({e,c:[...P(e)],hp:e.hp,st:e.st.map(s=>({...s}))})));if(HIST.length>4)HIST.shift();fires=fires.filter(e=>--e.n>0);walls=walls.filter(e=>--e.n>0);blocks=blocks.filter(e=>--e.n>0);gases=gases.filter(e=>e.demo||--e.n>0);for(const e of live()){e.done=0;e.par=[]}
  for(const t of[...fallen,...(me.dead?[me]:[])])if(t.rise&&--t.rise.n<=0){if(!t.rise.need||live().some(q=>q.by===t.uid&&!foeOf(q,t)&&q.unit&&q.unit.id==='skelet')){revive(t,t.rise.hp);t.risen=clock;const S=SD.units[base(t).id];if(S)S.skill.forEach(([f,r])=>wait(f*110,()=>noise(r,t)))}else{t.rise=null;float(t,'не встал: нет его Скелета','#cfd8dc')}}
@@ -290,6 +292,7 @@ function startTurn(e){if(e!==me)control(e);if(e.started){settle();panel();return
  if(lost){say(base(e).name+' пропускает ход');wait(800,()=>{if(me===e&&!job){finishTurn(e);advance()}});panel();return}
  if(e.windup){const w=e.windup;e.windup=null;ab=w.A;const f=foeAt(w.c)||Object.assign(mk(null,w.c,!e.ally),{tmp:1}),q=[];q.push(cast(q,pos,face,f));begin(q,null,'');panel();return}
  const D=near2(e,'dread',true).map(a=>has(a,'dread')).find(d=>(base(e).tier??9)<=d[2]);if(D&&!BADFEAR(e)&&e.unit&&rnd()<D[3]){say(base(e).name+' в страхе бежит');const from=near2(e,'dread',true)[0],l=Object.values(route()).filter(o=>o.n&&!o.busy).sort((a,b)=>dist(b.c,P(from))-dist(a.c,P(from)));e.act=0;after=()=>{finishTurn(me);advance()};if(l.length)go(l[0].c);else{const f=after;after=null;f()}panel();return}
+ if(sum(e,'wild')&&!sum(e,'stun')){const q=foes.filter(q=>!q.gone&&!q.dead&&!hidden(q,e)).sort((a,b)=>dist(pos,a.c)-dist(pos,b.c)||friend(a)-friend(b))[0];if(q&&friend(q)){e.flip=1;e.ally=e.ally?0:1;wayKey=''}say(q?'Демон не разбирает своих: '+base(e).name+' идёт на ближайшего':'Демон один на поле');force(q);return}
  const own=e.st.find(s=>s.v&&s.v.own),pup=e.st.find(s=>s.v&&s.v.puppet),tn=e.st.find(s=>s.v&&(s.v.taunt||s.v.only&&passive(e))&&s.by&&!s.by.dead);
  if(own||pup){e.flip=1;e.ally=e.ally?0:1;wayKey=''}
  if(own){say(base(e).name+' одержим и бьёт своих');force(foes.filter(q=>foeOf(q,e)&&!q.gone).sort((a,b)=>dist(pos,a.c)-dist(pos,b.c))[0]);return}
@@ -330,14 +333,14 @@ function bout(){if(traps.some(z=>!holds(z)))traps=traps.filter(holds);if(wantNex
 function bush(x,y,k){const o=[[-15,5],[13,6],[-3,11],[4,-4],[-9,-3]];for(const[a,b]of o){const X=Math.round(x+a),Y=Math.round(y+b);v.fillStyle='#1c3524';v.fillRect(X-7,Y-6,14,10);v.fillRect(X-5,Y-8,10,14);v.fillStyle='#2f6b3a';v.fillRect(X-6,Y-5,12,8);v.fillRect(X-4,Y-7,8,11);v.fillStyle='#4f9a4a';v.fillRect(X-4,Y-6,5,3);v.fillRect(X+1,Y-3,3,2);v.fillStyle='#8fca62';v.fillRect(X-3,Y-6,2,1)}}
 function rockAt(x,y){v.fillStyle='#111325';v.fillRect(x-15,y-16,30,20);v.fillRect(x-11,y-20,22,26);v.fillStyle='#6d6f7c';v.fillRect(x-14,y-15,28,18);v.fillRect(x-10,y-19,20,24);v.fillStyle='#9a9ba6';v.fillRect(x-10,y-17,14,6);v.fillStyle='#4a4b59';v.fillRect(x-8,y-2,20,5);v.fillRect(x+3,y-12,2,8)}
 function bar(e,x,y){if(e.dead||e.tmp||e.gone)return;const w=34,h=Math.max(0,Math.min(1,e.hp/e.max));x=Math.round(x);y=Math.round(y)+4;v.fillStyle='#111325';v.fillRect(x-w/2-1,y-1,w+2,6);v.fillStyle='#4a2a2e';v.fillRect(x-w/2,y,w,4);v.fillStyle=e.ally?h>.35?'#6fc46a':'#d9b23c':h>.35?'#e0604e':'#d98a3c';v.fillRect(x-w/2,y,Math.max(h?1:0,Math.round(w*h)),4)}
-function corpse(q,X,Y){const x=Math.round(X+q.c[0]*HW/2),y=Math.round(Y+q.c[1]*HR),ms=clock-q.dead;v.save();v.globalAlpha=ms<2200?1:.6;if(q.unit){const A=q.unit.anims.death,n=Math.min(A.frames-1,Math.max(0,Math.floor(ms*A.fps/1000)));put(v,q.unit,'death',n,x,y,q.f||1)}else{v.translate(x,y);v.rotate(1.45*Math.min(1,ms/260)*(q.f||1));v.drawImage(DU,0,0,96,96,-48,-84,96,96)}v.restore();if(q.rise)riseAt(q,x,y-(q.unit&&q.unit.scale>1?60:48))}
+function corpse(q,X,Y){const x=Math.round(X+q.c[0]*HW/2),y=Math.round(Y+q.c[1]*HR),ms=clock-q.dead;v.save();v.globalAlpha=ms<2200?1:.6;if(q.unit){const A=q.unit.anims.death,n=Math.min(A.frames-1,Math.max(0,Math.floor(ms*A.fps/1000)));put(v,q.unit,'death',n,x,y,q.f||1);REW.add(q,q.unit,'death',n,x-X,y-Y,q.f||1,0,1)}else{v.translate(x,y);v.rotate(1.45*Math.min(1,ms/260)*(q.f||1));v.drawImage(DU,0,0,96,96,-48,-84,96,96)}v.restore();if(q.rise)riseAt(q,x,y-(q.unit&&q.unit.scale>1?60:48))}
 // погибший, который встанет сам: череп и сколько кругов осталось
 function riseAt(q,x,y){v.fillStyle='#1f2933';v.beginPath();v.arc(x,y,10.5,0,7);v.fill();v.fillStyle='#9be88a';v.beginPath();v.arc(x,y,9,0,7);v.fill();icon('skull',x,y);v.font='bold 10px Segoe UI';v.textAlign='center';v.fillStyle='#1f2933';v.fillRect(x+3,y+2,10,11);v.fillStyle='#fff';v.fillText(Math.max(1,q.rise.n),x+8,y+11)}
 function drawFloats(X,Y){v.font='bold 11px Segoe UI';v.textAlign='center';for(const f of floats){const u=(clock-f.t)/1100;if(u<0)continue;const x=Math.round(X+f.c[0]*HW/2),y=Math.round(Y+f.c[1]*HR-f.up+12-22*Math.min(1,u*1.6));v.globalAlpha=u>.75?(1-u)*4:1;v.lineWidth=3;v.strokeStyle='#111325';v.strokeText(f.s,x,y);v.fillStyle=f.col;v.fillText(f.s,x,y)}v.globalAlpha=1}
 // ловушка на клетке: 0 стоит, 1–3 щёлкает, 4 держит пойманного
 function trapPic(z,X,Y){if(!seenTrap(z))return;const n=z.got?Math.min(TM.frames-1,1+Math.floor((clock-z.t)*TM.fps/1000)):0;v.save();v.globalAlpha=z.got?1:Math.min(1,(clock-z.born)/200)*(z.hid?.72:1);v.drawImage(TI,n*TM.w,TM.rows.indexOf(z.kind)*TM.h,TM.w,TM.h,Math.round(X+z.c[0]*HW/2)-TM.anchor[0],Math.round(Y+z.c[1]*HR)-TM.anchor[1],TM.w,TM.h);v.restore()}
 // огонь, яд и лёд: кадры из art/fx (рисует tools/flame.py в игре), точка опоры в x, y
-function fxAt(n,i,x,y,loop=1,al=1){const m=FXD[n];if(!m||i<0||!loop&&i>=m.at.length)return;const q=m.at[Math.floor(i)%m.at.length],a=v.globalAlpha;v.globalAlpha=a*al;v.drawImage(m.p?PRI:FI,q[0],q[1],m.w,m.h,Math.round(x)-m.x,Math.round(y)-m.y,m.w,m.h);v.globalAlpha=a}
+function fxAt(n,i,x,y,loop=1,al=1){const m=FXD[n];if(!m||i<0||!loop&&i>=m.at.length)return;const q=m.at[Math.floor(i)%m.at.length],a=v.globalAlpha;v.globalAlpha=a*al;v.drawImage(m.p?PRS[m.p]||PRI:FI,q[0],q[1],m.w,m.h,Math.round(x)-m.x,Math.round(y)-m.y,m.w,m.h);v.globalAlpha=a}
 const loopAt=(n,s)=>Math.floor(clock/1000*FXD[n].fps*(.88+Math.abs(s*7919)%25*.01))+Math.abs(s*31)%8,once=(n,ms,x,y)=>ms>=0&&fxAt(n,Math.floor(ms*FXD[n].fps/1000),x,y,0);
 const lick=(n,s,x,y,al=1)=>fxAt(n,loopAt(n,s),x,y,1,al);
 const BLASTS=['charodey','ogneduv','piromant','povelitel_plameni','ognennyy_drakon','shut_ogneglotatel'];
@@ -361,7 +364,7 @@ let railKey='',panelT=0;
 function panel(){if(!cur||!$('#stats'))return;const u=base(me),n=(t,x,b)=>'<span>'+t+' <b'+(x>b?' class="up"':x<b?' class="dn"':'')+'>'+x+'</b></span>',atk=Math.round(atkOf(me)*(1+Math.max(-.9,sum(me,'out'))));
  $('#stats').innerHTML='<span class="hp">ОЗ <b>'+Math.max(0,me.hp)+'</b> из '+me.max+'</span>'+n('Атака',atk,u.atk)+n('Броня',armorOf(me),u.def)+n('Инициатива',Math.round(iniOf(me)),u.ini)+n('Ловкость',u.agi,u.agi)+n('Ход',moveOf(me),u.move)+(u.range>1?n('Дальность',u.range,u.range):'<span>Ближний бой</span>')+(me.unit?'<span>Опыт <b>'+(me.xp||0)+'</b>'+(NEED[u.tier]?' из '+(u.xp||NEED[u.tier]):', выше некуда')+'</span>':'');
  if(document.activeElement!==$('#gold'))$('#gold').value=gold;
- $('#left').textContent=!turns?'Ходы выключены: бейте и ходите сколько угодно':me.dead?'Погиб':me.done?'Уже сходил в этом круге':me.act>0?'Может пройти '+mvLeft()+' и ударить'+(me.cd.shot?'. Оружие перезаряжается':''):'Сходил';$('#end').textContent='Новый круг (Enter)';
+ $('#left').textContent=!turns?'Ходы выключены: бейте и ходите сколько угодно':me.dead?'Погиб':me.done?'Уже сходил в этом круге':me.act>0?'Может пройти '+mvLeft()+' и ударить'+(me.cd.shot?'. Оружие перезаряжается':''):'Сходил';$('#end').textContent='Новый круг (Enter)';$('#skip').disabled=!turns||!!me.dead||!!me.done;
  cur.ab.forEach((A,i)=>{const b=document.querySelector('#abs [data-i="'+i+'"]');if(!b)return;const w=A.r.m==='act'?blocked(A):'';b.classList.toggle('off',!!w);b.querySelector('small').textContent=A.r.m==='act'?w||(A.r.cd?'перезарядка '+A.r.cd:A.r.once?'раз за бой':'можно применить'):MODE[A.r.m]});rail()}
 function rail(){const l=turns?[me,...(me.again?[me]:[]),...order().filter(e=>e!==me&&!passive(e))].filter(e=>!e.dead):[],key=round+'|'+l.map(e=>e.uid+':'+e.ally).join();if(key===railKey)return;railKey=key;const box=$('#rail');box.replaceChildren();if(!turns)return;const t=document.createElement('b');t.textContent='Круг '+round;box.append(t);
  l.forEach((e,i)=>{const u=base(e),c=portrait(u);c.dataset.u=e.uid;c.title=u.name+(i&&e===me?': ещё один ход':'');c.className=(e.ally?'a':'f')+(e===me?i?' twice':' now':'');c.onclick=()=>{if(e!==me&&!job)take(e)};box.append(c)})}

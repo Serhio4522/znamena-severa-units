@@ -1,6 +1,6 @@
 """Тест персонажа: все анимации, звуки, ходьба и дальность, один файл без интернета:  python -B app.py  ->  папка «Тест способностей» рядом с папкой проекта и такая же внутри него: её через гит получает второй разработчик
 К игре не относится. Берёт готовые картинки из sheets, far, arrows и parts, звуки из sound, ход и дальность из generator/units_v7.py."""
-import sys, io, json, base64, importlib, hashlib, tempfile
+import sys, io, os, json, base64, importlib, hashlib, tempfile
 from concurrent.futures import ThreadPoolExecutor
 from PIL import Image
 import skills
@@ -14,8 +14,9 @@ TREE = dict(merchant='MERCHANT', archer='ARCHER', skeleton='SKELETON', spirit='S
 NAME = dict(merchant='Купец', archer='Лучник', skeleton='Скелет', spirit='Дух', giant='Великан', sorcerer='Колдун', beast='Звери', jester='Шут', assassin='Убийца', trapper='Ловец', jester2='Шут Сергея')
 HERO = dict(mag='Герой Маг', paladin='Герой Паладин', luchnik='Герой Лучник', skelet='Герой Скелет')      # облики веток, art/hero/looks*.py
 PLUS = dict(**HERO, peasant='Крестьянин', militia='Ополченец', church='Церковь', shepherd='Пастух')      # у них способности без своих картинок, всё о них в folk/cards.py
-BETA = (*HERO, 'peasant', 'militia', 'church', 'shepherd', 'beast', 'jester', 'assassin', 'trapper', 'jester2')              # автор ещё обсудит эти модельки: под каждой стоит «бета»
+BETA = ('mag', 'luchnik', 'skelet', 'peasant', 'beast', 'jester', 'assassin', 'trapper', 'jester2')              # автор ещё обсудит эти модельки: под каждой стоит «бета»
 DONE = ('ce_svyatoy_voitel',)      # утверждённые автором внутри этих веток: без «беты»
+WAIT = dict(beast='zhelezny_klyk molodoy_drakon vzroslyy_drakon ognennyy_drakon ledyanoy_drakon gidra staraya_gidra yadovitaya_gidra gidra_novaya'.split())      # в этих ветках «бета» осталась только у перечисленных
 
 
 PIX = {}; KEEP = Path(tempfile.gettempdir()) / 'znamena_page'; KEEP.mkdir(exist_ok=True)
@@ -72,14 +73,13 @@ def buttons(b, u, ids):
 def numbers():
     """ход, дальность и способности каждого бойца из веток v7"""
     sys.path.insert(0, str(ART.parent / 'generator')); import units_v7 as V
-    out = {}
-    import trappers as T
+    out = {}; import trappers as T
     names = {U.id: U.name for U in T.ALL}; trees = {b: getattr(V, t) for b, t in TREE.items()}; trees['beast'] = [n for t in trees['beast'] for n in t]
     trees['trapper'] = [V.N(U.name, U.tier, names.get(T.PARENT.get(U.id)), 'utility', V.SK[U.name]) for U in T.ALL]; V.balance('shepherd', trees['trapper'])      # в v7 они живут на странице Пастуха
     for b, t in trees.items():
         nodes = {n['name']: n for n in t}
         for n in nodes.values(): s = V.stats(n['role'], n['tier'], n['over']); out[b, n['name']] = dict(s, xp=(n['over'].get('bal') or [0] * 6)[4], tier=n['tier'], note=n['note'], skills=abilities(n, nodes))
-    return out
+    out['beast', 'Гидра (новая)'] = dict(out['beast', 'Гидра']); return out
 
 
 def sound(more):
@@ -102,6 +102,8 @@ def plus(data):
         units = [dict(card(*c), **v) for c, v in l]; [u.pop('second', None) for u in units]
         for u in units: u.update(dict(ok=1) if u['id'] in DONE else {})
         data.append(dict(id=b, title=t, start=units[0 if b in HERO else 1]['id'], beta=b in BETA, lines=HL[b] if b in HERO else folk.lines(b), units=units))
+        for u in units:
+            if u['id'] == 'hero_mag_voploshchenie': u['form'] = card('hero', next(U for U in looks.ALL if U.id == 'hero_mag_istinnyy'))      # во что превращает «Истинный облик»
     return dict(s1, **s2)
 
 
@@ -114,13 +116,18 @@ def crits(data):
         if getattr(q, 'pet', None):
             n = us[i]['frame']; l = engine.poses(q, 'crit'); S = Image.new('RGBA', (n * len(l), n)); b = io.BytesIO(); [S.paste(engine.frame(q, dict(p, nopet=1), arrows=False).compose(), (k * n, 0)) for k, p in enumerate(l)]
             S.save(b, 'WEBP', lossless=True, method=2, quality=60); us[i].update(bare='data:image/webp;base64,' + base64.b64encode(b.getvalue()).decode(), perch=crits_pa.perch(q))
-    import crit_fx, looks, looks_arc; T.update(crit_fx.table())
+    import crit_fx, looks, looks_arc; T.update(crit_fx.table()); engine.crits(); [T.update(getattr(sys.modules[f.stem], 'FX', {})) for f in sorted((ART / 'folk').glob('crits_*.py'))]      # новое и переделанное, чего в игре ещё нет
     for i, l in looks_arc.PETS.items(): us[i]['pets'] = l
     for U in looks.ALL:
         if U().kind == 'bow':
             us[U.id]['crit0'] = crits_pa.start(U()); import crit_moves
             us[U.id]['critS'] = {'side': us[U.id]['crit0'], **{w: crits_pa.start(U(), 'crit_' + w) for w in crit_moves.ways(U(), engine.crits())}}
     return T
+
+
+def js(n): return '\n'.join(p.read_text(encoding='utf8') for p in [ART / 'hero' / (n + '.js'), *sorted((ART / 'hero').glob(n + '_*.js'))])      # общие кисти, потом файлы веток
+def props():
+    out = {}; [out.update(json.loads(p.read_text(encoding='utf8'))) for p in [ART / 'hero' / 'props.json', *sorted((ART / 'hero').glob('props_*.json'))]]; return out
 
 
 def build():
@@ -130,16 +137,16 @@ def build():
         mod = importlib.import_module(m); units = []
         for U in mod.ALL:
             f = U.id + '.png'; j = json.loads((ART / b / 'sheets' / (U.id + '.json')).read_text(encoding='utf8'))
-            units.append(dict(j, src=url(ART / b / 'sheets' / f), mini=mini(ART / b / 'sheets' / f, j), parts=url(ART / b / 'parts' / f), asrc=url(ART / b / 'arrows' / f) if j['arrow'] else '', fsrc=''))
+            units.append(dict(j, **(dict(ok=1) if b in WAIT and U.id not in WAIT[b] else {}), src=url(ART / b / 'sheets' / f), mini=mini(ART / b / 'sheets' / f, j), parts=url(ART / b / 'parts' / f), asrc=url(ART / b / 'arrows' / f) if j['arrow'] else '', fsrc=''))
         data.append(dict(id=b, title=NAME[b], start=mod.START, beta=b in BETA, lines=mod.LINES, units=units))
     st = numbers()
     for b in data:
         ids = {u['name']: u['id'] for u in b['units']}
         for u in b['units']: u.update(st[b['id'], u['name']]); u['kind'] = oldrules.KIND.get(u['id']); u['ab'] = buttons(b['id'], u, ids); u['hits'] = skills.hits(u['skills']); u.pop('second', None)
     snd = plus(data); CR = crits(data)
-    page = (ART / 'app.html').read_text(encoding='utf8').replace('/*BATTLE*/', (ART / 'battle.js').read_text(encoding='utf8')).replace('/*POWERS*/', (ART / 'hero' / 'powers.js').read_text(encoding='utf8')).replace('/*CRITACTS*/', (ART / 'hero' / 'critacts.js').read_text(encoding='utf8')).replace('/*PROPS*/{}', (ART / 'hero' / 'props.json').read_text(encoding='utf8')).replace('/*PROPPIC*/', url(ART / 'hero' / 'props.png'))
+    page = (ART / 'app.html').read_text(encoding='utf8').replace('/*BATTLE*/', (ART / 'battle.js').read_text(encoding='utf8')).replace('/*POWERS*/', js('powers')).replace('/*CRITACTS*/', js('critacts')).replace('/*PROPS*/{}', json.dumps(props())).replace('/*PROPPICS*/{}', json.dumps({p.stem: url(p) for p in sorted((ART / 'hero').glob('props_*.png'))})).replace('/*PROPPIC*/', url(ART / 'hero' / 'props.png'))
     for a, v in (('/*ICONPIC*/', url(ART / 'icons' / 'icons.png')), ('/*ICONS*/{}', (ART / 'icons' / 'icons.json').read_text(encoding='utf8')), ('/*TRAPPIC*/', url(ART / 'trapper' / 'traps.png')), ('/*TRAPS*/{}', (ART / 'trapper' / 'traps.json').read_text(encoding='utf8')), ('/*FXPIC*/', url(ART / 'fx' / 'fx.png')), ('/*BIRDPIC*/', url(ART / 'fx' / 'birds.png')), ('/*CRITS*/{}', json.dumps(CR)), ('/*FX*/{}', (ART / 'fx' / 'fx.json').read_text(encoding='utf8')), ('/*DUMMY*/', url(ART / 'dummy' / 'dummy.png')), ('/*DATA*/[]', json.dumps(data, ensure_ascii=False)), ('/*SOUND*/{}', json.dumps(sound(snd), ensure_ascii=False))): page = page.replace(a, v)
-    for o in (OUT, COPY): o.parent.mkdir(exist_ok=True); o.write_text(page, encoding='utf8')
+    for o in ([Path(os.environ['PAGE_OUT'])] if os.environ.get('PAGE_OUT') else (OUT, COPY)): o.parent.mkdir(exist_ok=True); o.write_text(page, encoding='utf8')
     print(OUT.name, 'готов, бойцов:', sum(len(b['units']) for b in data))
 
 

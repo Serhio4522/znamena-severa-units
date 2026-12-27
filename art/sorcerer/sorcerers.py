@@ -114,15 +114,15 @@ class Uchenik(Warlock):
     look = 'Шляпа досталась от учителя и сползает на глаза. Мантия в заплатках, вместо посоха ветка с огоньком, под мышкой краденая книга.'
 
     def body(self, a, p):
-        robe(a, p, 'blue', 10, 13, 58, top=33, n=3); a.R('ginger', 22, 47, 6, 5, vol=0); a.l('linen', 3, 1, 22, 47, 28, 52); a.R('red', 36, 51, 5, 4, vol=0); belt(a, 45, 10, 'tan', 'dgold')
+        robe(a, p, 'blue', 10, 13, 58, top=33, n=3); a.S('blue', 21, 34, 26, 31.6, 31, 34, 36, 31.6, 41, 34, 39, 40, 31, 42.6, 23, 40, vol=2, lift=1); a.l('dgold', 3, 1.3, 22, 38.6, 31, 42.4, 40, 38.6); [a.star(x, y, 'glow', 1) for x, y in ((24, 52), (36, 54), (31, 49))]; a.P('tan', 25, 54, 29.4, 53.4, 29.8, 57.4, 25.4, 57.8, vol=0); a.tone('linen', 4, 25, 55, 27, 53, 29, 56); belt(a, 45, 10, 'leath', 'dgold'); vial(a, 38, 48, 'aqua', .62)
     def head(self, a, p):
         a.S('ginger', 20, 27, 20, 18, 30, 14, 41, 17, 42, 26, 39, 22, 24, 22, vol=2); face(a, p, 'skin', 'ginger'); [a.tone('skin', 1, x, y) for x, y in ((25, 28), (27, 29), (37, 28), (39, 27))]
-        witchhat(a, 'blue', 'tan', 20, (15, 13), 17, 17); a.star(28, 8, 'glow', 1); a.R('ginger', 34, 8, 4, 4, vol=0)
+        a.S('ginger', 19, 21, 18, 27, 20.6, 31, 23, 27, 24, 21, vol=1); a.S('ginger', 41, 21, 44, 26, 42.6, 30, 40, 26, vol=1); witchhat(a, 'blue', 'dgold', 22, (15, 13), 17, 17); a.star(28, 7, 'glow', 2); a.star(37, 11, 'glow', 1); a.E('glow', 47, 9.4, 1.8, 1.8, vol=1)
     def offhand(self, a, p):
-        with a.at(1, 1, -14): a.R('wine', -6, -6, 11, 13, vol=2); a.R('paper', -5, 5, 9, 2.4, vol=0); a.star(-1, -1, 'gold', 2)
+        with a.at(1, 0, -12): a.P('paper', -4.6, -6, 6, -6, 6, 7, -4.6, 7, vol=0); a.P('emer', -6, -7, 4.6, -7, 4.6, 6, -6, 6, vol=2); a.l('leath', 0, 1.2, -4.4, -6.6, -4.4, 5.6); [a.tone('gold', 3, x, y) for x, y in ((3, -7), (4, -6), (3, 5), (4, 4))]; a.star(.4, -1, 'gold', 2)
         self.palm(a)
     def weapon(self, a, p):
-        rod(a, 19, 16, 'wood', 2.8); a.L('wood', 2, 0, -13, 4.6, -18, vol=1); a.L('wood', 2, 0, -8, -4, -12, vol=1); a.E('aqua', 0, -22, 3 + .4 * p.sway, 3, vol=0, ink=False, lift=1); a.tone('white', 4, 0, -23)
+        rod(a, 15, 16, 'wood', 3, (-6, 4), 'linen'); [a.L('wood', 2.4, 0, -14, k * 4.6, -18, k * 5, -24, k * 2.4, -28, vol=1) for k in (-1, 1)]; a.L('wood', 1.8, 0, -9, -4.4, -12, vol=1); a.E('aqua', 0, -22.6, 3.4 + .3 * p.sway, 3.4 + .3 * p.sway, vol=1, lift=1); a.tone('white', 4, -1, -24, 0, -24)
 
 
 # ================================================================== огонь и лёд
@@ -250,7 +250,7 @@ class Stuzhnik(Warlock):
 
 class Vladyka(Warlock):
     id, name, tier, skill = 'vladyka_stuzhi', 'Владыка стужи', 3, 'Ледяная стена'; sk = 'cast'; far = (2,); land = 4
-    smear = 'ice'; sleeve = 'white'; cuff = 'ice'; glove = 'ice'; size = .94; aw = 9.2; hand = (51, 42)
+    smear = 'ice'; sleeve = 'white'; cuff = 'ice'; glove = 'ice'; size = .94; aw = 9.2; hand = (51, 42); wlen = 35
     look = 'Ледяная корона, борода до пояса, белая мантия с синим подбоем. Плечи обросли льдом. Где он прошёл, там зима.'
 
     def back(self, a, p): tatter(a, p, 'navy', 20, 60, trim='ice', n=6, tw=13)
@@ -261,7 +261,7 @@ class Vladyka(Warlock):
         a.S('white', 19, 34, 19, 18, 31, 14, 43, 18, 43, 34, vol=2); face(a, p, 'pale', 'white', evil=True, glow='ice'); a.S('white', 21, 26, 26, 28.6, 31, 27.6, 36, 28.6, 42, 26, 42, 35, 37 + p.sway * .4, 45, 32 + p.sway * .8, 52, 27 + p.sway * .4, 45, 21, 35, vol=3); [a.l('white', 1, 1.2, x, 34, x + p.sway * .5, 44) for x in (27, 32, 36.6)]
         if p.mouth: a.flat('navy', 0, 31, 29, 36, 29, 36, 32, 31, 32)
         [a.P('ice', x - 3.6, 18, x + 3.6, 18, x + (x - 31) * .28, -4 + abs(x - 31) * .62, vol=2) for x in (20.6, 41.4, 25.8, 36.2, 31)]; a.L('silver', 3, 19, 18, 31, 16, 43, 18, vol=1); a.gem('blue', 31, 16, 2.2)
-    def weapon(self, a, p): rod(a, 16, 17, 'silver', 2.8, (-8, 4), 'blue'); flake(a, 0, -25, 9.6, p.t * 20, 'ice', 2.6); a.gem('blue', 0, -25, 2.8); a.P('ice', -2.4, -14, 2.4, -14, 0, -20, vol=1)
+    def weapon(self, a, p): rod(a, 19, 17, 'silver', 3.2, (-12, -4, 4), 'blue'); a.P('ice', -2.4, 16, 2.4, 16, 0, 22, vol=1); [a.P('ice', k * 1.6, -15, k * 5.4, -17, k * 9.4, -25, k * 3.4, -20.6, vol=1) for k in (-1, 1)]; flake(a, 0, -32, 12.6, p.t * 20, 'ice', 3.2); a.gem('blue', 0, -32, 3.6); a.P('ice', -2.8, -17, 2.8, -17, 0, -24, vol=1)
     def aura(self, a, p): snow(a, p, 27, 4, 2)
     def arrow(self, a, y0, y1=None): shard(a, y0, self.alen, 4)
     def fx(self, a, p):                                                       # одна льдина на всю клетку, игра ставит три таких в ряд (wall в skills.py)
@@ -319,7 +319,7 @@ class Chernoknizhnik(Warlock):
     def body(self, a, p): robe(a, p, 'wine', 11, 14, 59, None, 32, 4); a.P('black', 27, 33, 35, 33, 34, 55, 31, 58, 28, 55, vol=2); [a.E('ruby', 31, y, 1.4, 1.4, vol=0, ink=False, lift=1) for y in (37, 41, 50, 54)]; belt(a, 45.6, 11, 'black', 'ruby'); chain(a, 21, 47, 27, 50, 'silver')
     def head(self, a, p):
         a.S('grey', 20, 30, 19, 17, 25, 11, 36, 10, 42, 16, 43, 28, 40, 21, 23, 21, vol=2); face(a, p, 'pale', 'grey', evil=True, glow='ruby'); a.S('grey', 20, 22, 19.4, 13, 26, 7.6, 36, 7.4, 43, 13, 42.6, 21, 38, 16, 33, 20.6, 29, 15.6, 23, 17, vol=3); a.l('grey', 4, 1.4, 25, 10.6, 35, 9.6)
-        a.S('grey', 21.6, 28, 25, 31.4, 29, 32.6, 34, 32.6, 38, 31.4, 41.4, 27.6, 40, 34, 36, 39, 33.6 + p.sway * .6, 46, 30.6 + p.sway * .4, 40, 25, 36, vol=2); a.S('grey', 26, 29.6, 33.2, 28, 39.6, 29.4, 36, 30.6, 33, 29.8, 29.6, 30.8, vol=0, ink=False, lift=1); [a.P('white', x - 1, 30.4, x + 1, 30.4, x, 33, vol=0, ink=False) for x in (31.4, 35)]
+        [a.l('grey', 1, 1.6, 33 + k * .6, 28.6, 33 + k * 4.4, 28.8, 33 + k * 7.4, 27) for k in (-1, 1)]; a.l('ruby', 0, 1.2, 30.4, 30.8, 36, 30.8); [a.P('white', x - 1, 30.8, x + 1, 30.8, x, 33, vol=0, ink=False) for x in (31.4, 35)]; a.S('grey', 30, 33.4, 33.2, 32.6, 36.4, 33.4, 35.4, 37, 33.4 + p.sway * .4, 41.6, 31, 37, vol=1)      # узкая острая бородка, тонкие усы, клыки
     def offhand(self, a, p): b = 1.6 * math.sin(p.t * 6.28); a.star(-9, -13 + b, 'ruby', 1); a.star(7, -15 - b, 'ruby', 1); bookopen_at(a, b); self.palm(a)
     def weapon(self, a, p):
         rod(a, 17, 17, 'black', 3, (-9, 6), 'ruby')
@@ -469,6 +469,22 @@ class Zaklinatel(Shaman):
     def weapon(self, a, p):
         rod(a, 14, 17, 'wood', 3.6, (4, 9), 'red'); a.S('wood', -5, -14, -6, -22, -4, -30, 4, -30, 6, -22, 5, -14, vol=3); [a.E(K, x, -24, 1.6, 1.9, vol=0, ink=False) for x in (-2.4, 2.4)]; [a.tone('soul', 3, x, -24) for x in (-2, 3)]; a.S(K, -2.6, -19.6, 2.6, -19.6, 1.6, -16.8, -1.6, -16.8, vol=0, ink=False); a.L('red', 2, -5.6, -28, 5.6, -28, vol=0); flames(a, 0, -31, .7, 'soul', p.t, 3)
     def offhand(self, a, p): flames(a, 0, -5, .8, 'soul', p.t, 3); self.palm(a)
+    def arrow(self, a, y0, y1=None):
+        """дух с разинутой пастью: летит головой вперёд, хвост огня позади"""
+        a.S('soul', 0, y0, 5, y0 + 3, 5.4, y0 + 9, 3, y0 + 14, 3.6, y0 + 21, .6, y0 + 17, -1, y0 + 24, -2.6, y0 + 16, -5.4, y0 + 18, -5.4, y0 + 8, -4.6, y0 + 3, vol=2, ink=False); [a.E(K, k * 2.2, y0 + 7, 1.3, 1.6, vol=0, ink=False) for k in (-1, 1)]; a.E(K, 0, y0 + 3, 1.5, 1.6, vol=0, ink=False)
+    def spook(self, a, p):
+        """порча по-своему: зелёные духи вьются вокруг врага, над ним встаёт деревянная личина"""
+        X = bows.tx(self); f = p.f
+        if p.cast != 2 and f <= 6: burst(a, p.hand[0], p.hand[1] - 25, 8 + f * 2, 'soul', 8, f * 13, 1.6); [wisp(a, p.hand[0] + 12 * math.cos(f + i * 2.1), p.hand[1] - 25 + 7 * math.sin(f + i * 2.1), f / 9 + i / 3) for i in range(3)]
+        if p.cast != 1 and f >= 3:
+            s = min(1, (f - 2) / 2); w = 1.5 * math.sin(f)
+            for i in range(4):
+                q = i * 1.571 + f * .75; a.use('fxback' if math.sin(q) < 0 else 'fx'); wisp(a, X + 21 * s * math.cos(q), 40 + 11 * math.sin(q) - i * 3, f / 9 + i / 4)
+            a.use('fx'); ring(a, X, 60, 19 * s, 6 * s, 'soul', 3, 2)
+            with a.at(X, -8 + w, 0, .74 * s), a.at(-32, -22):
+                for i in range(7): feather(a, 31.6 + d(-66 + i * 22)[0] * 14, 16 + d(-66 + i * 22)[1] * 10, -66 + i * 22, ('red', 'gold', 'soul')[i % 3], .7, 0)
+                a.S('wood', 17, 24, 18, 12, 25, 6, 38, 6, 45, 12, 46, 24, 43, 35, 36, 41, 27, 41, 20, 35, vol=5); [a.E(K, x, 20.6, 4.6, 4.2, vol=0, ink=False) for x in (25.6, 38.4)]; [a.E('soul', x, 20.6, 2.8, 2.6, vol=0, ink=False, lift=1) for x in (25.6, 38.4)]; a.S(K, 25, 31, 32, 29.6, 39, 31, 37, 38, 32, 39.6, 27, 38, vol=0, ink=False); [a.P('white', x - 1.6, 31, x + 1.6, 31, x, 34.4, vol=0, ink=False) for x in (28, 32, 36)]
+    stead = dict(vedun='spook')      # чужие умения в своём виде: порча Ведуна зелёная, а не фиолетовая
     def aura(self, a, p):
         for i in range(3): q = i / 3 * 6.283 + p.t * 6.283 / 3; a.use('fxfront' if math.sin(q) > 0 else 'fxback'); x, y = 31 + 26 * math.cos(q), 50 + 7 * math.sin(q); wisp(a, x, y - 1, p.t + i / 3)
         a.use('fxback')
@@ -486,8 +502,8 @@ def grave(a, X, y, f, h, mat='soul'):
 
 class Grobokopatel(Warlock):
     id, name, tier, skill = 'grobokopatel', 'Гробокопатель', 1, 'Кости'; sk = 'cast'; land = 4; dummy = False; where = ((0, 60, 2),)
-    smear = 'soul'; sleeve = 'dusk'; cuff = 'leath'; glove = 'leath'; size = .93; wlen = 25; wa = 3
-    look = 'Помятый цилиндр, фонарь и лопата вместо посоха. Лопата светится зелёным, и закопанные вылезают сами.'
+    smear = 'soul'; sleeve = 'dusk'; cuff = 'leath'; glove = 'leath'; size = .93; wlen = 29; wa = 3; kind = 'swing'; swidth = 9
+    look = 'Помятый цилиндр, фонарь и лопата вместо посоха. Бьёт ею сплеча, а кого закопал сам, те вылезают на свист.'
 
     def legs(self, a, p): legs(a, p, 'dusk', 'leath', wide=6, w=6)
     def body(self, a, p):
@@ -511,7 +527,7 @@ class Grobokopatel(Warlock):
 
 class Nekromant(Grobokopatel):
     id, name, tier, skill = 'nekromant', 'Некромант', 2, 'Подъём мёртвых'
-    smear = 'soul'; sleeve = 'emer'; cuff = 'bone'; glove = 'pale'; size = .94; wlen = 29; wa = 4
+    kind = 'magic'; swidth = 8; smear = 'soul'; sleeve = 'emer'; cuff = 'bone'; glove = 'pale'; size = .94; wlen = 29; wa = 4
     look = 'Впалые щёки, глубокий зелёный капюшон, на поясе связка костей. Череп на посохе шепчет ему имена умерших.'
 
     def legs(self, a, p): Warlock.legs(self, a, p)
@@ -532,7 +548,7 @@ class PovelitelMertvykh(Nekromant):
     smear = 'soul'; sleeve = 'dusk'; cuff = 'bone'; glove = 'dbone'; size = .93; aw = 9.2; hand = (51, 42); off = (11, 43)
     look = 'Доспех из рёбер, корона из пальцев, на плечах черепа полководцев. По его знаку встаёт целый отряд.'
 
-    def back(self, a, p): tatter(a, p, 'purp', 21, 60, trim='soul', n=7, tw=14)
+    def back(self, a, p): tatter(a, p, 'purp', 21, 58, n=7, tw=14)
     def body(self, a, p):
         robe(a, p, 'black', 12, 15, 60, 'bone', 32, 5); ribs(a, p, 'bone', 11.6, 'soul'); s = p.sway; a.P('purp', 26, 49, 36, 49, 36 + s, 59, 31 + s, 61, 26 + s, 59, vol=2); smallskull(a, 31 + s * .6, 54, .9, 0, 'bone', 'soul'); belt(a, 47.6, 11.6, 'dbone', 'soul')
         for k in (-1, 1): a.S('dusk', 31 + k * 8, 36, 31 + k * 11, 29, 31 + k * 21, 30, 31 + k * 23, 38, 31 + k * 14, 40, vol=2); smallskull(a, 31 + k * 17, 31.6, 1.35, 0, 'bone', 'soul')
@@ -541,7 +557,7 @@ class PovelitelMertvykh(Nekromant):
         for i, x in enumerate((19.4, 25, 31, 37, 42.6)): h = 15 + 5 * math.sin(i / 4 * 3.14); a.L('bone', 3, x, 16, x + (x - 31) * .12, 16 - h * .5, vol=1); a.L('bone', 2.6, x + (x - 31) * .12, 15 - h * .5, x + (x - 31) * .2 + 1, 16 - h, vol=1)
         a.S('dbone', 18, 19, 19, 14, 31, 12, 43, 14, 44, 19, 31, 17, vol=2); a.gem('soul', 31, 15, 2.6)
     def weapon(self, a, p): rod(a, 18, 17, 'dbone', 3.6, (-10, -4, 4, 10), 'soul'); [horn(a, k, 0, -20, .8, 'bone') for k in (-1, 1)]; smallskull(a, 0, -25, 1.35, 0, 'bone', 'soul'); flames(a, 0, -31, .85, 'soul', p.t, 4)
-    def aura(self, a, p): [flames(a, 9 + i * 14.6, 61, .5, 'soul', p.t + i * .3, 3) for i in range(4)]
+    def aura(self, a, p): [fire.fire(a, x, y, 8, h, (p.t + i * .3) % 1, 'soul', i + 3, cup=2) for i, (x, y, h) in enumerate(((5, 56, 13), (15, 59, 9), (47, 59, 9), (57, 56, 13)))]      # огоньки парят у земли: низ у них круглый, а не срезан
 
 
 class Lich(Around):

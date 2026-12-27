@@ -1,5 +1,6 @@
 """Детали для обликов героев: навершия, шлемы, щиты, свита. Каждая функция возвращает рисовальщик f(a, p, u)."""
 import math
+TAU = math.tau
 from kit import d, ramp, M, INK
 from heroes import *
 from heroes import K
@@ -126,17 +127,38 @@ def disc(m='viol', core='dusk', r=24, y=18, swirl=True):
         if swirl:
             for i in range(5): q = i * 72 + p.t * 72; x0, y0 = d(q); x1, y1 = d(q + 46); a.l(m, 3, 2, 31 + x0 * r * .8, y + y0 * r * .8, 31 + x1 * r * .5, y + y1 * r * .5)
     return f
-def wings(m='white', s=1., y=34, kind='feather', trim=None):
+def plume(a, m, x, y, q, L, w, tip=None, lift=0):
+    """одно перо: узкое у корня, полное к середине, острый кончик, светлый стержень"""
+    u, v = d(q); n, k = -v, u; p = lambda t, s: (x + u * L * t + n * w * s, y + v * L * t + k * w * s)
+    a.S(m, *p(0, -.2), *p(.4, -.5), *p(.8, -.46), *p(1, .04), *p(.82, .4), *p(.4, .5), *p(0, .2), vol=1, lift=lift)
+    if tip: a.P(tip, *p(.76, -.42), *p(.86, -.36), *p(1, .04), *p(.86, .32), *p(.76, .4), *p(.82, 0), vol=0, ink=False, lift=1)
+    a.l(m, 4, 1, *p(.16, 0), *p(.62, 0))
+def wings(m='white', s=1., y=34, kind='feather', trim=None, tip=None, cov=None, burn=None):
+    """feather — большое птичье крыло: плечо с золотой кромкой, маховые перья веером, под ними короткие, у плеча чешуя мелких.
+    trim — кромка и кисть, tip — кончики маховых, cov — мелкие перья, burn — перья горят. bat — кожистое, на пальцах, с рваным краем. bone — голые кости с клочьями кожи"""
     def f(a, p, u):
         for k in (-1, 1):
-            with a.at(31 + k * 9, y, k * (p.sway * 2), k * s, s):
-                if kind == 'bat':
-                    a.P(m, 0, 0, 8, -20, 24, -28, 22, -14, 27, -8, 19, -6, 18, 3, 11, -1, 5, 6, vol=2); [a.l(m, 1, 1.2, 1, -1, x, y_) for x, y_ in ((23, -26), (25, -8), (17, 2))]
-                    a.P('bone', 8, -20, 9, -26, 11, -20, vol=0)
-                elif kind == 'bone': [a.L('bone', 2.4, 0, 0, 8, -16, x, y_, vol=1) for x, y_ in ((25, -26), (27, -13), (24, -1), (16, 6))]; a.E('bone', 8, -16, 2.4, 2.4, vol=1)
+            with a.at(31 + k * 8, y, k * p.sway * 2.4, k * s, s):
+                g = p.sway
+                if kind == 'feather':
+                    if burn: [_fire.fire(a, x, y_ + 5, 9, 15, p.t + i * .27, burn, 20 + i, arch=.6, cup=True) for i, (x, y_) in enumerate(((15, -46), (26, -44), (36, -36), (42, -22), (41, -7)))]
+                    for i in range(5): plume(a, m, 4 + i * 2.1, -3 - i * 3.2, 166 - i * 11 + g * (5 - i) * .8, 16 + i * 1.6, 7.4, tip)                    # второстепенные, вниз от предплечья
+                    for i in range(7): plume(a, m, 14 - i * .5, -20 + i * .9, 118 - i * 17.5 + g * (1 + i * .5), 25 + (0, 2, 4.6, 7, 8, 6.4, 2)[i], 7.2, tip)      # маховые веером от кисти
+                    c = cov or m
+                    for i in range(6): plume(a, c, 5 + i * 1.9, -5 - i * 2.8, 146 - i * 21 + g, 11.6 + (i > 2) * 1.6, 6.4, None, 1)
+                    for i in range(4): a.E(c, 6 + i * 2.6, -4 - i * 4.4, 3.6, 3.2, vol=1, lift=1)
+                    a.S(trim or c, -2, 4, 0, -6, 5, -15, 11, -23, 17, -26, 20, -23.4, 15, -18, 9, -10, 4, 2, 1, 6, vol=2)
+                    if trim: a.E(trim, 16.4, -23.4, 3, 2.8, vol=1); a.l(trim, 4, 1.2, 1, -3, 7, -14, 14, -23)
                 else:
-                    for i in range(4): a.S(m, 2, 2 - i * 5, 12, -8 - i * 6, 25 - i * 2, -10 - i * 5.6, 22 - i * 2, -2 - i * 5, 8, 6 - i * 4, vol=2)
-                    if trim: a.S(trim, 0, 2, 4, -14, 13, -26, 17, -26, 9, -12, 6, 4, vol=1)
+                    T = ((21, -37), (35, -28), (39, -12), (33, 3), (20, 13)); E, W = (4, -9), (10, -21)
+                    if kind == 'bat':
+                        a.P(m, 0, 6, *E, *W, *T[0], 25, -28, *T[1], 33, -18, *T[2], 32, -7, *T[3], 25, 1, *T[4], 13, 6, 7, 11 + g, vol=3)
+                        a.P(m, 5, 2, 11, -16, 19, -27, 23, -19, 29, -20, 28, -10, 31, -7, 24, -2, 24, 2, 15, 3, 10, 6, vol=1, ink=False, lift=-1)
+                    else: [a.P('dusk', *q, vol=1) for q in ((11, -19, 20, -34, 24, -25, 19, -20), (12, -17, 32, -26, 28, -17, 33, -12, 20, -12), (9, -12, 30, 1, 23, 1, 19, 10, 12, 3 + g, 6, 6))]
+                    b = 'bone' if kind == 'bone' else trim or 'black'
+                    for x, y_ in T: mx, my = W[0] + (x - W[0]) * .52 + 1.6, W[1] + (y_ - W[1]) * .5 - 2.4; a.L(b, 2.4, *W, mx, my, x, y_, vol=1); kind == 'bone' and a.E(b, mx, my, 1.9, 1.7, vol=1)
+                    a.L(b, 4, 0, 4, *E, *W, vol=1); a.E(b, *E, 2.6, 2.6, vol=1); a.E(b, *W, 3, 3, vol=1); a.P('bone', W[0] - 2.6, W[1] - 1, W[0] - 2, W[1] - 10, W[0] + 2.4, W[1] - 1, vol=1)
+                    [a.P('bone', x - 1.5, y_ + 1, x + 1.5, y_ + 1, x + (x - 18) * .1, y_ - 5, vol=1) for x, y_ in T[:3]]
     return f
 def capes(m, trim=None, rag=False, w=20): return lambda a, p, u: tatter(a, p, m, w, 59, trim=trim, n=6) if rag else cape(a, p, m, w, 59, trim=trim)
 

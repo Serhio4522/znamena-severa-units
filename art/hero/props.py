@@ -183,8 +183,9 @@ def _(a, i, t):
     k = (.4, .75, 1, 1)[i]
     for x, q in ((-19, 12), (19, -12)):
         with a.at(x, 6, q, 1, k): a.L('dusk', 8, 0, 0, 0, -28, vol=2, lift=-1); a.E('dusk', 0, -32, 8, 7, vol=2, lift=-1); [(a.L('dusk', 3.4, z, -36, z * 1.7 - q * .3, -48 + abs(z) * .6, vol=1, lift=-1), a.P('viol', z * 1.7 - q * .3 - 1.6, -47 + abs(z) * .6, z * 1.7 - q * .5, -54 + abs(z) * .6, z * 1.7 - q * .3 + 1.6, -47 + abs(z) * .6, vol=0, ink=False, lift=1)) for z in (-6, -2, 2, 6)]
-def main():
-    here = Path(__file__).resolve().parent; items = []
+def main(part=''):
+    """part — картинки одной ветки: файл props_<part>.py зовёт main('<part>') и пишет props_<part>.png/json, общий лист не трогает"""
+    here = Path(__file__).resolve().parent; items = []; name = 'props' + ('_' + part if part else '')
     for n, l in P.items():
         q = np.max([np.array(im)[..., 3] for im in l], 0) > 0; ys, xs = np.where(q); x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
         assert x0 > 0 and y0 > 0 and x1 < N and y1 < N, (n, x0, x1, y0, y1); items.append((n, [im.crop((x0, y0, x1, y1)) for im in l], x1 - x0, y1 - y0, OX + 31 - x0, OY + 60 - y0))
@@ -194,6 +195,6 @@ def main():
         for im in l:
             if x + w > W: x = 0; y += h + 1; h = 0
             put.append((im, x, y)); at.append([int(x), int(y)]); x += w + 1; h = max(h, hh)
-        S[n] = dict(w=int(w), h=int(hh), x=int(ax), y=int(ay), fps=SPEC[n], at=at, p=1)
-    im = Image.new('RGBA', (W, int(y + h + 1))); [im.paste(a, (int(x), int(y))) for a, x, y in put]; im.save(here / 'props.png'); (here / 'props.json').write_text(json.dumps(S), encoding='utf8'); print(im.size, len(S))
+        S[n] = dict(w=int(w), h=int(hh), x=int(ax), y=int(ay), fps=SPEC[n], at=at, p=name if part else 1)
+    im = Image.new('RGBA', (W, int(y + h + 1))); [im.paste(a, (int(x), int(y))) for a, x, y in put]; im.save(here / (name + '.png')); (here / (name + '.json')).write_text(json.dumps(S), encoding='utf8'); print(im.size, len(S))
 if __name__ == '__main__': main()

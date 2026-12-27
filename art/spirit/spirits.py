@@ -8,7 +8,7 @@ import engine, rig
 from engine import Fighter
 from kit import d, INK, M, N, OY, ramp
 from units import belt, chain, feather, burst, ring
-import bows
+import bows, fire
 from skeletons import flames, horn, runner
 K = INK
 # краски духов: приглушённые и тёмные, контур почти чернильный, как у людей и скелетов
@@ -235,32 +235,32 @@ def sweep(a, u, p, mat, w=11, extra=0, hot=None):
 # ================================================================== тир 0
 class Ogonyok(Ghost):
     id, name, tier, skill = 'ogonyok', 'Огонёк', 0, 'Бесплотный'
-    size = .84; mat = 'g_wisp'; sleeve = 'g_wisp'; glove = 'g_wisp'; smear = 'aqua'; halo = 'g_wisp'; aw = 6; arm = 'mitt'; offfree = False; hand = (47, 44); off = (15, 45); so = (21, 38); sh = (40, 38); hover = 5; thin = 44
-    look = 'Блуждающий болотный огонёк: в холодном пламени проступает череп того, кто утонул. Стены и чужие спины ему не помеха.'
+    size = .86; mat = 'g_wisp'; sleeve = 'g_wisp'; glove = 'g_wisp'; smear = 'aqua'; halo = 'g_wisp'; arm = 'none'; offfree = False; hand = (44, 45); off = (17, 45); hover = 6; tall = True; thin = 64
+    look = 'Блуждающий болотный огонёк: череп утопленника плывёт в клубке холодного пламени. Ни рук, ни ног, только огонь и два глаза. Стены и чужие спины ему не помеха.'
 
-    fist_ = Fighter.fist
-    def smoke(self, a, p): fume(a, p, 'g_wisp', 8, 46, 66, 3)
-    def back(self, a, p):
-        w = math.sin(p.t * 6.283) * 1.2; up = 1 if p.pose != 'death' else .8
-        a.S('g_wisp', 31, 58, 20, 54, 13, 44, 13.4, 34, 18, 22, 26, 13, 37, 13, 44.6, 21, 48.6, 34, 46.6, 44, 41, 54, vol=4, lift=-1); a.S('g_wisp', 36, 50, 34, 60, 27, 66 + w * .5, 30, 58, 24, 52, vol=2, lift=-1)
-        blazing(a, p, 'g_wisp', [(17.4, 44, 31 * up, 5.6, 7, .1), (45, 45, 27 * up, 5.4, 3, .55), (21.6, 27, 25 * up, 6, 7, .7), (41, 26, 22 * up, 6, 4, .3), (31.4, 22, 26.4 * up, 7.4, 6, 0)], .2)
-    def body(self, a, p):
-        w = lambda i: math.sin(p.t * 6.283 + i * 1.7) * 1
-        a.S('g_wisp', 31, 54, 23, 50, 18, 42, 17, 30, 20, 20, 26 + w(2), 9, 31, 14, 38 + w(3), 9, 43, 20, 45, 31, 43, 43, 38, 51, vol=4, ink=False); a.S('g_wisp', 31, 56, 26, 49, 27, 41, 31, 36, 36, 41, 36, 48, vol=0, ink=False, lift=1); a.S('g_wisp', 31, 52, 28.6, 47, 31, 40, 34, 46, vol=0, ink=False, lift=2)
+    def palm(self, a): pass
+    def openhand(self, a, ang): pass
+    def offhand(self, a, p): pass
+    def smoke(self, a, p): pass
+    def back(self, a, p):                                       # одна большая капля пламени: круглая снизу, хвост кверху и чуть назад, по бокам два языка поменьше
+        k = .8 if p.pose == 'death' else 1; w = math.sin(p.t * 6.283)
+        blazing(a, p, 'g_wisp', [(31, 41, 57 * k, 19.5, 6, 0), (17.6, 43, 34 * k, 8.4, 4, .35), (45, 43, 30 * k, 8, 1, .7), (24, 30, 36 * k, 8, 6, .55), (39.6, 28, 32 * k, 7.4, 2, .2)], .12)
+        for i, (x, y, r) in enumerate(((22, 60 + w, 3), (38, 61 - w, 2.4), (30, 65 + w * .7, 1.8))): a.E('g_wisp', x, y, r, r, vol=1, lift=1)      # капли огня падают снизу
+    def body(self, a, p): pass
     def head(self, a, p):
-        m = 2.6 if p.mouth else 0
-        a.S('g_wisp', 25.6, 28, 31, 30, 39, 27.6, 38.6, 33.6 + m, 36, 36.4 + m, 29.6, 36.6 + m, 26.4, 33.6 + m, vol=1); [a.l('g_wisp', 0, 1, x, 32 + m, x, 34.4 + m) for x in (29.6, 32.4, 35.2)]
-        if m: a.S(K, 28, 30, 33, 31, 38, 30, 37, 31 + m, 29, 31.6 + m, vol=0, ink=False)
-        a.S('g_wisp', 19, 22, 21, 14, 27, 10.4, 35, 10.4, 41.6, 14, 44, 22, 42, 27, 38.6, 30, 33, 31, 27.6, 30.4, 22, 27, vol=3, lift=1)
-        for pts in ((23, 21.6, 25.4, 18, 29.8, 19, 31, 23, 28.4, 26.6, 24.6, 26), (34.6, 22.6, 35.6, 18.6, 40, 18, 42.4, 21.4, 41, 25.8, 37, 26.4)): a.S(K, *pts, vol=0, ink=False)
-        if not (p.blink or p.hurt): [(a.E('aqua', x, 22.6, 1.9, 1.9, vol=0, ink=False, lift=1), a.tone('white', 4, x - 1, 22)) for x in (27.4, 38.6)]
-        a.S(K, 32, 25.4, 33.4, 24.6, 34.6, 28, 31.4, 28.2, vol=0, ink=False); a.l('g_wisp', 1, 1, 24.6, 12.4, 26.4, 15, 25, 17)
+        m = 4 if p.mouth or getattr(p, 'j', None) in (3, 4, 5) else 0
+        with a.at(0, 13):
+            a.S('obone', 25, 28, 31, 30, 38.6, 27.6, 38, 33 + m, 35.6, 36 + m, 29, 36 + m, 25.6, 33 + m, vol=1); [a.l('obone', 0, 1, x, 32 + m, x, 34.4 + m) for x in (29, 32, 35)]
+            if m: a.S(K, 27.4, 29.4, 33, 30.6, 37.8, 29.4, 37, 31 + m, 28.6, 31.4 + m, vol=0, ink=False)
+            a.S('obone', 17.6, 21, 19.6, 12, 26, 7.6, 35, 7.6, 42.4, 12, 45, 21, 42.4, 27, 39, 29.6, 33, 31, 27, 30.2, 21, 26.6, vol=3, lift=1)
+            for x, k in ((25.6, -1), (38, 1)): a.S(K, x - 4.6, 21, x - 2.6, 16.6, x + 2.6, 16.6, x + 4.6, 21, x + 2.8, 25.6, x - 2.8, 25.6, vol=0, ink=False)
+            if not (p.blink or p.hurt): [(a.E('aqua', x, 21.4, 2.9, 3, vol=0, ink=False, lift=1), a.E('white', x - .3, 21, 1.4, 1.5, vol=0, ink=False)) for x in (26, 38)]
+            a.S(K, 31.4, 25, 32.8, 24, 34.2, 27.6, 30.8, 27.8, vol=0, ink=False); a.l('obone', 1, 1.2, 35, 8.4, 33.4, 12, 36, 14.6); [a.l('obone', 0, 1, x, 28.8, x, 30.6) for x in (29, 32, 35)]
     def aura(self, a, p):
-        for i in range(3): t = (p.t + i / 3) % 1; a.tone('aqua', 2, 8 + i * 20, 30 - 26 * t, 9 + i * 20, 30 - 26 * t)
+        for i in range(4): t = (p.t + i / 4) % 1; x = (6, 55, 14, 49)[i]; a.R('aqua', x, 36 - 30 * t, 2, 2, vol=0, ink=False, lift=1) if t < .85 else None
     def tweak(self, k): f = k['f']; k['dx'] = (0, -2, 8, 24, 40, 54, 40, 20, 4, 0)[f]; k['diss'] = (0, .1, .25, .3, .3, .1, .25, .2, .06, 0)[f]
-    def stance(self, k, j): k['off'] = (self.off[0] + 2, self.off[1] - 2) if j in (1, 3) else k['off']
     def strike(self, a, p, j):                                  # язык холодного огня хлещет сквозь врага
-        x, y = d(p.th); hx, hy = p.hand; L = {2: 5, 3: 14, 4: 30, 5: 24, 6: 9}.get(j)
+        x, y = d(p.th); hx, hy = p.hand; L = {3: 12, 4: 30, 5: 24, 6: 9}.get(j)
         if not L: return
         with a.at(hx, hy, p.th - 90):
             q = (j % 2) * 2 - 1

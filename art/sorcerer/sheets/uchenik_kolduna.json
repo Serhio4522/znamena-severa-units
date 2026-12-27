@@ -91,6 +91,20 @@
    "frames": 4,
    "fps": 18,
    "loop": false
+  },
+  "crit": {
+   "row": 11,
+   "frames": 9,
+   "fps": 12,
+   "loop": false,
+   "hit": 4
+  },
+  "kick": {
+   "row": 12,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4
   }
  },
  "arrow": {
@@ -141,6 +155,14 @@
   }
  },
  "second": {},
+ "crit0": [
+  36,
+  -42
+ ],
+ "kick0": [
+  49,
+  -24
+ ],
  "box64": [
   46,
   48

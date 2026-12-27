@@ -3,14 +3,14 @@
  "name": "Гробокопатель",
  "tier": 1,
  "skill": "Кости",
- "look": "Помятый цилиндр, фонарь и лопата вместо посоха. Лопата светится зелёным, и закопанные вылезают сами.",
+ "look": "Помятый цилиндр, фонарь и лопата вместо посоха. Бьёт ею сплеча, а кого закопал сам, те вылезают на свист.",
  "parent": "uchenik_kolduna",
  "frame": 160,
  "anchor": [
   76,
   108
  ],
- "attack": "magic",
+ "attack": "swing",
  "skill_kind": "cast",
  "far": [
   2
@@ -40,21 +40,24 @@
    "frames": 8,
    "fps": 12,
    "loop": false,
-   "hit": 4
+   "hit": 4,
+   "step": 7
   },
   "attack_up": {
    "row": 3,
    "frames": 8,
    "fps": 12,
    "loop": false,
-   "hit": 4
+   "hit": 4,
+   "step": 17
   },
   "attack_down": {
    "row": 4,
    "frames": 8,
    "fps": 12,
    "loop": false,
-   "hit": 4
+   "hit": 4,
+   "step": 8
   },
   "skill": {
    "row": 5,
@@ -79,69 +82,41 @@
    "frames": 8,
    "fps": 12,
    "loop": false,
-   "hit": 4
+   "hit": 4,
+   "step": 12
   },
   "attack_downl": {
    "row": 9,
    "frames": 8,
    "fps": 12,
    "loop": false,
-   "hit": 4
+   "hit": 4,
+   "step": 16
   },
   "turn": {
    "row": 10,
    "frames": 4,
    "fps": 18,
    "loop": false
+  },
+  "crit": {
+   "row": 11,
+   "frames": 10,
+   "fps": 12,
+   "loop": false,
+   "hit": 5,
+   "step": 7
+  },
+  "kick": {
+   "row": 12,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4,
+   "step": 7
   }
  },
- "arrow": {
-  "side": {
-   "col": 0,
-   "cell": 64,
-   "angle": 90,
-   "start": [
-    57,
-    -29
-   ]
-  },
-  "up": {
-   "col": 1,
-   "cell": 64,
-   "angle": 30,
-   "start": [
-    36,
-    -64
-   ]
-  },
-  "down": {
-   "col": 2,
-   "cell": 64,
-   "angle": 150,
-   "start": [
-    43,
-    10
-   ]
-  },
-  "upl": {
-   "col": 3,
-   "cell": 64,
-   "angle": -30,
-   "start": [
-    -18,
-    -75
-   ]
-  },
-  "downl": {
-   "col": 4,
-   "cell": 64,
-   "angle": 210,
-   "start": [
-    -23,
-    16
-   ]
-  }
- },
+ "arrow": {},
  "cast": {
   "ways": [
    "side"

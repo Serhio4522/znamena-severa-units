@@ -347,13 +347,12 @@ def gradoboy(u):
 
 
 def master_grada(u):
-    """вскидывает шест к небу двумя руками, взлетает в ледяном вихре и обрушивает град"""
-    def P(q, dy, wh, **kw): return K(u, **{**dict(hand=(41, 5), wa=q, off=(24, 11), lean=0, dy=dy, feet=((22, 57, 50), (37, 58, 54)), away=True, mouth=1, w2=pole(q, None, hold=22, s=.62, whirl=wh), extra=gust(31, 56 - dy * .3, (0, 24), (-8, 17), m='ice', q=wh)), **kw})
-    w = P(-4, 0, 200, hand=(40, 9), bob=2, feet=WIDE, lean=-6, extra=gust(31, 56, (0, 26), m='ice', q=20))
-    ks = [mix(K(u), w, .5, wa=-30, w2=pole(-30, s=.9)), dict(w, hand=(42, 20), off=(27, 27), extra=None, w2=pole(-6, 160, s=.74)), w, P(-6, -4, 330), P(4, -10, 90), P(-2, -9, 210, hand=(41, 8)),
-          K(u, hand=(55, 24), wa=70, off=grip((55, 24), 70), lean=15, dx=9, dy=-9, feet=FLY, away=True, mouth=1, w2=pole(70, 75, False, s=.84, tr=100, mat='ice')),
-          K(u, hand=(52, 45), wa=102, off=grip((52, 45), 102), lean=17, dx=9, bob=2, feet=LUNGE, mouth=1, w2=pole(102, 140, False, s=.8), extra=lambda a, p, u: [a.l('ice', 4, 2.2, 86 + v[0] * 5, 58 + v[1] * 3, 86 + v[0] * 14, 58 + v[1] * 9) for v in (d(q) for q in range(-80, 81, 32))])]
-    ks += [back(u, ks[7], .5, wa=20, w2=pole(20, s=.9)), K(u)]; ks[6]['tip'] = (70, 44); return done(u, ks, 6)
+    """раскрутил пращу над головой, всё быстрее, и запустил один камень прямо в небо; смотрит, как оттуда сыплется град"""
+    W = lambda q, bob, **k: K(u, **{**dict(hand=(39, 6), wa=8, off=(26, 14), away=True, lean=-4, bob=bob, feet=WIDE, w2=pole(8, None, hold=16, s=.66, whirl=q)), **k})
+    up = dict(hand=(37, 2), wa=2, off=(25, 9), away=True, lean=-9, dy=-7, feet=TIPS, mouth=1, w2=pole(2, 2, False, hold=16, s=.8, tr=-150, mat='ice'))
+    ks = [mix(K(u), W(0, 2), .5, wa=-30, w2=pole(-30, s=.9)), W(100, 2), W(250, 4, lean=-7, mouth=1), W(60, 3, extra=gust(31, 50, (0, 26), m='ice', q=40)), W(240, 5, lean=-9, extra=gust(31, 50, (0, 28), (-9, 21), m='ice', q=160)),
+          K(u, **up), K(u, **{**up, 'dy': -3, 'w2': pole(4, 60, False, hold=16, s=.8)}), K(u, hand=(48, 34), wa=8, off=(48, 12), lean=-5, bob=1, feet=WIDE, mouth=1, away=True, w2=pole(8, 176, False, s=.86)), K(u, hand=(49, 36), wa=0, off=(30, 40), lean=0, bob=1, feet=WIDE, w2=pole(0, 180, False, s=.9)), K(u)]
+    ks[5]['tip'] = (38, -34); return done(u, ks, 5)
 
 
 def metkiy(u):
@@ -368,16 +367,13 @@ def metkiy(u):
 
 
 def master_prashchi(u):
-    """поворачивается к врагу спиной и бросает золотой камень через плечо, не глядя"""
-    w = K(u, hand=(50, 42), wa=8, off=(12, 44), rear=1, bob=1, feet=((22, 58, 0), (38, 58, 0)), w2=pole(12, 178, s=.92), sway=2)
-    L = lambda h, q, **kw: K(u, hand=h, wa=q, off=grip(h, q), mir=1, away=True, **kw)      # лицом от врага, кадр отражён: q меньше нуля — конец шеста смотрит на врага
-    ks = [K(u, mir=1, bob=1, wa=20, hand=(47, 40), w2=pole(20)), dict(w, bob=.4), w,
-          L((52, 40), 98, lean=14, bob=4, dx=3, feet=WIDE, w2=pole(98, 60, s=.8)), L((40, 8), 22, lean=2, dy=-9, feet=TUCK, w2=pole(22, 110, tr=-80)),
-          L((20, 14), -58, lean=-17, dx=-7, bob=0, feet=((16, 58, 0), (43, 50, -30)), mouth=1, w2=pole(-58, -66, False, tr=-95)),
-          L((14, 26), -80, lean=-20, dx=-7, bob=2, feet=((14, 58, 0), (46, 48, -40)), w2=pole(-80, -130, False)),
-          K(u, hand=(51, 34), wa=0, off=(9, 30), lean=-5, bob=-1, dx=2, feet=((22, 58, 0), (42, 58, 0)), mouth=1, sway=-3, w2=pole(4, 150, False)),
-          K(u, hand=(51, 34), wa=0, off=(9, 30), lean=-4, bob=-.6, dx=2, feet=((22, 58, 0), (42, 58, 0)), w2=pole(2, 170, False)), K(u)]
-    ks[5]['tip'] = (58, 50); return done(u, ks, 5)
+    """закрутил пращу золотым кругом перед собой, шагнул и метнул камень всем телом: тот бьёт в лоб, взлетает и падает врагу на голову"""
+    w = K(u, hand=(26, 13), wa=-72, off=grip((26, 13), -72), away=True, behind=True, lean=-15, dx=-5, bob=4, feet=((13, 58, 0), (46, 54, -22)), w2=pole(-72, 214, s=.86))
+    S = lambda q, tr, **k: K(u, **{**dict(hand=(45, 25), wa=q, off=(30, 32), away=True, lean=-4, bob=2, feet=WIDE, w2=pole(q, q - 20, hold=8, s=.74, tr=tr, mat='gold')), **k})
+    ks = [S(40, 0), S(170, 130), w, dict(w, lean=-11, dx=-2, bob=3), K(u, hand=(40, 4), wa=0, off=grip((40, 4), 0), away=True, lean=2, dy=-5, dx=4, feet=RUN, mouth=1, w2=pole(0, 268, tr=70, s=.86, mat='gold')),
+          K(u, hand=(57, 30), wa=66, off=grip((57, 30), 66), away=True, lean=17, dx=9, bob=3, feet=LUNGE, mouth=1, w2=pole(66, 80, False, s=.8, tr=110, mat='gold')), K(u, hand=(54, 42), wa=96, off=grip((54, 42), 96), lean=19, dx=9, bob=4, feet=LUNGE, mouth=1, w2=pole(96, 130, False, s=.78)),
+          K(u, hand=(50, 38), wa=30, off=(13, 42), lean=5, dx=4, bob=2, feet=WIDE, w2=pole(30, 178, False, s=.9))]
+    ks += [back(u, ks[7], .55, wa=6, w2=pole(6, s=.92)), K(u)]; ks[5]['tip'] = (72, 34); return done(u, ks, 5)
 
 
 # ================================================================ бумеранги: бросок на кадре 4, кадр 6 держится, пока оружие летит, на 7 ловит
@@ -655,7 +651,7 @@ def titanov(u):
     """поднял гарпун над рогами двумя руками, взлетел и вонзает сверху вниз"""
     w = K(u, hand=(26, 1), wa=70, off=(10, 6), away=True, lean=-16, bob=3, dx=-6, feet=((16, 58, 0), (46, 56, -22)), mouth=1)
     ks = [mix(K(u), w, .5), dict(w, lean=-8, bob=1, hand=(30, 5), off=(13, 10)), w, dict(w, lean=-4, dx=0, dy=-4, feet=RUN), dict(w, hand=(32, 0), off=(18, 0), wa=84, lean=-10, dy=-20, dx=5, feet=TUCK), dict(w, hand=(34, -1), off=(20, -2), wa=104, lean=-2, dy=-24, dx=8, feet=FLY),
-          K(u, hand=(54, 34), wa=134, off=(41, 26), away=True, lean=17, dy=-16, dx=8, feet=FLY, mouth=1, arcs=[('gold', 36, 30, 44, -30, 112, 11)]),
+          K(u, hand=(50, 34), wa=140, off=(38, 26), away=True, lean=15, dy=-16, dx=3, feet=FLY, mouth=1, arcs=[('gold', 36, 30, 44, -30, 112, 11)]),
           K(u, hand=(54, 50), wa=130, off=(44, 50), lean=22, dx=12, bob=5, feet=((6, 58, 60), (50, 58, 0)), extra=lambda a, p, u: [a.E('fur', 34 + k * x, 59, r, r * .7, vol=1) for k in (-1, 1) for x, r in ((26, 3.6), (33, 2.4))]),
           K(u, hand=(52, 47), wa=80, off=(30, 48), lean=14, dx=8, bob=4, feet=((8, 58, 50), (48, 58, 0)))]
     ks += [back(u, ks[8], .6)]; return done(u, ks, 6, (6, 7, 8))
@@ -686,9 +682,22 @@ def setochnik(u):
     ks += [back(u, ks[7], .55), K(u)]; return done(u, ks, 5, (5, 6, 7))
 
 
+def jab(u):
+    """враг вплотную: копьё не бросает, а колет им с шагом вперёд и тянет обратно"""
+    w = K(u, hand=(25, 38), wa=92, off=(42, 40), behind=True, lean=-9, dx=-5, bob=3, feet=((11, 58, 0), (43, 58, 0)))
+    h = K(u, hand=(53, 37), wa=82, off=(31, 41), lean=17, dx=9, bob=4, feet=((4, 58, 50), (50, 58, 0)), mouth=1)
+    ks = [mix(K(u), w, .55), w, dict(w, hand=(22, 38), lean=-12, dx=-7), dict(h, hand=(42, 38), lean=6, dx=2), h, dict(h, hand=(53, 37), dx=8), mix(h, K(u), .5)]
+    ks = done(u, ks + [back(u, ks[-1], .6)], 4); ks[4].update(f=5, shot=0); return ks      # f 5: копьё осталось в руке, вылетающего снаряда нет
+
+
+KICKS = {i + '=': (jab, engine.HIT) for i in ('lov_zverolov', 'lov_setochnik', 'lov_titanov')}
 MOVES = dict(
     pa_pastukh=(pastukh, 5), pa_ukrotitel=(ukrotitel, 5), pa_psar=(psar, 5), pa_povelitel_stai=(povelitel, 5), pa_dressirovshchik=(dressirovshchik, 5), pa_khozyain_chudovishch=(khozyain, 5),
     pa_prashchnik=(prashchnik, 6), pa_shestovik=(shestovik, 5), pa_kamnemyot=(kamnemyot, 7), pa_kamneboy=(kamneboy, 4), pa_podzhigatel=(podzhigatel, 7), pa_gradoboy=(gradoboy, 4), pa_master_grada=(master_grada, 6), pa_metkiy_prashchnik=(metkiy, 5), pa_master_prashchi=(master_prashchi, 5),
     pa_metatel_bumeranga=(metatel, 4), pa_kryuchnik=(kryuchnik, 4), pa_master_kryuka=(master_kryuka, 4), pa_sryvatel=(sryvatel, 4), pa_vikhrevik=(vikhrevik, 4), pa_master_vikhrya=(master_vikhrya, 4), pa_ognekrut=(ognekrut, 4), pa_pugach=(pugach, 4), pa_yastrebnik=(yastrebnik, 4), pa_boevoy_metatel=(boevoy, 4),
     pa_kochevnik=(kochevnik, 5), pa_likhach=(likhach, 5), pa_sabelnik=(sabelnik, 5), pa_burya_stepi=(burya, 5), pa_konnyy_luchnik=(konnyy_luchnik, 4), pa_nalyotchik=(nalyotchik, 4), pa_arkanshchik=(arkanshchik, 5), pa_konnyy_zagonshchik=(zagonshchik, 5), pa_master_arkana=(master_arkana, 5),
     lov_zverolov=(zverolov, 5), lov_kapkanshchik=(kapkanshchik, 5), lov_zhelezny=(zhelezny, 7), lov_titanov=(titanov, 6), lov_brakoner=(brakoner, 4), lov_setochnik=(setochnik, 5))
+# что у цели, когда игра (scripts/crit.gd) ещё показывает старое. act — рисунок в hero/critacts_folk.js
+FX = dict(
+    pa_master_grada=dict(w=320, late=430, shot=dict(hide=1), k=[['act', 0], ['fx', 0, 'shards_stone'], ['wave', 60, 'wave_dust'], ['fx', 300, 'shards_stone', -1], ['quake', 0, 8], ['quake', 260, 14], ['snd', -900, 'whirlwind*.7@1.2'], ['snd', 0, 'stone_hit@.8'], ['snd', 130, 'stone_hit@1.1'], ['snd', 260, 'stone_hit@.7+ice_hit'], ['snd', 400, 'stone_hit*.8@1.2']]),
+    pa_master_prashchi=dict(w=340, shot=dict(pic='goldstone', trail='ffd45a', fast=1.5, flat=1), k=[['fx', 0, 'star_gold'], ['act', 0], ['fling', 0, 'nudge', 300], ['fx', 620, 'star_gold'], ['fx', 630, 'shards_gold'], ['wave', 640, 'wave_gold'], ['quake', 620, 14], ['snd', 0, 'gold_hit*.8@1.3'], ['snd', 620, 'gold_heavy@.8+stone_hit@.7']]))

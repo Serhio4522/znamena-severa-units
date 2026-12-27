@@ -280,11 +280,16 @@ ICONS.update(bite=scaled(bite, .84), howl=howl, tusks=tusks, horns=scaled(horns,
 
 def build():
     from PIL import Image
+    import sys; sys.path[:0] = [str(ART / 'hero')]; import heroicons; ICONS.update(heroicons.ICONS)      # свои значки способностей героев
     sh = Image.new('RGBA', (C * len(ICONS), C))
-    for i, f in enumerate(ICONS.values()):
+    def pic(f, k=1.):
         a = Art(); a.layers.clear(); a.order.clear(); a.nofolk = 0; a.use('fx')
-        with a.at(0, 0): f(a)
-        im = a.compose(); b = im.getbbox(); w, h = b[2] - b[0], b[3] - b[1]; q = im.crop(b)
+        with a.at(0, 0, 0, k): f(a)
+        im = a.compose(); return im.crop(im.getbbox())
+    for i, (n, f) in enumerate(ICONS.items()):
+        q = pic(f); k = 1.
+        while n.startswith('h_') and max(q.size) > C and k > .6: k -= .04; q = pic(f, k)      # значок героя ужимается в клетку целиком
+        w, h = q.size
         if w > C or h > C: print('великоват', list(ICONS)[i], w, h); q = q.crop((max(0, (w - C) // 2), max(0, (h - C) // 2), min(w, (w + C) // 2), min(h, (h + C) // 2)))
         sh.paste(q, (i * C + (C - q.width) // 2, (C - q.height) // 2))
     d = ART / 'icons'; d.mkdir(exist_ok=True); sh.save(d / 'icons.png', optimize=True); (d / 'icons.json').write_text(json.dumps({n: i for i, n in enumerate(ICONS)}), encoding='utf8'); print('значков', len(ICONS)); return sh

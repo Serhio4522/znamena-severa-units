@@ -2,7 +2,7 @@
 import math, sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-import fire
+import fire, rig
 from engine import Fighter, SH, SO, loosebone
 from kit import d, M, INK
 from units import skirt, belt, cape, pads, chain, feather, burst, ring, crown
@@ -13,6 +13,17 @@ K = INK
 
 # ------------------------------------------------------------------ детали
 def legs(a, p, mat='bone', boot=None, wide=6, w=3.4, plate=None):
+    F = getattr(p, 'feet', None)
+    if F:                                                          # крит и второй удар: ступни заданы, колено гнётся вперёд
+        for k, (x, y, q) in zip((-1, 1), F):
+            hx, hy = 30 + k * (wide - 1.6), 47 + p.bob; u, v = d(q); ax, ay = x + 2 * u, y - 2; L = 7.4; D = math.hypot(ax - hx, ay - hy) or 1
+            z = math.sqrt(max(0, L * L - D * D / 4)); kx, ky = (hx + ax) / 2 + (ay - hy) / D * z, (hy + ay) / 2 - (ax - hx) / D * z
+            a.L(mat, w, hx, hy, kx, ky, vol=1); a.L(mat, w * .86, kx, ky, x, y - 1, vol=1); a.E(mat, kx, ky, w * .62, w * .62, vol=1)
+            if plate: a.S(plate, kx - 3, ky - 1.6, kx, ky - 3.4, kx + 3, ky - 1.6, x + 3, y - 1.6, x - 3, y - 1.6, vol=1)
+            with a.at(x, y, q):
+                if boot: a.S(boot, -4, -5, 3, -5, 4, -2, 8, -1, 8.5, 2, -4, 2, vol=2)
+                else: a.S(mat, -3, -2, 2, -3, 5, -1, 8, .6, 7.6, 2, -3.4, 2, vol=1); a.tone(mat, 1, 4, 1, 6, 1)
+        return
     for k in (-1, 1):
         s = p.stride * k; x = 30 + k * wide + s * 9; y = 58 - max(0, p.lift * k) * 5 * (p.pose == 'walk')
         kx, ky = 30 + k * (wide - .4) + s * 3, 52.6
@@ -96,6 +107,15 @@ class Bones(Fighter):
     arm = 'bone'; aw = 7.4
     def palm(self, a): handbones(a, self.glove) if self.glove == self.bonemat else Fighter.palm(self, a)
     def legs(self, a, p): legs(a, p, self.bonemat)
+
+
+def hoodrim(a, p, mat, trim=None, s=1., y=0):
+    """край капюшона поверх черепа: закрывает темя, лоб и виски, под ним на кость ложится тень"""
+    with a.at(31, 22 + y, 0, s), a.at(-31, -22):
+        a.S(K, 17.4, 36, 17, 26, 19.4, 18.4, 25, 14.6, 31.6, 13.6, 39, 14.8, 44, 19, 45.8, 27, 45, 36, 42.6, 28, 41, 21.6, 37.4, 17.8, 31.6, 16.4, 26, 17.6, 22, 21.6, 20, 28, vol=0, ink=False)
+        a.P(mat, 13, 39, 11.8, 30, 12.4, 20, 16, 11, 22.6, 5, 31, 2.4, 39.6, 4.2, 46.4, 10.4, 50, 20, 50.2, 30, 49, 39, 45.4, 37, 46, 28, 44, 19.6, 39, 15, 31.6, 12.4, 25, 14.6, 19.4, 19, 17.2, 27, 17.6, 37, vol=4)
+        a.l(mat, 1, 1.2, 31.6, 4, 31.6, 11.6); a.l(mat, 1, 1.1, 21.6, 8.6, 18.4, 15.6); a.l(mat, 1, 1.1, 42, 8.4, 45.4, 16)
+        if trim: a.l(trim, 3, 1.5, 18, 36, 17.8, 27, 20, 19.6, 25.2, 15.2, 31.6, 13, 38.8, 15.6, 43.4, 20, 45.4, 28, 44.8, 36)
 
 
 # ================================================================== тир 0
@@ -196,9 +216,9 @@ def skullshield(a, s, mat, eye, p, trim=None):
 
 class KostyanoyStrazh(Bones):
     id, name, tier, skill = 'kostyanoy_strazh', 'Костяной страж', 3, 'Стена костей'
-    size = .97; aw = 8.6; kind = 'thrust'; wlen = 27; smear = 'teal'; hand = (47, 42); wa = 6; off = (13, 41); sleeve = 'dbone'; glove = 'bone'
+    size = .97; aw = 8.6; tall = True; kind = 'thrust'; wlen = 42; smear = 'teal'; hand = (48, 42); wa = 7; off = (13, 41); sleeve = 'dbone'; glove = 'bone'
     cast = dict(hand=(49, 34), wa=0, off=(11, 40), lean=0, bob=1)
-    look = 'Стена на двух ногах: ростовой щит из рёбер и позвонков, копьё из хребта, шлем с костяным гребнем.'
+    look = 'Стена на двух ногах: ростовой щит из рёбер и позвонков, длинное копьё из хребта с костяным наконечником и клыками по бокам, шлем с костяным гребнем.'
 
     def legs(self, a, p): legs(a, p, 'bone', w=4.4, plate='dbone', wide=6.4)
     def back(self, a, p): tatter(a, p, 'teal', 17, 57)
@@ -212,9 +232,12 @@ class KostyanoyStrazh(Bones):
         for k, x in ((0, 18), (1, 41)): a.P('dbone', x, 17, x + 4, 17, x + 4 - k * 1, 30, x + 1, 32, vol=2)
     def offhand(self, a, p): bonewall(a, 1)
     def weapon(self, a, p):
-        a.L('obone', 3, 0, 17, 0, -18, vol=1)
-        for y in range(-16, 16, 5): a.L('bone', 2, -2, y, 2, y, vol=0)
-        a.P('bone', 0, -29, 4, -20, 2, -15, -2, -15, -4, -20, vol=2); a.l('teal', 3, 1.2, 0, -25, 0, -18)
+        a.L('obone', 3.4, 0, 17, 0, -26, vol=1); a.P('dbone', -2.4, 16, 2.4, 16, 0, 22, vol=1)
+        for y in range(-20, 16, 6): a.L('bone', 2.6, -2.6, y - .8, 0, y, 2.6, y - .8, vol=0)
+        a.P('teal', -2, -20, -9 - p.sway, -15, -7 - p.sway, -12, -11 - p.sway, -7, -5 - p.sway, -9, -1, -15, vol=1)
+        for k in (-1, 1): a.S('bone', k * 1.4, -25, k * 6, -26, k * 10, -32, k * 9.4, -38, k * 7, -32, k * 3, -30, vol=1)
+        a.P('bone', 0, -53, 5.4, -42, 4.4, -34, 2.4, -27, -2.4, -27, -4.4, -34, -5.4, -42, vol=3); a.l('bone', 4, 1.2, -1.4, -48, -3.6, -41); a.l('teal', 3, 1.6, 0, -47, 0, -32)
+        a.S('bone', -4.4, -25, -3.6, -29, 0, -30.4, 3.6, -29, 4.4, -25, 2.4, -21.6, -2.4, -21.6, vol=2); [a.E(K, k * 1.9, -25.6, 1.3, 1.4, vol=0, ink=False) for k in (-1, 1)]; [a.tone('teal', 4, k * 1.9 - .5, -26) for k in (-1, 1)]
     def fx(self, a, p):
         h = min(1, p.f / 3) if p.f < 7 else 1 - (p.f - 6) * .4              # из земли встаёт стена, стрелы ломаются
         for i in range(3):
@@ -242,9 +265,9 @@ def bonewall(a, s, mat='bone', frame_='dbone', glow=None):
 
 class VechnyStrazh(Bones):
     id, name, tier, skill = 'vechny_strazh', 'Вечный страж', 4, 'Несокрушимые кости'
-    size = .97; aw = 9; wlen = 27; swidth = 13; smear = 'aqua'; hand = (49, 41); wa = 8; off = (12, 40); glove = 'gold'; cuff = 'gold'; sleeve = 'dbone'
+    size = .97; aw = 9; tall = True; kind = 'thrust'; drive = 2; wlen = 45; swidth = 13; smear = 'aqua'; hand = (49, 42); wa = 7; off = (12, 40); glove = 'gold'; cuff = 'gold'; sleeve = 'dbone'
     cast = dict(hand=(49, 41), wa=8, off=(12, 40), lean=0, bob=0)
-    look = 'Древний царь-страж: золотой венец, бирюзовый огонь в груди и глазах, щит с рунами, молот-гробница. Рассыпается и встаёт снова.'
+    look = 'Древний царь-страж: золотой венец, бирюзовый огонь в груди и глазах, щит с рунами, длинное царское копьё с наконечником из драконьего клыка. Рассыпается и встаёт снова.'
 
     def tweak(self, k):                                             # рассыпается и собирается
         k['crumb'] = (0, .15, .55, 1, 1, .95, .6, .25, 0, 0)[k['f']]; k['bob'] = 0; k['lean'] = 0; k['off'] = self.off; k['hand'] = self.hand; k['wa'] = self.wa
@@ -261,9 +284,12 @@ class VechnyStrazh(Bones):
         for k, x in ((0, 16.4), (1, 41.6)): a.P('gold', x, 19, x + 4.4, 19, x + 3.4 - k, 32, x + 1, 33, vol=2)
     def offhand(self, a, p): bonewall(a, 1.04, 'bone', 'gold', 'aqua')
     def weapon(self, a, p):
-        a.L('dbone', 4, 0, 14, 0, -14, vol=1); a.gem('aqua', 0, 15, 2)
-        a.P('gold', -10, -26, 10, -26, 11.4, -23, 11.4, -15, 10, -12, -10, -12, -11.4, -15, -11.4, -23, vol=3); a.P('dbone', -8, -24, 8, -24, 8, -14, -8, -14, vol=2)
-        a.S('bone', -4, -21, 0, -23.4, 4, -21, 3, -16.4, 0, -14.6, -3, -16.4, vol=1); a.tone('aqua', 4, -2, -20, 1, -20); a.l('aqua', 3, 1.2, -7, -23, -7, -15); a.l('aqua', 3, 1.2, 7, -23, 7, -15)
+        with a.at(0, (4, 9, 10, 10, 10, 10, 5, 0)[min(7, p.f)] if p.pose == 'attack' else 0): self.spear(a)      # в выпаде держит копьё ближе к середине
+    def spear(self, a):
+        a.L('dbone', 3.6, 0, 17, 0, -30, vol=1); [a.L('gold', 2.4, -2.2, y, 2.2, y - 1, vol=1) for y in (13, 7, -9, -16, -23)]; a.P('gold', -2, 17, 2, 17, 0, 23, vol=1)
+        a.P('bone', -2.4, -30, -6, -36, -4.4, -43, 0, -56, 4.4, -43, 6, -36, 2.4, -30, vol=2); a.l('white', 4, 1.4, -4.6, -37, -3.4, -43, 0, -53); a.L('aqua', 2, 0, -33, 0, -48, vol=0); a.l('aqua', 4, 1, 0, -36, 0, -46)
+        [a.S('gold', k * 1.4, -28, k * 6, -28.6, k * 9.4, -33, k * 9, -39, k * 6.6, -33.6, k * 1.4, -32.4, vol=1) for k in (-1, 1)]
+        a.P('gold', -3.4, -25, 3.4, -25, 4, -31, -4, -31, vol=1); a.gem('aqua', 0, -28.4, 1.9)
     def headfire(self, a, p, k=1): flames(a, 31.4, 6, 1.3 * k, 'aqua', p.t, 7)
     def fx(self, a, p):
         ring(a, 30, 59, 10 + p.f * 3, 3 + p.f * .5, 'aqua', 3, 1.8)
@@ -275,9 +301,9 @@ class VechnyStrazh(Bones):
 # ================================================================== рыцари смерти
 class RytsarSmerti(Bones):
     id, name, tier, skill = 'rytsar_smerti', 'Рыцарь смерти', 3, 'Ужас'; folk = True
-    size = .97; arm = 'sleeve'; aw = 8; wlen = 31; swidth = 11; smear = 'ruby'; hand = (48, 41); wa = 10; off = (13.5, 51); offfree = True; sleeve = 'black'; cuff = 'wine'; glove = 'black'
+    size = .97; arm = 'sleeve'; aw = 8; tall = True; wlen = 50; swidth = 18; smear = 'ruby'; hand = (50, 37); wa = -61; off = (14, 43); sleeve = 'black'; cuff = 'wine'; glove = 'black'
     cast = dict(hand=(50, 28), wa=-2, off=(8, 34), lean=-2, bob=-1)
-    look = 'Чёрные латы, глухой шлем с рогами, багровый плащ. Двуручный рунный меч, от взгляда бегут новобранцы.'
+    look = 'Чёрные латы, глухой шлем с рогами, багровый плащ. Огромный чёрный палаш с багровой жилой лежит на плече. От взгляда бегут новобранцы.'
 
     def legs(self, a, p): legs(a, p, 'black', 'black', w=6, plate='black')
     def back(self, a, p): tatter(a, p, 'wine', 19, 58, trim='ruby', n=6)
@@ -295,11 +321,9 @@ class RytsarSmerti(Bones):
             for x, k in ((25, 1), (37, -1)): a.flat('ruby', 3, x, 22 + (k < 0), x + 4.4, 22.4 + (k > 0) * .8, x + 4, 24.8, x + .6, 24.6); a.tone('white', 4, x + 2, 23)
         a.l('black', 4, 1.2, 31, 5, 32, 19); a.L('steel', 2, 20, 19, 32, 21.6, 44.6, 18, vol=1)
         for x in (24, 27.6, 38, 41): a.l('black', 0, 1, x, 29, x, 33)
+    def keys(self, way, th): import folk; return folk.cleaved(self, way)
     def weapon(self, a, p):
-        a.L('wine', 3.4, 0, 11, 0, -4, vol=1); a.gem('ruby', 0, 12.4, 2.4)
-        a.P('black', -3.8, -5, 3.8, -5, 4.4, -24, 0, -32, -4.4, -24, vol=2); a.l('steel', 3, 1.2, -3.4, -7, -3.8, -24, 0, -31); a.l('steel', 2, 1.2, 3.4, -7, 3.8, -24, 0, -31)
-        for y in (-9, -14, -19, -24): a.l('ruby', 3, 1.4, -1, y, 1, y - 2)
-        a.S('steel', -9, -7.6, -6, -3, 0, -4.6, 6, -3, 9, -7.6, 5, -5.6, 0, -7, -5, -5.6, vol=1)
+        import folk; folk.greatsword(a, p, self, 53, 3.5, 'black', 'bone', 'ruby', 'ruby')
     def fx(self, a, p):
         h = 1 if p.f < 8 else .6
         for r in (16, 26, 36):
@@ -344,11 +368,11 @@ class PovelitelUzhasa(Bones):
         chain(a, 21, 47, 30, 53, 'silver'); chain(a, 41, 47, 34, 53, 'silver'); bonepads(a, 'dbone', 1.25, 2)
     def head(self, a, p):
         a.S('dusk', 13, 35, 14, 18, 22, 8, 41, 8, 47, 18, 47, 33, 40, 38, 21, 38, vol=3)
-        skull(a, p, 'viol', 'bone', 1.02)
+        skull(a, p, 'viol', 'bone', 1.02); hoodrim(a, p, 'dusk', 'viol')
         a.P('black', 16.6, 18, 13, 4, 20, 9.6, 21.4, -1, 27, 8, 31.6, -3.4, 36, 8, 42, 0, 43, 9.6, 50, 3.4, 46, 17, 39, 14.6, 31, 14, 23, 15.6, vol=2)
         a.l('viol', 3, 1.4, 18, 16.4, 24, 13.6, 32, 12.2, 44, 14.6); a.gem('viol', 32, 9, 2.6)
     def offhand(self, a, p):
-        g = 1 + .5 * p.charge; self.palm(a); flames(a, 0, -4, .9 * g, 'viol', p.t, 4); a.E('white', 0, -7 * g, 2 * g, 2 * g, vol=0, ink=False); a.tone(K, 0, -1, -8 * g, 1, -8 * g)
+        g = 1 + .5 * p.charge; fire.fire(a, 0, 0, 14 * g, 20 * g, p.t, 'viol', 1, arch=.8, cup=True); a.S('white', -2.6 * g, -7 * g, 0, -10 * g, 2.6 * g, -7 * g, 1.6 * g, -4 * g, -1.6 * g, -4 * g, vol=0, ink=False); [a.tone(K, 0, k, -7 * g) for k in (-1, 1)]; self.palm(a)
     def weapon(self, a, p):
         a.L('black', 3.6, 0, 18, 0, -26, vol=1)
         for y in (-18, -8, 8, 14): a.L('bone', 2, -2, y, 2, y, vol=0)
@@ -387,7 +411,7 @@ class SkeletLuchnik(BoneBow):
     def back(self, a, p): tatter(a, p, 'rag', 12, 50, n=4); quiver(a, 14, 35, -22 + p.sway, 'leath', 'rust', ('rag', 'bone', 'rag'), .95)
     def body(self, a, p): ribs(a, p); a.l('leath', 1, 2.6, 21, 34, 40, 45); belt(a, 47, 9.6, 'leath', 'rust'); a.P('rag', 24, 48, 38, 48, 36 + p.sway, 55, 33 + p.sway, 52, 28 + p.sway, 56, 24, 53, vol=1)
     def head(self, a, p):
-        a.S('rag', 14, 33, 14, 19, 20, 9, 30, 5, 40, 8, 45, 18, 45, 30, 40, 35, 22, 36, vol=3); a.S('rag', 18, 12, 11, 9, 6, 13, 9, 17, 16, 18, vol=1); skull(a, p, 'slime', big=.88); a.S('rag', 17, 21, 20, 10, 31, 5, 41, 9, 45, 19, 40, 14, 31, 11.4, 23, 14, vol=2)
+        a.S('rag', 14, 33, 14, 19, 20, 9, 30, 5, 40, 8, 45, 18, 45, 30, 40, 35, 22, 36, vol=3); a.S('rag', 18, 12, 11, 9, 6, 13, 9, 17, 16, 18, vol=1); skull(a, p, 'slime', big=.94); hoodrim(a, p, 'rag', None, .94, .6)
     def weapon(self, a, p): bow(a, p, 20, 8, 'bone', 3.2, 2, 'leath')
     def fx(self, a, p):
         if p.f <= 4: a.E('slime', *mz(p, 5), 1 + p.f * .7, 1 + p.f * .7, ink=False, vol=1)
@@ -516,7 +540,7 @@ class ChumnoyStrelok(BoneBow):
         s = p.sway; chain(a, 24, 48, 22 + s, 53); a.S('dgold', 19 + s, 53, 25 + s, 53, 26 + s, 57, 22 + s, 60, 18 + s, 57, vol=2); a.tone('slime', 4, 21 + s, 56, 23 + s, 56)
         shroom(a, 42, 32, 25, 1.1); shroom(a, 38, 31, 5, .8)
     def head(self, a, p):
-        hoodback(a, 'rag', False); skull(a, p, 'slime', 'obone', .92, crack=True)
+        hoodback(a, 'rag', False); skull(a, p, 'slime', 'obone', .96, crack=True); hoodrim(a, p, 'rag', None, .96)
         a.S('rag', 14, 24, 17, 11, 29, 4.6, 41, 8, 46, 21, 41, 15, 31, 12, 22, 15.6, 18, 27, vol=2)
         a.S('slime', 22, 13, 30, 9, 40, 11, 41, 15, 38.6, 14.6, 37, 19, 35, 14, 31, 13.4, 29, 18, 27, 14.4, vol=2)              # слизь стекает
         shroom(a, 21, 9, -30, 1); shroom(a, 27, 5.4, -8, .8)
@@ -598,8 +622,31 @@ class VestnikChumy(BoneBow):
 # ================================================================== груды и големы
 class Golem(Bones):
     kind = 'punch'; dies = 'crumble'; smear = 'bone'; wa = 0; cast = dict(hand=(50, 20), off=(9, 22), lean=0, bob=-2, wa=0)
-    fs = 1
+    fs = 1; blow = 'fist'      # fist: одной рукой опёрся о землю, другой бьёт сверху. both: обе в замок над головой. spikes: удар в землю, и под врагом лезут клыки
     def palm(self, a): bigfist(a, self.fs, self.glove)
+    def keys(self, way, th):
+        """обычный удар без перебора руками: каждая рука остаётся на своей стороне"""
+        fx, fy = d(th); r = rig.rest(self); up = fy < -.3; W = self.sh[0] - 41; s = 1 if fx > 0 else -1; both = self.blow == 'both'
+        T = {'side': (62 + W, 46), 'up': (49 + W, 8), 'down': (49 + W, 60), 'upl': (24, 6), 'downl': (31, 60)}[way]
+        w0, w1, w2 = ((50 + W, 30), (43 + W, 4), (38 + W, -4)) if not up else ((49 + W, 50), (45 + W, 57), (42 + W, 58))
+        L = lambda h, j: (h[0] - 13 - W, h[1] + (3 if up else -1)) if both else (self.off[0] - 3, 56) if j < 6 and not up else (self.off[0] - 2, self.off[1] + 2)
+        ax, ay = (40 + W, 32); an = lambda h: math.degrees(math.atan2(h[0] - ax, ay - h[1])); q0, q1 = an(w2), an(T)
+        while s * (q1 - q0) < 0 and not up: q1 += 360 * s
+        def P(h, j, **k): return dict(r, **{**dict(hand=h, off=L(h, j), wa=0, pose='attack', smear=None, away=h[1] < 26), **k})
+        A = [(self.smear, ax, ay, math.dist((ax, ay), T) + 6, q0 + (q1 - q0) * .25, q1, 13)]; m = (ax + d(q0 + (q1 - q0) * .5)[0] * 27, ay + d(q0 + (q1 - q0) * .5)[1] * 27)
+        k = (lambda j: dict(extra=self.teeth(way, th, j))) if self.blow == 'spikes' else lambda j: {}
+        out = [P(w0, 0, lean=-3 * s, bob=1), P(w1, 1, lean=-8 * s, bob=0 if not up else 4, dx=-2 * s), P(w2, 2, lean=-11 * s, bob=-1 if not up else 5, dx=-3 * s, dy=-3 if both and not up else 0, charge=.7), P(m, 3, lean=3 * s, dx=3 * s, dy=-5 if both else -2),
+               P(T, 4, lean=(14 if way == 'side' else 6) * s, dx=7 * s * abs(fx) + 2 * s, dy=4 * fy * (not up) - 4 * up, bob=5 if not up else -1, mouth=1, arcs=A, **k(4)), P((T[0], T[1] + (2 if not up else 0)), 5, lean=(13 if way == 'side' else 5) * s, dx=6 * s * abs(fx) + 2 * s, dy=3 * fy * (not up) - 3 * up, bob=5 if not up else -1, mouth=1, **k(5)),
+               P(((T[0] + self.hand[0]) / 2, (T[1] + self.hand[1]) / 2), 6, lean=4 * s, dx=2 * s, bob=2, away=False, **k(6)), dict(r, pose='attack')]
+        return out
+    def teeth(self, way, th, j):
+        fx, fy = d(th); h = {4: .75, 5: 1, 6: .45}[j]
+        def f(a, p, u):
+            a.use('fx')
+            for i in range(4):
+                x, y = 34 + fx * (30 + i * 11) + (i % 2 - .5) * 6 * abs(fy), 60 + fy * (22 + i * 9) * (1 if fy > 0 else .8); H = (12 + 5 * i) * h; w = 4 + i * .8
+                a.S('dfur', x - w - 2, y + 2, x, y - 2, x + w + 2, y + 2, vol=0); a.P('bone', x - w, y + 1, x + w, y + 1, x + 2 + i, y - H, vol=2); a.l(self.smear, 3, 1.4, x - w + 1.4, y - 1, x + 1 + i, y - H + 3)
+        return f
 
 
 def bigfist(a, s, mat='bone', spike=None):
@@ -669,7 +716,7 @@ class KostyanoyGolem(Golem):
 
 class KostyanoyKoloss(Golem):
     id, name, tier, skill = 'kostyanoy_koloss', 'Костяной колосс', 3, 'Топот колосса'; folk = True
-    size = .97; aw = 12.6; hand = (51, 44); off = (9, 45); sh = (44, 34); so = (16, 34); reach = 12; wlen = 9; fs = 1.35; glove = 'dbone'; smear = 'flame'
+    size = .97; aw = 12.6; hand = (51, 44); off = (9, 45); sh = (44, 34); so = (16, 34); reach = 12; wlen = 9; fs = 1.35; glove = 'dbone'; smear = 'flame'; blow = 'both'
     look = 'Сгорбленная гора костей с бычьими рогами. В рёбрах горит огонь, кулаки обиты чужими черепами.'
     cast = dict(hand=(51, 30), off=(9, 30), lean=0, bob=-2, wa=0)
 
@@ -706,7 +753,7 @@ def quake(a, q, s, mat):
 
 class KostyanoyTitan(Golem):
     id, name, tier, skill = 'kostyanoy_titan', 'Костяной титан', 4, 'Землетрясение'
-    size = .97; aw = 14; hand = (52, 45); off = (9, 46); sh = (47, 29); so = (13, 29); reach = 12; wlen = 10; fs = 1.5; glove = 'dbone'; smear = 'viol'; sleeve = 'dbone'; cuff = 'gold'
+    size = .97; aw = 14; hand = (52, 45); off = (9, 46); sh = (47, 29); so = (13, 29); reach = 12; wlen = 10; fs = 1.5; glove = 'dbone'; smear = 'viol'; blow = 'spikes'; sleeve = 'dbone'; cuff = 'gold'
     look = 'Титан из целого кладбища: корона из клыков, драконий череп, фиолетовое сердце. От его шага трескается земля.'
     tweak = KostyanoyKoloss.tweak
 
