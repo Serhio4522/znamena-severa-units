@@ -34,16 +34,16 @@ static func word(k: float) -> String:
 func eye() -> float:
 	return 170.0 if S.night() else 260.0
 ## что сделает отряд, когда увидит героя
-func want(l: Array) -> String:
+func want(l: Array, bar := HUNT) -> String:
 	var mine: float = S.power(S.alive())
 	if mine <= 0:
 		return ""
 	var k: float = S.power(l) / mine
-	return "hunt" if k >= HUNT else "flee" if k < FLEE else ""
+	return "hunt" if k >= bar else "flee" if k < FLEE else ""
 func will(e: Dictionary) -> String:
-	var m := want(e.army)
-	if m == "flee" and (e.has("k") and (S.FOES[e.k].get("boss") or walls(e)) or beast(e.army)):
-		return ""  # барон, хозяин замка и звери у логова не бегают
+	var m := want(e.army, 1.12 if e.has("k") else HUNT)  # злодей нападает, как только он сильнее
+	if m == "flee" and (e.has("k") and (e.get("boss") or walls(e)) or beast(e.army)):
+		return ""  # главный злодей, хозяин замка и звери у логова не бегают
 	return m
 func walls(e: Dictionary) -> bool:
 	var i: int = S.foe_home(e)

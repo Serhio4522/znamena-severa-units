@@ -74,21 +74,32 @@ const LIST := {
 	hero_skelet = {n = "Две зарубки", w = 260, size = 0.85, k = [["fx", 0, "cross_steel"], ["fx", 90, "star_soul"], ["fling", 0, "nudge", 360], ["snd", 0, "sword_clash@.7"]]},
 }
 
+static var more := {}
+## все критические удары: свои и те, что пришли со страницы «Тест способностей» (data/crits.json)
+static func all() -> Dictionary:
+	if more.is_empty():
+		more = LIST.merged(D.js("crits.json"), true)
+	return more
 ## hero_mag_2 — тот же герой с другой способностью
 static func key(id: String) -> String:
 	return id.left(id.rfind("_")) if id.begins_with("hero_") and id.right(1).is_valid_int() else id
 
 static func can(b: Battle, e: Battle.F, A: Dictionary) -> bool:
-	return LIST.has(key(e.id)) and (A.is_empty() or A.R.get("strike", 0) and not A.has("area") and A.aim != "around")
+	return all().has(key(e.id)) and (A.is_empty() or A.R.get("strike", 0) and not A.has("area") and A.aim != "around")
 
 ## что происходит в миг удара T по цели q
 static func go(b: Battle, e: Battle.F, q: Battle.F, T: float) -> void:
-	var P: Dictionary = LIST[key(e.id)]
+	var P: Dictionary = all()[key(e.id)]
+	var taped: bool = P.k.size() > 0 and P.k[0][0] == "rec"  # всё, что видно, уже записано
+	if taped:
+		Hero.play(b, "crit:" + key(e.id), e, b.xy(q.c) - b.xy(e.c), T)
 	b.float_(q, "Критический удар", D.GOLD)
 	b.floats[-1].big = 1
 	b.floats[-1].t = maxf(b.clk, T - 60)
 	var mid: Vector2 = b.xy(q.c) - Vector2(0, 26)
 	for z in P.k:
+		if taped and not z[0] in ["snd", "quake", "fling", "burn", "more"]:
+			continue
 		var t: float = maxf(b.clk, T + z[1])
 		match z[0]:
 			"fx", "loop", "wave":

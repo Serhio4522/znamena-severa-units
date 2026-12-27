@@ -34,6 +34,21 @@ static func _count(b: Battle, e: Battle.F, A: Dictionary, q: Battle.F, c: Vector
 	var out := {}
 	var use := not A.is_empty()
 	var R: Dictionary = A.R if use else Battle.PLAIN
+	if use and R.has("pw"):  # способности главных героев считают себя сами
+		if c != e.c:
+			e.ran += b.path(b.way, c).size()
+			e.c = c
+			b.settle()
+		b.pay(e, A)
+		e.line = 0
+		for z in Hero.hits(b, e, A, e.c, q, t):
+			var r: Array = b.calc(e, z[0], {x = z[1], area = 1}.merged(z[2]))
+			var x: Dictionary = out.get_or_add(z[0], {lo = 0, hi = 0, why = "", miss = 0.0})
+			x.lo += r[0]
+			x.hi += r[1]
+			x.sure = x.lo >= z[0].hp
+			x.may = x.hi >= z[0].hp
+		return out
 	if use and (A.has("trap") or A.has("wall") or b.on_self(A) and A.aim != "around"):
 		return out
 	if c != e.c:

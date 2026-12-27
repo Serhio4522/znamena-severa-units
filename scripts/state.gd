@@ -5,10 +5,10 @@ var SAVE := "user://pohod.json"
 var SETS := "user://settings.json"
 const POTIONS := {heal = ["Зелье лечения", "Возвращает бойцу 60% ОЗ.", 25, "potion_heal"], might = ["Зелье силы", "+25% атаки бойцу в следующем бою.", 40, "potion_might"], rise = ["Зелье воскрешения", "Поднимает павшего бойца. Работает только вне боя.", 45, "potion_rise"]}
 const FOES := [
-	{name = "Чёрный барон", short = "Барон", tint = Color(1.25, 0.62, 0.6), col = Color("e0604e"), boss = 1, army = ["ce_paladin", "op_sotnik", "ce_rytsar_ordena", "ce_rytsar_ordena", "ce_rytsar_ordena", "op_gvardeets", "op_gvardeets", "ce_tselitel"]},
-	{name = "Чёрный лучник", short = "Лучник", tint = Color(0.62, 0.62, 0.78), col = Color("8a8aa8"), army = ["snayper", "lesnoy_strelok", "lesnoy_strelok", "op_alebardist", "op_alebardist", "op_kopeyshchik"]},
-	{name = "Зелёный колдун", short = "Колдун", tint = Color(0.66, 1.2, 0.66), col = Color("6fc46a"), army = ["piromant", "stuzhnik", "stuzhnik", "shaman", "op_strazhnik", "op_strazhnik", "op_strazhnik"]},
-	{name = "Лиловый скелет", short = "Скелет", tint = Color(1.0, 0.68, 1.3), col = Color("b98cf0"), army = ["rytsar_smerti", "kostyanoy_latnik", "kostyanoy_latnik", "kostyanoy_latnik", "kostyanoy_strelok", "kostyanoy_strelok"]}]
+	{base = "hero_paladin", name = "Паладин", tint = Color(0.99, 0.9, 0.9), col = Color("e0604e"), army = ["hero_paladin_vershitel", "op_sotnik", "ce_rytsar_ordena", "ce_rytsar_ordena", "ce_rytsar_ordena", "op_gvardeets", "ce_tselitel"]},
+	{base = "hero_luchnik", name = "Лучник", tint = Color(0.9, 0.95, 0.99), col = Color("8a8aa8"), army = ["hero_luchnik_skorostrel", "snayper", "lesnoy_strelok", "lesnoy_strelok", "op_alebardist", "op_alebardist", "op_kopeyshchik"]},
+	{base = "hero_mag", name = "Маг", tint = Color(0.92, 0.99, 0.92), col = Color("6fc46a"), army = ["hero_mag_kamen", "piromant", "stuzhnik", "stuzhnik", "shaman", "op_strazhnik", "op_strazhnik", "op_strazhnik"]},
+	{base = "hero_skelet", name = "Скелет", tint = Color(0.96, 0.9, 0.99), col = Color("b98cf0"), army = ["hero_skelet_sklep", "kostyanoy_latnik", "kostyanoy_latnik", "kostyanoy_latnik", "kostyanoy_strelok", "kostyanoy_strelok"]}]
 const HIRE := {castle = ["luchnik", "op_opolchenets", "kr_kuznets"], town = ["op_opolchenets", "kupets", "shut_ulichnyy", "kr_kuznets"], village = ["kr_krestyanin", "pa_pastukh", "ce_poslushnik", "oborvanets"], church = ["ce_poslushnik", "ce_lekar", "ce_khramovnik"], tavern = ["shut_ulichnyy", "kupets", "ub_nayomnik"], camp = ["ub_nayomnik", "op_kopeyshchik", "pa_kochevnik", "oborvanets"], hut = ["uchenik_kolduna", "ogonyok"], graves = []}
 const INCOME := {castle = 30, mine = 20, town = 12, mill = 8, field = 6, village = 5}
 const TAKE := ["castle", "town", "village", "church", "tavern", "camp", "tower", "gate", "mine", "mill", "field"]  # после победы место становится вашим
@@ -17,6 +17,7 @@ const Chase := preload("res://scripts/chase.gd")
 const Items := preload("res://scripts/items.gd")
 const Names := preload("res://scripts/names.gd")
 const Lair := preload("res://scripts/lair.gd")
+const Lord := preload("res://scripts/villain.gd")
 const Mind := preload("res://scripts/mind.gd")
 const TRICK := {castle = 0.8, gate = 0.7, town = 0.6, camp = 0.6, tower = 0.45, village = 0.4, church = 0.3, dungeon = 0.4}  # как часто охрана места умеет приём вдвоём (scripts/mind.gd)
 static var TRICK_ON := true  # проверки выключают
@@ -226,6 +227,16 @@ func load_game() -> bool:
 			g.bag[k] = int(g.bag[k])
 		else:
 			g.bag.erase(k)
+	for f in g.squad:  # раньше герой рос без ветки: теперь выбирает её с начала, опыт за пройденное возвращается
+		if f.id.begins_with("hero_") and f.id.right(1).is_valid_int():
+			var n := int(f.id.right(1))
+			f.id = f.id.left(f.id.rfind("_"))
+			var c: String = f.id
+			for i in n:
+				f.xp += need(c)
+				c = D.kids_of(c)[0] if D.kids_of(c).size() else c
+			f.max = D.units[f.id].hp
+			f.hp = mini(f.hp, f.max)
 	for f in g.squad:  # раньше можно было надеть три щита: лишнее уходит в сумку
 		var c: Variant = f.id  # старый поход: всё, чем боец уже был
 		while c and D.units.has(c):
@@ -259,6 +270,7 @@ func load_game() -> bool:
 	if not g.has("at"):
 		_from_old()
 	Lair.mend(self)
+	Lord.mend()
 	for v in g.foes:
 		unstack(v)
 	chase = Chase.new()
@@ -316,12 +328,12 @@ func fresh(hero: String, creative := false, seed := 0) -> void:
 	var far: Array = range(map.nodes.size()).filter(func(i): return i != map.boss and map.nodes[i].r <= 3 and map.nodes[i].kind in ["castle", "gate", "cross", "tower", "mine", "camp", "town"])
 	far.shuffle()
 	spots.append_array(far.slice(0, 3))
-	for k in FOES.size():
-		if k >= spots.size():
-			break
-		g.foes.append({k = k, node = spots[k], next = -1, pos = 0.0, at = [], mode = "", army = FOES[k].army.duplicate(), alive = true, wait = 0.6 + k * 0.4})
-		if map.nodes[spots[k]].kind in INCOME:
-			g.places[spots[k]].owner = k + 2
+	var lords: Array = range(FOES.size()).filter(func(k): return k != Lord.mine())  # злодеи — герои, которых игрок не выбрал
+	lords.shuffle()
+	for i in mini(3, mini(lords.size(), spots.size())):
+		g.foes.append(Lord.make(lords[i], spots[i], i == 0, 0.3 + i * 0.25))
+		if map.nodes[spots[i]].kind in INCOME:
+			g.places[spots[i]].owner = lords[i] + 2
 	add_bands(true)
 	scout(g.node)
 	log_.clear()
@@ -1070,22 +1082,17 @@ func new_day() -> void:
 		if f.hp > 0:
 			f.hp = mini(f.max, f.hp + ceili(f.max * 0.06))
 	add_bands()
-	if g.day % 8 == 0:  # злодеи крепнут
-		for v in g.foes:
-			if v.alive and not FOES[v.k].get("boss"):
-				var i: int = randi_range(1, maxi(1, v.army.size() - 1))
-				if i < v.army.size():
-					var k: Array = D.kids_of(v.army[i]).filter(func(q): return D.units[q].tier < 4)
-					if k.size():
-						v.army[i] = k.pick_random()
+	g.peak = maxf(float(g.get("peak", 0.0)) * 0.96, power(g.squad))  # разбитому отряду дают время: злодеи перестают расти
+	for v in g.foes:  # злодеи растут вместе с игроком
+		if v.alive and v.mode == "":
+			Lord.day(v)
 	save()
 
-# Northern baron defends his territory; rival lords advance gradually.
-# Early progression cannot be cut off by an endgame army on the first roads.
+## докуда заходит злодей: хозяин замка держится севера, остальные с каждой неделей спускаются ближе к герою
 func patrol_row(v: Dictionary) -> int:
-	if FOES[v.k].get("boss"):
+	if v.get("boss"):
 		return maxi(2, int(map.nodes[v.node].r))
-	return maxi(int(map.nodes[v.node].r), mini(MapGen.ROWS - 2, 3 + int((g.day - 1) / 7)))
+	return maxi(int(map.nodes[v.node].r), mini(MapGen.ROWS - 2, 4 + int((g.day - 1) / 6)))
 
 func escaped(v: Dictionary) -> bool:
 	return float(g.day) + g.tod < float(v.get("escape_until", 0.0))
@@ -1097,7 +1104,7 @@ func _foes(dt: float) -> void:
 		if v.next < 0:
 			v.wait -= dt
 			if v.wait <= 0:
-				if FOES[v.k].get("boss") and randf() < 0.55:
+				if v.get("boss") and randf() < 0.55:
 					v.wait = 0.5
 					continue
 				var l: Array = map.adj[v.node].map(func(e): return e[0])
@@ -1106,8 +1113,8 @@ func _foes(dt: float) -> void:
 				if l.is_empty():
 					v.wait = 0.3
 					continue
-				var good = l.filter(func(i): return INCOME.has(map.nodes[i].kind) and g.places[i].owner != v.k + 2)
-				v.next = (good if good.size() and randf() < 0.6 else l).pick_random()
+				var to: int = Lord.aim(v, limit)  # к ближайшему чужому месту, а если всё уже его, просто обходит владения
+				v.next = to if to in l else l.pick_random()
 				v.pos = 0.0
 		else:
 			var was = foe_pos(v)
@@ -1127,12 +1134,13 @@ func _foes(dt: float) -> void:
 				foe_comes(v)
 ## злодей дошёл до места v.node
 func foe_comes(v: Dictionary) -> void:
-	v.wait = randf_range(0.4, 1.1)
+	v.wait = randf_range(0.1, 0.3)
 	unstack(v)
 	var p: Dictionary = g.places[v.node]
-	if INCOME.has(map.nodes[v.node].kind) and p.owner != v.k + 2:
+	if INCOME.has(map.nodes[v.node].kind) and p.owner != v.k + 2 and (p.owner == 1 or p.guard.is_empty() or power(p.guard) <= power(v.army) * 1.6):
+		v.wait = randf_range(0.5, 1.0)  # расставляет своих людей
 		if p.owner == 1:
-			say("%s отнял: %s" % [FOES[v.k].short, map.nodes[v.node].name])
+			say("%s отнял: %s" % [FOES[v.k].name, map.nodes[v.node].name])
 			Snd.ui("village_gate", 0.7)
 			p.lost = true  # было вашим: на странице места так и сказано
 		p.owner = v.k + 2
@@ -1144,7 +1152,7 @@ func time() -> float:
 func enemies() -> Array:
 	return g.foes.filter(func(v): return v.alive) + g.packs
 func title(e: Dictionary) -> String:
-	return FOES[e.k].name if e.has("k") else "Стая" if chase.beast(e.army) else "Шайка"
+	return D.units[e.army[0]].name if e.has("k") else "Стая" if chase.beast(e.army) else "Шайка"
 ## быстрота отряда героя: средняя инициатива всех живых
 func pace() -> float:
 	return Chase.pace(g.squad.filter(func(f): return f.hp > 0))

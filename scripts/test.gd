@@ -14,6 +14,12 @@ func run(a: Array) -> void:
 	elif a[0] == "--test":
 		go(int(a[1]), int(a[2]))
 		get_tree().quit()
+	elif a[0] == "--hero":  # способности главных героев: scripts/test_hero.gd
+		var th = load("res://scripts/test_hero.gd").new()
+		th.main = main
+		add_child(th)
+		await th.run(a)
+		clean()
 	elif a[0] == "--rules":  # ум и связки врагов: scripts/test_rules.gd
 		var t = load("res://scripts/test_rules.gd").new()
 		t.main = main
@@ -34,6 +40,9 @@ func run(a: Array) -> void:
 	elif a[0] == "--road":
 		road_checks(int(a[1]))
 		clean()
+	elif a[0] == "--lords":
+		lords(int(a[1]) if a.size() > 1 else 1, int(a[2]) if a.size() > 2 else 6)
+		get_tree().quit()
 	elif a[0] == "--villain":
 		if a[1] == "1":
 			await own_checks()
@@ -466,7 +475,7 @@ func shot_up() -> void:
 				break
 	done_.emit()
 
-## победа над Бароном в походе: проверка конца игры и экрана итогов
+## победа над главным злодеем в походе: проверка конца игры и экрана итогов
 func shot_boss() -> void:
 	S.fresh("hero_luchnik", true, 9)
 	main.open_map()
@@ -477,7 +486,7 @@ func shot_boss() -> void:
 	main.quick = true
 	main.fight_foe(S.g.foes[0])
 	await snap("boss", 0.6)
-	print("выигран: ", S.g.won, ", барон жив: ", S.g.foes[0].alive, ", ", main.modal.title)
+	print("выигран: ", S.g.won, ", главный злодей жив: ", S.g.foes[0].alive, ", ", main.modal.title)
 	main.modal.btns[0][1].call()
 	await snap("boss_after", 0.4)
 	done_.emit()
@@ -759,6 +768,42 @@ func own_checks() -> void:
 	print("свои места: нажатий ", n, ", боёв 0")
 
 ## злодей в замке, в логове, на развилке и в поле: что остаётся после победы. --villain 1 12
+## как растут и захватывают злодеи, если герой игрока растёт в обычном темпе: --lords 1 6
+func lords(from: int, n: int) -> void:
+	Snd.mute = true
+	var forms := {}
+	for sd in range(from, from + n):
+		var h: String = ["hero_paladin", "hero_skelet", "hero_mag", "hero_luchnik"][sd % 4]
+		seed(sd)
+		S.fresh(h, false, sd)
+		main.world.build(S.map, main.pixel)
+		S.g.calm = 999.0
+		var all: int = S.map.nodes.filter(func(q): return S.INCOME.has(q.kind)).size()
+		print("поход ", sd, " за ", h, ", мест с доходом ", all, ", злодеи ", S.g.foes.map(func(v): return S.title(v)))
+		var line := ""
+		for d in 50:
+			if d % 9 == 8:  # отряд игрока: раз в девять дней ступень, раз в четыре дня новый боец
+				for f in S.g.squad:
+					var k: Array = D.kids_of(f.id)
+					if k.size():
+						f.id = k.pick_random()
+						f.max = D.units[f.id].hp
+						f.hp = f.max
+			if d % 4 == 3 and S.g.squad.size() < 8:
+				S.g.squad.append(S.man(["luchnik", "op_opolchenets", "kr_krestyanin"].pick_random()))
+			S.g.gold = 500
+			for i in 40:
+				S.pass_time(0.025)
+			if d in [2, 5, 9, 14, 21, 30, 40, 49]:
+				line += "  день %d, игрок %d:" % [S.g.day, S.power(S.g.squad)]
+				for v in S.g.foes:
+					line += " %s т%d x%d сила %d мест %d;" % [S.title(v), D.units[v.army[0]].tier, v.army.size(), S.power(v.army), S.g.places.filter(func(p): return p.owner == v.k + 2).size()]
+				line += "\n"
+		print(line)
+		for v in S.g.foes:
+			forms[S.title(v)] = forms.get(S.title(v), 0) + 1
+	print("кем стали: ", forms)
+
 func villain_checks(from: int, n: int) -> void:
 	Snd.mute = true
 	main.quick = true
@@ -793,7 +838,7 @@ func villain_checks(from: int, n: int) -> void:
 				main.walk_map(0.05)
 				k += 1
 			var name: String = main.modal.get("title", "экран " + main.scr)
-			var right: bool = name == ("Шайка" if how == "gang" else S.FOES[v.k].name)
+			var right: bool = name == ("Шайка" if how == "gang" else S.title(v))
 			if not right:
 				print("НЕ ТОТ БОЙ ", sd, " ", how, " ", name)
 				continue
@@ -811,7 +856,7 @@ func villain_checks(from: int, n: int) -> void:
 				while S.trail.size() and not main.modal and main.scr == "map" and k < 900:
 					main.walk_map(0.05)
 					k += 1
-				if main.modal.get("title", "") != S.FOES[v.k].name:
+				if main.modal.get("title", "") != S.title(v):
 					# сразу после отступления злодей не нападает, а по дороге могла заметить соседняя деревня
 					main.modal = {}
 					main.go("map")
@@ -835,12 +880,12 @@ func villain_checks(from: int, n: int) -> void:
 			main.go("map")
 			# пять дней (после шайки три) на этом месте никого
 			for o in S.g.foes:
-				o.alive = o.k > 1
+				o.alive = not is_same(o, v)
 				o.wait = 0.1
 			var near: Array = range(S.map.nodes.size()).filter(func(q): return S.map.nodes[q].p.distance_to(spot) < (120 if how == "gang" else 230) and S.quiet(q))
 			var stop: float = S.g.day + S.g.tod + (2.9 if how == "gang" else 4.9)
 			for o in S.g.foes:  # оживлённые проверкой не должны уже стоять тут
-				o.alive = o.alive and not o.node in near
+				o.alive = o.alive and not o.node in near and not o.next in near
 			S.stand(S.map.start)
 			while S.g.day + S.g.tod < stop:
 				S.pass_time(0.02)
@@ -968,7 +1013,6 @@ func shot_hunt() -> void:
 	v.node = c[0]
 	v.wait = 9.0
 	S.g.foes[2].alive = false
-	S.g.foes[3].alive = false
 	var to: int = S.map.adj[c[0]][0][0]
 	S.tread(S.map.along(c[0], to, 225))
 	S.g.packs = [{home = c[-1], army = ["ub_nayomnik", "luchnik"], at = [S.hero_pos().x + 120, S.hero_pos().y + 40], mode = "", rest = 0.0}]
@@ -1047,6 +1091,7 @@ func chase_checks(from: int, n: int) -> void:
 				v.node = i
 				v.next = -1
 				v.wait = 9.0
+				v.army = S.FOES[v.k].army.duplicate()  # взрослый злодей, иначе гнаться некому
 				S.tread(S.map.along(i, e[0], minf(S.map.edge(i, e[0]).len * 0.9, 220)))
 				if how == "hunt" and sd % 2:  # быстрый отряд уходит, медленный нет
 					S.g.squad = ["hero_luchnik", "pa_konnyy_luchnik"].map(func(q): return S.man(q))
@@ -1400,7 +1445,9 @@ func trip(sd: int, creative := false) -> void:
 	var seen := 0
 	var line := ""
 	var idle := 0
+	var turn := 0
 	while Time.get_ticks_msec() - t0 < 22000 and not S.g.won and S.g.day < 90:
+		turn += 1
 		for f in S.g.squad:
 			while S.ready_up(f):
 				var k = D.kids_of(f.id).filter(func(i): return S.allowed(i) == "")
@@ -1448,7 +1495,7 @@ func trip(sd: int, creative := false) -> void:
 						best = i
 		var target: Dictionary = {}
 		for v in S.g.foes:
-			if v.alive and S.sees(S.foe_pos(v)) and v.node in near and strong(v.army) < risk:
+			if v.alive and S.sees(S.foe_pos(v)) and S.foe_home(v) >= 0 and v.node != S.g.node and v.node in near and strong(v.army) < risk:
 				target = v
 		if target and not hurt and bs > -3.0:
 			best = target.node
@@ -1475,9 +1522,9 @@ func trip(sd: int, creative := false) -> void:
 			break
 		if main.modal and main.modal.has("btns") and main.scr == "map":
 			var brave: bool = not hurt and strong(S.g.places[main.modal.at].guard if main.modal.has("at") else main.modal.foe.army) < risk
-			main.modal.btns[0 if brave else 1][1].call()
+			main.modal.btns[0 if brave else mini(1, main.modal.btns.size() - 1)][1].call()
 			seen += 1
-			if not brave:
+			if not brave and main.scr != "battle":
 				while S.trail.size() and not main.modal:
 					main.walk_map(0.1)
 				main.modal = {}
@@ -1527,7 +1574,7 @@ func trip(sd: int, creative := false) -> void:
 	S.save()
 	var before = JSON.stringify(S.g).length()
 	var ok = S.load_game()
-	print("поход ", sd, ": дней ", S.g.day, ", побед ", S.g.wins, ", поражений ", lost, ", встреч ", seen, ", выигран ", S.g.won, ", врагов живо ", S.g.foes.filter(func(v): return v.alive).size(), ", спал ", idle, ", замков и пр. ", S.g.places.filter(func(p): return p.owner == 1).size(), ", отряд ", S.g.squad.size(), ", сохранение ", ok, " ", absi(before - JSON.stringify(S.g).length()), "\n   ", line)
+	print("поход ", sd, ": ходов ", turn, ", дней ", S.g.day, ", побед ", S.g.wins, ", поражений ", lost, ", встреч ", seen, ", выигран ", S.g.won, ", врагов живо ", S.g.foes.filter(func(v): return v.alive).size(), ", спал ", idle, ", замков и пр. ", S.g.places.filter(func(p): return p.owner == 1).size(), ", отряд ", S.g.squad.size(), ", сохранение ", ok, " ", absi(before - JSON.stringify(S.g).length()), "\n   ", line)
 
 ## случайные нажатия по всему, что есть на экране
 func monkey(sd: int) -> void:
@@ -2822,7 +2869,7 @@ func shot_crit() -> void:
 		bt.perform(e, A, q[0], e.c if no and bt.on_self(A) else q[0].c)
 		var l: Array = []
 		var t0: float = bt.clk
-		var next: float = Crit.LIST[Crit.key(id)].w + 90.0
+		var next: float = Crit.all()[Crit.key(id)].w + 90.0
 		while l.size() < 14:
 			await RenderingServer.frame_post_draw
 			if bt.clk - t0 >= next:
@@ -3489,4 +3536,66 @@ func shot_scroll() -> void:
 	await snap("sc_map", 0.6)
 	main.camp_ask()
 	await snap("sc_ask", 0.8)
+	done_.emit()
+
+## вихрь топора: значок только над самим бойцом, бьёт всех рядом; когда рядом никого, говорит об этом. bash tools/run.sh --shots папка/ whirl
+func shot_whirl() -> void:
+	S.opt.sound = false
+	for id in ["kr_dvuruchnik", "kr_khuskarl", "kr_stenolom"]:
+		main.battle([S.man(id)], ["op_opolchenets", "op_opolchenets", "op_opolchenets"], {field = "meadow", seed = 5, title = "Бой"}, func(_w, _b): pass)
+		var b: Battle = main.bt
+		var t0 := Time.get_ticks_msec()
+		while not (b.waiting and b.cur and b.cur.id == id) and Time.get_ticks_msec() - t0 < 9000:
+			await get_tree().process_frame
+		var e: Battle.F = b.cur
+		var L: Array = b.men.filter(func(q): return b.foe(q, e))
+		for near in [false, true]:
+			for i in L.size():
+				L[i].c = e.c + ([Vector2i(2, 0), Vector2i(-1, 1), Vector2i(1, -1)][i] if near else Vector2i(8 + 2 * i, 0))
+				L[i].at = b.xy(L[i].c)
+			b.way = b.route(e)
+			main.okey = ""
+			main.options()
+			var l: Array = main.opts.filter(func(o): return b.spins(o.A))
+			print(id, " рядом " if near else " далеко ", l.map(func(o): return [o.A.n, o.q == e, o.why]))
+			if near and l.size():
+				var hp: Array = L.map(func(q): return q.hp)
+				main.use(l[0])
+				await get_tree().create_timer(3.0).timeout
+				print("  было ", hp, " стало ", L.map(func(q): return q.hp))
+	done_.emit()
+
+## злодеи-герои: цели, «догнал, уйти нельзя», бой: --shots папка/ villains
+func shot_villains() -> void:
+	S.fresh("hero_paladin", false, 12)
+	main.open_map()
+	S.g.calm = 999.0
+	for d in 24:
+		S.g.gold = 500
+		if d in [8, 17]:
+			for f in S.g.squad:
+				if D.kids_of(f.id).size():
+					f.id = D.kids_of(f.id)[0]
+					f.max = D.units[f.id].hp
+					f.hp = f.max
+		if d % 5 == 4:
+			S.add("luchnik")
+		for i in 40:
+			S.pass_time(0.025)
+	S.g.clear = true
+	main.modal = {}
+	main.go("goals")
+	await snap("v_goals", 0.8)
+	main.go("map")
+	var v: Dictionary = S.g.foes[1]
+	v.at = [S.hero_pos().x + 40, S.hero_pos().y]
+	v.next = -1
+	v.mode = "hunt"
+	main.world.cam = S.hero_pos()
+	main.meet(v)
+	await snap("v_trap", 1.4)
+	print("кнопок в окне: ", main.modal.btns.size(), ", ", main.modal.title)
+	main.modal.btns[0][1].call()
+	await snap("v_fight", 2.5)
+	print("выходы с поля: ", main.bt.exits.size())
 	done_.emit()

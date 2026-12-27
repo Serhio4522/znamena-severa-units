@@ -8,6 +8,7 @@ var cam := Cam.new()  # крупный вид, едет за тем, кто хо
 var bt: Battle
 var fld: Field
 var aim_trap := {}
+var aim_cell := {}  # способность героя ждёт клетку: {o, got}
 var opts: Array = []  # шестиугольники: {A, q, c, why}
 var okey := ""
 var on_end := Callable()
@@ -181,6 +182,9 @@ func aimed(p: Vector2) -> Variant:
 		return m
 	var w: Variant = nearest(bt.way.keys().filter(open), p)
 	return w if w != null else m if m else c
+## в кого на самом деле уйдёт удар: у вихря значок над бойцом, а цель рядом
+func victim(o: Dictionary) -> Battle.F:
+	return o.get("foe", o.q)
 ## кого сейчас можно выбрать целью
 func targets() -> Array:
 	options()
@@ -219,11 +223,13 @@ func foresee() -> Dictionary:
 	if bt.arc.size():
 		hurts = Forecast.of(bt, e, bt.arc.A, bt.who(bt.arc.t), bt.arc.c, bt.arc.t)
 	elif o:
-		hurts = Forecast.of(bt, e, o.A, null if bt.on_self(o.A) else o.q, o.c, o.q.c)
+		hurts = Forecast.of(bt, e, o.A, null if bt.on_self(o.A) else victim(o), o.c, victim(o).c)
 	elif sel_A.size():
 		for x in opts:
 			if x.A == sel_A and not x.why:
-				var d: Dictionary = Forecast.of(bt, e, x.A, x.q, x.c, x.q.c)
+				var d: Dictionary = Forecast.of(bt, e, x.A, victim(x), x.c, victim(x).c)
+				if x.has("foe"):
+					hurts.merge(d)
 				if d.has(x.q):
 					hurts[x.q] = d[x.q]
 	elif bt.can_hit(e):
@@ -275,6 +281,11 @@ func options() -> void:
 		if bt.on_self(A) or A.has("trap"):
 			opts.append({A = A, q = e, c = e.c, why = bt.blocked(e, A)})
 			continue
+		if bt.spins(A):  # вихрь: значок над самим бойцом, он раскручивается там, где стоит
+			var near: Array = bt.spun(e, A)
+			var why: String = bt.blocked(e, A, near[0] if near.size() else null)
+			opts.append({A = A, q = e, foe = near[0] if near.size() else e, c = e.c, why = why if why else "" if near.size() else "Рядом нет врагов"})
+			continue
 		for q in bt.pool(e, A):
 			var c: Variant = bt.spot(e, A, q.c, bt.way)
 			if c != null:
@@ -301,13 +312,36 @@ func use(o: Dictionary) -> void:
 			aim_arc(o.A, o.c, o.q.c)
 		return
 	bt.arc = {}
+	if o.A.R.has("pw") and Hero.wants(o.A):
+		var l: Array = Hero.cells(bt, bt.cur, o.A, null if bt.on_self(o.A) else victim(o))
+		if l.size():
+			aim_cell = {o = o, got = []}
+			bt.pick_cells = l
+			say(Hero.ask(o.A))
+			return
 	if o.A.has("trap"):
 		aim_trap = o.A
 		bt.pick_cells = bt.ring(o.q.c, int(o.A.r)).filter(func(c): return c != o.q.c and bt.trap_at(c).is_empty() and not bt.iced(c) and (o.A.has("net") or bt.vacant(c)))
 		say("Куда поставить? Нажмите на жёлтую клетку")
 		return
-	bt.chosen.emit({t = "use", A = o.A, q = null if bt.on_self(o.A) else o.q, c = o.c})
+	bt.chosen.emit({t = "use", A = o.A, q = null if bt.on_self(o.A) else victim(o), c = o.c})
 
+## клетка для способности героя: врата просят вторую
+func cell_tap(z: Variant) -> void:
+	var o: Dictionary = aim_cell.get("o", {})
+	bt.pick_cells = []
+	if z == null:
+		aim_cell = {}
+		return
+	aim_cell.got.append(z)
+	if o.A.R.pw == "gates" and aim_cell.got.size() < 2:
+		bt.pick_cells = Hero.cells(bt, bt.cur, o.A, null, z)
+		say("Где поставить второй портал?")
+		return
+	var a := {t = "use", A = o.A, q = null if bt.on_self(o.A) else victim(o), c = o.c, cell = aim_cell.got[0], cell2 = aim_cell.got[-1]}
+	aim_cell = {}
+	Snd.tap()
+	bt.chosen.emit(a)
 ## нажатие на поле пальцем. Палец, опущенный ещё до начала этого хода, ничего не решает: он метил в прошлого бойца
 func field_tap(p: Vector2) -> void:
 	if bt.waiting and down_t < wait_from:
@@ -334,7 +368,9 @@ func battle_tap(p: Vector2) -> void:
 		return
 	if bt.pick_cells.size():
 		var z: Variant = nearest(bt.pick_cells, p)
-		if z != null:
+		if aim_cell:
+			cell_tap(z)
+		elif z != null:
 			if aim_trap:
 				var A = aim_trap
 				aim_trap = {}
@@ -568,8 +604,9 @@ func battle_key(k: int, phys: int) -> bool:
 	if phys == KEY_A:
 		toggle_auto()
 		return true
-	if k == KEY_ESCAPE and aim_trap:
+	if k == KEY_ESCAPE and (aim_trap or aim_cell):
 		aim_trap = {}
+		aim_cell = {}
 		bt.pick_cells = []
 		return true
 	if not bt.waiting:
@@ -837,6 +874,7 @@ func battle_paint() -> void:
 func toggle_auto() -> void:
 	bt.auto = not bt.auto
 	aim_trap = {}
+	aim_cell = {}
 	bt.pick_cells = []
 	if bt.waiting or bt.asking:
 		bt.chosen.emit({t = "auto"})
