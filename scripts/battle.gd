@@ -125,7 +125,8 @@ var gases: Array = []
 var fires: Array = []
 var walls: Array = []
 var zones: Array = []  # стяги, дым, метель, паутина и врата героев
-var snaps: Array = []  # каким был бой раньше: для отката времени
+var snaps := {}  # каким был бой в начале ходов бойца: {боец: [бой, …]}, для отката времени
+var rew: Rewind = null  # запись боя для перемотки, scripts/rewind.gd
 var ground_plan := {}  # план поля, см. field.gd
 var stones := {}  # камни, деревья, колонны: не пройти и не прострелить
 var pools := {}  # вода и лава: не пройти, но стрелять можно
@@ -312,6 +313,7 @@ func start() -> void:
 	say("Бой начался")
 	await wait(500)
 	await pledges()
+	Hero.mark(self)
 	while not ended:
 		var l = order()
 		if l.is_empty():
@@ -360,6 +362,8 @@ func _process(d: float) -> void:
 	if not running or fast:
 		return
 	clk += minf(d, 0.05) * 1000.0 * pace()
+	if rew:
+		rew.tick()
 	queue_redraw()
 
 ## скорость боя: выбранная игроком, в автобое ещё в AUTO раз. Все движения, выстрелы, цифры и звуки идут по clk
@@ -3269,6 +3273,8 @@ func _draw() -> void:
 		if g.kind == "cells" and clk >= g.t:
 			for c in g.cells:
 				hexa.call(c, "hex_fill", Color(g.col, 0.45 * (1 - (clk - g.t) / g.ms)))
+	if rew:
+		rew.under()
 	# всё, что стоит на поле, по рядам
 	var L: Array = []
 	for c in stones:
@@ -3357,6 +3363,8 @@ func _draw() -> void:
 	for e in men:
 		under(e)
 	shots = shots.filter(func(s): return clk < s.t + s.ms + s.get("back", 0.0))
+	if rew:
+		rew.over()
 	fx = fx.filter(func(g): return clk < g.t + g.ms)
 	floats = floats.filter(func(f): return clk < f.t + 1100)
 
@@ -3501,6 +3509,9 @@ func man(e: F) -> void:
 		col = Color(0.62, 0.62, 0.62, a)
 	if clk - e.hit < 110:
 		col = Color(2.2, 1.5, 1.4, a)
+	if rew and rew.on(e):
+		rew.trail(e, k)
+		col = Color(col.r * 0.72, col.g * 0.9, col.b * 1.35, col.a)
 	if halo > 0:
 		wreath(p, halo, -1)
 	Haunt.glow(self, e, an, i, p, k)

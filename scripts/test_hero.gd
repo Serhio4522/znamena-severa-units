@@ -10,6 +10,12 @@ func run(a: Array) -> void:
 		await water(a[2], a[3])
 	elif a[1] == "demon":
 		demon()
+	elif a[1] == "back":
+		await back(a[2])
+	elif a[1] == "gpu":
+		await gpu()
+	elif a[1] == "cost":
+		await cost(a[2], a[3])
 	elif a[1] == "tape":
 		await tape(a[2])
 	elif a[1] == "grow":
@@ -89,9 +95,10 @@ func checks(part: int, parts: int) -> void:
 		if A.R.pw == "shed":
 			e.h.bones = 8
 		if A.R.pw == "stepback":
-			e.h.past = {c = Vector2i(2, 8), hp = e.mx}
+			e.h.past = {c = Vector2i(2, 8), hp = e.mx, t = 0.0}
 		if A.R.pw == "rewind":
 			b.new_round()
+			Hero.mark(b, e)
 			e.act = 1
 			Z[3][0].hp -= 5
 			place(b, [[Z[3][0], Vector2i(9, 7)]])
@@ -205,8 +212,8 @@ func shots(a: Array) -> void:
 				b.spawn("skelet", Vector2i(3, 7) + o, true, 0, e)
 		e.souls = 3
 		e.h.bones = 8
-		e.h.past = {c = Vector2i(2, 8) + o, hp = e.mx}
-		b.snaps = [{f[0]: {c = Vector2i(9, 7) + o, hp = 20, st = []}}]
+		e.h.past = {c = Vector2i(2, 8) + o, hp = e.mx, t = 0.0}
+		b.snaps = {e: [{t = 0.0, z = {f[0]: {c = Vector2i(9, 7) + o, hp = 20, st = []}}}]}
 		var q = null if A.aim == "self" else f[0] if A.aim == "blow" else f[1]
 		if Hero.wants(A):
 			var l: Array = Hero.cells(b, e, A, q)
@@ -363,3 +370,130 @@ func tape(dir: String) -> void:
 		print("сдвиг ", main.tape_o if "tape_o" in main else "?")
 		await get_tree().create_timer(5.2).timeout
 	shot.call("back")
+
+## настоящий бой: автобой до нужного хода мага, потом «Откат времени». Печатает, кто где был и куда вернулся. --hero back папка/
+func back(dir: String) -> void:
+	S.fresh("hero_paladin", false, 12)
+	main.battle(["hero_mag_minuvshee", "op_latnik", "op_opolchenets", "luchnik", "medved"].map(func(k): return S.man(k)), ["volk", "op_latnik", "luchnik", "op_latnik", "velikan"], {field = "meadow", seed = 5, title = "Бой"}, func(_r): pass)
+	await get_tree().create_timer(0.3).timeout
+	var b = main.bt
+	var e = b.men.filter(func(q): return q.id == "hero_mag_minuvshee")[0]
+	for q in b.men:
+		q.mx *= 4
+		q.hp = q.mx
+	b.auto = true
+	b.speed = 2.0
+	var A: Dictionary = e.u.ab.filter(func(z): return z.R.get("pw", "") == "rewind")[0]
+	e.cd[A.n] = 99
+	while not (e.turns >= 4 and b.cur == e) and not e.dead and not b.ended:
+		var l: Array = b.order()
+		if e.turns == 3 and b.cur != e and (l.is_empty() or l[0] == e):  # следующий ход мага: дальше решает проверка
+			b.auto = false
+		await get_tree().process_frame
+	print("дождались: ходов мага ", e.turns, " круг ", b.round_, " жив ", not e.dead)
+	b.auto = false
+	b.speed = 1.0
+	while not b.waiting:
+		await get_tree().process_frame
+	e.cd.erase(A.n)
+	var Z: Dictionary = b.snaps[e][0].z
+	print("ход мага ", e.turns, ", снимков боя ", b.rew.l.size(), ", причина отказа: «", b.blocked(e, A, null), "»")
+	for q in b.men:
+		print("  сейчас ", q.id, " ", q.c, " ОЗ ", q.hp, "  было ", Z[q].c if Z.has(q) else "-", " ", Z[q].hp if Z.has(q) else "-")
+	b.chosen.emit({t = "use", A = A, q = null, c = e.c})
+	var t0: float = b.clk
+	for i in 10:
+		while b.clk < t0 + 250 + i * 290:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(dir + "back_%d.png" % i)
+	while b.cur == e and not b.waiting:  # до того, как походит кто-то ещё
+		await get_tree().process_frame
+	for q in b.men:
+		if Z.has(q):
+			print("  стало ", q.id, " ", q.c, " ОЗ ", q.hp, "  ", "верно" if q.c == Z[q].c and q.hp == Z[q].hp and q.at == b.xy(q.c) else "НЕ ТАК")
+
+## сколько вода отнимает у видеокарты: мс на кадр воды и самый долгий кадр игры. bash tools/run.sh --hero gpu (с окном)
+func gpu() -> void:
+	S.fresh("hero_paladin", false, 12)
+	main.battle(["hero_mag_okean", "op_opolchenets", "luchnik", "skelet"].map(func(k): return S.man(k)), ["volk", "op_latnik", "luchnik", "skelet_voin", "velikan"], {field = "meadow", seed = 5, title = "Бой"}, func(_r): pass)
+	await get_tree().create_timer(2.0).timeout
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	var b = main.bt
+	var e = b.men.filter(func(q): return q.id == "hero_mag_okean")[0]
+	for d in [Vector2(1, 0), Vector2(0, -1), Vector2(0, 1), Vector2(0.86, -0.5), null]:
+		if d:
+			Sea.wave(b, b.xy(e.c), d, 300.0)
+		else:
+			Sea.geyser(b, b.xy(e.c), 1100.0, 120.0)
+		var s = b.get_children().filter(func(q): return q is Sea)[-1]
+		var out: Array = []
+		for w in [0.45, 1.0, 1.7]:  # поднимается, катится, рушится
+			while b.clk - s.t0 < w * 1000 * (0.6 if d == null else 1.0):
+				await get_tree().process_frame
+			s.set_process(false)
+			b.running = false
+			var ms: Array = []
+			for v in [null, s.view, s.bed]:
+				var more: Array = []
+				if v:
+					v.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+					for q in v.get_children().filter(func(q): return q is ColorRect and q.visible):
+						for k in 59:  # 60 слоёв одной и той же воды: иначе на быстрой видеокарте цена не видна
+							more.append(q.duplicate())
+							v.add_child(more[-1])
+				for k in 10:
+					await RenderingServer.frame_post_draw
+				var t := Time.get_ticks_usec()
+				for k in 20:
+					await RenderingServer.frame_post_draw
+				ms.append((Time.get_ticks_usec() - t) / 20000.0)
+				if v:
+					v.render_target_update_mode = SubViewport.UPDATE_DISABLED
+				for q in more:
+					q.free()
+			out.append("волна %.3f след %.3f" % [(ms[1] - ms[0]) / 60, (ms[2] - ms[0]) / 60])
+			b.running = true
+			s.set_process(true)
+		print("куда ", d, " полотно ", s.view.size, " ", s.bed.size, ": ", " | ", " | ".join(out))
+		while is_instance_valid(s):
+			await get_tree().process_frame
+
+## сколько мс занимает кадр игры, пока идёт способность: обычный кадр, средний и пять худших. --hero cost кто способность (с окном)
+func cost(id: String, name_: String) -> void:
+	S.fresh("hero_paladin", false, 12)
+	main.battle([id, "op_opolchenets", "luchnik", "skelet"].map(func(k): return S.man(k)), ["volk", "op_latnik", "luchnik", "skelet_voin", "velikan"], {field = "meadow", seed = 5, title = "Бой"}, func(_r): pass)
+	await get_tree().create_timer(3.0).timeout
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	var b = main.bt
+	var e = b.men.filter(func(q): return q.id == id)[0]
+	var f: Array = b.men.filter(func(q): return not q.ally)
+	var o: Vector2i = e.c
+	for i in f.size():
+		f[i].mx *= 9
+		f[i].hp = f[i].mx
+	place(b, [[f[0], b.closest(o + Vector2i(0, -2), 4)], [f[1], b.closest(o + Vector2i(2, -4), 4)]])
+	b.cur = e
+	e.act = 1
+	var A: Dictionary = e.u.ab.filter(func(z): return z.n == name_)[0]
+	for go_ in 2:
+		var run := func(ms: float) -> Array:
+			var l: Array = []
+			var t0: float = b.clk
+			var t := Time.get_ticks_usec()
+			while b.clk < t0 + ms:
+				await get_tree().process_frame
+				var n := Time.get_ticks_usec()
+				l.append([(n - t) / 1000.0, int(b.clk - t0)])
+				t = n
+			return l
+		var calm: Array = await run.call(1000.0)
+		b.perform(e, A, null if A.aim == "self" else f[0], e.c if A.aim == "self" else f[0].c)
+		var l: Array = await run.call(3600.0)
+		var mean := func(x: Array) -> float: return x.reduce(func(m, q): return m + q[0], 0.0) / x.size()
+		var bad := l.duplicate()
+		bad.sort_custom(func(x, y): return x[0] > y[0])
+		print(name_, " раз ", go_ + 1, ": обычный кадр %.2f, при способности %.2f, худшие " % [mean.call(calm), mean.call(l)], bad.slice(0, 5).map(func(q): return "%.1f на %d" % q))
+		e.used.clear()
+		e.cd.clear()
+		e.act = 1

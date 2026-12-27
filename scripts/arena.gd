@@ -816,7 +816,7 @@ func battle_paint() -> void:
 		if not bt.unseen(e) and in_view(bt.pos_of(e)):
 			status(e, scr_of(bt.pos_of(e)), harm(e))
 	markers()
-	for f in bt.floats:
+	for f in bt.floats + (bt.rew.falls() if bt.rew else []):
 		var u: float = (bt.clk - f.t) / 1100.0
 		if u < 0:
 			continue

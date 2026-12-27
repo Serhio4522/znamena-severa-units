@@ -85,7 +85,7 @@ static func play(b: Battle, key: String, e: Battle.F, to: Vector2, T: float, o :
 				b._later(maxf(0, T + z[0] - b.clk), z[2])
 			elif z[1] == "quake":
 				shake(b, e.c if int(z[3]) == 0 else cell_of(b, e.c, to), z[2], T + z[0])
-			elif z[1] == "away" and int(z[4]) == 0 and z[2] < 3000:
+			elif z[1] == "away" and int(z[4]) == 0 and z[2] < 3000 and not key.begins_with("Откат времени") and not key.begins_with("Шаг в прошлое"):
 				e.h.away = Vector2(T + z[0], T + z[0] + z[2])
 
 static func cell_of(_b: Battle, c: Vector2i, to: Vector2) -> Vector2i:
@@ -249,8 +249,32 @@ static func sheet(m: Dictionary) -> Texture2D:
 	if not m.has("p"):
 		return Battle.fxt
 	if not tex.has(m.p):
-		tex[m.p] = load("res://art/props/%s.png" % m.p)
+		var path := "res://art/props/%s.png" % m.p
+		tex[m.p] = ResourceLoader.load_threaded_get(path) if ResourceLoader.load_threaded_get_status(path) in [ResourceLoader.THREAD_LOAD_IN_PROGRESS, ResourceLoader.THREAD_LOAD_LOADED] else load(path)
 	return tex[m.p]
+
+## пока бой только начинается, прочитать в стороне листы эффектов и звуки героев: иначе первый удар дёргается
+static func warm(b: Battle) -> void:
+	if not b.men.any(func(e): return e.id.begins_with("hero_")):
+		return
+	b.fx_load()
+	var ps := {}
+	for n in b.fxd:
+		if b.fxd[n].has("p") and not tex.has(b.fxd[n].p):
+			ps[b.fxd[n].p] = 1
+	for p in ps:
+		ResourceLoader.load_threaded_request("res://art/props/%s.png" % p)
+	var s := {}
+	for e in b.men:
+		if e.id.begins_with("hero_"):
+			for A in b.acts(e):
+				var r := rec(A.rk + ("@" + e.id if A.R.get("pw", "") in SEE else "") + "|0")
+				for z in r.get("ev", []):
+					if z[1] == "snd":
+						s[z[2]] = 1
+			if b.acts(e).any(func(A): return A.R.get("pw", "") in ["wave", "flood"]):
+				s["quake+splash+blow_in+whirlwind"] = 1
+	Snd.ready_for(s.keys())
 
 static func prop(b: Battle, n: String, p: Vector2, o := {}) -> void:
 	if not b.fast:
@@ -396,7 +420,7 @@ static func blocked(b: Battle, e: Battle.F, A: Dictionary) -> String:
 		"stepback":
 			return "" if e.h.has("past") else "Ещё некуда возвращаться"
 		"rewind":
-			return "" if b.snaps.size() else "Ещё некуда возвращаться"
+			return "" if stale(b, e) else "Ещё ничего не произошло"
 	return ""
 static func pets(b: Battle, e: Battle.F) -> Array:
 	return b.men.filter(func(q): return q.by == e and q.id == "skelet")
@@ -629,16 +653,16 @@ static func go(b: Battle, e: Battle.F, A: Dictionary, q: Battle.F, t: Vector2i, 
 			b.float_(mate, "ходит следующим", D.GOLD)
 		"stepback":
 			var z: Dictionary = e.h.past
-			await b.wait(400)
-			if b.vacant(z.c) or z.c == e.c:
-				jump(b, e, z.c)
+			var to: Vector2i = z.c if b.vacant(z.c) or z.c == e.c else b.closest(z.c, 4)
+			if b.rew and to.x >= 0:
+				await b.rew.back(z.t, e, {e: b.xy(to)})
 			else:
-				jump(b, e, b.closest(z.c, 4))
+				await b.wait(400)
+			jump(b, e, to)
 			if z.hp > e.hp:
 				b.heal(e, z.hp - e.hp)
 		"rewind":
-			await b.wait(600)
-			rewind(b, e)
+			await rewind(b, e)
 		"timeslow", "prey", "stare", "hexmark":
 			await b.wait(320)
 			b.add_st(q, R.st.map(func(s): return [s[0], s[1], s[2].merged({far = 1})]) if R.has("far") else R.st if pw != "stare" or not boss(q) else [[R.st[0][0], 1, R.st[0][2]]], e)
@@ -1129,25 +1153,65 @@ static func summon(b: Battle, e: Battle.F, A: Dictionary, c: Vector2i) -> void:
 			q.done = false
 			q.atk_up = 0.0 if R.has("any") else -0.5
 
-## Откат времени: весь бой возвращается на 2 хода назад, погибшие остаются погибшими
+## каким был бой: запоминается перед началом боя и в начале каждого хода того, кто умеет его откатить
+static func mark(b: Battle, e: Battle.F = null) -> void:
+	for q in [e] if e else b.men:
+		if Rewind.wish(b, q, ["rewind"]):
+			var Z := {}
+			for m in b.men:
+				Z[m] = {c = m.c, hp = m.hp, st = m.st.map(func(s): return s.merged({v = s.v.duplicate(true)}, true))}
+			b.snaps.get_or_add(q, []).append({t = b.clk, z = Z})
+			if b.snaps[q].size() > 3:  # два хода назад и начало этого
+				b.snaps[q].pop_front()
+	if not b.fast:
+		Rewind.need(b)
+		if e == null:
+			warm(b)
+		if e == null and b.men.any(func(q): return q.id == "hero_mag_okean" or b.acts(q).any(func(A): return A.R.get("pw", "") == "wave")):
+			Sea.warm(b)
+		if e and b.rew and e in b.rew.who:  # старше двух его ходов помнить незачем
+			b.rew.trim(b.snaps[e][0].t if b.snaps.has(e) else e.h.get("past", e.h.now).t)
+## изменилось ли что-нибудь с того мига, куда вернёт откат
+static func stale(b: Battle, e: Battle.F) -> bool:
+	var l: Array = b.snaps.get(e, [])
+	return l.size() > 0 and b.men.any(func(q): return l[0].z.has(q) and (l[0].z[q].c != q.c or l[0].z[q].hp != q.hp))
+## Откат времени: все живые идут назад туда, где были два хода назад, с прежними ОЗ и состояниями. Погибшие остаются погибшими
 static func rewind(b: Battle, e: Battle.F) -> void:
-	var Z: Dictionary = b.snaps[0]
+	var S: Dictionary = b.snaps[e][0]
+	var Z: Dictionary = S.z
 	var l: Array = b.men.filter(func(q): return Z.has(q))
+	var was := {}
 	for q in l:
+		was[q] = q.c
 		q.c = Vector2i(-99, -99)
+	var to := {}
 	for q in l:
+		var c: Vector2i = Z[q].c
+		if b.who(c) != null or b.iced(c):
+			c = b.closest(c, 9)
+		if c.x < 0:
+			c = was[q]
+		q.c = c
+		to[q] = b.xy(c)
+	if b.rew:
+		await b.rew.back(S.t, null, to)
+	for q in l:
+		if q.dead:
+			continue
 		var z: Dictionary = Z[q]
-		q.from = q.at
-		q.c = z.c if b.vacant(z.c) or b.pools.has(z.c) and b.who(z.c) == null else b.closest(z.c, 6)
-		q.at = b.xy(q.c)
-		q.mt = b.clk
-		q.mms = 600.0
+		q.at = to[q]
+		q.mt = -1
 		q.hp = clampi(z.hp, 1, q.mx)
-		q.st = z.st.duplicate(true)
+		q.st = z.st.map(func(s): return s.merged({v = s.v.duplicate(true)}, true))
+		q.windup = {}
+		q.leap = {}
+		q.tow = null
+	b.settle()
 	for q in b.men:
 		if q.ally == e.ally:
 			b.add_st(q, [["up", 2, {out = 0.2}]], e)
-	await b.wait(620)
+	b.float_(e, "два хода назад", D.GOLD)
+	await b.wait(500)
 
 # ================================================================ что меняют правила героев в расчёте боя
 static func out(b: Battle, a: Battle.F, t: Battle.F, o: Dictionary) -> float:
@@ -1325,7 +1389,9 @@ static func avenge(b: Battle, e: Battle.F, src: Battle.F, x: float) -> void:
 static func begin(b: Battle, e: Battle.F) -> bool:
 	if e.h.has("now"):
 		e.h.past = e.h.now
-	e.h.now = {c = e.c, hp = e.hp}
+	e.h.now = {c = e.c, hp = e.hp, t = b.clk}
+	if b.fast or b.acts(e).any(func(A): return A.R.get("pw", "") in ["rewind", "stepback"]):
+		mark(b, e)
 	unhell(b, e)
 	var rg: float = sea(b, e).get("regen", 0.0)
 	if rg and e.hp < e.mx:
@@ -1459,13 +1525,6 @@ static func new_round(b: Battle) -> void:
 		if z.n <= 0 or z.by.dead and z.kind == "banner" and z.n > 50:
 			ebb(z)
 			b.zones.erase(z)
-	if b.men.any(func(e): return b.acts(e).any(func(A): return A.R.get("pw", "") == "rewind")):
-		var Z := {}
-		for e in b.men:
-			Z[e] = {c = e.c, hp = e.hp, st = e.st.map(func(s): return s.duplicate())}
-		b.snaps.append(Z)
-		if b.snaps.size() > 2:
-			b.snaps.pop_front()
 
 # ================================================================ поля на земле
 static func zones(b: Battle, L: Array) -> void:
@@ -1594,6 +1653,12 @@ static func plan(b: Battle, e: Battle.F, A: Dictionary, w: Dictionary) -> Dictio
 			s = 0.4 * foes(b, e, e.c, int(R.area)).size()
 		"vanish":
 			s = 0.3 if near <= 3 else 0.0
+		"rewind":  # своим вернёт больше, чем врагам
+			if stale(b, e):
+				for q in b.snaps[e][0].z:
+					if not q.dead:
+						s += float(b.snaps[e][0].z[q].hp - q.hp) / q.mx * (-0.7 if b.foe(q, e) else 0.7)
+				s = 0.0 if s < 0.35 else s
 		"stepback":
 			s = 0.5 if e.h.has("past") and e.h.past.hp - e.hp > e.mx * 0.3 else 0.0
 		"wall":
