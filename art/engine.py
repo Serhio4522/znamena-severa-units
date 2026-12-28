@@ -144,7 +144,11 @@ def crits():
 
 def poses(u, a):
     ks = _poses(u, a)
-    if (u.id.startswith('hero_') or u.id == 'ce_svyatoy_voitel') and a[:4] in ('atta', 'crit'): crits(); import crit_moves; crit_moves.fit(u, a, ks)
+    if getattr(u, 'haft', 0) and a[:4] not in ('atta', 'crit', 'kick', 'deat'):         # двумя руками за одно древко и в стойке, и на ходу
+        for k in ks: x, y = d(k['wa']); k['off'] = (k['hand'][0] - x * u.haft, k['hand'][1] - y * u.haft)
+    if getattr(u, 'haft', 0) and a[:4] in ('atta', 'crit', 'kick'):                      # замахиваясь, перехватывает древко ближе к лезвию
+        for i, k in enumerate(ks): k['slide'] = u.slip * min(1, i / 2, (len(ks) - 1 - i) / 2)
+    if (u.id.startswith('hero_') or u.id in ('ce_svyatoy_voitel', 'ce_magistr_ordena')) and a[:4] in ('atta', 'crit', 'kick'): crits(); import crit_moves; crit_moves.fit(u, a, ks)
     return ks
 def _poses(u, a):
     if hasattr(u, 'motion') and a != 'kick': return u.motion(a)                # у зверей свой скелет

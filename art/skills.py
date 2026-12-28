@@ -18,7 +18,7 @@ u('podkupshchik', 'place', 3, 'purse', toss=30, foe='leave'); u('tayny_sovetnik'
 for i in ('tolstosum', 'denezhny_meshok'): u(i, 'blow', 1, 'coin')
 u('zolotoy_baron', 'blow', 1, 'fist')
 # Лучник
-u('arbaletchik', 'shot', 4, 'pierce'); u('tyazhely_arbaletchik', 'self', icon='shield', st=[('shield', 0)]); u('snayper', 'shot', 6, 'mark')
+u('arbaletchik', 'shot', 4, 'pierce'); u('tyazhely_arbaletchik', 'self', icon='aim', st=[('aim', 0)]); u('snayper', 'shot', 6, 'mark')
 u('osadnyy_strelok', 'shot', 4, 'fist', foe='push'); u('ballistariy', 'shot', 5, 'pierce', line=2); u('master_ballisty', 'shot', 6, 'pierce', line=9, foe='push')
 u('volny_strelok', 'shot', 4, 'arrow2', n=2); u('lesnoy_strelok', 'self', icon='leaf', st=[('leaf', 0)]); u('lesnoy_ataman', 'shot', 4, 'pierce', line=2); u('korol_lesa', 'around', 9, 'leaf', [('leaf', 0)], ally=1)
 u('yadovity_strelok', 'shot', 4, 'poison', [('poison', 2)]); u('otravitel', 'shot', 4, 'arrow3', [('poison', 2)], n=3); u('gadyuka', 'shot', 4, 'poison', [('poison', 2)]); u('aspid', 'shot', 4, 'curse', [('curse', 2)])

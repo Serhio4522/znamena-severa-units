@@ -2,7 +2,7 @@
 в игру эти строки перейдут вместе с ветками героев."""
 import looks
 from voices import CRY
-FX = dict(aqua='aqua', viol='viol', lime='green', ecto='soul', soul='soul', steel='steel', silver='steel', mist='steel', moonc='steel', ice='ice', amber='gold', glow='gold', dawnc='gold', sand='gold', ruby='red', flame='fire')
+FX = dict(volt='ice', aqua='aqua', viol='viol', lime='green', ecto='soul', soul='soul', steel='steel', silver='steel', mist='steel', moonc='steel', ice='ice', amber='gold', glow='gold', dawnc='gold', sand='gold', ruby='red', flame='fire')
 TRAIL = dict(aqua='7df0dc', viol='e09cff', green='9ade6a', soul='9cf4b8', steel='dff2ff', ice='b4e8ff', gold='ffe28a', red='ff7a5a', fire='ff9a3c')
 from fx_crits import J
 import json, re

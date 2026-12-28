@@ -3,14 +3,14 @@
  "name": "Поединщик",
  "tier": 3,
  "skill": "",
- "look": "Лёгкая рука, острый меч и кинжал в левой. Перчатку под ноги врагу уже бросил.",
+ "look": "Вороной конь, тонкое копьё и острый глаз. Перчатку под ноги врагу уже бросил.",
  "parent": null,
  "frame": 160,
  "anchor": [
   76,
   108
  ],
- "attack": "swing",
+ "attack": "thrust",
  "skill_kind": "cast",
  "far": [],
  "scale": 1,
@@ -89,7 +89,7 @@
    "fps": 12,
    "loop": false,
    "hit": 4,
-   "step": 7
+   "step": 11
   },
   "turn": {
    "row": 10,
@@ -99,7 +99,7 @@
   },
   "crit": {
    "row": 11,
-   "frames": 10,
+   "frames": 9,
    "fps": 12,
    "loop": false,
    "hit": 4,
@@ -115,7 +115,7 @@
   },
   "crit_up": {
    "row": 13,
-   "frames": 10,
+   "frames": 9,
    "fps": 12,
    "loop": false,
    "hit": 4,
@@ -123,17 +123,17 @@
   },
   "crit_down": {
    "row": 14,
-   "frames": 10,
+   "frames": 9,
    "fps": 12,
    "loop": false,
    "hit": 4,
-   "step": 7
+   "step": 8
   }
  },
  "arrow": {},
  "second": {},
  "box64": [
-  46,
-  38
+  48,
+  33
  ]
 }

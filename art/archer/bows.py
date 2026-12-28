@@ -103,6 +103,11 @@ def attack(u, way):
 
 def skill(u, way='side'):
     """10 кадров. sk='shot': прицел, вспышка, выстрел на кадре 5; иначе жест, как у Купца"""
+    if u.sk == 'kneel':                                             # опускается на колено, вкладывает болт и замирает, глядя в прицел
+        ks = attack(u, 'side'); out = []
+        for i, (j, b, l) in enumerate(((7, 1, 0), (6, 5, 4), (1, 9, 3), (2, 10, 3), (2, 10.4, 3), (2, 10.2, 3), (2, 10.4, 3), (2, 10.2, 3), (1, 5, 2), (7, 0, 0))):
+            k = dict(ks[j]); k.update(pose='skill', f=i, t=i / 9, k=1 if 2 <= i <= 7 else .4, shot=0, charge=0, bob=b, lean=l, stride=.95 if 1 < i < 8 else .3, sway=.4 * math.sin(i * .9)); out.append(k)
+        return out
     if u.sk != 'shot':
         out = rig.skill(u)
         return out

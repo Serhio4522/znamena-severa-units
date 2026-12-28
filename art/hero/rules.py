@@ -12,7 +12,7 @@ R = {
  'Скачок': act(icon='swap', pw='blink', cell=40, cd=3, useMove=1), 'Врата': act(icon='swap', pw='gates', cell=40, cd=5), 'Массовый скачок': act(icon='swap', pw='blink', cell=40, cd=4, team=6, mass=.25, useMove=1),
  'Огромная глыба': act('shot', 4, 'stone', 'tear', x=1.2, side=.4, big=1, stay=2), 'Каменный град': act('shot', 5, 'rocks', 'stones', x=.6, n=3, cd=2), 'Гора с небес': act('shot', 5, 'peak', 'mountain', x=1.2, area=2, cd=3),
  'Перестройка поля': act(icon='bonewall', pw='wall', cell=4, look='stonewall', n=3, cd=3), 'Тяготение': act('shot', 4, 'tornado', 'gravity', x=.6, area=2, cd=4, st=[S('slow', 1, move=-2)]),
- 'Крепкие цепи': act('shot', 3, 'lunge', 'chains', n=1, cd=3, st=[STUN, S('trap', 2, move=-99)]), 'Нерушимые оковы': act('shot', 4, 'lunge', 'chains', n=3, cd=5, st=[S('stun', 2, stun=1), S('trap', 2, move=-99)]),
+ 'Крепкие цепи': act('shot', 3, 'lunge', 'chains', n=1, cd=3, st=[STUN, S('trap', 2, move=-99)]), 'Нерушимые оковы': act('shot', 4, 'lunge', 'chains', n=3, cd=5, st=[STUN, S('trap', 2, move=-99)]),
  # стихии
  'Общий поток': pas('soul', 'flow', magup=.15),
  'Водяной вал': act('shot', 4, 'drain', 'wave', x=.7, len=4, push=1, st=[S('slow', 2, wet=1)]), 'Великая волна': act('shot', 14, 'drain', 'wave', x=.8, len=20, wide=1, push=2, hl=15, cd=4),
@@ -22,8 +22,8 @@ R = {
  'Живая вода': act(icon='heart', pw='mend', cell='ally', r=3, hl=25, cd=2, look='aqua', clean=1),
  'Вязкое время': act('shot', 4, 'slow', 'timeslow', cd=2, st=[S('slow', 2, move=-2, ini=-3)]), 'Застывший миг': act('shot', 4, 'stun', 'timestop', area=1, cd=5, st=[STUN]), 'Лишний миг': act(icon='swap', pw='gift', cell='ally', r=3, cd=3),
  'Шаг в прошлое': act(icon='swap', pw='stepback', cd=4), 'Откат времени': act(icon='swap', pw='rewind', once=1),
- 'Каменная кожа': act(icon='shield', pw='skin', cell='ally', r=3, cd=2, soak=30), 'Каменные шипы': act('shot', 4, 'spikes', 'spikes', x=.8, len=4, cd=2, st=[S('crack', 2, **{'def': -2})]), 'Землетрясение': act(icon='quake', pw='earthquake', x=.5, cd=5),
- 'Каменный голем': act(icon='fist', pw='golem', unit='sum_golem', hp=.5, atk=.5, life=4, cd=5), 'Каменный исполин': act(icon='peak', pw='golem', unit='sum_ispolin', hp=.8, atk=.5, life=0, cd=5, taunt=1),
+ 'Сила грозы': pas('soul', 'gale', magup=.15, gale=[.25, 3, .6]), 'Удар молнии': act('shot', 4, 'drain', 'strike', x=1.3, cd=2), 'Цепной разряд': pas('soul', 'forks', fork=[2, .4]), 'Цепная гроза': pas('soul', 'forks', fork=[3, .6]),
+ 'Грозовая туча': act('shot', 5, 'tornado', 'cloud', x=.6, dmg=.3, area=1, n=3, cd=4), 'Великая буря': act(icon='tornado', pw='tempest', x=.6, dmg=.25, n=3, cd=6),
  # тьма
  'Кровавая сделка': act('shot', 3, 'blood' if 0 else 'drain', 'deal', x=1.3, cost_hp=10, ret=20, cd=2, strike=0), 'Кровавая сделка@Повелитель воли': act('shot', 3, 'drain', 'deal', x=1.3, cost_hp=10, ret=20, cd=2, st=[NOHEAL(1)]),
  'Собранные души': pas('soul', 'souls', reap=[4, .05, 0, 3]), 'Сытость': pas('soul', 'souls', reap=[4, .05, 0, 5], flat_heal=10), 'Взрыв душ': act('shot', 4, 'soul', 'soulburst', x=.25, area=2, cd=3),

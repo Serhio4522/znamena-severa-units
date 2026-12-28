@@ -33,7 +33,7 @@ def pblood(a, p, u, k):
 
 
 def slammed(a, p):
-    """молот вошёл в землю: след замаха, комья и пыль"""
+    """оружие вошёл в землю: след замаха, комья и пыль"""
     q = math.radians(p.wa + 14); x, y = p.hand[0] + 34 * math.sin(q), 60
     if p.slam == 1:
         o, n = [], []
@@ -91,9 +91,27 @@ def pound(u):
 def whirl(u):
     """широкий взмах посохом из-за спины: волна идёт следом"""
     return P(u, dict(hand=(44, 40), wa=-20, lean=-4, dx=-2), dict(hand=(36, 34), wa=-70, off=(12, 38), lean=-10, dx=-5, bob=2, stride=-.5, power=.4), dict(hand=(32, 32), wa=-96, off=(11, 38), lean=-13, dx=-7, bob=3, stride=-.6, power=.8, charge=1, mouth=1), dict(hand=(46, 22), wa=0, lean=2, dx=2, power=1.1, away=True, charge=1.2), dict(SHOT, hand=(56, 38), wa=74, lean=14, dx=9, stride=1, shot=1, power=1.2), dict(SHOT, hand=(55, 40), wa=84, lean=13, dx=9, stride=1, power=.9), dict(hand=(52, 42), wa=52, lean=6, dx=5, stride=.5, power=.4), dict(hand=(50, 42), wa=14, dx=1), {})
+def marionette(a, p, u):
+    """кукла на красных нитях: крестовина в пальцах, внизу деревянный человечек в короне дёргает руками и ногами"""
+    s = p.sway; q = math.sin(p.t * math.tau); k = (getattr(p, 'power', 0) or 0) * 3; up, dn = 2.4 * q + k, -2.4 * q + k
+    with a.at(0, 0, 0, 1.32):
+        a.L('wood', 2.2, -8, -1.6, 8, 1.4, vol=1); a.L('wood', 2.2, -1, -5, 1, 5, vol=1)
+        x, y = s * 1.4, 19; H = ((-7.4, y + 1 - up), (7.4, y + 1 - dn)); F_ = ((-4.4, y + 13 - max(0, dn)), (4.4, y + 13 - max(0, up)))
+        for (u0, v0), (u1, v1) in (((-8, -1.6), (x + H[0][0], H[0][1])), ((8, 1.4), (x + H[1][0], H[1][1])), ((0, 0), (x, y - 11))): a.l('ruby', 3, 1.2, u0, v0, u1, v1)
+        for (hx, hy), z in zip(F_, (-1, 1)): a.L('bone', 2.6, x + z * 2, y + 5, x + hx, hy - 3, x + hx, hy, vol=1); a.E('coal', x + hx + .6, hy + .6, 1.9, 1.3, vol=1)
+        for (hx, hy), z in zip(H, (-1, 1)): a.L('bone', 2.4, x + z * 3, y - 1.4, x + hx, hy, vol=1); a.E('bone', x + hx, hy, 1.9, 1.9, vol=1)
+        a.S('blue', x - 3.8, y - 3, x + 3.8, y - 3, x + 4.4, y + 7, x, y + 8.4, x - 4.4, y + 7, vol=2); a.L('gold', 1.6, x - 4, y + 3, x + 4, y + 3, vol=0); a.E('bone', x, y - 7, 5, 4.8, vol=2)
+        a.tone(K, 0, x - 2, y - 7.6); a.tone(K, 0, x + 2, y - 7.6); a.l('ruby', 1, 1, x - 1.4, y - 5, x + 1.4, y - 5); a.P('gold', x - 4, y - 9.4, x - 4.4, y - 13, x - 2, y - 11, x, y - 14, x + 2, y - 11, x + 4.4, y - 13, x + 4, y - 9.4, vol=1)
+    u.palm(a)
 def pact(u):
     """прижимает кулак к груди, отдаёт свою кровь и бросает её во врага"""
     return P(u, dict(off=(22, 42), hand=(48, 40), wa=6, lean=3, bob=2), dict(off=(29, 40), hand=(47, 40), wa=2, lean=8, bob=5, power=.3), dict(off=(30, 40), hand=(46, 38), wa=-4, lean=11, bob=7, power=.7, charge=.5, hurt=False), dict(off=(8, 18), hand=(47, 17), wa=-12, lean=-10, bob=-1, dy=-2, power=1.15, charge=1.3, away=True, mouth=1), dict(SHOT, off=(12, 30), shot=1, power=1.1), dict(SHOT, hand=(53, 37), off=(12, 34), power=.6), dict(hand=(51, 39), wa=22, lean=2, power=.2), {})
+def bolthand(u):
+    """собирает разряд над головой обеими руками и швыряет его сверху вниз"""
+    return P(u, dict(hand=(48, 34), wa=-4, off=(14, 34), lean=-3), dict(hand=(46, 20), wa=-20, off=(16, 16), lean=-7, away=True, power=.4, charge=.5), dict(hand=(42, 12), wa=-34, off=(24, 6), lean=-10, dx=-3, dy=-4, away=True, power=.9, charge=1, mouth=1), dict(hand=(40, 10), wa=-40, off=(26, 4), lean=-11, dx=-4, dy=-6, away=True, power=1.15, charge=1.3, mouth=1), dict(SHOT, off=(8, 32), dx=6, stride=.9, shot=1, power=1), dict(SHOT, hand=(54, 38), wa=62, off=(9, 34), dx=6, stride=.8, power=.6), dict(hand=(51, 39), wa=26, lean=3, dx=2, power=.2), {})
+def skycall(u):
+    """поднимается над землёй, поднимает посох к небу и обрушивает грозу вниз"""
+    return P(u, dict(hand=(50, 34), wa=2, off=(10, 36), dy=-2), dict(hand=(50, 18), wa=2, off=(5, 24), dy=-6, lean=-3, away=True, charge=.4, power=.5), dict(hand=(50, 9), wa=0, off=(2, 14), dy=-10, lean=-5, away=True, charge=.9, power=.9, mouth=1), dict(hand=(50, 7), wa=0, off=(1, 11), dy=-12, lean=-6, away=True, charge=1.3, power=1.15, mouth=1), dict(SHOT, hand=(54, 40), wa=48, off=(7, 38), dy=-4, shot=1, power=1.1), dict(hand=(53, 42), wa=44, off=(9, 38), lean=8, bob=2, power=.7), dict(hand=(50, 40), wa=16, power=.2), {})
 def blinkhit(u):
     """исчезает во вратах, появляется вплотную и бьёт в упор"""
     return P(u, dict(hand=(48, 34), wa=0, power=.4), dict(hand=(46, 26), wa=-12, off=(16, 34), bob=3, lean=4, power=.9, sheer=.5, sq=.9), dict(hand=(44, 30), wa=-10, off=(20, 36), bob=5, power=1.1, sheer=1, sq=.7), dict(hand=(46, 20), wa=-20, lean=-6, dx=14, power=1, sheer=.6, charge=1, away=True), dict(SHOT, dx=18, lean=12, stride=1, shot=1, power=.8), dict(SHOT, dx=17, lean=10, stride=1, power=.4), dict(hand=(51, 38), wa=30, dx=9, lean=3, stride=.4), dict(dx=3), {})
@@ -154,23 +172,93 @@ def swirl(u):
     out = []
     for i in range(10): t = i / 10; w = math.sin(t * math.tau); k = dict(rig.rest(u)); k.update(pose='idle', f=i, t=t, sway=1.2 * w, bob=.6 + .6 * w, hand=(u.hand[0], u.hand[1] + .7 * math.sin(t * math.tau - .7)), off=(u.off[0], u.off[1] + 1.1 * math.sin(t * math.tau - 1)), blink=i == 7); out.append(k)
     return out
-def quarry(u, way):
-    """Повелитель землетрясений: заносит молот за голову и бьёт им в землю перед собой; трещина с камнями бежит к врагу (рисуют страница и игра)"""
-    fy = {'side': 0, 'up': -1, 'upl': -1, 'down': 1, 'downl': 1}[way]
-    ks = P(u, dict(hand=(47, 34), wa=-6, off=(20, 38), lean=-3, dx=-1), dict(hand=(40, 19), wa=-34, off=(28, 25), lean=-8, dx=-3, bob=1, away=True, stride=-.3), dict(hand=(36, 13), wa=-58, off=(25, 18), lean=-12, dx=-4, dy=-3, away=True, mouth=1, stride=-.4), dict(hand=(50, 14), wa=28, off=(38, 17), lean=3, dx=3, dy=-6, away=True, mouth=1, stride=.4),
-           dict(hand=(51, 40 - (fy < 0) * 2), wa=90 + 8 * fy, off=(39, 40), lean=13, dx=5, bob=4, stride=.9, mouth=1, slam=1), dict(hand=(51, 41 - (fy < 0) * 2), wa=92 + 8 * fy, off=(39, 41), lean=13, dx=5, bob=5, stride=.9, slam=2), dict(hand=(50, 41), wa=62, off=(28, 42), lean=6, dx=3, bob=2, stride=.4), {})
-    for i, k in enumerate(ks): k.update(pose='attack', f=i, t=i / 7, shot=0, charge=0, smear=None)
-    return ks[:8]
 add('okean', 'Хозяин океана', 4, 'Борода из морской пены, корона из кораллов, в руке трезубец. Стоит посреди водоворота: гребни волн ходят вокруг него и никогда не падают.', whirl, still=swirl, **{**va, 'lap': 'gold', 'trim': 'gold', 'cape_': 'sea', 'power': surf}, hair='frost', glow='aqua', neck=npads('gold', 'aqua', 1.1), hat=SEQ(coral('red'), circlet('gold', 'aqua', THREE)), around=river, wpn=staff('gold', 'sea', htrident()), off_=ofloat(torb('sea', 7)))
-ze = dict(robe_='brown', lap='moss', trim='dgold', cape_='moss', smear='amber', power=prock('clay'))
-add('zemlya', 'Маг земли', 2, 'На шляпе растёт мох, в карманах звенят камешки. Посох — живой корень с самородком.', pound, **ze, hat=witch('moss', 'dgold', 'amber', 20, (10, 3)), wpn=staff('wood', 'moss', hrock('clay', 'amber', .95)), off_=ofloat(trock('clay', 1)))
-add('kamen', 'Маг камня', 3, 'Руки по локоть каменные, на плечах гранит. Говорит мало, зато шипы растут там, куда он посмотрел.', pound, **{**ze, 'robe_': 'hstone', 'lap': 'brown', 'cape_': 'brown', 'glove': 'hstone', 'cuff': None, 'smear': 'amber'}, neck=nrock(), hood='brown', wpn=staff('hstone', 'dgold', lambda a, p, u: [a.P('hstone', x - 3, -21, x * 1.7, -27 - h, x + 3, -21, vol=1) for x, h in ((-5, 9), (5, 11), (0, 19))] and None), off_=ofloat(trock('hstone', 1.2, 'amber')))
-add('zemletryaseniya', 'Повелитель землетрясений', 4, 'Земля под ним не перестаёт дрожать. Доспех из каменных плит, трещины горят, вместо посоха молот: им он и бьёт в землю.', pound, own=staticmethod(quarry), **{**ze, 'robe_': 'hstone', 'lap': 'black', 'cape_': 'black', 'glove': 'hstone', 'cuff': None, 'trim': 'amber', 'hair': 'hstone'}, glow='amber', neck=nrock('hstone', 'amber'), hat=SEQ(horned('hstone', 1., 1, 14, 14), rockcap('hstone', 'amber')), around=orbit(trock('hstone', .6, 'amber'), 4, 29, 5, 52), wpn=staff('hstone', 'amber', lambda a, p, u: (a.P('hstone', -13, -42, 13, -42, 14, -28, 10, -25, -10, -25, -14, -28, vol=3), a.l('amber', 3, 1.6, -9, -30, -4, -35, 1, -31, 6, -38), a.L('dgold', 3, -4, -42, -4, -25, vol=1), a.L('dgold', 3, 5, -42, 5, -25, vol=1)) and None))
-def golemite(a, p, u):
-    """малый голем на плече"""
-    y = p.sway; a.P('clay', 3, 34 + y, 2, 27 + y, 7, 23 + y, 14, 24 + y, 17, 29 + y, 15, 35 + y, vol=2); a.P('clay', 5, 24 + y, 6, 17 + y, 13, 17 + y, 14, 24 + y, vol=2); [a.tone('amber', 4, x, 20 + y, x, 21 + y) for x in (8, 11)]
-add('golemy', 'Зовущий големов', 3, 'На плече сидит маленький глиняный голем. На мантии отпечатки ладоней, на поясе лопатка для глины.', heave, **{**ze, 'robe_': 'clay', 'lap': 'linen'}, beard_=2, hair='dfur', hat=witch('clay', 'moss', None, 17, (8, 2)), front=golemite, wpn=staff('wood', 'dgold', lambda a, p, u: (a.P('clay', -6, -24, -7, -38, 7, -38, 6, -24, vol=2), [a.E('amber', x, -32, 1.8, 1.8, vol=0, ink=False, lift=1) for x in (-3, 3)], a.l(K, 0, 1.2, -2.4, -27.4, 2.4, -27.4)) and None), off_=ofloat(trock('clay', 1, 'amber')))
-add('khran_gor', 'Хранитель гор', 4, 'За его спиной стоит каменный исполин и смотрит туда же, куда он. В бороде сосновые иглы.', pound, **{**ze, 'robe_': 'moss', 'lap': 'hstone', 'trim': 'gold', 'cape_': 'hstone'}, neck=nfur('dfur'), hat=SEQ(circlet('gold', 'amber', THREE)), backs=lambda a, p, u: (a.P('hstone', 3, 46, 1, 24, 8, 12, 17, 9, 18, -6 + p.sway, 26, -14 + p.sway, 38, -14 + p.sway, 46, -6 + p.sway, 46, 9, 55, 12, 61, 25, 59, 46, vol=4), [a.E('amber', x, -3 + p.sway, 2.6, 2, vol=0, ink=False, lift=1) for x in (26, 37)], a.l('moss', 2, 3, 20, -9 + p.sway, 27, -13 + p.sway, 36, -13 + p.sway)) and None, wpn=staff('wood', 'gold', hrock('hstone', 'amber', 1.2)), off_=ofloat(trock('hstone', 1.1, 'amber')))
+# ---- молния. Имена облика (zemlya, kamen, zemletryaseniya, golemy, khran_gor) остались от прежней ветки земли: по ним живут старые сохранения
+def zig(x0, y0, x1, y1, n, amp, s=0):
+    """ломаная молнии из точки в точку; s меняет её рисунок"""
+    L = math.hypot(x1 - x0, y1 - y0) or 1; u, w = (x1 - x0) / L, (y1 - y0) / L; out = []
+    for i in range(n + 1): k = i / n; z = 0 if i in (0, n) else amp * (1 if (i + s) % 2 else -1) * (.45 + .55 * abs(math.sin(i * 12.9 + s * 7.3))); out += [x0 + (x1 - x0) * k - w * z, y0 + (y1 - y0) * k + u * z]
+    return out
+def volt(a, pts, w=2.6): a.l('volt', 1, w + 2, *pts); a.l('volt', 3, w * .75 + .5, *pts); a.l('volt', 4, w * .3 + .5, *pts)
+def pvolt(a, p, u, k):
+    """молнии бьют из него во все стороны и бегут по земле"""
+    for i in range(6): q = i * 60 + p.f * 37; c, s = d(q); volt(a, zig(31 + c * 12, 30 + s * 14, 31 + c * (18 + 20 * k), 30 + s * (18 + 22 * k), 4, 4, p.f + i), 1.4 + 1.2 * k)
+    for s in (-1, 1): volt(a, zig(31 + s * 8, 60, 31 + s * (14 + 20 * k), 61, 4, 2.4, p.f), 1.4)
+def tball(r=5.6):
+    """шаровая молния: внутри бело, вокруг бегают искры"""
+    def f(a, p, u):
+        f_ = int(p.t * 10) + p.f; a.E('volt', 0, 0, r, r, vol=1); a.E('volt', 0, 0, r * .55, r * .55, vol=0, ink=False, lift=2)
+        for i in range(3): c, s = d(i * 120 + f_ * 47); volt(a, zig(c * r * .7, s * r * .7, c * (r + 5), s * (r + 5), 3, 2, f_ + i), .9)
+    return f
+def hfork(m='copper', tip='volt'):
+    """посох-громоотвод: две медные рогатины, между ними живая искра"""
+    def f(a, p, u):
+        for s in (-1, 1): a.L(m, 3, 0, -22, s * 8, -28, s * 8.4, -40, s * 5.6, -45, vol=1)
+        volt(a, zig(-7, -39, 7, -39, 4, 3, p.f), 1.5); a.E(tip, 0, -31, 3.4, 3.4, vol=1)
+    return f
+def hbolt(a, p, u):
+    """навершие — застывшая молния"""
+    a.P('volt', 7, -53, -6, -36, 1, -36, -2, -19, 12, -39, 5, -39, 13, -53, vol=1); a.P('volt', 8, -50, -2, -37.6, 4, -37.6, 1.4, -26, 8, -37.6, 2.4, -37.6, 10.4, -50, vol=0, ink=False, lift=2)
+def bristle(m='white'):
+    """волосы дыбом: он весь под током"""
+    def f(a, p, u):
+        for i in range(-3, 4): c, s = d(i * 24); L = 13 + 4 * math.cos(i * 1.1) + (1.4 if (p.f + i) % 2 else 0); a.P(m, 31 + c * 12 - 3.6, 18 + s * 8, 31 + c * 12 + 3.6, 18 + s * 8, 31 + c * (12 + L), 17 + s * (8 + L), vol=1)
+        a.S(m, 18, 20, 20, 11, 31, 8, 42, 11, 44, 20, 38, 15, 31, 14, 24, 15, vol=2)
+    return f
+def drums(a, p, u):
+    """кольцо громовых барабанов за спиной, между ними перебегает разряд"""
+    y = p.sway; n = 7; P_ = [(31 + 30 * math.cos(math.radians(-200 + i * 220 / (n - 1))), 20 + y + 29 * math.sin(math.radians(-200 + i * 220 / (n - 1)))) for i in range(n)]
+    for i in range(n - 1): a.L('copper', 3, *P_[i], *P_[i + 1], vol=1)
+    f_ = int(p.t * 8) + p.f
+    for i in range(n - 1):
+        if (i + f_) % 3 == 0 or getattr(p, 'power', 0): volt(a, zig(*P_[i], *P_[i + 1], 5, 4.4, f_ + i), 1.8)
+    for i, (x, y_) in enumerate(P_): a.E('copper', x, y_, 6.4, 6.4, vol=2); a.E('linen', x, y_, 4.4, 4.4, vol=1); a.l('volt', 3 if (i + f_) % 3 else 4, 1.6, x + 1.4, y_ - 2.8, x - 1.4, y_ + .2, x + 1.2, y_, x - 1.2, y_ + 3)
+def puff(a, m, x, y, r, **o): a.E(m, x, y, r, r * .74, **o)
+def cloudlet(a, p, u):
+    """ручная тучка над ладонью: клубится, поливает и посверкивает"""
+    t = p.t * math.tau
+    for i, x in enumerate((-7, -2, 3, 8)): v = (p.t * 2 + i * .37) % 1; a.l('ice', 3, 1.2, x, 3 + 11 * v, x - 1, 6 + 11 * v)
+    if int(p.t * 10) % 5 == 2 or getattr(p, 'power', 0): volt(a, zig(1, 3, -2, 17, 4, 2.6, p.f), 1.3)
+    for i, (x, y, r) in enumerate(((-9, 0, 5), (9, 0, 5), (-4, -4, 6.4), (4, -5, 6.8), (0, 1, 7))): puff(a, 'gale', x + math.sin(t + i * 2), y + .7 * math.sin(t + i * 3), r, vol=3)
+    puff(a, 'gale', -2 + math.sin(t), -6, 4, vol=1, ink=False, lift=1)
+def hvane(a, p, u):
+    """навершие — флюгер-петух: показывает, откуда идёт гроза"""
+    a.L('copper', 2.6, 0, -20, 0, -38, vol=1); a.L('copper', 2, -10, -30, 10, -30, vol=1); a.P('copper', 10, -33, 15, -30, 10, -27, vol=1); a.E('volt', -10, -30, 2.4, 2.4, vol=1)
+    a.S('copper', -9, -38, -10, -49, -5, -44, 2, -42, 4, -50, 9, -51, 10, -46, 7, -40, 1, -36, -5, -36, vol=2); a.P('volt', 9.6, -48.6, 14, -47, 9.6, -45.4, vol=1); a.tone(K, 0, 7, -48)
+    a.P('red', 3.4, -49, 3, -55, 5.6, -52.4, 7, -56, 8.6, -52.6, 11, -54, 9.6, -50, vol=1); a.P('copper', -8, -40, -15, -47, -13, -51, -9, -48, -10, -54, -5, -50, -3, -43, vol=2)
+def horb_storm(a, p, u):
+    """навершие — буря в серебряных когтях"""
+    t = p.t * math.tau; a.S('silver', -3, -20, 3, -20, 11, -29, 11, -41, 7, -34, 0, -27, -7, -34, -11, -41, -11, -29, vol=1)
+    for i, (x, y, r) in enumerate(((-5, -38, 6), (5, -38, 6), (0, -43, 7), (0, -35, 6.4))): puff(a, 'gale', x + math.sin(t + i * 2), y, r, vol=2)
+    volt(a, zig(-6, -40, 6, -35, 4, 3, int(p.t * 10) + p.f), 1.5)
+def thunderhead(a, p, u):
+    """грозовая гора за спиной: клубы растут, внутри вспыхивает, по бокам хлещет дождь. Упал хозяин — тучи тают"""
+    f0 = min(1., abs(getattr(p, 'fall', 0) or 0) * 1.4)
+    if f0 > .05: [puff(a, 'gale', x * (1 - .4 * f0) + 12 * f0, y + 8 * f0, r * (1 - f0), vol=3) for x, y, r in ((12, -9, 11), (50, -8, 11), (22, -17, 11), (41, -18, 11)) if f0 < .8]; return
+    t = p.t * math.tau; f_ = int(p.t * 10) % 10; k = getattr(p, 'power', 0) or 0; hot = k or f_ in (3, 4, 8); W = lambda i, r=1.4: r * math.sin(t + i * 1.7)
+    for i, x in enumerate((-6, 0, 6, 12, 50, 56, 62, 68)):
+        for z in (0, .5): v = (p.t * 2 + i * .37 + z) % 1; y = 14 + 44 * v; a.l('ice', 3 if i % 2 else 2, 1.2, x - 2 * v, y, x - 2 * v - 1.4, y + 5)
+    if hot: s = 1 if f_ == 8 else -1; volt(a, zig(31 + s * 27, 8, 31 + s * 34, 58, 7, 4, f_), 2.6); volt(a, zig(31 + s * 30, 30, 31 + s * 40, 42, 3, 2.4, f_), 1.4); a.star(31 + s * 34, 58, 'volt', 2)
+    a.E('gale', 31, 2, 31, 17, vol=0, lift=-2); a.E('gale', 31, -6, 24, 16, vol=0, ink=False, lift=-2)
+    for i, (x, y, r) in enumerate(((2, 2, 10), (60, 3, 10), (12, -9, 12), (50, -8, 12), (22, -19, 11), (41, -20, 12), (31, -27, 9))): puff(a, 'gale', x + W(i), y + W(i + 2, .9), r * 1.12, vol=4, lift=1 if hot and i % 2 else 0)
+    for i, (x, y, r) in enumerate(((-4, 9, 8), (66, 10, 8), (8, 4, 9), (54, 5, 9), (19, -8, 9), (44, -8, 9), (31, -14, 10))): puff(a, 'gale', x + W(i + 4, 1.7), y + W(i, .8), r, vol=3, ink=False, lift=(1 if hot and not i % 3 else 0) - 1)
+    if hot: volt(a, zig(12, -4, 24, -16, 4, 3, f_), 1.4); volt(a, zig(52, -6, 40, -18, 4, 3, f_ + 1), 1.4)
+def gusts(a, p, u):
+    """низкие тучи ходят вокруг него кругом, как вода у Хозяина океана: дальние за спиной, ближние перед ногами"""
+    f0 = min(1., abs(getattr(p, 'fall', 0) or 0) * 1.4); w = 32 - 14 * f0; t = p.t * math.tau; n = 11; up = 1 - .5 * f0 + .3 * min(1.2, getattr(p, 'power', 0) or 0); a.use('fxback'); a.E('gale', 31, 59, 31, 6.4, vol=0, lift=-1)
+    l = sorted((math.sin(g), math.cos(g), i) for i in range(n) for g in ((i + p.t * 1) * math.tau / n,))
+    for s, c, i in l:
+        a.use('fxfront' if s > .1 else 'fxback'); q = .5 + .5 * math.cos(2 * math.atan2(s, c) + t); r = (4.4 + 2.6 * q) * (up if s <= .1 else .92); x, y = 31 + w * c, 57.6 + 6 * s - r * .5 - max(0, -s) * 7 * q
+        puff(a, 'gale', x, y, r * 1.25, vol=2); puff(a, 'gale', x - 1, y - r * .4, r * .7, vol=1, ink=False, lift=1)
+    a.use('fxfront'); f_ = int(p.t * 10) % 10
+    if f_ in (1, 2, 6): s = -1 if f_ == 6 else 1; volt(a, zig(31 + s * 12, 61, 31 + s * 32, 58, 4, 2.4, f_), 1.2)
+    a.use('fxback')
+vo = dict(robe_='navy', lap='gale', trim='copper', cape_='gale', smear='volt', power=pvolt)
+add('zemlya', 'Маг молнии', 2, 'Шляпа с медным остриём, чтобы било в неё, а не в соседей. Между рогатинами посоха не гаснет искра, на ладони сидит шаровая молния.', bolthand, **vo, hat=SEQ(witch('navy', 'copper', 'volt', 22, (6, 5)), lambda a, p, u: a.L('copper', 2.2, 32.6, -7, 34.4, -17, vol=1) and None), wpn=staff('wood', 'copper', hfork()), off_=ofloat(tball(5)))
+add('kamen', 'Громовержец', 3, 'Волосы дыбом, рукава прожжены. Вместо посоха сжимает застывшую молнию: одной ему уже мало, и она бьёт дальше.', bolthand, **{**vo, 'robe_': 'gale', 'lap': 'navy', 'cape_': 'navy', 'trim': 'silver', 'glove': 'copper'}, beard_=1, glow='volt', neck=npads('copper', 'volt', 1.05), hat=bristle('white'), wpn=staff('black', 'copper', hbolt), off_=ofloat(tball(5.6)))
+add('zemletryaseniya', 'Владыка молний', 4, 'За спиной кольцо громовых барабанов, и молния ходит по нему кругом. Корона горит, а глаз не видно за светом.', bolthand, still=swirl, **{**vo, 'robe_': 'black', 'lap': 'volt', 'trim': 'volt', 'cape_': 'navy', 'hair': 'frost'}, beard_=3, glow='volt', neck=npads('hiron', 'volt', 1.15), hat=SEQ(bristle('frost'), circlet('copper', 'volt', ((-2, 7), (-1, 11), (0, 16), (1, 11), (2, 7)))), backs=drums, wpn=staff('hiron', 'volt', hbolt), off_=ofloat(tball(6.6)))
+add('golemy', 'Зовущий грозу', 3, 'Носит с собой ручную тучку: она ходит за его ладонью и поливает кого скажут. На посохе старый флюгер.', heave, still=swirl, **{**vo, 'robe_': 'dusk', 'lap': 'gale', 'cape_': 'gale'}, beard_=2, hair='grey', hood='gale', neck=nfur('gale'), wpn=staff('wood', 'copper', hvane), off_=ofloat(cloudlet, 20))
+add('khran_gor', 'Повелитель бури', 4, 'За спиной у него стоит грозовая гора, у ног ходят кругом низкие тучи. Где он поднял посох, там темнеет небо.', skycall, still=swirl, **{**vo, 'robe_': 'black', 'lap': 'gale', 'trim': 'silver', 'cape_': 'dusk', 'hair': 'frost'}, beard_=2, glow='volt', neck=npads('silver', 'volt', 1.1), hat=SEQ(circlet('silver', 'volt', FIVE)), backs=thunderhead, around=gusts, wpn=staff('silver', 'volt', horb_storm), off_=ofloat(tball(5.4)))
 
 # ================================================================== тьма
 tm = dict(robe_='black', lap='wine', trim='dgold', cape_='wine', smear='ruby', power=pblood, hair='coal')
@@ -184,7 +272,7 @@ add('sosud_bezdny', 'Сосуд бездны', 4, 'Внутри него уже 
 pr = dict(robe_='plum', lap='black', trim='dgold', cape_='black', smear='ruby', power=pblood, hair='coal')
 add('proklyatiya', 'Мастер проклятий', 2, 'Пишет имена врагов на чёрных лентах. Лент на посохе уже много.', pact, **pr, beard_=3, hat=witch('black', 'plum', 'ruby', 25, (-10, 6), 19), wpn=SEQ(staff('black', 'dgold', heye('ruby', 'plum')), lambda a, p, u: [a.S('black', k * 2, -22, k * 6 + p.sway, -14, k * 4 + p.sway * 2, -5, k * 1.6, -14, vol=0) for k in (-1, 1)] and None), off_=ofloat(lambda a, p, u: (a.E('black', 0, 0, 7, 7, vol=1), a.l('ruby', 3, 2, -3, -3, 3, 3), a.l('ruby', 3, 2, 3, -3, -3, 3)) and None))
 add('lom_volya', 'Ломающий волю', 3, 'Ворует чужую силу: чёрная метка на ладони наливается красным. Половину лица закрывает маска.', pact, **{**pr, 'robe_': 'black', 'lap': 'blood', 'trim': 'blood'}, beard_=3, glow='ruby', hood='blood', hat=lambda a, p, u: (a.S('bone', 33, 18, 44, 20, 44, 28, 39, 33.6, 33.4, 31, vol=2), a.E(K, 39, 24.6, 2.4, 2.6, vol=0, ink=False), a.tone('ruby', 4, 38.6, 24)) and None, neck=nplate('black', 'ruby'), wpn=staff('black', 'blood', heye('ruby', 'black')), off_=ofloat(lambda a, p, u: (a.E('black', 0, 0, 7.6, 7.6, vol=1), a.E('ruby', 0, 0, 3.6 + p.sway * .5, 3.6 + p.sway * .5, vol=1, ink=False)) and None))
-add('pov_voli', 'Повелитель воли', 4, 'Держит чужие жизни на красных нитях. Мантия цвета запёкшейся крови, корона из шипов, сделка уже подписана.', pact, **{**pr, 'robe_': 'blood', 'lap': 'black', 'trim': 'gold', 'cape_': 'blood'}, beard_=3, glow='ruby', neck=SEQ(nspikes('black'), nplate('gold', 'ruby')), hat=SEQ(bangs('coal'), circlet('black', 'ruby', FIVE)), backs=halo('blood', 23, 15, 12, 2), wpn=staff('black', 'gold', heye('ruby', 'gold')), off_=lambda a, p, u: (u.palm(a), [a.l('ruby', 3, 1.2, x, 2, x * 2 + p.sway, 13) or a.E('bone', x * 2 + p.sway, 14, 1.8, 2.2, vol=1) for x in (-3, 0, 3)]) and None)
+add('pov_voli', 'Повелитель воли', 4, 'Держит чужие жизни на красных нитях. Мантия цвета запёкшейся крови, корона из шипов, сделка уже подписана.', pact, **{**pr, 'robe_': 'blood', 'lap': 'black', 'trim': 'gold', 'cape_': 'blood'}, beard_=3, glow='ruby', neck=SEQ(nspikes('black'), nplate('gold', 'ruby')), hat=SEQ(bangs('coal'), circlet('black', 'ruby', FIVE)), backs=halo('blood', 23, 15, 12, 2), wpn=staff('black', 'gold', heye('ruby', 'gold')), off=(5, 26), off_=marionette)
 de = dict(robe_='wrath', lap='black', trim='dgold', cape_='black', smear='flame', power=pfire(), hair='coal')
 add('sosud_demona', 'Сосуд демона', 3, 'Демон сидит внутри и примеряет его тело: одна рука уже чужая, рога режутся сквозь волосы.', heave, **{**de, 'robe_': 'black', 'lap': 'wrath'}, beard_=3, glow='flame', glove='wrath', hat=SEQ(bangs('coal'), horned('wrath', .7, 1, 12, 10)), neck=nplate('dgold', 'ruby'), wpn=staff('black', 'dgold', hclaw()), off_=ofloat(tflame('flame', .9), 7))
 add('voploshchenie', 'Воплощение тьмы', 4, 'Человека больше нет. Красная кожа, большие рога, перепончатые крылья, в когтях горит ад.', heave, **{**de, 'robe_': 'black', 'trim': 'flame', 'skin': 'wrath', 'sleeve': 'wrath', 'cuff': 'black', 'glove': 'wrath'}, beard_=3, glow='flame', hat=SEQ(bangs('coal'), horned('bone', 1.3, 1, 12, 9)), neck=nspikes('black'), backs=wings('wrath', 1.05, 34, 'bat'), front=lambda a, p, u: (fire.fire(a, 31, 64, 58, 27, p.t, 'flame', 4, arch=.35, cup=True), fire.fire(a, 31, 63, 34, 13, p.t + .4, 'flame', 7, arch=.5, cup=True)) and None, wpn=staff('black', 'flame', hclaw('black', 'flame')), off_=ofloat(tflame('flame', 1.2), 7))

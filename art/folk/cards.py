@@ -5,6 +5,7 @@ from pathlib import Path
 ART = Path(__file__).resolve().parents[1]
 import folk, oldrules, skills
 from trees import trees
+from riders import CAV
 KEYS = ('area', 'line', 'burn', 'dash', 'summon', 'ally')     # остальное в правиле — цифры для battle.js
 SOUND = dict(blade='steel', stab='pike', blunt='club', magic='staff')
 FAR = dict(arrow='bow', magic='light', stab='throwknife', blunt='throw', blade='throw')
@@ -61,7 +62,7 @@ def hero_units():
                     if op == '-': sk.pop(sid, None)
                     else: sk[sid] = dict(name=name, text=text, src=q[0], status=('new' if op == '+' else 'up') if q is u else 'old')
             i = U[u[0]].id; st = V.stats(ident, u[1], u[4], V.price(u))
-            out[key][i] = dict(zip(('hp', 'atk', 'def', 'ini', 'agi', 'move', 'range'), st), tier=u[1], note='' if sk else 'Начало пути: бьёт обычной атакой, способностей ещё нет.', skills=sorted(sk.values(), key=lambda k: k['status'] == 'old'), ab=rules.abilities(sorted(sk.values(), key=lambda k: k['status'] == 'old'), u[0]), hits=[], kind=h['kind'], cav=0, role='', folk=1)
+            out[key][i] = dict(zip(('hp', 'atk', 'def', 'ini', 'agi', 'move', 'range'), st), tier=u[1], note='Конный: враг рядом его не останавливает, но пики бьют по нему сильнее.' if i in CAV else '' if sk else 'Начало пути: бьёт обычной атакой, способностей ещё нет.', skills=sorted(sk.values(), key=lambda k: k['status'] == 'old'), ab=rules.abilities(sorted(sk.values(), key=lambda k: k['status'] == 'old'), u[0]), hits=[], kind=h['kind'], cav=int(i in CAV), role='', folk=1)
             snd[i] = dict(w=i if i in VOICES else h['snd'][0], skill=[], body=h['snd'][1])
             if u[0] not in up: lines[key].append([u[0], ' '.join(U[q[0]].id for q in way)])
     return out, snd, lines

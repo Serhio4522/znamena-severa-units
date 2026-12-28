@@ -195,6 +195,7 @@ def scaled(f, s, x=0, y=0):
 def bite(a): [a.S(m, *p, vol=1) for m, p in (('red', (-6.6, -5.4, 6.6, -5.4, 5.6, -2.4, -5.6, -2.4)), ('red', (-5.6, 3, 5.6, 3, 4.6, 6, -4.6, 6)))]; [a.P('white', x - 1.7, -3, x + 1.7, -3, x, 2.4, vol=1) for x in (-3.8, 3.8)]; [a.P('white', x - 1.4, 3.6, x + 1.4, 3.6, x, -.4, vol=1) for x in (-1.4, 1.4)]
 
 
+def aimed(a): a.E('gold', 0, 0, 5.6, 5.6, vol=1); a.E(K, 0, 0, 3.6, 3.6, vol=0, ink=False); [a.L('gold', 1.8, x * 3, y * 3, x * 7, y * 7, vol=1) for x, y in ((0, -1), (0, 1), (1, 0), (-1, 0))]; a.E('ruby', 0, 0, 1.7, 1.7, vol=0, ink=False)
 def howl(a): a.E('gold', 0, 0, 6.8, 6.8, vol=1); a.S(K, -5, 6.6, -4.2, .6, -5.4, -3, -1.6, -1.8, 2.6, -6.4, 4.4, -5, 2, -1, 2.4, 2, 3.6, 6.6, vol=0, ink=False)
 
 
@@ -274,7 +275,7 @@ ICONS = dict(
     blizzard=blizzard, debris=debris, tornado=scaled(tornado, .9), rolling=rolling, knock=knock, rocks=rocks, rockfall=rockfall, peak=peak, firering=firering, firerain=scaled(firerain, .9), army=army, mimic=scaled(mimic, .92), grimace=grimace, grin=grin, swap=swap, cup=cup, ace=scaled(ace, .92), key=scaled(key, .9), bonewall=bonewall)
 
 
-ICONS.update(bite=scaled(bite, .84), howl=howl, tusks=tusks, horns=scaled(horns, .9), rage=rage, wing=scaled(wing, .92), heads=scaled(heads, .88), hide=scaled(hide, .92), dagger=dagger, knives=scaled(knives, .9), gas=scaled(gas, .92), cure=cure, parry=scaled(parry, .92), lunge=scaled(lunge, .9),
+ICONS.update(bite=scaled(bite, .84), howl=howl, aim=aimed, tusks=tusks, horns=scaled(horns, .9), rage=rage, wing=scaled(wing, .92), heads=scaled(heads, .88), hide=scaled(hide, .92), dagger=dagger, knives=scaled(knives, .9), gas=scaled(gas, .92), cure=cure, parry=scaled(parry, .92), lunge=scaled(lunge, .9),
              snare=snare, net=scaled(net, .84), traps=traps, jawbig=scaled(jawbig, .92), crowd=scaled(crowd, .86), order=scaled(order, .92), rocket=scaled(rocket, .88))
 
 

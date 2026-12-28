@@ -24,11 +24,11 @@ lyod | frost_crack*.3@1.5 | ice_pierce*.7@1.2 | ice_hit@.95 | -430 ice_pierce@.9
 zima | ice_blizzard*.3@1.3 | ice_blizzard*.5@1.5+glide*.4 | frost_crack*.8+ice_hit*.5@.7 | -620 ice_blizzard@.9+howl*.2@.6; 0 frost_crack@.75
 prilivy | harp*.25@1.2 | splash*.6@1.5+harp*.25 | splash*.8@1.3+heal*.2@1.4 | -360 splash@.75; -130 splash*.8
 okean | splash*.35@.8 | splash*.7@.8+miss_whoosh*.6 | pierce*.6+splash*.9@.7 | -250 splash@.6+whirlwind*.4@.6; 0 splash@.7+blunt_hit*.6@.8
-zemlya | leaves*.4@.8 | melee_swing*.7@.7+leaves*.4 | stone_hit@1.15+leaves*.5 | -60 dig@.9+stone_hit
-kamen | stone_hit*.3@.7 | rolling*.5@1.4 | stone_hit@.9+pierce*.4@.6 | 0 stone_hit@.8+debris*.6
-zemletryaseniya | quake*.35@.8 | melee_swing@.45+fire_hit*.2@.6 | quake*.7@.9+stone_hit*.6@.6 | -360 quake@.7; 0 explosion_big@.55+stone_hit@.6
-golemy | grow*.3@.8 | melee_swing*.8@.62 | belly*.6@.7+stone_hit*.6 | -120 giant*.6@1.2+dig
-khran_gor | giant*.25@.7 | melee_swing@.5+leaves*.3@.6 | stone_hit@.68+giant*.3 | -240 quake@.8+giant*.7@.7
+zemlya | zap*.25@1.3 | zap*.7@1.1+melee_swing*.4 | zap*.9+lightning_strike*.2@1.6 | -300 zap@1.2; -150 zap*.9; 0 lightning_strike*.6@1.3+zap
+kamen | zap*.3@.9 | zap*.8@.9+miss_whoosh*.5 | zap@.8+lightning_strike*.25@1.5 | -240 miss_whoosh+zap; 0 lightning_strike*.7@1.2+zap@.8
+zemletryaseniya | zap*.3@.7+quake*.15 | zap*.9@.75+quake*.3 | zap@.7+lightning_strike*.35@1.4 | -540 zap*.7@.7; 0 lightning_strike@1+quake*.6
+golemy | whirlwind*.15@1.3 | zap*.6@1.2+glide*.4 | zap*.8@1.1 | -400 whirlwind*.4; 140 lightning_strike*.4@1.4
+khran_gor | whirlwind*.3@.7+quake*.15 | zap*.8@.8+whirlwind*.4 | zap@.8+lightning_strike*.3@1.3 | -400 whirlwind@.6; 820 lightning_strike@.9+quake*.5
 chernoknizhnik | heart*.5@1.2 | curse_shot*.7 | curse_hit*.8+flesh_hit*.4 | -260 heart+dark_magic*.5; 0 claw_hit+curse_hit
 zhnets | ghost_shot*.35 | slice*.6@.8+ghost_shot*.5 | slice@.75+ghost_touch*.5 | 0 slice@.55+scream*.25@.8; 200 ghost_death*.5
 provodnik | bell_dark*.3@1.8 | ghost_shot*.7@.8+chain*.2@1.6 | ghost_touch*.8@.8+bell_dark*.3@1.5 | -260 bell_dark*.6@1.3; 0 ghost_undead*.7
@@ -62,7 +62,7 @@ desnitsa | melee_swing@.68+fire_hit*.2@1.4 | slice*.7@.65+fire_hit*.4@1.2 | -120
 svet | melee_swing@1.05+light_arrow*.3 | light_hit*.7+sword_clash*.6 | -40 choir*.4@1.2+light_hit; 0 slice
 vrachuyushchiy | melee_swing*.8+shine*.2 | blunt_hit*.7+heal*.25@1.3 | 0 light_hit+heal*.6
 zhizn | miss_whoosh*.9+leaves*.3 | light_hit*.5@1.2+leaves*.5+blunt_hit*.5 | 0 slice+leaves*.7; 540 heal*.8
-voskresenie | melee_swing*.8@.9+choir*.15 | light_hit*.7@.85+blunt_hit*.6 | -480 choir@1.05+flap*.6; 0 light_hit@.8
+voskresenie | melee_swing*.8@.9+choir*.15 | light_hit*.7@.85+blunt_hit*.6 | -480 choir@1.05+flap*.6; 0 light_hit@.7+blunt_hit*.6
 svetoch | miss_whoosh+fire_hit*.2@1.5 | light_hit*.8@1.1+fire_hit*.4@1.4 | -300 light_arrow@.8; 0 light_hit+fire_hit*.6
 solntse | miss_whoosh@.8+fireball_cast*.25@1.4 | stab*.8@.9+light_hit*.6@.8+fire_hit*.3 | -620 choir*.8@.9; -80 light_arrow@.6+fire_hit; 0 fire_hit@.8
 svetonosets | melee_swing@1.1+shine*.25 | light_steel+light_hit*.5 | 0 light_hit+slice; 90 slice@1.2
@@ -73,14 +73,14 @@ gnev_nebes | melee_swing@.62 | blunt_hit@.8+lightning_strike*.35@1.3 | -60 light
 kara | melee_swing@.88+slice*.25 | slice*.7@.95+armor_hit*.5 | 0 slice@.9; 90 armor_break*.7
 sokrushitel | melee_swing@.6 | armor_break*.6+blunt_hit@.8 | 0 armor_break+blunt_hit@.6
 rassekayushchiy | slice*.6@.75+melee_swing*.6 | slice@.8+armor_hit*.4 | -120 whirlwind*.6; 0 slice@.6+flesh_hit
-vikhr | miss_whoosh@.9+miss_whoosh*.6@1.2 | sword_clash*.8@.95+light_steel*.7 | -140 whirlwind; 0 light_steel; 80 sword_clash@1.1; 160 light_steel@.9; 240 sword_clash
+vikhr | miss_whoosh@.65+whirlwind*.3 | slice@.7+armor_break*.4 | -140 whirlwind; 0 slice@.6+armor_break*.5; 160 sword_clash@.7; 260 slice@.65
 vershitel | melee_swing@.58+bladering*.2 | blunt_hit*.8@.75+bladering*.4@.8 | 0 blunt_hit; 190 slice@.55
 pravosudie | melee_swing@.7+bladering*.3@.8 | bladering*.7@.75+sword_clash*.6@.8 | 0 bladering@1.1; 90 bladering; 200 bladering@.6+explosion_big*.4
 natisk | miss_whoosh@.95+step_heavy*.4 | stab@.95+wood_hit*.5 | -260 step_heavy; 0 stab@.8+armor_hit
 stroy | miss_whoosh@.75+step_heavy*.4@.8 | stab@.75+pierce*.6 | -260 step_heavy@.8; 0 pierce+stab@.65; 90 armor_break*.6
 burya | miss_whoosh@.7+ice_blizzard*.2@1.4 | stab*.8@.85+ice_hit*.5 | -300 ice_blizzard*.8; 0 stab@.7+frost_crack
-poedinshchik | slice*.6@1.3 | light_steel@1.15+slice*.4@1.4 | 0 light_steel@.95; 120 stab@1.2
-nepobezhdyonny | slice*.6+melee_swing*.6@.8 | bladering*.6@1.1+slice*.6 | -420 hunt_horn*.4@1.2; 0 slice@.75+bladering
+poedinshchik | miss_whoosh@1.15+step_heavy*.3 | stab@1.1+wood_hit*.4 | -260 step_heavy*.8@1.1; 0 stab@1.05+armor_hit*.6; 170 stab@.9+armor_break*.5
+nepobezhdyonny | miss_whoosh@.85+step_heavy*.4 | stab@.85+gold_hit*.3 | -420 hunt_horn*.4@1.2; 0 stab@.7+armor_break*.7
 ''')
 branch('luchnik', '''
 - | bow_draw | bow_release+arrow_flight*.3 | arrow_impact | -420 bow_draw*.8@.8; 0 arrow_impact@.8+pierce*.4

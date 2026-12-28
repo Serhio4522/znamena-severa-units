@@ -91,18 +91,18 @@ def maul(L=31, m='steel', trim='gold', sign='cross', glow=None, s=1., back='spik
             else: a.P(m, -6, -7, -13.6, -8.4, -15, -5, -15, 5, -13.6, 8.4, -6, 7, vol=2); a.L(trim, 2, -10.4, -7.4, -10.4, 7.4, vol=1)
             a.P(m, 5, -6, 11, -8.8, 14.6, -8.4, 16, -5, 16, 5, 14.6, 8.4, 11, 8.8, 5, 6, vol=2); a.l('white', 4, 1.2, 12, -6.6, 14, -6); a.L(trim, 2.2, 10.8, -7.8, 10.8, 7.8, vol=1)
             a.P(trim, -6, -7, 0, -9.4, 6, -7, 6, 7, 0, 9.4, -6, 7, vol=2)
-            if sign == 'cross': a.L(glow or 'white', 2, 0, -5, 0, 5, vol=0); a.L(glow or 'white', 2, -3.2, -1.4, 3.2, -1.4, vol=0)
+            if sign == 'cross': a.P(glow or 'white', -1, -6, 1, -6, 1, -2.4, 4, -2.4, 4, -.4, 1, -.4, 1, 6, -1, 6, -1, -.4, -4, -.4, -4, -2.4, -1, -2.4, vol=0)
             elif sign == 'skull': smallskull(a, 0, 0, .95, 0, 'bone', glow or 'soul')
             elif sign: a.gem(sign, 0, 0, 3.2)
             if glow: a.l(glow, 3, 1.4, 13.6, -4, 13.6, 4)
             a.P(trim, -2.4, -9, 0, -15, 2.4, -9, vol=1)
     return f
-def warpick(L=30, m='hiron', trim='dgold'):
+def warpick(L=30, m='hiron', trim='dgold', s=1., tail=11):
     """клевец: спереди четырёхгранный боёк, сзади длинный клюв"""
     @tag(L + 4, 'smash')
     def f(a, p, u):
-        shaft_(a, L, 'wood', trim)
-        with a.at(0, -L): a.P(m, 3, -5, 15, -4, 24, 5, 13, 2.4, 3, 4, vol=1); a.l('white', 4, 1.2, 5, -3, 14, -2.4, 21, 2.6); a.P(m, -3, -6, -9, -7, -11.4, -4, -11.4, 4, -9, 7, -3, 6, vol=2); [a.l(m, 0, 1, -11, y, -8, y) for y in (-2, 2)]; a.P(trim, -4, -6.4, 4, -6.4, 4, 5.6, -4, 5.6, vol=1); a.gem('ruby', 0, -.4, 2); a.P(m, -2, -6, 0, -14, 2, -6, vol=1)
+        shaft_(a, L, 'wood', trim, 3.4 + (s > 1.1), tail)
+        with a.at(0, -L, 0, s): a.P(m, 3, -5, 15, -4, 24, 5, 13, 2.4, 3, 4, vol=1); a.l('white', 4, 1.2, 5, -3, 14, -2.4, 21, 2.6); a.P(m, -3, -6, -9, -7, -11.4, -4, -11.4, 4, -9, 7, -3, 6, vol=2); [a.l(m, 0, 1, -11, y, -8, y) for y in (-2, 2)]; a.P(trim, -4, -6.4, 4, -6.4, 4, 5.6, -4, 5.6, vol=1); a.gem('ruby', 0, -.4, 2); a.P(m, -2, -6, 0, -14, 2, -6, vol=1)
     return f
 def mace(kind='flange', L=28, m='steel', trim='gold', gem=None, s=1., wood='leath'):
     """булава: flange — шесть перьев, star — шар с шипами, sun — солнце на рукояти, bloom — цветок"""
@@ -123,7 +123,7 @@ def mace(kind='flange', L=28, m='steel', trim='gold', gem=None, s=1., wood='leat
                 for z in (-1, 1): a.S('lime', z * 1, 6, z * 9, 3, z * 12, -4, z * 5, -1, vol=1); a.S(m, z * 1, 3, z * 7.6, -2, z * 7.4, -10, z * 2, -6, vol=1)
                 a.S(m, 0, 3, -4, -4, 0, -13, 4, -4, vol=1); a.gem(gem or 'lime', 0, -2, 2.4)
     return f
-def warmace(a, L, tail, m='steel', trim='gold', gem='ruby', s=1.5):
+def warmace(a, L, tail, m='steel', trim='gold', gem='ruby', s=1.34):
     """огромная двуручная булава: шесть толстых перьев, золотые обручи, крест ордена на лице. Для carried() в folk.py: fn(a, L, tail)"""
     a.L('wine', 4.2, 0, tail, 0, -L, vol=1); a.E(trim, 0, tail + 1, 3, 3, vol=2); a.L(trim, 5.4, 0, -L + 14, 0, -L + 16.4, vol=1)
     with a.at(0, -L, 0, s):
@@ -132,7 +132,7 @@ def warmace(a, L, tail, m='steel', trim='gold', gem='ruby', s=1.5):
             a.l('white' if z < 0 else m, 4 if z < 0 else 1, 1.2, z * 7, -8, z * 9.8, -3.6, z * 9.8, 1.4)
         a.P(m, -3.4, -10.4, 3.4, -10.4, 4.2, -1, 3.2, 8, -3.2, 8, -4.2, -1, vol=2)
         for y in (-9.4, 7): a.L(trim, 2.4, -6.4, y, 6.4, y, vol=1)
-        a.P(trim, -2.6, -10, 0, -16, 2.6, -10, vol=1); a.L(trim, 2.2, 0, -6.4, 0, 4.4, vol=0); a.L(trim, 2.2, -3.4, -2.4, 3.4, -2.4, vol=0); a.gem(gem, 0, -2.4, 1.6)
+        a.P(trim, -2.6, -10, 0, -16, 2.6, -10, vol=1); a.P(trim, -1.1, -7.4, 1.1, -7.4, 1.1, -3.5, 4.4, -3.5, 4.4, -1.3, 1.1, -1.3, 1.1, 5.4, -1.1, 5.4, -1.1, -1.3, -4.4, -1.3, -4.4, -3.5, -1.1, -3.5, vol=0); a.gem(gem, 0, -2.4, 1.6)
 def axe(L=32, m='steel', trim='gold', two=False, s=1., gem='ruby', tail=11):
     """секира с бородой; two — две лопасти"""
     @tag(L + 5, 'cut')
@@ -143,6 +143,18 @@ def axe(L=32, m='steel', trim='gold', two=False, s=1., gem='ruby', tail=11):
                 a.S(m, 1, -5, 6, -6.4, 12, -13, 15.4, -14, 18.4, -5, 18, 5, 13.4, 14, 11, 7, 6.4, 3.6, 1, 4, vol=2); a.l('white', 4, 1.6, 14.4, -11.6, 16.6, -4.4, 16.2, 4, 13.2, 11); a.l(m, 1, 1.2, 11, -8, 12.6, -2, 11.4, 5); a.gem(trim, 7, -1.4, 1.6)
         if not two: a.P(m, -1, -L - 4 * s, -9 * s, -L - 1, -1, -L + 3 * s, vol=1)
         a.P(trim, -3, -L - 7, 3, -L - 7, 3, -L + 6, -3, -L + 6, vol=1); gem and a.gem(gem, 0, -L - .6, 2); a.P(m, -2, -L - 7, 0, -L - 13, 2, -L - 7, vol=1)
+    return f
+def stormaxe(L=36, m='steel', trim='gold', gem='ruby', s=1., tail=24):
+    """великая секира: два лезвия полумесяцем больше шлема хозяина, прорези насквозь, зубья по внутренней кромке, золотая оковка и копейное перо сверху"""
+    @tag(L + 7, 'cut')
+    def f(a, p, u):
+        a.L('hiron', 4.6, 0, tail, 0, -L - 4, vol=1); a.P(trim, -3, tail - 1, 3, tail - 1, 1.8, tail + 3, 0, tail + 8, -1.8, tail + 3, vol=1); [a.L(trim, 5.4, 0, y, 0, y + 1.6, vol=1) for y in (-L + 11, 7, tail - 6)]; [a.l(trim, 3, 1.1, -2, y + 1.2, 2, y - .8) for y in range(-L + 16, 5, 4)]
+        for z in (-1, 1):
+            with a.at(0, -L, 0, z * s, s):
+                a.S(m, 2, -6, 7, -8, 11, -15, 15, -21, 21.4, -15, 24.6, -4, 24, 7, 19, 16, 12.6, 19, 10.6, 12, 7, 5, 2, 4.6, vol=3)
+                a.S(K, 9, -5, 13, -9.4, 16.4, -4, 15.6, 5, 12.4, 9, 9.4, 3, vol=0, ink=False); [a.P(m, 16.4, y - 2, 12.6, y, 16.4, y + 2, vol=0, ink=False, lift=1) for y in (-4.6, -.4, 3.8)]
+                a.l('white', 4, 1.9, 16.4, -18.4, 21, -11.4, 22.8, -3.4, 22, 6, 17.4, 14.6); a.l(trim, 3, 1.5, 8, -8, 13, -13.4, 18.4, -5, 17.4, 6, 12.6, 13); a.L(trim, 2.6, 2, -1, 9, -1, vol=1)
+        a.P(trim, -4.4, -L - 8, 4.4, -L - 8, 5.4, -L, 3.6, -L + 8, -3.6, -L + 8, -5.4, -L, vol=2); a.gem(gem, 0, -L - .4, 3); a.P(m, -3, -L - 8, 0, -L - 19, 3, -L - 8, vol=1); a.l('white', 4, 1, -.8, -L - 15, -1.6, -L - 9)
     return f
 def boneclub(L=28, spikes_=True):
     """берцовая кость великана, обмотанная ремнём, с вбитыми клыками"""
@@ -174,15 +186,16 @@ def spear(kind='wing', L=38, m='steel', trim='gold', gem=None, wood='wood', glow
             if kind != 'bone': a.l('white', 4, 1.2, -1.2, -15, -2.2, -7.4, -1.2, -2)
             a.l(glow or m, 3 if glow else 1, 1.2, .8, -13, .8, -2); a.L(trim, 3.4, 0, 1.4, 0, 4.6, vol=1); gem and a.gem(gem, 0, 1.6, 2)
     return f
-def lance(L=40, m='white', trim='gold', stripe='red', tip='steel', gem=None, ice=False):
-    """турнирное копьё: щиток над рукой, витая полоса, коронка на конце"""
+def lance(L=40, m='white', trim='gold', stripe='red', tip='steel', gem=None, ice=False, t_=1.):
+    """турнирное копьё: щиток над рукой, витая полоса, коронка на конце. t_ — размер наконечника"""
     @tag(L + 5, 'lunge')
     def f(a, p, u):
         a.L('leath', 3.8, 0, 15, 0, -3, vol=1); a.P(m, -3, 13, 3, 13, 4, 19, 0, 21, -4, 19, vol=1); a.P(m, -4.8, -7, 4.8, -7, 1.4, -L + 2, -1.4, -L + 2, vol=2)
-        for i in range(4): t = i / 4.6; h = 4.6 - 3 * t; y = -12 - (L - 18) * t; a.l(stripe, 2, 2.4, -h + .8, y + 1.6, h - .8, y - 1.8); a.l(stripe, 3, 1, -h + .8, y + .6, 0, y - .8)
+        nn = max(4, round(L / 9))
+        for i in range(nn): t = i / (nn + .6); h = 4.6 - 3 * t; y = -12 - (L - 18) * t; a.l(stripe, 2, 2.4, -h + .8, y + 1.6, h - .8, y - 1.8); a.l(stripe, 3, 1, -h + .8, y + .6, 0, y - .8)
         a.S(trim, -9.4, -2, 0, -4.6, 9.4, -2, 6.4, -8.6, 0, -10.6, -6.4, -8.6, vol=2); a.l('white', 4, 1.2, -6, -5.6, 0, -8, 4, -7); gem and a.gem(gem, 0, -6.4, 2)
-        if ice: [a.P(tip, z * .8, -L + 12, z * 6, -L + 2, z * 1, -L + 6, vol=1) for z in (-1, 1)]
-        a.L(trim, 3.4, 0, -L + 2.6, 0, -L + .6, vol=1); a.P(tip, -2.6, -L + 1, 2.6, -L + 1, 0, -L - 8, vol=1)
+        if ice: [a.P(tip, z * .8, -L + 10 * t_ + 2, z * 6 * t_, -L + 2, z * 1, -L + 6, vol=1) for z in (-1, 1)]
+        a.L(trim, 3.4, 0, -L + 2.6, 0, -L + .6, vol=1); a.P(tip, -2.6 * t_, -L + 1, 2.6 * t_, -L + 1, 0, -L - 8 * t_, vol=1)
     return f
 def standard(m='blue', trim='gold', sign='cross', col='white', L=41, big=1., tip='steel', fringe=None):
     """боевое знамя: полотнище с каймой и кистями, наверху настоящее копейное перо, им и колют"""

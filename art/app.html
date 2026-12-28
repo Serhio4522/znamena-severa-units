@@ -100,7 +100,7 @@ function events(s){
  if(s.a==='walk'&&s.dash)ev(DASH*.5,b[0]);else if(s.a==='walk'){if(b[0].includes('glide'))ev(CELL*.5,b[0]);else{ev(CELL*.2,b[0]);ev(CELL*.7,b[0])}}
  else if(s.a==='auto')ev(120,'shine*.5');else if(s.a==='turn')ev(60,b[3]);else if(s.a==='idle'&&s.f!==face)ev(10,b[3]);else if(s.a==='hurt')ev(20,b[1]);else if(s.a==='death')b[2].forEach(([f,r])=>ev(f*k,r));
  else if(s.a.startsWith('attack')){
-  if(s.snake)ev(s.shot.t0,'',{fn:()=>crawl(s)});if(s.lash&&!s.crit)ev(0,'',{fn:()=>lash(s.foe,s.f,s.shot.t0+s.shot.ms,s.lash)});if(s.rift&&!s.crit)ev(0,'',{fn:()=>hammerRift(s.foe,s.f,s.shot.t0,s.shot.ms)});if(s.tear&&!s.crit)ev(0,'',{fn:()=>tear(s.foe,s.f,s.shot.t0,{pic:s.tear,ms:s.shot.ms,up:58,pit:900})});
+  if(s.snake)ev(s.shot.t0,'',{fn:()=>crawl(s)});if(s.lash&&!s.crit)ev(0,'',{fn:()=>lash(s.foe,s.f,s.shot.t0+s.shot.ms,s.lash)});if(s.zap&&!s.crit)ev(s.shot.t0,'',{fn:()=>zapHit(s.foe,s.f,s.zap)});if(s.fork)ev(s.shot.t0+s.shot.ms+(s.crit?s.crit.late:0)+50,'',{fn:()=>forkHit(s.foe)});if(s.tear&&!s.crit)ev(0,'',{fn:()=>tear(s.foe,s.f,s.shot.t0,{pic:s.tear,ms:s.shot.ms,up:66,pit:900})});
   if(s.shot){const[draw,shot,hit]=s.snake?['','rattle*.8+snake_lunge*.5','snake_bite+venom_splash*.7@.9']:SD.shot[u.w]||['',...SD.weapon[u.w]];ev(k*.8,draw);if(s.pull){ev(k*3,'string*.5@.7');ev(s.shot.t0,'bow_release@.72')}else ev(s.shot.t0,shot);ev(s.shot.t0+s.shot.ms+(s.crit?s.crit.late:0),hit+'+'+ouch(s.foe),{foe:s.foe,st:cur.hits,pan:s.shot.dx/500})}
   else{const[sw,hit]=SD.weapon[u.w]||SD.weapon.fist,t=(m.hit+(cur.attack==='beat'?1.6:.3))*k+cz;ev(t-90,sw);ev(t,hit+'+'+ouch(s.foe),{foe:s.foe,st:cur.hits,pan:.12*s.f});if(cur.twice&&!s.kick&&!s.crit){const t2=(cur.twice+.3)*k,D=Math.hypot(...s.V)||1;ev(t2-90,sw);ev(t2,parse(hit).map(q=>q.n+'*'+(q.v*.9).toFixed(2)+'@'+(q.r*1.1).toFixed(2)).join('+'),{fn:()=>{const q=s.foe;if(q.gone)return;q.hit=clock;q.fl={k:'nudge',t:clock,ms:240,v:[s.V[0]/D,s.V[1]/D]}}})}}}
  else if(s.pw){ev(0,'',{fn:()=>s.fire(1)});ev(s.hitT,'',{fn:()=>s.fire(0)});return E}
@@ -262,7 +262,7 @@ function strike(q,p,f,foe){const z_=Math.random()*(cur.id==='gadyuka'?.45:1),jab
  else if(cur.range>1&&!cur.folk&&dist(p,foe.c)>1)s.shot=flight([22*f,-26],[X-14*Math.sign(X),Y-24],m.hit*1000/m.fps,.4,{dx:X});    // у бросков Шута нет своей картинки снаряда
  if(pull&&s.shot)for(const h of s.shots||[s.shot]){h.t0+=PULL;h.ms=Math.max(50,h.ms*.5);h.h=(h.h||0)*.4;h.look={trail:'fff2b0',big:1.15}}      // натянул до упора: стрела летит вдвое быстрее и прямее
  if(kick&&cur.id==='gadyuka'){const E=[X-14*f,Y+2],S=[26*f,3];s.shot=flight(S,E,(m.hit+.2)*1000/m.fps,.17,{dx:X,hide:1});s.shot.ms+=140;s.snake=1}      // Гадюка спускает змею на землю
- if(TEARS[cur.id]&&s.shot&&!kick){s.shot.hide=1;s.tear=TEARS[cur.id]}if(RIFTS[cur.id]&&s.shot&&!kick){s.shot.hide=1;s.shot.ms=riftMs(xyOf(pos),xyOf(s.foe.c),s.f);s.rift=1}if(LASH[cur.id]&&s.shot&&!kick){for(const h of s.shots||[s.shot])h.hide=1;s.lash=LASH[cur.id]}      // маг пространства бросает кусок земли из соседней клетки
+ if(TEARS[cur.id]&&s.shot&&!kick){s.shot.hide=1;s.tear=TEARS[cur.id]}if(ZAPS[cur.id]&&s.shot){s.fork=1;if(!kick){s.shot.hide=1;s.shot.ms=30;s.zap=ZAPS[cur.id]}}if(LASH[cur.id]&&s.shot&&!kick){for(const h of s.shots||[s.shot])h.hide=1;s.lash=LASH[cur.id]}      // маг пространства бросает кусок земли из соседней клетки
  q.push(styled(s))}
 // ---- способность: как и на кого действует, написано в art/skills.py
 const BLOW=[0,1,2,2,3,4,5,5,6,7,7],mine=(q,A=ab)=>friend(q)===!!(A.k&&A.k.ally),targets=(A=ab)=>A.k&&A.k.aim!=='self'?foes.filter(q=>mine(q,A)):[],onRay=(a,b)=>a[1]===b[1]||Math.abs(a[0]-b[0])===Math.abs(a[1]-b[1]);
@@ -476,7 +476,7 @@ function frame(now){const d=Math.min(60,now-last);last=now;if(!paused){clock+=d*
 /*CRITACTS*/
 // ---- кнопки
 const btn=(t,f,k)=>{const b=document.createElement('button');b.textContent=t;b.onclick=f;if(k)b.dataset.k=k;return b};
-const ACTS=[['walk','Ходьба'],['crit','Критический удар'],['hurt','Получил урон'],['death','Гибель'],['turn','Разворот'],['idle','Стойка'],['parts','По частям']];
+const ACTS=[['walk','Ходьба'],['kick','Второй удар'],['crit','Критический удар'],['hurt','Получил урон'],['death','Гибель'],['turn','Разворот'],['idle','Стойка'],['parts','По частям']];
 const on=(q,x)=>$(q).classList.toggle('on',x);
 function mark(){document.querySelectorAll('#hex button,#acts button,#abs button').forEach(b=>b.classList.toggle('on',job?b.dataset.k===job.k:b.dataset.k==='idle'));on('#auto',!!auto);on('#loop',loop);on('#crit',critOn);$('#crit').setAttribute('aria-pressed',critOn);$('#crit').textContent=critOn?'Критическая атака: каждая':'Критическая атака';on('#pause',paused);on('#zone',zone);$('#land').textContent=LANDS[earth];on('#put',putting);on('#turns',turns);$('#side2').textContent=newSide?'Ставлю своих':'Ставлю врагов';on('#snd',sound);$('#snd').textContent=sound?'Звук включён':'Звук выключен';
  document.querySelectorAll('#speed button').forEach(b=>b.classList.toggle('on',+b.dataset.k===speed));document.querySelectorAll('#zoom button').forEach(b=>b.classList.toggle('on',+b.dataset.k===zoom))}

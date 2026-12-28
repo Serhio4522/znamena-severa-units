@@ -12,7 +12,7 @@ import bows, fire
 from skeletons import flames, horn, runner
 K = INK
 # краски духов: приглушённые и тёмные, контур почти чернильный, как у людей и скелетов
-M.update(g_wisp=ramp('08202c', '0e4654', '1c8a92', '62d6ca', 'dcfff4'), g_pale=ramp('141b30', '2f3f5a', '5f7994', 'a3bccd', 'eaf5fa'), g_rime=ramp('0c1a34', '1b4068', '3a7caa', '86c2de', 'e2fbff'), g_deep=ramp('0a1024', '13264a', '22487c', '3f7ab0', '86bee0'),
+M.update(g_pit=ramp('04121a', '061a24', '0a2834', '0e3644', '144a58'), g_wisp=ramp('08202c', '0e4654', '1c8a92', '62d6ca', 'dcfff4'), g_pale=ramp('141b30', '2f3f5a', '5f7994', 'a3bccd', 'eaf5fa'), g_rime=ramp('0c1a34', '1b4068', '3a7caa', '86c2de', 'e2fbff'), g_deep=ramp('0a1024', '13264a', '22487c', '3f7ab0', '86bee0'),
          g_mourn=ramp('0b0918', '18142a', '2e2748', '4e4470', '8a7cb4'), g_dead=ramp('1e1a34', '463c60', '7c7098', 'b8b0ce', 'efeaf8'), g_bale=ramp('0a1c20', '143e3a', '34705e', '7cb692', 'dcf8d6'), g_ecto=ramp('0a1f20', '164440', '367862', '7fb996', 'e0fcdc'),
          g_rot=ramp('141a18', '2c4032', '5a7450', '9cb27c', 'e4eebc'), g_dun=ramp('121826', '2a3648', '50667a', '8ca4b0', 'd8e6e6'), g_hex=ramp('180a28', '3a165c', '70329e', 'b46ad8', 'f2ccff'), g_char=ramp('140812', '34101c', '661c24', 'a23a2c', 'e87844'),
          g_gale=ramp('0c1228', '1c2a50', '36528a', '6c94c4', 'c8e6f8'), g_kin=ramp('24121a', '6e3f22', 'b98236', 'eec872', 'fffbd4'))
@@ -236,26 +236,27 @@ def sweep(a, u, p, mat, w=11, extra=0, hot=None):
 class Ogonyok(Ghost):
     id, name, tier, skill = 'ogonyok', 'Огонёк', 0, 'Бесплотный'
     size = .86; mat = 'g_wisp'; sleeve = 'g_wisp'; glove = 'g_wisp'; smear = 'aqua'; halo = 'g_wisp'; arm = 'none'; offfree = False; hand = (44, 45); off = (17, 45); hover = 6; tall = True; thin = 64
-    look = 'Блуждающий болотный огонёк: череп утопленника плывёт в клубке холодного пламени. Ни рук, ни ног, только огонь и два глаза. Стены и чужие спины ему не помеха.'
+    look = 'Блуждающий болотный огонёк: живое холодное пламя с голодными глазами. Лица у него нет, только провалы, сквозь которые видно тьму. Снизу тянется хвост, как у сорванной с фитиля искры.'
 
     def palm(self, a): pass
     def openhand(self, a, ang): pass
     def offhand(self, a, p): pass
     def smoke(self, a, p): pass
-    def back(self, a, p):                                       # одна большая капля пламени: круглая снизу, хвост кверху и чуть назад, по бокам два языка поменьше
-        k = .8 if p.pose == 'death' else 1; w = math.sin(p.t * 6.283)
-        blazing(a, p, 'g_wisp', [(31, 41, 57 * k, 19.5, 6, 0), (17.6, 43, 34 * k, 8.4, 4, .35), (45, 43, 30 * k, 8, 1, .7), (24, 30, 36 * k, 8, 6, .55), (39.6, 28, 32 * k, 7.4, 2, .2)], .12)
-        for i, (x, y, r) in enumerate(((22, 60 + w, 3), (38, 61 - w, 2.4), (30, 65 + w * .7, 1.8))): a.E('g_wisp', x, y, r, r, vol=1, lift=1)      # капли огня падают снизу
+    def back(self, a, p):                                       # хвост вниз, поверх него одно живое пламя с тремя языками
+        k = .8 if p.pose == 'death' else 1; t = p.t * 6.283; w = math.sin(t); v = math.sin(t - 1.2); u = math.sin(t - 2.4)
+        blazing(a, p, 'g_wisp', [(31, 40, 47 * k, 15.4, 5, 0), (20.4, 38, 27 * k, 7, 6, .4), (41.6, 38, 24 * k, 6.6, 1, .72)] + [(31 + z * 20.6, 45 + 2 * math.sin(t + z), 15 * k, 4.4, 2, .5 + z * .2) for z in (-1, 1)], .06)      # по бокам два огонька вместо рук
+        a.S('g_wisp', 19.6, 47, 31, 49, 42.4, 47, 39 + w, 54, 35 + 2 * v, 59, 33.4 + 4 * u, 65, 28.6 + 5 * u, 71, 28.6 + 3 * u, 64, 25 + 2 * v, 59, 22 + w, 54, vol=2)
+        a.S('g_wisp', 20.6, 43, 41.4, 43, 39.6, 49, 34, 52.4, 28, 52.4, 22.4, 49, vol=0, ink=False)
     def body(self, a, p): pass
     def head(self, a, p):
-        m = 4 if p.mouth or getattr(p, 'j', None) in (3, 4, 5) else 0
-        with a.at(0, 13):
-            a.S('obone', 25, 28, 31, 30, 38.6, 27.6, 38, 33 + m, 35.6, 36 + m, 29, 36 + m, 25.6, 33 + m, vol=1); [a.l('obone', 0, 1, x, 32 + m, x, 34.4 + m) for x in (29, 32, 35)]
-            if m: a.S(K, 27.4, 29.4, 33, 30.6, 37.8, 29.4, 37, 31 + m, 28.6, 31.4 + m, vol=0, ink=False)
-            a.S('obone', 17.6, 21, 19.6, 12, 26, 7.6, 35, 7.6, 42.4, 12, 45, 21, 42.4, 27, 39, 29.6, 33, 31, 27, 30.2, 21, 26.6, vol=3, lift=1)
-            for x, k in ((25.6, -1), (38, 1)): a.S(K, x - 4.6, 21, x - 2.6, 16.6, x + 2.6, 16.6, x + 4.6, 21, x + 2.8, 25.6, x - 2.8, 25.6, vol=0, ink=False)
-            if not (p.blink or p.hurt): [(a.E('aqua', x, 21.4, 2.9, 3, vol=0, ink=False, lift=1), a.E('white', x - .3, 21, 1.4, 1.5, vol=0, ink=False)) for x in (26, 38)]
-            a.S(K, 31.4, 25, 32.8, 24, 34.2, 27.6, 30.8, 27.8, vol=0, ink=False); a.l('obone', 1, 1.2, 35, 8.4, 33.4, 12, 36, 14.6); [a.l('obone', 0, 1, x, 28.8, x, 30.6) for x in (29, 32, 35)]
+        m = 5 if p.mouth or getattr(p, 'j', None) in (3, 4, 5) else 0; w = math.sin(p.t * 6.283); D = 'g_pit'
+        a.S('g_wisp', 19.4, 36, 20.6, 27, 25, 21, 31.4, 15 + w, 37, 20.4, 42.4, 26, 43.6, 35, 42, 43 + m * .5, 35.6, 49.6 + m * .7, 28, 49.6 + m * .7, 21.6, 44 + m * .5, vol=0, lift=1, ink=False); a.S('g_wisp', 22, 36, 23, 29, 27.4, 26.4, 31.6, 29, 36.4, 26.6, 40.6, 29.6, 41.4, 35, 38.6, 41, 36, 46 + m, 28, 46 + m, 25, 41, vol=0, lift=2, ink=False)      # светлое нутро пламени
+        if p.blink or p.hurt: [a.l(D, 0, 2.2, x - 3.6, 33.6 + k * 1.4, x + 3.6, 33.6 - k * 1.4) for x, k in ((26, -1), (37.4, 1))]
+        else:
+            for x, k in ((26, 1), (37.4, -1)):                    # раскосые провалы глаз, внутри уголёк
+                a.S(D, x - k * 4.8, 28.4, x + k * 1.4, 31, x + k * 4.4, 35, x + k * 2, 38.4, x - k * 2.8, 38, x - k * 5, 33.6, vol=0, ink=False); a.R('white', x - 1, 34 + w * .3, 2.2, 2.2, vol=0, ink=False)
+        a.S(D, 24, 41, 27, 42.6, 29, 41.4, 31.6, 43, 34.4, 41.4, 36.6, 42.6, 39.6, 41, 37.4, 45 + m, 32, 46.4 + m * 1.4, 26.6, 45 + m, vol=0, ink=False)      # рваный рот
+        if m: [a.P('g_wisp', x - 1.6, 47.4 + m * .8, x, 43.6 + m * .6, x + 1.6, 47.4 + m * .8, vol=0, ink=False, lift=2) for x in (29, 34)]
     def aura(self, a, p):
         for i in range(4): t = (p.t + i / 4) % 1; x = (6, 55, 14, 49)[i]; a.R('aqua', x, 36 - 30 * t, 2, 2, vol=0, ink=False, lift=1) if t < .85 else None
     def tweak(self, k): f = k['f']; k['dx'] = (0, -2, 8, 24, 40, 54, 40, 20, 4, 0)[f]; k['diss'] = (0, .1, .25, .3, .3, .1, .25, .2, .06, 0)[f]

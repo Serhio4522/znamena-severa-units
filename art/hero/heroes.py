@@ -39,7 +39,7 @@ def sword(a, L=26, w=3.2, mat='steel', guard='gold', gem='aqua', glow=None, gw=7
     if gem: a.gem(gem, 0, -3.8, 1.8)
 def emblem(a, sign, col):
     """знак на щите: середина в (0, -2)"""
-    if sign == 'cross': a.L(col, 3.2, 0, -8.6, 0, 7.4, vol=1); a.L(col, 3.2, -5.4, -3, 5.4, -3, vol=1)
+    if sign == 'cross': a.P(col, -1.6, -9, 1.6, -9, 1.6, -4.6, 6, -4.6, 6, -1.4, 1.6, -1.4, 1.6, 8, -1.6, 8, -1.6, -1.4, -6, -1.4, -6, -4.6, -1.6, -4.6, vol=1)      # одним куском: между перекладинами нет чёрной полосы
     elif sign == 'sun':
         for i in range(8): x, y = d(i * 45); a.L(col, 1.8, x * 4, -2 + y * 4, x * 7.4, -2 + y * 7.4, vol=0)
         a.E(col, 0, -2, 4, 4, vol=1)

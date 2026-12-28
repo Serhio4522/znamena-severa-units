@@ -62,7 +62,7 @@ u('denezhny_meshok', 'sack', [(.8, 'coin_rain*.5@1.15'), (4.3, 'melee_swing@.6')
 u('zolotoy_baron', 'goldfist_big', [(.8, 'shine*.8'), (4.3, 'miss_whoosh@.55'), (5.1, 'gong+gold_heavy*.8@.8'), (5.9, 'coin_rain*.7@.95')], 'big')
 # Лучник. Звук умения-выстрела лежит ниже, в SS; здесь умения без выстрела
 u('luchnik', 'bow'); u('arbaletchik', 'xbow', (), 'armor')
-u('tyazhely_arbaletchik', 'xbow_heavy', [(1, 'chain*.5'), (2.6, 'shield_plant'), (5, 'arrow_impact*.7+shield_block*.8'), (6.2, 'arrow_impact*.6@1.1+shield_block*.6@1.1')], 'armor')
+u('tyazhely_arbaletchik', 'xbow_heavy', [(.6, 'crank*.7'), (2.6, 'armor_hit*.4@.8'), (4, 'sense*.6@1.2'), (6.4, 'string*.5@.7')], 'armor')
 u('snayper', 'xbow_long', (), 'armor')
 u('osadnyy_strelok', 'xbow_heavy', ()); u('ballistariy', 'xbow_heavy', (), 'armor'); u('master_ballisty', 'xbow_heavy', (), 'armor')
 u('volny_strelok', 'bow', ())

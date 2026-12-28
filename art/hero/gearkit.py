@@ -8,7 +8,8 @@ from looks_time import P, SHOT, cog
 from skeletons import tatter, horn, flames, smallskull, blade
 from sorcerers import witchhat, rod, dart, soul
 M.update(hstone=ramp('2a2c3c', '4c5064', '7c8296', 'aab0c0', 'dfe4ec'), moss=ramp('1c2c20', '34502c', '5c7c38', '8cac50', 'c8dc80'), sea=ramp('0a2448', '124c84', '1c84b8', '54c4dc', 'c8fcf4'), blood=ramp('2a0814', '5c0c20', '9c1c2c', 'd84844', 'ffa088'),
-         clay=ramp('38201c', '64382a', '94583a', 'c48454', 'ecb884'), pearl=ramp('6a6090', 'a4a0c8', 'd8d8f0', 'f4f0ff', 'ffffff'), frost=ramp('2c4c78', '5c90bc', 'a0d4ec', 'd8f6ff', 'ffffff'), dawnc=ramp('7c2c38', 'c85c3c', 'f49c4c', 'ffd484', 'fff8d4'), moonc=ramp('343c74', '6470b4', 'a4b4e8', 'd8e4ff', 'ffffff'))
+         clay=ramp('38201c', '64382a', '94583a', 'c48454', 'ecb884'), pearl=ramp('6a6090', 'a4a0c8', 'd8d8f0', 'f4f0ff', 'ffffff'), frost=ramp('2c4c78', '5c90bc', 'a0d4ec', 'd8f6ff', 'ffffff'), dawnc=ramp('7c2c38', 'c85c3c', 'f49c4c', 'ffd484', 'fff8d4'), moonc=ramp('343c74', '6470b4', 'a4b4e8', 'd8e4ff', 'ffffff'),
+         volt=ramp('2a3aa0', '4a78ec', '7cbcff', 'c8f0ff', 'ffffff'), gale=ramp('141a30', '26304c', '3e4c70', '64749c', '9cacd0'), gzap=ramp('26304c', '4a62a8', '6c9ae8', 'a4d4ff', 'f0fbff'))
 import fire as _fire
 def flames(a, x, y, s, mat, ph=0, n=5):
     """пламя героев: снизу круглое, поэтому не выглядит обрезанным"""

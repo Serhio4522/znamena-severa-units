@@ -208,6 +208,7 @@ def rings(a, p, r, mat, s=1):
     with a.at(x, y, getattr(p, 'aim', (0, p.wa))[1] - 90): ring(a, 0, 0, 3 * s, 9 * s, mat, 4, 1.4); ring(a, -8, 0, 2 * s, 6 * s, mat, 3, 1.2)
 
 
+# запас: щит снят с Тяжёлого арбалетчика по просьбе автора, пригодится другому бойцу
 def pavise(a, s=1, mat='red', trim='steel', em='gold', mat2='white'):
     """павеза: ростовой щит с острым низом, поле поделено на красное и белое, посередине золотой орёл-ромб с умбоном: щит узнаётся даже за спиной"""
     with a.at(0, 0, 0, s):
@@ -219,16 +220,14 @@ def pavise(a, s=1, mat='red', trim='steel', em='gold', mat2='white'):
 
 
 class TyazhelyArbaletchik(XBow):
-    id, name, tier, skill = 'tyazhely_arbaletchik', 'Тяжёлый арбалетчик', 2, 'Павеза'
-    size = .93; sleeve = 'steel'; cuff = 'gold'; glove = 'steel'; aw = 8; smear = 'ice'; fl = 'red'; fl2 = 'wine'; sk = 'cast'; far = ()
-    cast = dict(hand=(40, 45), wa=78, lean=2, bob=2, off=(50, 40))
-    look = 'Кираса, железный шлем с золотым гребнем и плюмажем и воронёный подбородник. За спиной красно-белый щит-павеза: ставит его перед собой, как стену.'
+    id, name, tier, skill = 'tyazhely_arbaletchik', 'Тяжёлый арбалетчик', 2, 'Прицел с колена'
+    size = .93; sleeve = 'steel'; cuff = 'gold'; glove = 'steel'; aw = 8; smear = 'ice'; fl = 'red'; fl2 = 'wine'; sk = 'kneel'; far = ()
+    look = 'Кираса, железный шлем с золотым гребнем и плюмажем и воронёный подбородник. Тугой арбалет упирает в плечо, встаёт на колено и ждёт верного мига.'
 
     def legs(self, a, p): legs(a, p, 'steel', 'steel', wide=6, w=8, cuff='gold')
 
     def back(self, a, p):
-        if p.pose == 'skill' and 2 <= p.f <= 8: return
-        with a.at(7, 37, -9 + p.sway): pavise(a, .96)
+        cape(a, p, 'red', 15, 50, trim='gold'); quiver(a, 12, 33, -24 + p.sway, 'leath', 'gold', ('red', 'white', 'red'), 1.12)
 
     def body(self, a, p):
         torso(a, 'steel', 12); skirt(a, p, 'blue', w=14, hem=55, trim='gold')
@@ -255,18 +254,19 @@ class TyazhelyArbaletchik(XBow):
 
     def weapon(self, a, p): xbow(a, p, 14, 9, 17, 'leath', 'steel', 4.4, 'gold')
 
-    def fx(self, a, p):
-        if p.f >= 2:
-            y = [0, 0, -14, 2, 0, 0, 0, 0, 0][p.f] if p.f < 9 else 0
-            with a.at(58, 42 + y): pavise(a, 1.08)
-            if p.f in (3, 4):
-                for i in range(6): a.E('linen', 44 + i * 6, 62 - (p.f - 3) * 3 * (i % 2), 2.4, 1.8, ink=False, vol=1)
-            if p.f in (5, 6): burst(a, 72, 34, 9, 'glow', 8, p.f * 20); shaftbreak(a, 74, 30, p.f)
+    def fx(self, a, p): sight(a, p)
 
 
-def shaftbreak(a, x, y, f):
-    """вражеская стрела ломается о щит"""
-    with a.at(x + 3 * (f - 5), y + 5 * (f - 5), -110 + 60 * (f - 5)): a.L('wood', 1.4, 0, -6, 0, 5, vol=0); a.P('red', -2, 5, 2, 5, 0, 9, vol=0)
+def sight(a, p):
+    """прицел с колена: перекрестие вдали сходится в точку, на острие болта загорается блик"""
+    if not 2 <= p.f <= 8: return
+    x, y = mz(p, 49); r = (0, 0, 11, 9.6, 8.4, 7.4, 6.6, 6.2, 6)[p.f]; q = 18 * (5 - min(5, p.f)); a.l('ruby', 3, 1, *mz(p, 25), x - r, y)
+    for i in range(24):
+        if i % 6 == 0: continue
+        (u, v), (u1, v1) = d(q + i * 15), d(q + i * 15 + 15); a.l('gold', 3, 1.6, x + u * r, y + v * r, x + u1 * r, y + v1 * r)
+    for i in range(4): u, v = d(q + i * 90); a.l('gold', 4, 1.6, x + u * (r - 3), y + v * (r - 3), x + u * (r + 4), y + v * (r + 4))
+    if p.f >= 5: a.E('ruby', x, y, 2, 2, vol=0, ink=False)
+    if p.f in (5, 6): a.star(*mz(p, 25), s=2)
 
 
 class Snayper(XBow):
@@ -313,16 +313,25 @@ class Snayper(XBow):
 
 
 # ================================================================== осадные арбалеты: вторая ветка Арбалетчика
-def ballista(a, p, W, back, fore, mat, prod, w, trim, crank=True, drums=None, gem=None):
-    """станковый арбалет в руках: двойная дуга, ворот с ручкой у приклада, у старших по бокам пучки жил в медных барабанах"""
-    k = p.draw; y = -fore; W_ = W * (1 - .08 * k); D = 4 + 3 * k; pts = [v for i in range(-6, 7) for v in (i / 6 * W_, y + 4 + D * abs(i / 6) ** 1.6)]
-    a.L(prod, w * .7, *pts, vol=1)                                                               # вторая дуга, позади первой
-    xbow(a, p, W, back, fore, mat, prod, w, trim)
-    if drums:
-        for s in (-1, 1): a.R(drums, s * 6 - 2.6, y + 1, 5.2, 8, vol=2); a.l('linen', 3, 1.2, s * 6 - 1.6, y + 3.6, s * 6 + 1.6, y + 3.6); a.l('linen', 3, 1.2, s * 6 - 1.6, y + 6, s * 6 + 1.6, y + 6)
-    if crank:
-        q = 40 + 360 * k + getattr(p, 'f', 0) * (55 if getattr(p, 'pull', False) else 0); x, z = d(q); a.E(trim, 0, back - 5, 3.6, 3.6, vol=1); a.l('black', 0, 1.2, 0, back - 5, x * 5.6, back - 5 + z * 5.6); a.E('leath', x * 6.2, back - 5 + z * 6.2, 1.6, 1.6, vol=1)
-    if gem: a.gem(gem, 0, y + 4, 2.4)
+def winch(a, p, back, trim):
+    """ворот с ручкой у приклада"""
+    q = 40 + 360 * p.draw + getattr(p, 'f', 0) * (55 if getattr(p, 'pull', False) else 0); x, z = d(q)
+    a.E(trim, 0, back - 5, 3.6, 3.6, vol=1); a.l('black', 0, 1.2, 0, back - 5, x * 5.6, back - 5 + z * 5.6); a.E('leath', x * 6.2, back - 5 + z * 6.2, 1.6, 1.6, vol=1)
+
+
+def ballista(a, p, W, back, fore, mat, prod, w, trim, drums, cord='linen', S=8.4):
+    """баллиста со станка: одна поперечная балка, на её концах два барабана с жилами, из каждого торчит одно прямое плечо. Второй дуги нет, просвет между плечом и ложем видно даже издали"""
+    k = p.draw; y = -fore + 5; sy = y + 2 + 11 * k if k else y + 2 + p.vib * .5
+    ex, ey = W - 2.6 * k, y - 5 + 10 * k                                                          # конец плеча: взведено — оттянут к хозяину
+    for s in (-1, 1): a.l(K, 0, 2.2, s * ex, ey, 0, sy)
+    a.L(mat, 5, 0, back, 0, y - 6, vol=2); a.P(mat, -2.8, back - 4, 2.8, back - 4, 4, back + 4, -2, back + 4, vol=2); a.l('black', 1, 1.4, 0, 3, 0, y - 4)
+    a.L(mat, 3.6, -S, y, S, y, vol=2)
+    for s in (-1, 1):
+        a.L(prod, w, s * S, y, s * (S + ex) / 2, (y + ey) / 2 - 1, s * ex, ey, vol=2); a.E(trim, s * ex, ey, 1.9, 1.9, vol=1)
+        a.R(drums, s * S - 2.8, y - 4.4, 5.6, 8.8, vol=2); a.R(trim, s * S - 3.2, y - 5.6, 6.4, 2.2, vol=1); a.R(trim, s * S - 3.2, y + 3.6, 6.4, 2.2, vol=1); a.l(cord, 3, 1.2, s * S, y - 2.4, s * S, y + 2.4)
+        a.l('linen', 4, 1.1, s * ex, ey, 0, sy)
+    if p.bolt: p.u.arrow(a, y - 11, sy)
+    a.R(trim, -3, y - 1.4, 6, 2.8, vol=1); winch(a, p, back, trim)
 
 
 def knock(a, p, u, x, y, mat, i, s=1.):
@@ -355,7 +364,7 @@ class OsadnyyStrelok(XBow):
         a.l('black', 1, 2, 18.4, 13.6, 42.6, 12.4)                                                           # очки подняты на лоб
         for x in (26.6, 37): a.E('dgold', x, 12, 4.4, 4.2, vol=1); a.E('aqua', x, 12, 2.7, 2.6, vol=1); a.tone('white', 4, x - 1, 11)
 
-    def weapon(self, a, p): ballista(a, p, 15, 11, 19, 'wood', 'steel', 4.6, 'dgold')
+    def weapon(self, a, p): xbow(a, p, 17, 11, 19, 'wood', 'steel', 5.6, 'dgold'); winch(a, p, 11, 'dgold')      # одна толстая дуга и ворот
 
     def fx(self, a, p):
         if p.f <= 4: burst(a, *mz(p, 23), 4 + p.f * 1.6, 'amber', 7, p.f * 15, 1.3)
@@ -385,7 +394,7 @@ class Ballistariy(XBow):
         a.P('dgold', 19.4, 17.6, 33.6, 19.6, 46.6, 17.2, 47, 20.2, 33.6, 22.8, 20, 20.8, vol=1); a.P('dgold', 31.8, 3, 35, 3.4, 35.6, 20, 32.4, 20, vol=1)
         [a.l(K, 0, 1.2, x, 30, x, 34) for x in (29, 32.4, 37, 40.4)]; a.E('dgold', 20.4, 25, 2.2, 2.2, vol=1)
 
-    def weapon(self, a, p): ballista(a, p, 17, 11, 21, 'leath', 'steel', 5, 'dgold', drums='dgold')
+    def weapon(self, a, p): ballista(a, p, 23, 11, 23, 'leath', 'steel', 3.8, 'dgold', 'coal', S=11)
 
     def fx(self, a, p):
         if p.f <= 4: burst(a, *mz(p, 26), 4 + p.f * 2, 'ice', 8, p.f * 12, 1.4)
@@ -420,8 +429,8 @@ class MasterBallisty(XBow):
         a.L('gold', 2.4, 15.8, 21.4, 24, 18, 31.6, 20.6, 39, 17.8, 46.4, 20.6, vol=1)
 
     def weapon(self, a, p):
-        ballista(a, p, 19, 11, 23, 'wood', 'gold', 5.4, 'gold', drums='steel')
-        y = -23; a.S('dgold', -4.6, y - 1, -3.4, y - 6.4, 0, y - 8.6, 3.4, y - 6.4, 4.6, y - 1, 2.6, y + 3, -2.6, y + 3, vol=2); [a.l('gold', 4, 1.8, s * 3.6, y - 4, s * 6.6, y - 3, s * 6, y + .6, s * 4, y) for s in (-1, 1)]; [a.tone(K, 0, s * 1.8 - .5, y - 3.4) for s in (-1, 1)]
+        ballista(a, p, 24, 10, 23, 'wood', 'steel', 4.4, 'gold', 'wine', S=12)
+        with a.at(0, -27, 0, .76): a.S('gold', -4.6, 2, -4, -4, 0, -7, 4, -4, 4.6, 2, 2.6, 6, -2.6, 6, vol=2); [a.L('gold', 2.2, k * 4, -3, k * 7.4, -2.4, k * 7, 2.4, k * 5, 2, vol=1) for k in (-1, 1)]; [a.tone(K, 0, k * 2, -1) for k in (-1, 1)]
 
     def fx(self, a, p):
         if p.f <= 4:

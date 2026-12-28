@@ -140,15 +140,97 @@ def links(n, m, gem=None):
 links('mag_link', 'silver', 'hiron'); links('mag_glink', 'gold', 'hiron'); links('mag_slink', 'soul', 'bone')
 @pic('mag_stake')
 def _(a, i, t): a.S('earth', -9, 3, -4, -2, 4, -2, 9, 3, 0, 6, vol=2); a.L('hiron', 5, 0, 1, 0, -13, vol=2); a.E('gold', 0, -13, 5, 5, vol=2); a.E(K, 0, -13, 2.2, 2.2, vol=0, ink=False)
-for kind, glow, L in (('mag_crack', 'amber', 66),):
-    @pic(kind, 10, 24)
-    def _(a, i, t, glow=glow, L=L):
-        """трещина от точки (0, -28) в сторону кадра (кадр — 15 градусов, 0 = вправо): края земли подняты, внутри жар"""
-        g = random.Random(5); q = t * TAU; u, w = math.cos(q), math.sin(q); f = .87; n = 7; mid = []
-        for j in range(n): z = (0, 5, -5, 6, -4, 4, 0)[j]; s = L * j / (n - 1); mid.append((s * u - z * w, (s * w + z * u) * f - 28, (7, 7.5, 6.6, 6.4, 5.6, 4.8, 3.6)[j]))
-        def band(k, m, up=0, **o): a.P(m, *[v for x, y, r in mid for v in (x - w * r * k, y + u * r * k * f + up)], *[v for x, y, r in reversed(mid) for v in (x + w * r * k, y - u * r * k * f + up)], **o)
-        band(1.25, 'earth', -1, vol=2, lift=1); band(.86, 'bark', 0, vol=0, ink=False, lift=-1); band(.58, K, .6, vol=0, ink=False); [a.l(glow, c, z, *[v for x, y, r in mid[:6] for v in (x, y + 1)]) for c, z in ((1, 3.4), (3, 1.6))]
-        for j in range(5): x, y, r = mid[j + 1]; s = 1 if j % 2 else -1; a.P('hstone', x - s * w * r * 1.5 - 3, y + s * u * r * 1.2 + 1, x - s * w * r * 1.5, y + s * u * r * 1.2 - 4, x - s * w * r * 1.5 + 3, y + s * u * r * 1.2 + 1, vol=1)
+def fissure(a, pts, w0, w1=.8):
+    """разлом в земле: земля вздыблена светлой кромкой сверху и тёмной снизу, посередине чёрная щель, к концу сходит на нет"""
+    n = len(pts); S = [math.hypot(1, 1)] * n; W = [w0 + (w1 - w0) * (i / (n - 1)) ** .8 for i in range(n)]
+    def band(k, m, up=0, **o):
+        A, B = [], []
+        for i, (x, y) in enumerate(pts):
+            (x0, y0), (x1, y1) = pts[max(0, i - 1)], pts[min(n - 1, i + 1)]; L = math.hypot(x1 - x0, y1 - y0) or 1; u, v = (x1 - x0) / L, (y1 - y0) / L; r = W[i] * k; A += [x - v * r, y + u * r * .8 + up]; B = [x + v * r, y - u * r * .8 + up] + B
+        a.P(m, *A, *B, **o)
+    band(1.75, 'earth', -.8, vol=0, ink=False, lift=2); band(1.75, 'earth', 1.6, vol=0, ink=False, lift=-1); band(1, INK, 0, vol=0, ink=False)
+def jag(x, y, q, L, n, amp, rnd):
+    """ломаная щель от (x, y) в сторону q (градусы, земля приплюснута)"""
+    c, s = math.cos(math.radians(q)), math.sin(math.radians(q)); out = [(x, y)]
+    for i in range(1, n + 1): k = i / n; z = (0 if i == n else amp * (1 if i % 2 else -1) * rnd.uniform(.5, 1)); out.append((x + c * L * k - s * z, y + (s * L * k + c * z) * .72))
+    return out
+@pic('mag_crack', 10, 24)
+def _(a, i, t):
+    """щель от точки (0, -28) в сторону кадра (кадр — 15 градусов, 0 = вправо): ломаная, с боковыми трещинами"""
+    g = random.Random(5); P_ = [(x, y - 28) for x, y in jag(0, 0, i * 15, 66, 6, 4.6, g)]
+    for j, s in ((2, 1), (3, -1), (4, 1)): fissure(a, jag(*P_[j], i * 15 + s * 52, 15 - j, 3, 2, g), 2.2)
+    fissure(a, P_, 4.4, 2.6)
+def broke(a, i, t):
+    """от точки (0, -22) земля лопнула от удара сверху: щели расходятся лучами, между ними встали обломки. Кадры — как растёт"""
+    g = random.Random(11); k = (.35, .6, .82, .95, 1)[i]; rays = [(q + g.uniform(-9, 9), g.uniform(52, 70)) for q in range(8, 360, 40)]
+    a.S('earth', *[v for j in range(18) for v in ((34 + 5 * math.sin(j * 2.3)) * k * math.cos(j * TAU / 18), (24 + 4 * math.sin(j * 2.3)) * k * math.sin(j * TAU / 18))], vol=0, ink=False, lift=-1)
+    for q, L in rays:
+        c, s = math.cos(math.radians(q)), math.sin(math.radians(q)); m = jag(c * 10, s * 7, q, L * k, 7, 5.4, g)
+        for j, z in ((2, 1), (4, -1), (5, 1)):
+            e = jag(*m[j], q + z * g.uniform(38, 62), (24 - j * 2) * k, 3, 2.4, g)
+            if k > .5: fissure(a, e, 2.6)
+        fissure(a, m, 6.2, .8)
+    if i > 1:                                                  # поперечные щели: видно, что пласт раскололся
+        for (q0, _), (q1, _) in zip(rays, rays[1:] + rays[:1]):
+            q1 += 360 * (q1 < q0); r = 34 + g.uniform(-4, 9); M_ = [(r * math.cos(math.radians(q)), r * .72 * math.sin(math.radians(q))) for q in (q0, (2 * q0 + q1) / 3, (q0 + 2 * q1) / 3, q1)]; M_[1] = (M_[1][0] * 1.1, M_[1][1] * 1.1); fissure(a, M_, 2.4, 1.6)
+        for j in range(9):
+            q = j * 40 + 28 + g.uniform(-6, 6); r = 22 + 7 * (j % 3); x, y, w = r * math.cos(math.radians(q)), r * .72 * math.sin(math.radians(q)), 6 + 3 * (j % 2); h = w * (.9 + .3 * (j % 3)); a.P('earth', x - w, y + 3, x - w * .6, y - h, x + w * .5, y - h * 1.25, x + w, y + 2, vol=1, lift=1); a.P('earth', x - w * .6, y - h, x + w * .5, y - h * 1.25, x + w * .2, y - h * .5, x - w * .5, y - h * .3, vol=0, ink=False, lift=2)
+@pic('mag_break', 12, 5)
+def _(a, i, t):
+    with a.at(0, -22): broke(a, i, t)
+# ---- вырванный кусок поля: m — из чего он. Верх в игре красит сама земля под ним (scripts/hero.gd, tear)
+SOIL = dict(earth=('turf', ('earth', 'earth', 'bark', 'earth'), 'hstone', 0), stone=('hstone', ('hstone', 'hiron', 'hstone', 'hiron'), 'hstone', 0), snow=('white', ('frost', 'earth', 'bark', 'earth'), 'frost', 0), ice=('ice', ('ice', 'frost', 'ice', 'frost'), 'white', 0), water=('sea', ('sea', 'aqua', 'sea', 'sea'), 'white', 1), lava=('flame', ('hiron', 'wrath', 'hiron', 'wrath'), 'flame', 0), mud=('moss', ('bark', 'earth', 'bark', 'bark'), 'moss', 0))
+HEX_ = [(math.cos(math.pi / 3 * j + math.pi / 6) * 28, math.sin(math.pi / 3 * j + math.pi / 6) * 28 * .87) for j in range(6)]
+LUMP = [(-21, -1), (-16, -11), (-4, -14), (9, -13), (19, -6), (20, 4), (10, 12), (-3, 13), (-15, 10)]
+def torn(a, pts, deep, m, i=0):
+    top, lay, bit, wet = SOIL[m]; H_ = -deep * .55; n = 14
+    for j in range(n, 0, -1): k = j / n; a.P(lay[min(3, int(k * 3.9))], *[v for x, y in pts for v in (x * (1 - .5 * k ** 2) + 1.4 * math.sin(j * 1.9 + x + i), H_ + y * (1 - .42 * k) + deep * k)], vol=0, ink=j == n, lift=(1 if j % 5 == 0 else 0) + (1 if wet and j % 3 == 0 else 0))
+    w = max(x for x, _ in pts); [a.E(bit, x * w, H_ + deep * z, w * r, w * r * .75, vol=1) for x, z, r in ((-.6, .42, .12), (.1, .78, .15), (.55, .5, .1))]
+    a.P(top, *[v for x, y in pts for v in (x, H_ + y)], vol=0)
+    if m == 'earth': [a.l('turf', 3 + j % 2, 1.4, x, y, x + 1, y - 3) for j in range(12) for x, y in ((w * .75 * math.sin(j * 2.7), H_ + w * .42 * math.cos(j * 1.9)),)]
+    elif m in ('water', 'lava'): [a.l(top, 4, 1.4, -w * .6 + j * 5, H_ - 5 + j * 4 + math.sin(i + j), -w * .1 + j * 6, H_ - 6 + j * 4 + math.cos(i + j)) for j in range(3)]
+    if wet: [a.E('sea', x * w, H_ + deep * (.9 + .25 * ((i * .25 + x) % 1)), 2, 3, vol=1) for x in (-.4, 0, .4)]
+for m_ in SOIL:
+    pic('mag_chunk_' + m_, 8, 4 if m_ in ('water', 'lava') else 1)(lambda a, i, t, m_=m_: torn(a, HEX_, 40, m_, i)); pic('mag_lump_' + m_, 8, 4 if m_ in ('water', 'lava') else 1)(lambda a, i, t, m_=m_: torn(a, LUMP, 27, m_, i))
+# ---- молния и туча
+def zg(x0, y0, x1, y1, n, amp, s=0):
+    L = math.hypot(x1 - x0, y1 - y0) or 1; u, w = (x1 - x0) / L, (y1 - y0) / L; return [v for i in range(n + 1) for k, z in ((i / n, 0 if i in (0, n) else amp * (1 if (i + s) % 2 else -1) * (.45 + .55 * abs(math.sin(i * 12.9 + s * 7.3)))),) for v in (x0 + (x1 - x0) * k - w * z, y0 + (y1 - y0) * k + u * z)]
+def vt(a, p, w): a.l('volt', 1, w + 2, *p); a.l('volt', 3, w * .75 + .5, *p); a.l('volt', 4, w * .3 + .6, *p)
+@pic('mag_cloud', 9, 8)
+def _(a, i, t):
+    """живая туча: клубится, в брюхе вспыхивает"""
+    q = t * TAU; hot = i in (2, 3, 6); W = lambda k, r=1.6: r * math.sin(q + k * 1.7)
+    for k, (x, y, r) in enumerate(((-34, 5, 9), (34, 5, 9), (-22, -3, 13), (21, -4, 13), (-7, -10, 14), (9, -9, 14), (0, 3, 15))): a.E('gale', x + W(k), y + W(k + 2, .9), r, r * .78, vol=4)
+    a.S('gale', -40 + W(1), 8, -20, 13 + W(2), 0, 15 + W(3), 22, 13 + W(4), 41 + W(5), 8, 20, 3, -20, 3, vol=2, lift=-1, ink=False)
+    for k, (x, y, r) in enumerate(((-15, -7, 7), (8, -12, 7), (25, -5, 6), (-29, 2, 5))): a.E('gale', x + W(k + 4, 2), y + W(k, .8), r, r * .7, vol=2, ink=False, lift=1)
+    if hot: s = -1 if i == 6 else 1; vt(a, zg(-20 * s, 6, 14 * s, 9, 5, 4, i), 1.6)
+# клубы бури: из них hero/powers_storm.js собирает вихрь. s, m, l — размер; z — вспышка внутри, d — тёмное брюхо
+def puff_(a, i, t, r, m, up):
+    q = t * TAU; W = lambda k, z=.09: r * z * math.sin(q + k * 1.7); L = [(-.52, .16, .56), (.55, .12, .54), (-.16, -.30, .62), (.28, -.26, .56), (.02, .24, .66)]
+    for x, y, z in L: a.E('gale', r * x, r * y + r * .1, r * z + 1.6, (r * z + 1.6) * .8, vol=0, ink=False, lift=-2)
+    for k, (x, y, z) in enumerate(L): a.E(m, r * x + W(k), r * y + W(k + 2, .06), r * z, r * z * .8, vol=4, ink=False, lift=up)
+    for k, (x, y, z) in enumerate(((-.30, -.28, .30), (.32, -.18, .28), (-.02, .06, .34))): a.E(m, r * x + W(k + 4), r * y + W(k, .06), r * z, r * z * .72, vol=2, ink=False, lift=up + 1)
+for z_, r_ in (('s', 13), ('m', 19), ('l', 27)):
+    for k_, m_, u_ in (('', 'gale', 0), ('d', 'gale', -1), ('z', 'gzap', 0)): pic('mag_puff_' + z_ + k_, 7, 6)(lambda a, i, t, r_=r_, m_=m_, u_=u_: puff_(a, i, t, r_, m_, u_))
+@pic('mag_zaphit', 16, 6)
+def _(a, i, t):
+    """разряд ушёл в тело: вспышка и дуги во все стороны"""
+    r = (6, 11, 13, 11, 8, 5)[i]
+    if i < 3: a.E('volt', 0, 0, r, r, vol=0, ink=False, lift=1); a.E('volt', 0, 0, r * .6, r * .6, vol=0, ink=False, lift=2)
+    for j in range(7): u, w = d(j * 51 + i * 23); vt(a, zg(u * r * .5, w * r * .5, u * (r + 9 + 3 * i), w * (r + 9 + 3 * i), 4, 3.4, i + j), (2.2, 2.4, 2, 1.5, 1, .6)[i])
+@pic('mag_zapfoot', 14, 6)
+def _(a, i, t):
+    """молния растекается по земле под ногами"""
+    k = (.4, .8, 1, 1.1, 1.15, 1.2)[i]
+    if i < 3: a.E('volt', 0, 0, 20 * k, 8 * k, vol=0, ink=False, lift=(1, 1, 0)[i])
+    for j in range(8): u, w = d(j * 45 + 20); vt(a, zg(u * 8 * k, w * 4 * k, u * 34 * k, w * 17 * k, 5, 3, i + j), (2.2, 2.2, 1.8, 1.4, .9, .5)[i])
+@pic('mag_spear', 14, 3)
+def _(a, i, t): a.P('volt', 34, 0, 8, -9, 11, -2, -14, -8, -10, -1, -34, -3, -8, 6, -11, 1, 13, 7, 9, 2, vol=1); a.P('volt', 28, 0, 9, -5, 12, 0, -10, -4, -7, 1, -24, -1, -6, 3, -8, 0, 12, 4, 9, 1, vol=0, ink=False, lift=2); vt(a, zg(-30, 0, 26, 0, 8, 9, i), .9)
+@pic('mag_ballzap', 14, 4)
+def _(a, i, t):
+    """большая шаровая молния"""
+    a.E('volt', 0, 0, 15, 15, vol=1); a.E('volt', -1, -1, 9, 9, vol=0, ink=False, lift=2)
+    for j in range(6): u, w = d(j * 60 + i * 31); vt(a, zg(u * 10, w * 10, u * 24, w * 24, 4, 4, i + j), 1.5)
 @pic('mag_skin')
 def _(a, i, t):
     """каменные плиты сомкнулись на бойце: грудь, плечи, пояс; в швах янтарь"""

@@ -6,6 +6,7 @@ from props import pic, main
 from gearkit import ring, smallskull, flames
 from heroes import emblem, feather, K, INK, M
 from types import SimpleNamespace
+M.setdefault('halo_', ramp('8a5a1c', 'd09a3c', 'f4d27a', 'fff0b8', 'ffffff'))
 import looks_pal
 from looks_pal import ALL as _L
 props.P.clear(); props.SPEC.clear()
@@ -117,13 +118,23 @@ def _(a, i, t):
 def _(a, i, t):
     """светлый воин с крыльями протягивает руку вниз"""
     w = (0, 5, 9, 6, 1, -3)[i]; y = -30
-    with a.at(-31, y - 6 - w * .3): looks_pal.wings('white', 1.45 + w * .012, 2, 'feather', 'gold')(a, SimpleNamespace(sway=w * .7), None)
+    with a.at(-31, y - 6 - w * .3): looks_pal.wings('white', 1.22 + w * .012, 2, 'feather', 'gold')(a, SimpleNamespace(sway=w * .7), None)
     a.S('white', -9, y - 6, 9, y - 6, 12, y + 14, 16, y + 30 + w * .3, 6, y + 27, 0, y + 33, -7, y + 27, -16, y + 30 - w * .3, -12, y + 14, vol=4); a.L('gold', 3, -10, y + 7, 10, y + 7, vol=1); [a.l('white', 1, 1.2, x, y + 12, x * 1.4, y + 25) for x in (-6, 0, 6)]
     a.L('white', 6, 7, y - 3, 14, y + 7, 21, y + 14, vol=2); a.E('skin', 23, y + 16, 3.2, 3, vol=1); a.L('white', 6, -7, y - 3, -13, y + 6, vol=2); a.E('skin', -13, y + 8, 3, 3, vol=1); a.P('steel', -15, y + 8, -11, y + 8, -11.6, y + 33, -13, y + 37, -14.4, y + 33, vol=1); a.L('gold', 2.8, -18, y + 9, -8, y + 9, vol=1)
     a.E('blond', 0, y - 17, 9.6, 10, vol=3); a.E('skin', 1, y - 15, 7, 7, vol=2); a.S('blond', -8, y - 16, -7, y - 25, 2, y - 28, 9, y - 23, 8, y - 18, 2, y - 21, -4, y - 19, vol=2); [a.tone(K, 0, x, y - 15, x, y - 14) for x in (-2, 4)]; ring(a, 0, y - 31, 9, 3, 'gold', 1, 3.4); ring(a, 0, y - 31, 9, 3, 'gold', 4, 1.6)
 # ---- клятвы
 def gaunt(a, m, trim, s, flip=1):
     a.S(m, -34 * flip, -8, -20 * flip, -9, -20 * flip, 9, -34 * flip, 8, vol=3); a.L(trim, 3.4, -20 * flip, -10, -20 * flip, 10, vol=1)
+@pic('pal_soul', 8, 4)
+def _(a, i, t):
+    """дух павшего рыцаря из света: стоит с поднятым мечом, рубит, опускает. Кадры: 0 замах, 1-2 удар, 3 после"""
+    m = 'halo_'; q = (-38, 40, 104, 118)[i]; hx, hy = ((9, -40), (17, -33), (18, -24), (15, -21))[i]; ln = (-3, 1, 4, 3)[i]
+    for j in range(5): x = -8 + 4 * j; a.S(m, x - 3, -12, x + 3, -12, x + 1.5 + math.sin(j * 2 + i), 1 - (j % 2) * 4, x, 4 - (j % 2) * 5, vol=1, ink=False, lift=-1)
+    a.S(m, -10 + ln, -31, 10 + ln, -31, 11, -10, 0, -6, -11, -10, vol=3); a.L('glow', 1.8, ln * .6, -28, 0, -14, vol=0, ink=False, lift=1); a.L('glow', 1.8, -5 + ln * .6, -23, 5 + ln * .6, -23, vol=0, ink=False, lift=1)
+    a.L(m, 6, 8 + ln, -28, hx, hy, vol=2)
+    with a.at(hx, hy, q): a.L('gold', 2, -5, -3, 5, -3, vol=1); a.P('white', -2.2, -4, 2.2, -4, 1.6, -22, 0, -27, -1.6, -22, vol=1); a.l('glow', 4, 1.2, 0, -6, 0, -22)
+    a.S(m, -8 + ln, -32, -9 + ln, -42, -4 + ln, -49, 4 + ln, -49, 9 + ln, -42, 8 + ln, -32, ln, -29, vol=3); a.P(K, -4 + ln, -40, 7.6 + ln, -40, 7 + ln, -37, -3 + ln, -37, vol=0, ink=False); a.l('white', 4, 1.6, 0 + ln, -38.6, 5.6 + ln, -38.6); a.L('gold', 2, -8.6 + ln, -42, 8.6 + ln, -42, vol=0)
+    a.S(m, -7 + ln * .4, -24, -15, -25, -16, -14, -10, -8, -5, -13, vol=2); a.P('gold', -11.4, -22, -9.6, -22, -9.6, -12, -11.4, -12, vol=0, ink=False); a.P('gold', -14, -18.6, -7, -18.6, -7, -16.8, -14, -16.8, vol=0, ink=False)
 @pic('pal_vow', 7, 3)
 def _(a, i, t):
     """рукопожатие в латах: клятва братьев"""

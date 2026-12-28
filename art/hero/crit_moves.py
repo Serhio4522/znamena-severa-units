@@ -40,14 +40,6 @@ def trident(u):
 def blizz(u):
     """поднимается над землёй, раскинув руки, и сводит их: метель смыкается"""
     return P(u, z(50, 36, 6, off=(10, 38), dy=-2), z(54, 26, 24, off=(5, 26), dy=-6, lean=-2, away=True, charge=.4, power=.5), z(56, 18, 34, off=(3, 16), dy=-9, lean=-5, away=True, charge=.8, power=.8, mouth=1), z(56, 15, 36, off=(3, 13), dy=-11, lean=-6, away=True, charge=1.3, power=1.1, mouth=1), z(51, 33, 42, off=(44, 33), dy=-6, lean=8, dx=4, power=1.2, shot=1, mouth=1), z(51, 34, 42, off=(44, 34), dy=-5, lean=8, dx=4, power=.8), z(50, 36, 20, off=(26, 38), dy=-3, lean=3), z(50, 38, 8, dy=-1), {})
-@at('zemletryaseniya khran_gor', 5)
-def stomp(u):
-    """подпрыгивает и бьёт в землю обеими ногами и посохом"""
-    return P(u, z(49, 40, 6, lean=2, bob=2), z(48, 26, 0, off=(10, 28), lean=-3, dy=-6, away=True), z(47, 15, -4, off=(7, 16), lean=-6, dy=-15, away=True, charge=.7, mouth=1), z(47, 13, -4, off=(6, 14), lean=-6, dy=-18, away=True, charge=1.2, mouth=1), z(49, 28, 2, off=(8, 24), dy=-7), z(52, 47, 6, off=(10, 40), lean=9, bob=4, stride=.9, mouth=1), z(52, 47, 6, off=(10, 41), lean=9, bob=4, stride=.9), z(51, 42, 5, lean=4, bob=1), {})
-@at('golemy zemlya kamen')
-def uproot(u):
-    """свободной рукой тянет из земли что-то тяжёлое и вскидывает кулак"""
-    return P(u, z(46, 38, -4, off=(20, 46), lean=4), z(45, 38, -8, off=(32, 50), lean=10, bob=2, power=.3), z(45, 39, -8, off=(34, 50), lean=11, bob=2, power=.5, charge=.5, mouth=1), z(44, 36, -14, off=(38, 34), lean=2, power=.7, charge=.8), z(43, 34, -20, off=(42, 10), lean=-7, bob=-2, dy=-2, away=True, power=1, mouth=1), z(43, 34, -20, off=(41, 9), lean=-8, bob=-2, dy=-2, away=True, power=.7), z(45, 36, -8, off=(30, 26), lean=-3), z(48, 38, 4), {})
 @at('tyagotenie')
 def press(u):
     """ладонь над врагом: давит вниз, пока не прижмёт к земле"""
@@ -202,7 +194,7 @@ from looks_ske import toss
 MOVE.update(mechnik=(ce.crosscut, 4), stuzha=(ce.crosscut, 4), cherep=(toss, 4), nosyashchiy=(ce.bash, 4))
 # ================================================================== паладины
 MOVE.update(solntse=(ce.verdict, 5), rassvet=(ce.verdict, 5), zarya=(ce.lowmace, 4), svetonosets=(ce.crosscut, 4))
-@at('burya zastupnik')
+@at('zastupnik')
 def skewer2(u): return skewer(u)
 SHORT = lambda i: i.split('_', 2)[2]
 def install(ALL, CRIT):
@@ -212,7 +204,7 @@ def install(ALL, CRIT):
         if not m: continue
         f, h = m; CRIT[U.id] = (f, h if h is not None else next(j for j, q in enumerate(f(U())) if q.get('shot')))
 # ---- удар вверх и вниз: замах тот же, а рука и оружие в миг удара смотрят на цель
-SOFT = {clench, yank, blizz, stomp, uproot, press, opengate, lantern, devour, sink, puppet, summon, cloak, loom, grasp, shatter, rampart, toss, curse, wrench, conduct}      # жест не клинком: к цели тянутся руки и весь корпус
+SOFT = {clench, yank, blizz, press, opengate, lantern, devour, sink, puppet, summon, cloak, loom, grasp, shatter, rampart, toss, curse, wrench, conduct}      # жест не клинком: к цели тянутся руки и весь корпус
 def ways(u, CRIT):
     f, h = CRIT[u.id]
     if u.kind == 'bow': return ('up', 'down', 'up2', 'down2', 'up3', 'down3') if getattr(f, 'way', None) else ()
@@ -243,13 +235,14 @@ def aimed(u, way, CRIT):
 
 # ---- чтобы длинное древко и высокий прыжок помещались в кадр: id -> начало движения -> сдвиг выпада и прыжка
 _r = dict(attack_side=(-9, 0)); _rc = dict(attack_side=(-9, 0), crit=(-9, 4)); _u = dict(crit_up3=(0, 9))
-FIT = dict(khran_gor=dict(crit=(0, 4)), styag=_r, znamya={'attack_side': (-13, 0), 'attack_upl': (0, 4), 'crit': (0, 5), 'crit_down': (0, -4)}, zastupnik=dict(crit=(-9, 0)), solntse=dict(attack_side=(-9, 0), crit=(-12, 7)), natisk=_r, stroy=_r, burya=dict(attack_side=(-9, 0), crit=(-15, 4)), sudba=_u, lis=dict(crit_up=(0, 7), crit_up3=(0, 14)), sokoly=_u, nebo=_u, feniks=dict(crit_up3=(0, 14)),
+FIT = dict(khran_gor=dict(crit=(0, 4)), kamen=dict(kick=(-6, 0)), zemletryaseniya=dict(kick=(-6, 0)), styag=_r, znamya={'attack_side': (-13, 0), 'attack_upl': (0, 4), 'crit': (0, 5), 'crit_down': (0, -4)}, zastupnik=dict(crit=(-9, 0)), solntse=dict(attack_side=(-9, 0), crit=(-12, 7)), **{k: dict(attack_upl=(0, 8)) for k in 'natisk stroy burya poedinshchik nepobezhdyonny'.split()}, vikhr={'attack_side': (-9, 0), 'attack_up': (-7, 0), 'attack_downl': (0, -5), 'attack_down': (0, -6), 'attack_upl': (0, 7), 'crit': (-12, 0), 'kick': (-10, 0), 'crit_up': (-7, 0), 'crit_down': (0, -7)}, rassekayushchiy=dict(attack_side=(-6, 0), attack_up=(-6, 0), attack_down=(0, -4), attack_upl=(0, 5), crit=(-9, 0), kick=(-8, 0), crit_up=(-6, 0)), sokrushitel=dict(kick=(-5, 0)), sudba=_u, lis=dict(crit_up=(0, 7), crit_up3=(0, 14)), sokoly=_u, nebo=_u, feniks=dict(crit_up3=(0, 14)),
            krylya=dict(crit_up=(0, 6), crit_up3=(0, 14)), dyhanie_luny=_u, vechnyy_holod=_r, pyushchiy=dict(crit=(-9, 0)), nenasytnyy=dict(crit=(-12, 0)), druzhina=_r, drakon=dict(attack_side=(-9, 0), crit=(-12, 7)), kamen_vzor=dict(attack_side=(-9, 0), crit=(-17, 0)), hor=dict(crit=(-9, 0)))
 for _k, _y in dict(zima=6, zemletryaseniya=6, khran_gor=7, znamya=5, solntse=8, drakon=8, uzhas=6).items(): FIT.setdefault(_k, {}).update({q: (0, _y) for q in ('crit_up', 'crit_down')})
 FIT['znamya']['crit_down'] = (0, 5); FIT['smert'] = dict(attack_upl=(0, 5), crit=(-9, 0), crit_down=(-6, -5))
 VOIN = dict(attack_down=(0, -5), attack_downl=(0, -5), attack_upl=(-7, 9), crit=(-9, 0))
+MAGISTR = dict(attack_upl=(-8, 0), crit=(0, 6))
 def fit(u, a, ks):
-    m = FIT.get(u.id.split('_', 2)[-1]) if u.id.startswith('hero_') else VOIN if u.id == 'ce_svyatoy_voitel' else None
+    m = FIT.get(u.id.split('_', 2)[-1]) if u.id.startswith('hero_') else VOIN if u.id == 'ce_svyatoy_voitel' else MAGISTR if u.id == 'ce_magistr_ordena' else None
     if m and a in m:
         x, y = m[a]
         for k in ks:
