@@ -1,7 +1,7 @@
 extends Node
 ## Все данные и картинки игры. Готовит их tools/export.py из проекта znamena-severa-units.
 
-const VERSION := "1.9.14"
+const VERSION := "1.9.15"
 const INK := Color("100e20")
 const CREAM := Color("fff0cc")
 const GOLD := Color("ffd464")
@@ -108,7 +108,7 @@ func spr(ci: CanvasItem, name: String, x: float, y: float, k := 1.0, col := Colo
 
 ## значок по центру точки
 func ico(ci: CanvasItem, name: String, x: float, y: float, k := 1.0, col := Color.WHITE) -> void:
-	if k >= 0.85 and ui.has("x_" + name):  # нарисован вдвое подробнее
+	if ui.has("x_" + name) and (k >= 0.85 or not ui.has("s_" + name)):  # нарисован вдвое подробнее
 		var b: Array = ui["x_" + name]
 		spr(ci, "x_" + name, roundf(x - b[2] / 4.0), roundf(y - b[3] / 4.0), 0.5, col)
 		return
@@ -117,6 +117,12 @@ func ico(ci: CanvasItem, name: String, x: float, y: float, k := 1.0, col := Colo
 		k = 1.0  # точка в точку, без сжатия
 	var a: Array = ui[n]
 	spr(ci, n, roundf(x - a[2] * k / 2), roundf(y - a[3] * k / 2), k, col)
+## ширина значка на экране
+func icw(name: String, k := 1.0) -> float:
+	if ui.has("x_" + name) and (k >= 0.85 or not ui.has("s_" + name)):
+		return ui["x_" + name][2] / 2.0
+	var n := icn(name, k)
+	return ui[n][2] * (k if n[0] == "i" else 1.0)
 ## маленький значок вместо сжатого, если он нарисован
 func icn(name: String, k := 1.0) -> String:
 	return "s_" + name if k < 0.85 and ui.has("s_" + name) else "i_" + name
@@ -263,10 +269,11 @@ func idle(ci: CanvasItem, id: String, p: Vector2, k := 1.0, flip := false, col :
 	else:
 		frame(ci, id, "idle", i, p, k, flip, col)
 
-## портрет 64x64
+## портрет: боец стоит в рамке целиком, а крылья, секира и туча выходят из неё вверх (tools/portraits.py)
 func pic(ci: CanvasItem, id: String, r: Rect2, col := Color.WHITE, flip := false) -> void:
 	var n = int(units[id].sp.pic)
-	region(ci, t_pic, r, Rect2(n % 17 * 64, n / 17 * 64, 64, 64), col, flip)
+	var up := r.size.y * 14 / 64
+	region(ci, t_pic, Rect2(r.position - Vector2(0, up), r.size + Vector2(0, up)), Rect2(n % 17 * 64, n / 17 * 78, 64, 78), col, flip)
 
 ## портрет в рамке цвета тира
 func slot(ci: CanvasItem, id: String, r: Rect2, col := Color.WHITE, frame_ := "") -> void:
@@ -275,4 +282,4 @@ func slot(ci: CanvasItem, id: String, r: Rect2, col := Color.WHITE, frame_ := ""
 
 func ab_icon(ci: CanvasItem, name: String, x: float, y: float, k := 1.0, col := Color.WHITE) -> void:
 	var n = int(abi.get(name, 5))
-	ci.draw_texture_rect_region(t_abi, Rect2(roundf(x - 8 * k), roundf(y - 8 * k), 16 * k, 16 * k), Rect2(n * 16, 0, 16, 16), col)
+	ci.draw_texture_rect_region(t_abi, Rect2(roundf(x - 8 * k), roundf(y - 8 * k), 16 * k, 16 * k), Rect2(n % 64 * 32, n / 64 * 32, 32, 32), col)

@@ -1102,6 +1102,9 @@ func lord(i: int) -> String:
 ## дракона победили: он улетает. С горы — в дальние края и через несколько дней ещё вернётся, из логова — насовсем
 func drake_off(i: int) -> void:
 	g.drake = {from = i, at = -1, back = g.day + 6 + randi() % 4 if map.nodes[i].kind == "dragon" else 0, off = true}
+## гидру победили: она ныряет и уходит на дно. Показывает World.hydra_go, когда игрок вернулся на карту
+func hydra_off(i: int) -> void:
+	g.hydra = {at = i, off = true}
 func drake_back() -> void:
 	var d: Dictionary = g.get("drake", {})
 	if d.is_empty() or d.get("off", false) or int(d.at) >= 0 or int(d.back) <= 0 or g.day < int(d.back):

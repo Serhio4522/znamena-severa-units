@@ -1,6 +1,6 @@
 extends RefCounted
 ## Вещи, которые надевают на бойцов. У каждого три места: оружие, защита и сувенир, в каждом одна вещь.
-## Бой сам прибавляет bonus(f.items) к числам бойца. Картинки значков рисуют tools/ui.py и tools/gear.py (i_it_...).
+## Бой сам прибавляет bonus(f.items) к числам бойца. Картинки рисует tools/wares.py (x_it_...), рамки по редкости — tools/frames.py.
 ## who — кто это носит: без него люди, а у зверей, духов и машин вещи свои.
 ## R — особая сила: такое же правило боя, как у способностей (battle.gd, has и on_hit), t — она же словами.
 
@@ -43,6 +43,8 @@ const ITEMS := {
 	vamp = {slot = "weapon", n = "Клинок вампира", price = 250, atk = 3, t = "Лечит на 20% от удара", R = {leech = 0.2}},
 	flame = {slot = "weapon", n = "Пламенный меч", price = 260, atk = 3, t = "Поджигает врага", R = {on = 1, st = [["fire", 1, {burn = 1}]]}},
 	thunder = {slot = "weapon", n = "Громовой молот", price = 280, atk = 5, ini = -1, t = "15% оглушить ударом", R = {stun = [0.15, 0.08]}},
+	scythe = {slot = "weapon", n = "Коса жнеца", price = 240, atk = 5, ini = -1, t = "По раненым +25%", R = {wounded = 0.25}},
+	dawn = {slot = "weapon", n = "Клинок рассвета", price = 400, atk = 6, t = "По нежити и духам +30%, лечит 4% ОЗ в начале хода", R = {smite = 0.3, mend = 0.04}},
 	jacket = {slot = "armor", n = "Куртка следопыта", price = 170, hp = 8, t = "Стрелы бьют на 30% слабее", R = {windy = 0.3}},
 	robe = {slot = "armor", n = "Ряса лекаря", price = 190, hp = 6, t = "Лечит 5% ОЗ в начале хода", R = {mend = 0.05}},
 	mirror = {slot = "armor", n = "Зеркальный щит", price = 210, def = 2, t = "Магия бьёт на 35% слабее", R = {spell = 0.35}},
@@ -50,6 +52,7 @@ const ITEMS := {
 	spikes = {slot = "armor", n = "Шипастый доспех", price = 230, def = 3, ini = -1, t = "Возвращает 25% удара вблизи", R = {thorns = 0.25}},
 	guard = {slot = "armor", n = "Щит стража", price = 240, def = 2, t = "Первый удар в бою не проходит", R = {open = [["block", 0, {block = 1}]]}},
 	scales = {slot = "armor", n = "Драконья чешуя", price = 330, def = 4, hp = 12, t = "Огонь не жжёт", R = {fireproof = 1}},
+	titan = {slot = "armor", n = "Латы Северного короля", price = 420, def = 5, hp = 14, t = "Возвращает 15% удара вблизи", R = {thorns = 0.15}},
 	purse = {slot = "charm", n = "Кошель мародёра", price = 130, ini = 1, t = "+6 золота за каждого убитого", R = {loot = 6}},
 	badge = {slot = "charm", n = "Знак храбреца", price = 140, hp = 8, t = "Он и соседи не боятся страха", R = {brave = 1}},
 	rage = {slot = "charm", n = "Череп берсерка", price = 200, atk = 1, t = "Чем меньше ОЗ, тем злее: до +30%", R = {anger = [0.25, 0.1, 0.3]}},
@@ -57,6 +60,7 @@ const ITEMS := {
 	eagle = {slot = "charm", n = "Орлиный глаз", price = 230, ini = 1, range = 1, t = "Стрелкам и магам дальность +1"},
 	troll = {slot = "charm", n = "Сердце тролля", price = 250, hp = 8, t = "Лечит 7% ОЗ в начале хода", R = {mend = 0.07}},
 	phoenix = {slot = "charm", n = "Пепел феникса", price = 420, hp = 4, t = "Раз за бой встаёт с 35% ОЗ", R = {reborn = [1, 0.35]}},
+	crown = {slot = "charm", n = "Корона павшего короля", price = 390, atk = 3, hp = 10, t = "Он и соседи не боятся страха", R = {brave = 1}},
 	# звери и чудовища
 	b_claws = {who = "beast", slot = "weapon", n = "Железные когти", price = 90, atk = 4},
 	b_tusk = {who = "beast", slot = "weapon", n = "Кованый бивень", price = 190, atk = 4, t = "Удар отбрасывает на клетку", R = {shove = 1}},
@@ -70,6 +74,7 @@ const ITEMS := {
 	b_bell = {who = "beast", slot = "charm", n = "Охотничий бубенец", price = 150, ini = 2, t = "По раненым +20%", R = {wounded = 0.2}},
 	b_paw = {who = "beast", slot = "charm", n = "Лапа рыси", price = 180, move = 1},
 	b_moon = {who = "beast", slot = "charm", n = "Лунный камень", price = 210, hp = 6, t = "Чем меньше ОЗ, тем злее: до +30%", R = {anger = [0.25, 0.1, 0.3]}},
+	b_heart = {who = "beast", slot = "charm", n = "Сердце древнего зверя", price = 340, atk = 2, hp = 14, t = "Лечит 5% ОЗ в начале хода", R = {mend = 0.05}},
 	# духи
 	g_chain = {who = "spirit", slot = "weapon", n = "Гремящие цепи", price = 90, atk = 4},
 	g_frost = {who = "spirit", slot = "weapon", n = "Могильный холод", price = 190, atk = 2, t = "Враг мёрзнет: −1 ход", R = {on = 1, st = [["frost", 1, {move = -1}]]}},
@@ -80,11 +85,20 @@ const ITEMS := {
 	g_lamp = {who = "spirit", slot = "charm", n = "Блуждающий фонарь", price = 180, move = 1},
 	g_candle = {who = "spirit", slot = "charm", n = "Неугасимая свеча", price = 220, ini = 1, t = "Лечит 6% ОЗ в начале хода", R = {mend = 0.06}},
 	g_glass = {who = "spirit", slot = "charm", n = "Треснувшее зеркало", price = 210, ini = 1, t = "Отвечает 30% на удар вблизи", R = {counter = 0.3}},
+	g_crown = {who = "spirit", slot = "charm", n = "Корона мертвеца", price = 400, atk = 2, t = "Раз за бой встаёт с 35% ОЗ", R = {reborn = [1, 0.35]}},
 	# машины
 	m_stone = {who = "machine", slot = "weapon", n = "Кованые ядра", price = 120, atk = 5},
 	m_pitch = {who = "machine", slot = "weapon", n = "Горшки со смолой", price = 230, atk = 2, t = "Поджигает врага", R = {on = 1, st = [["fire", 1, {burn = 1}]]}},
+	m_core = {who = "machine", slot = "weapon", n = "Руническое ядро", price = 300, atk = 5, t = "15% оглушить ударом", R = {stun = [0.15, 0.08]}},
+	m_hide = {who = "machine", slot = "armor", n = "Мокрые шкуры", price = 190, hp = 14, t = "Огонь не жжёт", R = {fireproof = 1}},
 	m_plates = {who = "machine", slot = "armor", n = "Железная обшивка", price = 150, def = 3, hp = 10},
 	m_gear = {who = "machine", slot = "charm", n = "Точный механизм", price = 180, ini = 2, range = 1, t = "Дальность +1"}}
+## редкость: простая, добротная, со своей силой — редкая, чудесная или легендарная
+const RANK := ["Простая", "Добротная", "Редкая", "Чудесная", "Легендарная"]
+const RANK_COL := [Color("d8c8b0"), Color("8edc7c"), Color("7cb8ff"), Color("cf9cff"), Color("ffd65c")]
+static func rank(id: String) -> int:
+	var it: Dictionary = ITEMS[id]
+	return int(it.price >= 100) if not it.has("t") else 2 if it.price < 200 else 3 if it.price < 250 else 4
 const KEYS := {hp = "ОЗ", atk = "атака", def = "броня", ini = "инициатива", move = "ход"}
 
 ## чьи вещи носит этот боец
@@ -111,7 +125,7 @@ static func hint(unit: String) -> String:
 ## что это за вещь, для лавки
 static func title(id: String) -> String:
 	var it: Dictionary = ITEMS[id]
-	return SLOT_NAME[it.slot] if not it.has("who") else {beast = "Для зверей и чудовищ", spirit = "Для духов", machine = "Для машин"}[it.who]
+	return RANK[rank(id)] + " вещь. " + SLOT_NAME[it.slot] if not it.has("who") else RANK[rank(id)] + " вещь. " + {beast = "Для зверей и чудовищ", spirit = "Для духов", machine = "Для машин"}[it.who]
 ## правила боя от надетых вещей, каждый раз новые: бой их меняет
 static func rules(ids: Array) -> Array:
 	var l := []

@@ -379,7 +379,7 @@ func ice() -> bool:
 ## что сказано о месте
 func about(i: int, done := false) -> String:
 	if nodes[i].kind == "hydra" and done:
-		return "Гидра мертва, но вода всё такая же чёрная."
+		return "Гидра ушла на дно, но вода всё такая же чёрная."
 	return "Камни в инее, и ветер пахнет снегом." if nodes[i].kind == "dragon" and ice() else KINDS[nodes[i].kind][1]
 
 func snowy(p: Vector2) -> bool:

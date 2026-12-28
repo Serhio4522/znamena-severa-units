@@ -120,16 +120,7 @@ void fragment() {
 	if (lava < 0.5 && m.g > 0.01) {  // вода: m.g половина на самом берегу, 3 деления на точку
 		float up = (texture(mask, (f - vec2(0.0, 6.0) - org) / size).g * 255.0 - 128.0) / 3.0;
 		col = water_land(noise, col, f + shift, (m.g * 255.0 - 128.0) / 3.0, up, vec2(river, f.y), frost, clock, 1.4);
-		if (murk > 1.5) col = mix(col, dot(col, vec3(0.3, 0.5, 0.2)) * vec3(0.52, 0.98, 1.45), 0.7 * (1.0 - smoothstep(0.30, 0.55, col.g)) * smoothstep(-6.0, 2.0, (m.g * 255.0 - 128.0) / 3.0 + g1 * 16.0));  // подо льдом вода синяя
-		else if (murk > 0.5) {
-			float deep = (m.g * 255.0 - 128.0) / 3.0 + g1 * 16.0;
-			float l = dot(col, vec3(0.3, 0.5, 0.2));
-			col = mix(col, vec3(0.62, 0.84, 0.44) * l * mix(1.15, 0.46, smoothstep(-1.0, 6.0, deep)), smoothstep(-12.0, 0.0, deep));
-			if (deep > -1.0 && deep < 1.6 && grain > 0.3) col = vec3(0.36, 0.44, 0.24);  // пена у берега
-			vec2 e = floor((f + shift) / 2.0) * 2.0;
-			float weed = texture(noise, e / 150.0 + vec2(clock * 0.0010, 0.2)).g * 0.62 + texture(noise, e / 44.0 + 0.4).b * 0.38;
-			if (deep > 4.0 && weed > 0.625) col = mix(vec3(0.16, 0.25, 0.09), vec3(0.40, 0.52, 0.17), step(0.5, grain) * 0.45 + smoothstep(0.625, 0.74, weed) * 0.55);  // ряска
-		}
+		col = murky(noise, col, f + shift, (m.g * 255.0 - 128.0) / 3.0 + g1 * 16.0, murk, grain, clock);
 	}
 	vec3 magma = vec3(0.0);
 	float molten = 0.0;

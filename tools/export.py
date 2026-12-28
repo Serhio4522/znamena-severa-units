@@ -196,22 +196,19 @@ def data(sprites):
 if __name__ == '__main__':
     what = sys.argv[1:] or ['units', 'data', 'sound']; [(GAME / d).mkdir(parents=True, exist_ok=True) for d in ('art/units', 'data', 'sound')]; C = GAME / 'tools' / 'cache.json'
     if 'units' in what:
-        jobs = [(ready, (b, U.id)) for b, m in MOD.items() for U in importlib.import_module(m).ALL]; st = [(stub, (b, k)) for b, l in folk.BR.items() for k in range(len(l))] + [(stub, ('kata', 0))]; sp = {}; pics = []
+        jobs = [(ready, (b, U.id)) for b, m in MOD.items() for U in importlib.import_module(m).ALL]; st = [(stub, (b, k)) for b, l in folk.BR.items() for k in range(len(l))] + [(stub, ('kata', 0))]; sp = {}
         few = [w for w in what if w not in ('units', 'data', 'sound')]      # только эти бойцы: export.py units data kr_khuskarl katapulta
         if few:
-            sp = json.loads(C.read_text(encoding='utf8')); P = Image.open(GAME / 'art' / 'portraits.png').convert('RGBA'); name = lambda f, j: j[1] if f is ready else 'katapulta' if j[0] == 'kata' else folk.BR[j[0]][j[1]].id; st = [q for q in st if name(*q) in few]; jobs = [q for q in jobs if name(*q) in few]
+            sp = json.loads(C.read_text(encoding='utf8')); name = lambda f, j: j[1] if f is ready else 'katapulta' if j[0] == 'kata' else folk.BR[j[0]][j[1]].id; st = [q for q in st if name(*q) in few]; jobs = [q for q in jobs if name(*q) in few]
         with ProcessPoolExecutor(8) as ex:
             for r in [ex.submit(f, j) for f, j in st + jobs]:
-                i, m, p, cut = r.result(); old = sp.get(i, {}).get('pic'); sp[i] = m; pics.append((i, p));
-                if few: sp[i]['pic'] = old; P.paste(Image.frombytes('RGBA', (64, 64), p), (old % 17 * 64, old // 17 * 64)); P.save(GAME / 'art' / 'portraits.png', optimize=True)
+                i, m, _, cut = r.result(); sp[i] = m
                 cut and print(i, 'обрезано кадров', cut)
-        W = 17
-        if not few: P = Image.new('RGBA', (W * 64, -(-len(pics) // W) * 64))
-        for k, (i, p) in enumerate(pics if not few else []): P.paste(Image.frombytes('RGBA', (64, 64), p), (k % W * 64, k // W * 64)); sp[i]['pic'] = k
-        P.save(GAME / 'art' / 'portraits.png', optimize=True); C.write_text(json.dumps(sp), encoding='utf8'); print('бойцов', len(sp))
+        C.write_text(json.dumps(sp), encoding='utf8'); print('бойцов', len(sp))
     if 'data' in what:
         sp = json.loads(C.read_text(encoding='utf8')); D, ST = data(sp); golems(D, sp)
         for i, u in D.items(): u['sp'] = sp[u.get('art', i)]
+        import portraits; portraits.build(D)
         ST.pop('units'); (GAME / 'data' / 'units.json').write_text(json.dumps(dict(units=D, titles=TITLE, sound={k: ST[k] for k in ('weapon', 'shot', 'skillshot', 'body', 'vol', 'peak')}), ensure_ascii=False, separators=(',', ':')), encoding='utf8'); print('данные', len(D), (GAME / 'data' / 'units.json').stat().st_size // 1024, 'КБ')
         import crit_fx, fx_crits; old = fx_crits.load(); FX = dict(crit_fx.table())      # критические удары: таблицы веток важнее того, что записано в crit.gd
         for p in sorted((ART / 'folk').glob('crits_*.py')): FX.update(getattr(importlib.import_module(p.stem), 'FX', {}))

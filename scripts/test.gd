@@ -1983,6 +1983,27 @@ func shot_drake() -> void:
 	await snap("drake6", 0.5)
 	done_.emit()
 
+## побеждённая гидра ныряет и уплывает: --shots папка/ hydive
+func shot_hydive() -> void:
+	S.opt.sound = false
+	S.fresh("hero_luchnik", false, 77)
+	main.open_map()
+	S.g.clear = true
+	main.follow = false
+	var i: int = range(S.map.nodes.size()).filter(func(q): return S.map.nodes[q].kind == "hydra")[0]
+	main.world.zoom = 1.0
+	main.world.cam = S.map.nodes[i].p - Vector2(0, 40)
+	await snap("hydive0", 0.4)
+	var L := []
+	main.clear_place(i, L)
+	print(L, S.g.hydra)
+	for k in 11:
+		await snap("hydive%d" % (k + 1), 0.45)
+	while S.g.hydra.off:
+		await get_tree().process_frame
+	print("ушла: ", S.g.hydra)
+	done_.emit()
+
 ## огненное клеймо Великого инквизитора: --shots папка/ brand
 func shot_brand() -> void:
 	S.opt.sound = false
@@ -2313,7 +2334,7 @@ func item_slots() -> void:
 	var n := {}
 	for id in S.Items.ITEMS:
 		n[S.Items.ITEMS[id].slot] = n.get(S.Items.ITEMS[id].slot, 0) + 1
-		if not D.ui.has("i_" + S.Items.icon(id)):
+		if not D.ui.has("x_" + S.Items.icon(id)):
 			ok("нет значка " + id, false)
 	ok("вещей по местам: %s" % n, n.values().min() >= 6)
 	S.g = keep

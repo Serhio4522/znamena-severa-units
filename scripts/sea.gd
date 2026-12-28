@@ -68,7 +68,7 @@ func paint(v: SubViewport, k: float) -> ColorRect:
 	if code == null:
 		code = load("res://shaders/sea.gdshader")
 	m.shader = code
-	var q := {noise = noise(), kind = k, dir = n, hold = hold, go = go, len = len_, wide = wide, tall = tall, seed = foot, rows = Vector2(-9999, 9999)}
+	var q := {noise = noise(), kind = k, dir = n, hold = hold, go = go, len = len_, wide = wide, tall = tall, seed = foot, rows = Vector2(-9999, 9999), bog = 1.0 if b and b.pit() == "bog" else 0.0}
 	for z in q:
 		m.set_shader_parameter(z, q[z])
 	r.material = m
@@ -134,6 +134,7 @@ static func h1(x: float, y: float) -> float:
 	return 0.1 + 0.8 * absf(fposmod(sin(x * 12.9898 + y * 78.233) * 43758.5453, 1.0))
 ## капли: [где, полразмера, цвет, y на земле]. Те же формулы на странице, hero/powers_sea.js
 func drops(t: float) -> Array:
+	var mud := b.pit() == "bog"
 	var l: Array = []
 	for j in 22 if kind == 1 else 30:
 		var r1 := h1(j, foot)
@@ -143,7 +144,7 @@ func drops(t: float) -> Array:
 		var u := t - s
 		var r2 := h1(j + 0.5, floorf(x))
 		var r3 := h1(j + 40.5, floorf(x))
-		var col := Color.WHITE if r2 > 0.5 else Color(0.643, 0.945, 0.925)
+		var col := (Color(0.64, 0.67, 0.33) if r2 > 0.5 else Color(0.37, 0.43, 0.16)) if mud else Color.WHITE if r2 > 0.5 else Color(0.643, 0.945, 0.925)
 		if kind == 1:
 			var c := smoothstep(hold * 0.75, hold + go * 0.16, s)
 			var a := smoothstep(hold * 0.22, hold * 1.08, s) * (1 - smoothstep(hold + go * 0.86, hold + go + 0.24, s)) * (0.35 + 0.65 * c)

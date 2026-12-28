@@ -28,7 +28,7 @@ const KIND := {
 	cave = {name = "Пещера", a = "rock", b = "dirt", c = "rock", path = 40.0, way = "dirt", blob = 9, edge = "open", out = [2, 2], bar = ["ledge"], big = ["stalag", "boulder1", "stalag", "boulder3", "boulder0"], low = ["peb0", "peb1", "peb2"], rock = ["boulder0", "stalag", "crystal", "boulder1", "boulder3"], hide = ["ribs", "rlogs"], high = ["rock"], air = "dust", gloom = 0.42, beast = "bat", mark = ["bigskull", "crystal"], deco = ["puddle0", "puddle1", "bones", "skull", "rubble0", "rubble1", "crack1"]},
 	mine = {name = "Рудник", a = "rock", b = "dirt", c = "rock", way = "dirt", path = 50.0, edge = "open", out = [2, 3], bar = ["ledge"], big = ["boulder1", "stalag", "crates", "boulder3", "barrels"], low = ["peb0", "peb1", "peb2", "logs1"], rock = ["crates", "boulder1", "cart", "brazier", "crystal", "barrels"], hide = ["logs", "low0"], high = ["wood", "rock"], air = "dust", gloom = 0.32, deco = ["rubble0", "rubble1", "crack0", "puddle0", "straw1", "rubble0"]},
 	cliff = {name = "Перевал", a = "rock", b = "dirt", c = "rock", way = "dirt", path = 46.0, edge = "open", out = [3, 4], bar = ["ledge"], big = ["fir0", "boulder0", "boulder1", "fir1", "deadtree0", "boulder3"], low = ["peb0", "peb1", "peb2", "bush_dead1", "bush_green1"], rock = ["boulder0", "boulder1", "fir0", "boulder2"], hide = ["low0", "rlogs", "low1"], high = ["rock"], air = "dust", tall = 2, open = 1, deco = ["rubble0", "rubble1", "crack0", "crack1", "bones", "tuft0", "arrow"]},
-	swamp = {name = "Топь", a = "forest", b = "dirt", c = "forest", path = 34.0, way = "dirt", blob = 8, edge = "open", out = [2, 2], bar = ["moat"], big = ["deadtree1", "deadtree3", "fir2", "deadtree0", "mboulder0", "oak1"], low = ["bush_dead0", "bush_dead2", "bush_green1", "fern0", "fern2", "mpeb0"], rock = ["deadtree1", "mboulder0", "deadtree3"], hide = ["rlogs", "hedge1"], high = ["moss"], air = "fly", gloom = 0.24, pools = 2, fog = 1, open = 1, mark = ["obelisk", "bigskull"], deco = ["puddle0", "puddle1", "fern0", "fern1", "fern2", "mush", "bones"]},
+	swamp = {name = "Топь", a = "forest", b = "dirt", c = "forest", path = 34.0, way = "dirt", blob = 8, edge = "open", out = [2, 2], bar = ["moat"], big = ["deadtree1", "deadtree3", "fir2", "deadtree0", "mboulder0", "oak1"], low = ["bush_dead0", "bush_dead2", "bush_green1", "fern0", "fern2", "mpeb0"], rock = ["deadtree1", "mboulder0", "deadtree3"], hide = ["rlogs", "hedge1"], high = ["moss"], air = "fly", gloom = 0.24, pools = 2, fog = 1, open = 1, murk = 1, mark = ["obelisk", "bigskull"], deco = ["puddle0", "puddle1", "fern0", "fern1", "fern2", "mush", "bones"]},
 	bridge = {name = "Переправа", a = "grass", b = "dirt", c = "forest", way = "dirt", path = 56.0, edge = "open", out = [2, 3], bar = ["hedge0", "fence1", "hedge1", "fence0"], big = ["oak0", "fir2", "oak2", "oak3", "fir1"], low = ["bush_green0", "bush_green1", "bush_green2", "bush_green3", "fern0", "peb0"], rock = [], hide = ["fence", "hedge0"], high = [], air = "leaf", deck = 1, open = 1, beast = "fly", deco = ["fern0", "flower0", "flower2", "tuft0", "tuft1", "rubble0"]},
 	snow = {name = "Снежная тропа", a = "snow", b = "rock", c = "snow", way = "rock", path = 34.0, edge = "open", out = [2, 3], bar = ["slow0", "shedge0", "slow1", "shedge1", "shedge2"], big = ["sfir1", "sfir2", "sdeadtree0", "sfir3", "soak1", "sboulder1", "sfir0"], low = ["bush_snow0", "bush_snow1", "bush_snow2", "bush_snow3", "speb0", "speb1"], rock = ["sboulder0", "sfir1", "sdeadtree0", "crystal", "sboulder1", "sdeadtree1"], hide = ["shedge0", "slow0", "shedge1"], high = ["snow"], air = "snow", mark = ["crystal", "sboulder2"], deco = ["stuft0", "stuft1", "stuft2", "srubble0", "srubble1", "bones"]},
 	lava = {name = "Логово дракона", a = "lava", b = "rock", c = "lava", path = 40.0, way = "rock", blob = 6, edge = "open", out = [2, 2], bar = ["bledge"], big = ["bstalag", "bboulder0", "bboulder1", "bstalag", "bboulder3"], low = ["bpeb0", "bpeb1", "bpeb2"], rock = ["bboulder0", "bstalag", "bboulder1", "bboulder2"], hide = ["ribs"], high = ["lava"], air = "ember", gloom = 0.3, pools = 2, lava = 1, mark = ["bigskull"], deco = ["bones", "bones1", "skull", "skull1", "hot0", "hot1", "brubble0", "brubble1", "sword", "shield"]},
@@ -64,9 +64,9 @@ static func plan(kind: String, seed := 0, mine := 6, foes := 6, tiny := false, s
 	var L = {kind = kind, w = int(s[0]), h = int(s[1]), stones = {}, pools = {}, cover = {}, high = {}, seed = int(r.seed), deck = Rect2()}
 	var w: int = L.w
 	var h: int = L.h
-	L.exits = _exits(K, w, h, L.seed)
 	if K.has("breach"):
 		L.flank = 1 if int(r.seed) % 2 else -1  # с какой стороны пролом
+	L.exits = _exits(K, w, h, L.seed)
 	L.rain = K.has("open") and kind in Storm.RAINY and int(r.seed) % 6 == 0  # в замке и в логове дождя нет
 	if K.has("deck"):
 		var a = h / 2 - 2
@@ -163,7 +163,9 @@ static func _exits(K: Dictionary, w: int, h: int, seed_: int) -> Array[Vector2i]
 	r.seed = seed_ * 31 + 7
 	var n: int = mini(r.randi_range(K.out[0], K.out[1]), maxi(1, w - 3))
 	var x0: float = w * HW / 2 + HW / 4
-	if not K.has("neat"):
+	if K.has("breach"):  # ворота подальше от пролома: три отряда стоят в трёх разных углах
+		x0 -= w * HW * (0.17 if seed_ % 2 else -0.17)
+	elif not K.has("neat"):
 		x0 += w * HW * (r.randf_range(-0.05, 0.05) if K.has("deck") else r.randf_range(-0.16, 0.16))
 	var p := (h - 1) % 2
 	var i := clampi(roundi(((x0 - 31) / HW * 2 - p) / 2 - (n - 1) / 2.0), 1 if n < w - 1 else 0, maxi(0, w - n - 1))
@@ -557,6 +559,8 @@ func _way(r: RandomNumberGenerator) -> void:
 		way = PackedVector2Array([Vector2(FWD / 2, -PAD.y - 60), Vector2(FWD / 2, FHT + PAD.y + 60)])
 		return
 	var x0 = FWD * (0.5 if K.has("deck") else r.randf_range(0.36, 0.64))
+	if L.has("flank"):  # и дальние ворота в стороне от пролома
+		x0 = FWD * (0.5 - 0.18 * int(L.flank))
 	var l: Array = range(w * 2).map(func(x): return Vector2i(x, 0)).filter(ok)
 	l.sort_custom(func(a, b): return absf(a.x * HW / 2 + 31 - x0) < absf(b.x * HW / 2 + 31 - x0))
 	var ends: Array = [l[0], L.exits[L.exits.size() / 2]]

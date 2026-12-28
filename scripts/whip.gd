@@ -37,6 +37,7 @@ static func strike(b_: Battle, S_: Vector2, G_: Vector2, K_: float, f: int, H: f
 	for n in [w.water, w.puddle]:
 		var m := ShaderMaterial.new()
 		m.shader = load("res://shaders/whip.gdshader")
+		m.set_shader_parameter("bog", 1.0 if b_.pit() == "bog" else 0.0)
 		m.set_shader_parameter("foot", w.S)
 		m.set_shader_parameter("rad", Vector2(21, 8) * K_)
 		n.material = m
@@ -84,7 +85,7 @@ func pose(t: float) -> Array:
 	var p := S
 	for i in N + 1:
 		var q := float(i) / N
-		R.append(maxf(1.6, K * ((8.6 * pow(1 - q, 0.75) + 4) + 7 * exp(-q * 15) + 2.2 * exp(-pow((1 - q) * 11, 2))) * (1 + 0.09 * sin(q * 19 - t * 0.024)) * (0.45 + 0.55 * clampf(grow * 2.2 - q * 0.6, 0, 1)) * (1 - 0.3 * fall)))
+		R.append(maxf(1.6, K * ((8.8 * pow(1 - q, 0.9) + 3.6 - 1.2 * q) + 7 * exp(-q * 15) + 0.8 * exp(-pow((1 - q) * 11, 2))) * (1 + 0.09 * sin(q * 19 - t * 0.024)) * (0.45 + 0.55 * clampf(grow * 2.2 - q * 0.6, 0, 1)) * (1 - 0.3 * fall)))
 		P.append(p)
 		if i == N:
 			break
@@ -190,6 +191,7 @@ func _water() -> void:
 		_oval(water, Vector2(21, 8) * K, 1.4, Color(0.5, 0, 0), 0.0)
 
 func _draw() -> void:  # брызги
+	var C: Array = [Color("10140b"), Color("8e9a42"), Color("50551f"), Color("c8ca86")] if b.pit() == "bog" else [Color(0.043, 0.133, 0.247), Color(0.549, 0.839, 0.925), Color(0.165, 0.494, 0.706), Color(0.949, 0.988, 1.0)]
 	var t: float = b.clk - t0
 	for q in drops:
 		var u: float = t - q.t
@@ -200,8 +202,8 @@ func _draw() -> void:  # брызги
 		if p.y > q.g or z < 1:
 			continue
 		if z > 2:
-			draw_rect(Rect2(p + Vector2(1, 1), Vector2(z, z)), Color(0.043, 0.133, 0.247))
-		draw_rect(Rect2(p, Vector2(z, z)), Color(0.549, 0.839, 0.925))
-		draw_rect(Rect2(p + Vector2(0, z - 1), Vector2(z, 1)), Color(0.165, 0.494, 0.706))
+			draw_rect(Rect2(p + Vector2(1, 1), Vector2(z, z)), C[0])
+		draw_rect(Rect2(p, Vector2(z, z)), C[1])
+		draw_rect(Rect2(p + Vector2(0, z - 1), Vector2(z, 1)), C[2])
 		if z > 1:
-			draw_rect(Rect2(p, Vector2.ONE), Color(0.949, 0.988, 1.0))
+			draw_rect(Rect2(p, Vector2.ONE), C[3])

@@ -152,7 +152,7 @@ func btn(r: Rect2, s: String, fn: Callable, style := "wood", icon := "", on := t
 	var k := 1.0 if big or r.size.y >= 26 else 0.75
 	var iw := 0.0
 	if icon:
-		iw = D.ui[D.icn(icon, k)][2] * (k if D.icn(icon, k)[0] == "i" else 1.0)
+		iw = D.icw(icon, k)
 	var gap := (7.0 if big else 5.0) if icon and s else 0.0
 	# самые крупные буквы, какие влезают: золотые, жирные, обычные
 	var room = r.size.x - 14 - iw - gap
@@ -196,6 +196,20 @@ func ibtn(x: float, y: float, w: float, icon: String, fn: Callable, style := "wo
 	btn(Rect2(x, y, w, w), "", fn, style, icon, on)
 func panel(r: Rect2, n := "panel_dark") -> void:
 	D.nine(ui, n, r)
+## ниша под вещь: по канту и свету видно, насколько она редкая. Чудесные и легендарные мерцают
+func niche(r: Rect2, id := "", col := Color.WHITE) -> void:
+	var q: int = S.Items.rank(id) if S.Items.ITEMS.has(id) else 0
+	if q >= 3 and col.v > 0.8:
+		var a := 0.5 + 0.5 * sin(now * 2.6 + r.position.x * 0.05)
+		for i in 3:
+			ui.draw_rect(r.grow(3 - i), Color(S.Items.RANK_COL[q], (0.10 + 0.13 * a) * (1.0 if q == 4 else 0.6)), true)
+	D.nine(ui, "cell_%d" % q if q else "cell", r, col)
+	if q >= 3 and col.v > 0.8:
+		var t := fposmod(now * (0.42 if q == 4 else 0.28) + r.position.x * 0.013, 1.0)  # искра бежит по канту
+		for i in 6 if q == 4 else 4:
+			var u := fposmod(t - i * 0.012, 1.0) * 2 * (r.size.x + r.size.y)
+			var p := Vector2(u, 1) if u < r.size.x else Vector2(r.size.x - 2, u - r.size.x) if u < r.size.x + r.size.y else Vector2(2 * r.size.x + r.size.y - u, r.size.y - 2) if u < 2 * r.size.x + r.size.y else Vector2(1, 2 * (r.size.x + r.size.y) - u)
+			ui.draw_rect(Rect2(r.position + p.floor(), Vector2(2, 2) if i < 2 else Vector2.ONE), Color(1, 0.98, 0.85, 1.0 - i * 0.16))
 func bar(r: Rect2, k: float, n := "hp") -> void:
 	D.nine(ui, "barbox", r)
 	k = clampf(k, 0, 1)

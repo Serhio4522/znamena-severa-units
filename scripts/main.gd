@@ -21,6 +21,7 @@ var fight := {me = ["hero_luchnik", "op_opolchenets", "kr_krestyanin", "ce_poslu
 var before := "menu"
 var name_box := LineEdit.new()
 var bag_pick := {}  # на какую вещь нажали: {id, of — на ком надета, или пусто}
+var bag_page := 0  # какая часть сумки открыта
 var slot_pick := ""  # на какое пустое место нажали: weapon, armor или charm
 var risen := {}  # чью прокачку только что смотрели: второе нажатие на него просто выбирает
 var loot := []  # значки того, что нашли в последнем бою
@@ -62,6 +63,8 @@ func _process(d: float) -> void:
 		walk_map(d)
 		if modal.is_empty() and S.g.get("drake", {}).get("off", false):
 			world.drake_go()
+		elif modal.is_empty() and S.g.get("hydra", {}).get("off", false):
+			world.hydra_go()
 	for f in flakes:
 		f[1] += f[2] * d
 		f[0] += sin(f[3] + f[1] * 0.02) * 8 * d
@@ -1073,7 +1076,7 @@ func shop(n: Dictionary, y: float) -> float:
 		var r = Rect2(x, y, w, 58)
 		var pr: int = S.potion_price(q[0]) if q[1] else S.item_price(q[0])
 		var p = hit(r, ware.bind(q[0], q[1]))
-		D.nine(ui, "cell", Rect2(x, y, w, 43), Color(1.18, 1.16, 1.1) if over(r) else Color.WHITE)
+		niche(Rect2(x, y, w, 43), "" if q[1] else q[0], Color(1.18, 1.16, 1.1) if over(r) else Color.WHITE)
 		D.ico(ui, S.POTIONS[q[0]][3] if q[1] else S.Items.icon(q[0]), x + w / 2, y + 21 + int(p), 1.0)
 		var have: int = S.g.items[q[0]] if q[1] else S.g.bag.get(q[0], 0)
 		if have:
@@ -1098,7 +1101,7 @@ func ware(id: String, potion: bool) -> void:
 	var pic: String = S.POTIONS[id][3] if potion else S.Items.icon(id)
 	var have: int = S.g.items[id] if potion else S.g.bag.get(id, 0)
 	var text: String = S.POTIONS[id][1] + ("" if S.rich() else "\nКаждая покупка поднимает его цену на %d." % S.DEARER) if potion else "%s: %s.\nНадеть можно на экране «Отряд»." % [S.Items.title(id), S.Items.words(id)]
-	modal = {title = name_, ph = 52.0, paint = func(y): D.nine(ui, "cell", Rect2(W / 2 - 24, y + 2, 48, 46)); D.ico(ui, pic, W / 2, y + 25, 1.0), text = text + ("\nУ вас уже есть: %d" % have if have else ""), btns = [["Взять" if S.rich() else "Купить за %d" % pr if S.can(pr) else "Нужно %d золота" % pr, func(): modal = {}; take_ware(id, potion, pr), "green" if S.can(pr) else "dark", "gold"], ["Закрыть", func(): modal = {}, "stone"]]}
+	modal = {title = name_, ph = 52.0, paint = func(y): niche(Rect2(W / 2 - 24, y + 2, 48, 46), "" if potion else id); D.ico(ui, pic, W / 2, y + 25, 1.0), text = text + ("\nУ вас уже есть: %d" % have if have else ""), btns = [["Взять" if S.rich() else "Купить за %d" % pr if S.can(pr) else "Нужно %d золота" % pr, func(): modal = {}; take_ware(id, potion, pr), "green" if S.can(pr) else "dark", "gold"], ["Закрыть", func(): modal = {}, "stone"]]}
 func take_ware(id: String, potion: bool, pr: int) -> void:
 	if S.can(pr) and S.lucky():
 		pr = 0
@@ -1365,7 +1368,7 @@ func carry_paint() -> void:
 		ui.draw_rect(r.grow(1), D.GOLD, false, 2)
 	else:
 		var q = p - Vector2(0, 8 + 18 * k)
-		D.nine(ui, "cell", Rect2(q - Vector2(20, 20), Vector2(40, 40)))
+		niche(Rect2(q - Vector2(20, 20), Vector2(40, 40)), c.get("item", ""))
 		D.ico(ui, S.Items.icon(c.item) if c.has("item") else S.POTIONS[c.potion][3], q.x, q.y, 1.0)
 
 ## выбранный боец: числа, вещи на нём, зелья, сумка и способности
@@ -1405,7 +1408,11 @@ func fighter(f: Dictionary, y: float, h: float) -> void:
 	potions(f, py + 40)
 	var gy = py + 82
 	var rows_: int = clampi(ceili(S.g.bag.size() / 8.0), 2 if h > 390 else 1, 3)  # на высоком экране сумка сразу в два ряда
-	T(14, gy, "Сумка", D.GOLD)
+	var pages: int = maxi(1, ceili(S.g.bag.size() / (rows_ * 8.0)))  # не помещается — листается
+	bag_page = clampi(bag_page, 0, pages - 1)
+	T(14, gy, "Сумка" if pages == 1 else "Сумка %d из %d" % [bag_page + 1, pages], D.GOLD)
+	if pages > 1:
+		btn(Rect2(92, gy - 7, 62, 17), "дальше", func(): bag_page = (bag_page + 1) % pages, "wood")
 	T(306, gy, "потяните вещь на бойца" if S.g.bag.size() else "пусто: вещи продают в лавках и находят в боях", D.DIM if S.g.bag.size() else D.CREAM, 1, 2)
 	bag(f, Rect2(12, gy + 12, 296, rows_ * 37 - 2), rows_)
 	var ay = gy + 16 + rows_ * 37
@@ -1420,7 +1427,7 @@ var over_card := 0  # поднятую вещь держат над карточ
 func worn(f: Dictionary, i: int, r: Rect2) -> void:
 	var slot: String = S.Items.SLOTS[i]
 	var id: String = S.Items.worn(f.items, slot)
-	D.nine(ui, "cell", r, Color.WHITE if id else Color(0.72, 0.7, 0.8))
+	niche(r, id, Color.WHITE if id else Color(0.72, 0.7, 0.8))
 	if id == "":
 		hit(r, func(): bag_pick = {}; slot_pick = "" if slot_pick == slot else slot)
 		D.ico(ui, "it_" + S.Items.shape(f.id, slot), r.get_center().x, r.get_center().y, 1.0, Color(0.3, 0.27, 0.38, 0.9))
@@ -1472,7 +1479,7 @@ func note(f: Dictionary, r: Rect2) -> void:
 			P(x, y + 7, r.size.x - 10, S.Items.hint(f.id), D.DIM, 0, true, 2)
 		return
 	var it: Dictionary = S.Items.ITEMS[bag_pick.id]
-	T(x, y + 3, it.n, D.GOLD)
+	T(x, y + 3, it.n, S.Items.RANK_COL[S.Items.rank(bag_pick.id)])
 	var old: String = S.Items.worn(f.items, it.slot)
 	var no: String = "" if bag_pick.of else S.equip_no(bag_pick.id, f)
 	if it.has("t") or no:  # вещь со своей силой: две строки о ней, что делать — справа от имени
@@ -1521,10 +1528,11 @@ func bag(_f: Dictionary, r: Rect2, rows_: int) -> void:
 	land(r.grow(6), func(w): return "" if w.has("item") and w.of else "-", func(w): S.strip(w.item, w.of); bag_pick = {})
 	var l: Array = S.g.bag.keys()
 	l.sort_custom(func(a, b): return S.Items.before(a, b) if S.Items.suits(a, _f.id) == S.Items.suits(b, _f.id) else S.Items.suits(a, _f.id))  # сперва то, что ему подходит
+	l = l.slice(bag_page * rows_ * 8)
 	for i in rows_ * 8:
 		var q = Rect2(r.position.x + i % 8 * 37, r.position.y + i / 8 * 37, 35, 35)
 		var id: String = l[i] if i < l.size() else ""
-		D.nine(ui, "cell", q, Color.WHITE if id else Color(0.6, 0.58, 0.68))
+		niche(q, id, Color.WHITE if id else Color(0.6, 0.58, 0.68))
 		if id == "":
 			continue
 		var n: int = S.g.bag[id]
@@ -1995,6 +2003,9 @@ func clear_place(i: int, L: Array) -> void:
 	if S.perched(i):
 		S.drake_off(i)
 		L.append("Дракон улетает в далёкие земли")
+	elif S.lord(i) != "":
+		S.hydra_off(i)
+		L.append("Гидра уходит на дно топи")
 	S.g.places[i].guard = []
 	S.g.places[i].done = true
 	if S.map.nodes[i].kind in S.TAKE:
@@ -2061,7 +2072,7 @@ func result(win: bool, b: Battle, L: Array, btns: Array) -> void:
 func loot_paint(l: Array, y: float) -> void:
 	for i in l.size():
 		var x = W / 2 + (i - (l.size() - 1) / 2.0) * 44
-		D.nine(ui, "cell", Rect2(x - 19, y - 2, 38, 38))
+		niche(Rect2(x - 19, y - 2, 38, 38), l[i].trim_prefix("it_"))
 		D.ico(ui, l[i], x, y + 17)
 ## jump — нажатие на бойца со стрелкой ведёт сразу в прокачку
 func res_paint(l: Array, y: float, jump := false) -> void:

@@ -18,14 +18,22 @@ uniform float wide;  // половина ширины
 uniform float tall;  // высота гребня
 uniform float seed;
 uniform vec2 rows;   // какие y поля рисует эта полоса
+uniform float bog;   // 1 — бой в топи: вместо воды тина и грязь
 
-#define CLEAR vec4(0.45, 0.80, 0.90, 0.0)  // прозрачное, но голубое: иначе края полос темнеют при увеличении
+#define CLEAR (bog > 0.5 ? vec4(0.34, 0.38, 0.15, 0.0) : vec4(0.45, 0.80, 0.90, 0.0))  // прозрачное, но голубое: иначе края полос темнеют при увеличении
 float N(vec2 q) { vec2 i = floor(q), f = fract(q); return textureLod(noise, (i + f * f * (3.0 - 2.0 * f) + 0.5) / 64.0, 0.0).r; }
 float ss(float a, float b, float x) { return smoothstep(a, b, x); }
 vec3 hue(float k) {
+	if (bog > 0.5) return k < 0.13 ? vec3(0.063, 0.078, 0.043) : k < 0.30 ? vec3(0.125, 0.137, 0.063) : k < 0.50 ? vec3(0.184, 0.180, 0.078) : k < 0.68 ? vec3(0.247, 0.263, 0.098) : k < 0.86 ? vec3(0.329, 0.373, 0.133) : vec3(0.451, 0.502, 0.196);
 	return k < 0.13 ? vec3(0.047, 0.208, 0.408) : k < 0.30 ? vec3(0.063, 0.325, 0.561) : k < 0.50 ? vec3(0.110, 0.471, 0.698) : k < 0.68 ? vec3(0.180, 0.612, 0.780) : k < 0.86 ? vec3(0.361, 0.784, 0.863) : vec3(0.643, 0.945, 0.925);
 }
-vec3 froth(float k) { return k < 0.34 ? vec3(0.537, 0.780, 0.902) : k < 0.55 ? vec3(0.784, 0.933, 0.973) : vec3(1.0); }
+vec3 froth(float k) {
+	if (bog > 0.5) return k < 0.34 ? vec3(0.310, 0.345, 0.137) : k < 0.55 ? vec3(0.408, 0.443, 0.188) : vec3(0.588, 0.612, 0.333);
+	return k < 0.34 ? vec3(0.537, 0.780, 0.902) : k < 0.55 ? vec3(0.784, 0.933, 0.973) : vec3(1.0);
+}
+vec4 rim() { return bog > 0.5 ? vec4(0.055, 0.063, 0.035, 1.0) : vec4(0.043, 0.145, 0.298, 1.0); }
+// ряска: зелёные крошки, плывут вместе с тиной
+vec3 weed(vec3 c, vec2 g) { return bog > 0.5 && N(g / 3.1 + 7.0) * 0.55 + N(g / 13.0) * 0.45 > 0.66 ? (N(g / 1.7) > 0.5 ? vec3(0.435, 0.588, 0.188) : vec3(0.286, 0.420, 0.125)) : c; }
 
 float lead(float t) {  // где гребень
 	if (t < hold) return 0.0;
@@ -92,13 +100,13 @@ vec4 wave(vec2 p) {
 					float lace = abs(N(vec2(w / 8.0, s / 15.0) + seed) - 0.5);
 					if (c > 0.3 && lace < 0.045 * exp(q / 34.0) * 2.0) return vec4(froth(0.45 + 0.3 * n2), 1.0);
 				}
-				return vec4(hue(k), 1.0);
+				return vec4(q > 0.0 ? weed(hue(k), vec2(w, z * 1.4)) : weed(hue(k), vec2(w, s)), 1.0);
 			}
 			if (h > 6.0) near = min(near, z - h);
 			z -= h < 0.0 ? 5.0 : clamp((z - h) * 0.45, 1.5, 6.0);                 // далеко от воды шагаем шире
 		}
 	}
-	return near < 1.9 ? vec4(0.043, 0.145, 0.298, 1.0) : CLEAR;
+	return near < 1.9 ? rim() : CLEAR;
 }
 
 vec4 film(vec2 p) {  // вода на земле: заводь, из которой встаёт волна, след за ней и пенный накат в конце
@@ -112,14 +120,14 @@ vec4 film(vec2 p) {  // вода на земле: заводь, из котор�
 	if (pd * 26.0 > P) { P = pd * 26.0; edge = P; }
 	if (P <= 0.0) {
 		float damp = 1.0 - age / 2.1;
-		return (s > 0.0 || pool > 0.0) && min(e, tip) > 0.0 && damp > 0.0 && tt > hold && age > 0.0 ? vec4(0.03, 0.09, 0.16, 0.30 * min(1.0, damp * 2.0)) : CLEAR;
+		return (s > 0.0 || pool > 0.0) && min(e, tip) > 0.0 && damp > 0.0 && tt > hold && age > 0.0 ? vec4(bog > 0.5 ? vec3(0.05, 0.06, 0.03) : vec3(0.03, 0.09, 0.16), 0.30 * min(1.0, damp * 2.0)) : CLEAR;
 	}
 	if (edge < 1.7) return vec4(froth(0.4 + 0.5 * m), 0.95);
 	float fresh = exp(-max(0.0, age) * 2.1) * ss(hold * 0.8, hold * 1.2, tt);
 	float net = abs(N(p / 9.0 + vec2(tt * 0.5, seed)) - 0.5) + 0.6 * abs(N(p / 5.0 - vec2(seed, tt * 0.7)) - 0.5);
 	if (net < 0.034 + 0.17 * fresh) return vec4(froth(0.22 + 0.5 * m + 0.2 * fresh), 0.92);
 	float r = tt < hold * 1.1 && s < 34.0 ? 0.5 + 0.5 * sin(length(vec2(s * 1.6, w * 0.7)) * 0.42 - tt * 13.0) : 0.4;
-	return vec4(hue(0.26 + 0.24 * r + 0.34 * N(p / vec2(9.0, 4.0) + tt * 1.4)), edge < 5.0 ? 0.72 : 0.86);
+	return vec4(weed(hue(0.26 + 0.24 * r + 0.34 * N(p / vec2(9.0, 4.0) + tt * 1.4)), p), edge < 5.0 ? 0.72 : bog > 0.5 ? 0.94 : 0.86);
 }
 
 vec4 spout(vec2 p) {  // столб: p — от точки, где он бьёт; вверх отрицательный y. tall — высота, go — сколько стоит, wide — толщина
@@ -142,7 +150,7 @@ vec4 spout(vec2 p) {  // столб: p — от точки, где он бьёт
 	}
 	if (jet) {
 		float s = N(vec2(x / 3.0 + seed, y / 24.0 - tt * 13.0)), v = x / r;
-		if (1.0 - abs(v) < 0.12) return vec4(0.047, 0.208, 0.408, 1.0);
+		if (1.0 - abs(v) < 0.12) return rim();
 		if (s > 0.72 || abs(v) > 0.7 && s > 0.52) return vec4(froth(s - 0.1), 1.0);
 		return vec4(hue(0.52 - 0.34 * v + 0.75 * (s - 0.5)), 1.0);
 	}
@@ -150,7 +158,7 @@ vec4 spout(vec2 p) {  // столб: p — от точки, где он бьёт
 	float a = ss(0.02, 0.2, tt) * (1.0 - ss(go - 0.05, go + 0.35, tt)), b = 11.0 * a * (0.45 + 0.9 * N(vec2(p.x / 6.0 + seed, tt * 6.0)));
 	float o = 1.0 - pow(p.x / (wide * 2.6), 2.0), by = p.y - 9.0 * sqrt(max(o, 0.0));
 	if (o > 0.0 && by < 0.0 && p.y > 4.0 - b - 6.0 * o * a && a > 0.05) return vec4(froth(0.02 + 0.85 * N(p / 4.5 + vec2(0.0, tt * 5.0)) + 0.03 * -by), 1.0);
-	if (ax < r + 1.6 && y > t0 && y < H) return vec4(0.043, 0.145, 0.298, 1.0);
+	if (ax < r + 1.6 && y > t0 && y < H) return rim();
 	return CLEAR;
 }
 

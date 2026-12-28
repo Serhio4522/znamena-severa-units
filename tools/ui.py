@@ -59,18 +59,6 @@ def button(C, corner=None, down=False, planks=2, seed=1):
     b = a[y0:]; cut(b, 2); return a
 
 
-def panel(C, edge, inner=None, seed=5, t=5):
-    """рамка с фоном"""
-    n = 48; a = box(n, n); rect(a, 0, 0, n, n, K3); rect(a, 1, 1, n - 2, n - 2, edge[2]); rect(a, 1, 1, n - 2, 1, edge[4]); rect(a, 1, 1, 1, n - 2, edge[4]); rect(a, 1, n - 2, n - 2, 1, edge[1]); rect(a, n - 2, 1, 1, n - 2, edge[1]); rect(a, t - 1, t - 1, n - 2 * t + 2, n - 2 * t + 2, edge[0]); rect(a, t, t, n - 2 * t, n - 2 * t, C[3])
-    r = np.random.default_rng(seed)
-    for _ in range(70): x, y = r.integers(t, n - t - 2, 2); rect(a, x, y, r.integers(1, 3), 1, C[2] if r.random() < .5 else C[4])
-    rect(a, t, t, n - 2 * t, 1, C[2]); rect(a, t, t, 1, n - 2 * t, C[2])
-    for x in (0, n - 8):
-        for y in (0, n - 8):
-            rect(a, x, y, 8, 8, K3); rect(a, x + 1, y + 1, 6, 6, (inner or GOLD)[2]); rect(a, x + 1, y + 1, 6, 1, (inner or GOLD)[4]); rect(a, x + 1, y + 1, 1, 6, (inner or GOLD)[4]); rect(a, x + 3, y + 3, 2, 2, (inner or GOLD)[5]); put(a, x + 5, y + 5, (inner or GOLD)[1])
-    return a
-
-
 def paper(seed=3):
     """пергамент с рваным краем"""
     n = 64; a = box(n, n); r = np.random.default_rng(seed)
@@ -95,12 +83,6 @@ def tab(C, on):
     if not on:
         m = a[..., 3] > 0; a[m, :3] = (a[m, :3] * .72).astype(np.uint8)
     return a
-
-
-def slot(C, fill=DARK):
-    n = 36; a = box(n, n); rect(a, 0, 0, n, n, K3); rect(a, 1, 1, n - 2, n - 2, C[3]); rect(a, 1, 1, n - 2, 1, C[5]); rect(a, 1, 1, 1, n - 2, C[4]); rect(a, 1, n - 2, n - 2, 1, C[1]); rect(a, n - 2, 1, 1, n - 2, C[1]); rect(a, 3, 3, n - 6, n - 6, K3); rect(a, 4, 4, n - 8, n - 8, fill[2]); rect(a, 4, 4, n - 8, 2, fill[1]); rect(a, 4, 4, 2, n - 8, fill[1])
-    for k in range(4): x, y = ((1, 1), (n - 4, 1), (1, n - 4), (n - 4, n - 4))[k]; rect(a, x, y, 3, 3, C[4])
-    cut(a, 1); return a
 
 
 def beam():
@@ -175,8 +157,6 @@ def i_sun(a): [a.P('gold', *[c for w, r in ((q - 13, 8), (q, 14), (q + 13, 8)) f
 @ic
 def i_gold(a): a.E('gold', 0, 0, 7, 7, vol=3); a.l('dgold', 1, 1.6, 0, -4, 0, 4); a.l('white', 4, 1.4, -4, -3, -2, -5)
 @ic
-def i_coins(a): [a.E('gold', x, y, 7, 4, vol=2) for x, y in ((-4, 8), (6, 9), (-4, 4), (6, 5), (-4, 0), (6, 1), (-3, -4))]
-@ic
 def i_heart(a): a.S('ruby', 0, 8, -8, 0, -8, -5, -4, -8, 0, -5, 4, -8, 8, -5, 8, 0, vol=3); a.tone('white', 4, -5, -5, -4, -5, -5, -4)
 @ic
 def i_atk(a):
@@ -196,7 +176,6 @@ def i_xp(a): a.P('glow', *[c for i in range(10) for c in (d(i * 36)[0] * (9 if i
 @ic
 def i_skull(a): a.S('bone', -8, -2, -6, -9, 6, -9, 8, -2, 5, 4, 4, 8, -4, 8, -5, 4, vol=3); a.E(K, -3.4, -2, 2.4, 2.6, vol=0, ink=False); a.E(K, 3.4, -2, 2.4, 2.6, vol=0, ink=False); a.P(K, 0, 1, 1.4, 4, -1.4, 4, vol=0, ink=False); [a.l('bone', 0, 1, x, 5, x, 8) for x in (-2, 1)]
 def flask(mat): return lambda a: (a.S('white', -3, -9, 3, -9, 3, -3, 8, 4, 6, 10, -6, 10, -8, 4, -3, -3, vol=1), a.S(mat, -5, 1, 5, 1, 7, 5, 5, 9, -5, 9, -7, 5, vol=2, ink=False), a.L('leath', 3.6, -2.6, -11, 2.6, -11, vol=1), a.l('white', 4, 1.6, -5, 3, -4, 7))
-I.update(potion_heal=flask('ruby'), potion_might=flask('flame'), potion_rise=flask('glow'), potion_mana=flask('aqua'))
 @ic
 def i_lock(a): ring(a, 0, -4, 5, 6, 'iron', 3, 2.6); a.R('gold', -8, -3, 16, 12, vol=3); a.E(K, 0, 2, 1.8, 1.8, vol=0, ink=False); a.R(K, -.8, 2, 1.8, 4, vol=0, ink=False)
 @ic
@@ -211,8 +190,6 @@ def i_yes(a): a.L('lime', 4.4, -8, 0, -2, 7, 9, -7, vol=1)
 def i_no(a): a.L('red', 4.4, -7, -7, 7, 7, vol=1); a.L('red', 4.4, 7, -7, -7, 7, vol=1)
 @ic
 def i_plus(a): a.L('lime', 4.6, 0, -8, 0, 8, vol=1); a.L('lime', 4.6, -8, 0, 8, 0, vol=1)
-@ic
-def i_minus(a): a.L('red', 4.6, -8, 0, 8, 0, vol=1)
 @ic
 def i_dice(a): dice(a, 0, 0, 15, 5, 14)
 @ic
@@ -249,8 +226,6 @@ def i_flagfoe(a): a.L('wood', 2.4, -5, 11, -5, -11, vol=1); a.S('red', -4, -11, 
 def i_infinity(a): ring(a, -5.6, 0, 5, 5, 'gold', 3, 3.4); ring(a, 5.6, 0, 5, 5, 'gold', 3, 3.4)
 @ic
 def i_sword(a): sword(a, 'steel', 12, 2.4)
-@ic
-def i_smith(a): I['atk'](a); a.S('iron', -9, 3, 9, 3, 5, 7, 5, 11, -5, 11, -4, 7, vol=2)
 from types import SimpleNamespace
 def NS_(): return SimpleNamespace(sway=0, t=0, f=0)
 
@@ -266,10 +241,6 @@ def chainlink():
 
 
 def gem(): a = Art(); return icon(lambda a: a.gem('ruby', 0, 0, 5))
-
-
-def flake():
-    a = box(3, 3); put(a, 1, 0, (255,) * 3); put(a, 0, 1, (255,) * 3); put(a, 1, 1, (255,) * 3); put(a, 2, 1, (255,) * 3); put(a, 1, 2, (255,) * 3); return a
 
 
 # ---------------- кнопки: кованая рама своей формы у каждого дела, середина тёмная и ровная, чтобы надпись читалась
@@ -444,12 +415,6 @@ def tag():
     a = box(24, 16); rect(a, 0, 0, 24, 16, K3); rect(a, 1, 1, 22, 14, BRASS[2]); rect(a, 1, 1, 22, 1, BRASS[4]); rect(a, 1, 14, 22, 1, BRASS[1]); rect(a, 2, 2, 20, 12, K3); rect(a, 3, 3, 18, 10, (34, 24, 44)); rect(a, 3, 3, 18, 1, (22, 16, 32)); cut(a, 2)
     for x, y in ((1, 2), (2, 1)): a[y, x] = a[y, -1 - x] = a[-1 - y, x] = a[-1 - y, -1 - x] = (*BRASS[3], 255)
     return a
-def cell():
-    """ниша для вещи: дубовая полка с железным краем"""
-    n = 36; a = box(n, n); rect(a, 0, 0, n, n, K3); rect(a, 1, 1, n - 2, n - 2, OAK[2]); rect(a, 1, 1, n - 2, 1, OAK[4]); rect(a, 1, 1, 1, n - 2, OAK[3]); rect(a, 1, n - 2, n - 2, 1, OAK[0]); rect(a, n - 2, 1, 1, n - 2, OAK[1]); rect(a, 3, 3, n - 6, n - 6, K3); rect(a, 4, 4, n - 8, n - 8, (44, 34, 52)); rect(a, 4, 4, n - 8, 3, (28, 20, 36)); rect(a, 4, 4, 2, n - 8, (32, 24, 42)); rect(a, 4, n - 6, n - 8, 2, (58, 46, 64))
-    for x in (1, n - 4):
-        for y in (1, n - 4): rect(a, x, y, 3, 3, BRASS[2]); put(a, x, y, BRASS[4]); put(a, x + 2, y + 2, BRASS[1])
-    cut(a, 1); return a
 def ribbon():
     """лента под заголовок окна: сукно с раздвоенными концами"""
     w, h = 72, 34; a = box(w, h); R5 = FELT['red']
@@ -467,34 +432,6 @@ def ribbon():
 
 
 # ---------------- вещи: 28x28, как и остальные значки
-@ic
-def i_it_sword(a):
-    with a.at(-6, 7, 42): sword(a, 'steel', 20, 3, 'gold', 'ruby')
-@ic
-def i_it_axe(a):
-    with a.at(-3, 6, 34): axe(a, 'steel', 15, .95)
-@ic
-def i_it_shield(a): a.E('wood', 0, 0, 12, 12, vol=3); [a.l('brown', 1, 1.2, x, -9 + abs(x) * .5, x, 9 - abs(x) * .5) for x in (-6, 0, 6)]; ring(a, 0, 0, 11, 11, 'iron', 3, 2.6); a.E('steel', 0, 0, 4.4, 4.4, vol=3); [a.E('gold', d(q)[0] * 11, d(q)[1] * 11, 1.2, 1.2, vol=0) for q in range(45, 360, 90)]
-@ic
-def i_it_mail(a):
-    a.S('iron', -5, -11, 5, -11, 12, -7, 13, 0, 8, 1, 8, 11, -8, 11, -8, 1, -13, 0, -12, -7, vol=3); a.S('coal', -4, -12, 4, -12, 0, -7, vol=0)
-    [a.l('steel', 4, 1.1, x - 1, y, x + 1, y) for y in range(-5, 10, 3) for x in range(-6 + (y % 2) * 2, 8, 4)]; a.L('leath', 2.6, -8, 5, 8, 5, vol=1); a.E('gold', 0, 5, 2, 2, vol=1)
-@ic
-def i_it_helm(a): a.S('steel', -10, 4, -10, -4, -5, -11, 5, -11, 10, -4, 10, 4, vol=4); a.P('coal', -7, 3, -7, -1, 7, -1, 7, 3, vol=0); a.L('gold', 3, -10, -2, 10, -2, vol=1); a.P('gold', -1.8, -2, 1.8, -2, 1.4, 8, -1.4, 8, vol=1); a.S('iron', -10, 3, -6, 3, -5, 10, -8, 10, vol=1); a.S('iron', 10, 3, 6, 3, 5, 10, 8, 10, vol=1); a.P('steel', -2, -11, 0, -15, 2, -11, vol=1)
-@ic
-def i_it_ring(a): ring(a, 0, 4, 8, 7.4, 'gold', 2, 3.6); a.l('gold', 4, 1.2, -7, 1, -5, -2); a.S('gold', -5, -4, 5, -4, 3, 0, -3, 0, vol=1); a.gem('ruby', 0, -7, 5)
-@ic
-def i_it_gloves(a): a.S('leath', -6, 1, -7, -7, -4, -8, -3, -11, 0, -11, 1, -11, 4, -10, 5, -7, 7, -6, 7, 2, 5, 4, -5, 4, vol=3); a.S('leath', 5, 0, 10, -5, 12, -3, 7, 4, vol=2); [a.l('brown', 0, 1.2, x, -7, x, -2) for x in (-3, 1)]; a.S('brown', -7, 4, 6, 4, 8, 12, -9, 12, vol=2); a.L('gold', 2, -7, 5, 6, 5, vol=0); a.L('gold', 1.6, -8, 10, 7, 10, vol=0)
-@ic
-def i_it_boots(a):
-    a.S('white', -4, -4, -12, -12, -13, -7, -10, -5, -12, -2, -7, -1, -9, 3, -4, 3, vol=2)
-    a.S('leath', -4, -10, 5, -10, 5, 2, 12, 5, 12, 10, -5, 10, vol=3); a.L('gold', 2.6, -4, -9, 5, -9, vol=1); a.L('brown', 2.4, -5, 11, 12, 11, vol=0); a.L('gold', 1.8, -3, 3, 5, 3, vol=0)
-@ic
-def i_it_fang(a): a.L('leath', 1.8, -9, -12, -7, -5, 0, -1, 7, -5, 9, -12, vol=0); a.S('bone', -3.4, -2, 3.4, -2, 3, 5, -2, 13, -3, 6, vol=3); a.L('gold', 3.4, -3.4, -2, 3.4, -2, vol=1); a.E('red', -7, -4, 2, 2, vol=1); a.E('red', 7, -4, 2, 2, vol=1)
-@ic
-def i_it_cloak(a): a.S('green', -5, -8, 5, -8, 10, -3, 13, 12, 5, 13, 0, 11, -5, 13, -13, 12, -10, -3, vol=5); [a.l('green', 1, 1.6, *q) for q in ((-6, -1, -8, 11), (6, -1, 8, 11), (-1, 1, -2, 10), (2, 1, 3, 10))]; a.S('green', -7, -4, -6, -10, 1, -15, 6, -10, 7, -4, 0, -1, vol=4); a.S('coal', -3.4, -4, -3, -8, 0, -9.6, 3, -8, 3.4, -4, 0, -3, vol=0); a.L('gold', 1.8, -5, -1, 0, 1, 5, -1, vol=0); a.gem('ruby', 0, 1, 2.4)
-
-
 # ---------------- шрифты: обычный с готовой обводкой (одно рисование вместо шести) и жирный для кнопок
 def fonts():
     src = (HERE / 'font.py').read_text(encoding='utf8').rsplit('main()', 1)[0]; F = {'__file__': str(HERE / 'font.py')}; exec(src, F); G, bits = F['G'], F['bits']; T = {}; B = {}; P_ = {}; ink = (13, 8, 23, 240)
@@ -542,19 +479,18 @@ def save_font(name, size, glyphs, base, line):
 def main():
     for n, M, sh, st, gem, tx in (('red', BRASS, 'notch', 'claw', RED, 'felt'), ('wood', STEEL, 'cut', 'plate', RED, 'oak'), ('stone', STONE, 'chip', 'bolt', BLUE, 'stone'), ('gold', GOLD, 'horn', 'rose', RED, 'felt'), ('green', BRASS, 'round', 'leaf', GREEN, 'felt'), ('blue', STEEL, 'step', 'star', BLUE, 'felt'), ('dark', [(20, 20, 32), (34, 34, 50), (50, 50, 68), (66, 66, 86), (88, 88, 108), (116, 116, 136)], 'cut', 'plate', RED, 'stone')):
         P['btn_' + n] = (forge(n, M, sh, st, False, gem, tx, len(n)), (13, 10, 13, 13)); P['btn_' + n + '_d'] = (forge(n, M, sh, st, True, gem, tx, len(n)), (13, 12, 13, 11))
-    P['btn_scroll'] = (scroll(), (13, 9, 13, 13)); P['btn_scroll_d'] = (scroll(True), (13, 11, 13, 11)); P['tag'] = (tag(), (5, 5, 5, 5)); P['cell'] = (cell(), (7, 7, 7, 7)); P['ribbon'] = (ribbon(), (15, 14, 15, 14))
+    P['btn_scroll'] = (scroll(), (13, 9, 13, 13)); P['btn_scroll_d'] = (scroll(True), (13, 11, 13, 11)); P['tag'] = (tag(), (5, 5, 5, 5)); P['ribbon'] = (ribbon(), (15, 14, 15, 14))
     for n, (t, M) in CAPS.items(): P['cap_' + n] = (cap(t, M), None)
-    P['panel_dark'] = (panel(DARK, WOOD), (9, 9, 9, 9)); P['panel_wood'] = (panel(WOOD, DARK, IRON), (9, 9, 9, 9)); P['panel_stone'] = (panel(STONE, DARK, IRON), (9, 9, 9, 9)); P['paper'] = (paper(), (9, 9, 9, 9))
+    import frames; P.update(frames.all_()); P['paper'] = (paper(), (9, 9, 9, 9))
     for n, C in (('red', RED), ('blue', BLUE), ('green', GREEN)): P['tab_' + n] = (tab(C, True), (8, 7, 8, 12)); P['tab_' + n + '_off'] = (tab(C, False), (8, 7, 8, 12))
-    for n, C in (('0', STONE), ('1', GREEN), ('2', BLUE), ('3', [(44, 20, 72), (74, 38, 116), (112, 62, 168), (146, 92, 206), (186, 138, 236), (226, 196, 255)]), ('4', GOLD), ('red', RED)): P['slot_' + n] = (slot(C), (6, 6, 6, 6))
     P['beam'] = (beam(), (4, 11, 4, 11)); P['barbox'] = (barbox(), (3, 3, 3, 3))
     for n, C in (('hp', RED), ('ok', GREEN), ('xp', GOLD), ('mp', BLUE)): P['bar_' + n] = (bar(C), (1, 3, 1, 3))
     for k in ('fill', 'line', 'thick'): P['hex_' + k] = (hexa(k), None)
     for n, C in (('gold', GOLD), ('grey', STONE), ('blue', BLUE)): P['shex_' + n] = (smallhex(C), None)
-    P['chain'] = (chainlink(), None); P['flake'] = (flake(), None)
-    import gear
-    I.update(gear.ITEMS); big, small = pix.all_()
-    for n, f in gear.POTIONS.items(): P['x_' + n] = (gear.big(f), None)                      # вдвое подробнее, игра рисует в половину
+    P['chain'] = (chainlink(), None)
+    import gear, wares
+    big, small = pix.all_()
+    for n, f in {**gear.POTIONS, **wares.WARES}.items(): P['x_' + n] = (gear.big(f), None)                      # вдвое подробнее, игра рисует в половину
     small.update({n: pix.draw(t) for n, t in gear.SMALL.items()})
     for n, f in I.items(): P['i_' + n] = (icon(f), None)
     for n, a in big.items(): P['i_' + n] = (a, None)

@@ -72,3 +72,17 @@ vec3 water_land(sampler2D ns, vec3 land, vec2 p, float D, float up, vec2 flow, f
 	}
 	return w * gain;
 }
+
+// гнилая топь (murk 1) и вода подо льдом (murk 2): поверх water_land, у поля и у разлива одинаково. deep — точек от берега внутрь
+vec3 murky(sampler2D ns, vec3 col, vec2 p, float deep, float kind, float grain, float t) {
+	if (kind > 1.5) col = mix(col, dot(col, vec3(0.3, 0.5, 0.2)) * vec3(0.52, 0.98, 1.45), 0.7 * (1.0 - smoothstep(0.30, 0.55, col.g)) * smoothstep(-6.0, 2.0, deep));  // подо льдом вода синяя
+	else if (kind > 0.5) {
+		float l = dot(col, vec3(0.3, 0.5, 0.2));
+		col = mix(col, vec3(0.62, 0.84, 0.44) * l * mix(1.15, 0.46, smoothstep(-1.0, 6.0, deep)), smoothstep(-12.0, 0.0, deep));
+		if (deep > -1.0 && deep < 1.6 && grain > 0.3) col = vec3(0.36, 0.44, 0.24);  // пена у берега
+		vec2 e = floor((p) / 2.0) * 2.0;
+		float weed = texture(ns, e / 150.0 + vec2(t * 0.0010, 0.2)).g * 0.62 + texture(ns, e / 44.0 + 0.4).b * 0.38;
+		if (deep > 4.0 && weed > 0.625) col = mix(vec3(0.16, 0.25, 0.09), vec3(0.40, 0.52, 0.17), step(0.5, grain) * 0.45 + smoothstep(0.625, 0.74, weed) * 0.55);  // ряска
+	}
+	return col;
+}

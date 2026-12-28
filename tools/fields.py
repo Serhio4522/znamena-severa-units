@@ -344,9 +344,41 @@ def cart():
         for x in (-14, 12): a.E('leath', x, -4, 10, 10, vol=1); a.E('wood', x, -4, 7, 7, vol=1); [a.l('leath', 0, 1.4, x - 7 * math.cos(q), -4 - 7 * math.sin(q), x + 7 * math.cos(q), -4 + 7 * math.sin(q)) for q in (0, .8, 1.57, 2.36)]; a.E('gold', x, -4, 2, 2, vol=0)
     return shadowed(art(f), 36, 7)
 def well():
+    """колодец: ворот с верёвкой и ручкой, окованное ведро, тёсовая крыша, кладка из отдельных камней, вода внизу блестит"""
+    sys.path.insert(0, str(OUT.parent / 'znamena-severa-units' / 'art' / 'folk')); import folk; from kit import M, ramp; [M.setdefault(n, ramp(*q)) for n, q in dict(wst0=('1a1c26', '3c4150', '5e6573', '848b95', 'b4b9bc'), wst1=('1a1c26', '343846', '515664', '737985', '9da2a8'), wst2=('1c1d22', '45464a', '6b6a68', '918e86', 'bdb9ac'), wtile=('2a1018', '5c1f26', '8c3230', 'b64e3c', 'dc7e58'), wtile2=('260e18', '4c1a24', '76282a', '9c4034', 'c4684a'), wmoss=('16241a', '2c4426', '4a6a30', '72923e', 'a4bc5c'), wwat=('0a1424', '14304a', '1f5272', '3f86a2', 'a8e0ea')).items()]
+    r = np.random.default_rng(6); bow = lambda x, k=7.5: k * math.sqrt(max(0., 1 - (x / 24.5) ** 2))
     def f(a):
-        a.S('iron', -22, -18, 22, -18, 21, 2, 0, 7, -21, 2, vol=5); a.E('steel', 0, -18, 23, 8, vol=2); a.E('coal', 0, -18, 17, 5.4, vol=0); [a.l('iron', 0, 1.2, *q) for q in ((-20, -8, 20, -8), (-10, -16, -10, -8), (6, -16, 6, -8), (-2, -8, -2, 3), (13, -8, 13, 1), (-15, -8, -15, 1))]; [a.L('wood', 4, x, -14, x, -48, vol=1) for x in (-18, 18)]; a.P('red', -28, -44, 0, -62, 28, -44, vol=4); a.L('leath', 1.6, 0, -46, 0, -28, vol=0); a.R('wood', -5, -30, 10, 9, vol=1)
-    return shadowed(art(f), 28, 8)
+        a.E('coal', 0, -17, 24, 8.4, vol=1)
+        # кладка: три ряда камней по кругу, к краям камни уже
+        for row in range(3):
+            y0, A = -16 + row * 7.4, [math.asin(max(-1, min(1, q))) for q in (-1, 1)]; n = 7; o = (row % 2) * .5
+            for i in range(-1, n + 1):
+                a0, a1 = [min(math.pi / 2, max(-math.pi / 2, (-.5 + (i + o + e) / n) * math.pi)) for e in (0, 1)]
+                if a1 - a0 < .1: continue
+                x0, x1 = 24 * math.sin(a0), 24 * math.sin(a1); a.P(f'wst{(i * 2 + row + (i % 3 == 1)) % 3}', x0, y0 + bow(x0), x1, y0 + bow(x1), x1, y0 + bow(x1) + 7.2, x0, y0 + bow(x0) + 7.2, vol=2)
+        for x, y, w in ((-17, 0, 6), (12, 8, 7), (-4, 11, 5)): a.S('wmoss', x - w, y + 2, x - w * .4, y - 2.4, x + w * .5, y - 2, x + w, y + 1.6, x, y + 3.4, vol=2, ink=False)
+        # венец из плит и вода внутри
+        a.E('wst0', 0, -18.5, 26, 9.6, vol=2)
+        for k in range(14): q = k / 14 * math.tau + .2; a.l('wst0', 0, 1.2, 17.6 * math.cos(q), -18.5 + 5.8 * math.sin(q), 25 * math.cos(q), -18.5 + 9 * math.sin(q))
+        a.E('coal', 0, -18.5, 17.6, 5.9, vol=0); a.E('wwat', 0, -16.8, 14.5, 3.8, vol=1, ink=False); a.l('wwat', 4, 1.2, -9, -16.6, -3, -15.6); a.l('wwat', 3, 1.2, 3, -17.8, 9, -17.2)
+        # столбы с укосинами, ворот с верёвкой, ручка
+        for s in (-1, 1):
+            a.L('wood', 5.6, s * 20.5, -14, s * 20.5, -50, vol=2); a.l('wood', 4, 1, s * 20.5 - 1.5, -18, s * 20.5 - 1.5, -44); a.L('wood', 3, s * 20.5, -38, s * 12, -47, vol=1); a.R('iron', s * 20.5 - 3.6, -20, 7.2, 3.4, vol=1); a.R('iron', s * 20.5 - 3.6, -39.4, 7.2, 3, vol=1)
+        a.L('wood', 6, -18, -37.5, 18, -37.5, vol=2); a.R('linen', -7, -41.4, 14, 7.8, vol=2); [a.l('leath', 1, 1.1, x, -41, x + 1.4, -34) for x in (-4.5, -1.7, 1.1, 3.9)]
+        a.L('iron', 2.6, 23, -37.5, 29.5, -37.5, vol=1); a.L('iron', 2.6, 29.5, -37.5, 29.5, -28, vol=1); a.L('wood', 3.8, 27.5, -27.4, 34.5, -27.4, vol=1)
+        # ведро на верёвке
+        a.L('linen', 1.8, 2.5, -34, 2.5, -29, vol=0); a.l('iron', 3, 1.2, -4, -24.6, 2.5, -29.6); a.l('iron', 3, 1.2, 9, -24.6, 2.5, -29.6); a.P('wood', -5, -25.4, 10, -25.4, 8.4, -13.4, -3.4, -13.4, vol=3); a.E('wwat', 2.5, -25.2, 6.6, 1.9, vol=0); [a.l('leath', 0, 1, x, -23, x + d, -14) for x, d in ((-.6, .3), (2.6, 0), (5.8, -.3))]; a.l('iron', 3, 1.6, -4.4, -21.6, 9.4, -21.6); a.l('iron', 2, 1.6, -3.8, -16.4, 8.8, -16.4)
+        # крыша: конёк, три ряда черепицы, причелины
+        a.P('wood', -33, -47, 33, -47, 31, -43, -31, -43, vol=1)
+        for row in range(3):
+            y = -51.5 - row * 6.2; w = 33 - row * 3.4; n = 9 - row
+            for i in range(n): x0 = -w + 2 * w * i / n; W = 2 * w / n; a.S(('wtile', 'wtile2')[(i + row + (i * row) % 3) % 2], x0 + .2, y - 4.4, x0 + W - .2, y - 4.4, x0 + W - .4, y + 3, x0 + W / 2, y + 6.2, x0 + .4, y + 3, vol=2)
+        a.L('wood', 4.6, -25.5, -69.5, 25.5, -69.5, vol=2); [a.E('gold', s * 27, -69.5, 2.6, 2.6, vol=1) for s in (-1, 1)]; a.S('wmoss', -29, -47, -26, -51, -20, -50.6, -17, -47, -22, -45.4, vol=1, ink=False); a.S('wmoss', 15, -65, 19, -67, 23, -65.4, 20, -62.6, vol=1, ink=False)
+        # у подножия: второе ведро, трава, камешки
+        a.P('wood', -38, -5, -26, -5, -27.6, 6, -36.4, 6, vol=3); a.E('coal', -32, -5, 6, 2, vol=0); a.l('iron', 3, 1.6, -37.4, -1.6, -26.6, -1.6); a.l('iron', 2, 1.6, -36.8, 3, -27.2, 3); a.l('iron', 3, 1.2, -38, -5, -32, -11); a.l('iron', 3, 1.2, -26, -5, -32, -11)
+        for x, y, h in ((-22, 9, 6), (-19, 10, 8), (20, 8, 8), (23, 7, 6), (26, 5, 5), (5, 14, 5)): a.l('wmoss', 3, 1.4, x, y, x + (x % 3 - 1), y - h); a.l('wmoss', 2, 1.4, x + 2, y, x + 3, y - h * .7)
+        a.E('wst2', 28, 9, 3.4, 2.2, vol=1); a.E('wst0', -14, 13, 2.8, 1.8, vol=1)
+    return shadowed(art(f), 33, 9)
 def hedge(C, seed, sn=False):
     r = np.random.default_rng(seed); a = blank(74, 40); ell(a, 38, 32, 34, 6, (8, 20, 22), 110)
     for x, k in ((2, .86), (42, .84), (20, 1.0)): b, cx, by = land.leaf(r, C, k, sn); b = b[:by - 5]; b[b[..., 3] < 200] = 0; over(a, b, int(x), 30 - b.shape[0] + int(4 * k))

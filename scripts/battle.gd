@@ -261,6 +261,7 @@ func setup(mine: Array, foes: Array, seed := 0, tint := Color.WHITE) -> void:
 			if inside(Vector2i(x, ROWS - 1)) and not iced(Vector2i(x, ROWS - 1)):
 				exits.append(Vector2i(x, ROWS - 1))
 	var gap := 2 if ROWS >= 12 else 1 if ROWS >= 10 else 0  # за спиной остаётся место: уйти с поля стоит хода
+	var lean: int = -3 * int(ground_plan.get("flank", 1)) if wing.size() else 0  # тройной бой: оба отряда отходят от того края, где стоит третий
 	for side in 2:
 		var l: Array = (mine if side == 0 else foes).duplicate()
 		var ids = l.map(func(m): return m.id if m is Dictionary else m)
@@ -284,6 +285,9 @@ func setup(mine: Array, foes: Array, seed := 0, tint := Color.WHITE) -> void:
 				var x = roundi(COLS - n + i * 2 + (1 if n % 2 == 0 else 0))
 				if free_:
 					x = COLS - 3 + int(row[i].col) * 2
+				if lean:
+					var half: int = 4 if free_ else n
+					x += clampi(COLS + lean, half, COLS * 2 - half) - COLS
 				if (x + y) % 2 != 0:
 					x += -1 if x >= COLS else 1
 				var c = closest(Vector2i(clampi(x, y % 2, COLS * 2 - 2 + y % 2), y), 12)

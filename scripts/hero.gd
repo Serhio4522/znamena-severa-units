@@ -168,10 +168,14 @@ static func birds() -> Texture2D:
 		Crit.birds = load("res://art/birds.png")
 	return Crit.birds
 
+const MIRE := ["hero_mag_voda", "hero_mag_prilivy", "hero_mag_okean"]  # чьи записи — вода
+static func mudded(c: Color, bog: bool) -> Color:
+	return c if not bog or c.r > c.b else Color("38391a").lerp(Color("c8ca86"), clampf(c.get_luminance() * 1.3 - 0.3, 0, 1))
 ## один кадр записи: список команд, см. tools/herofx.py
 static func frame(b: Battle, g: Dictionary, X: Transform2D, i: int, n: int, warp: bool) -> void:
 	var d: PackedFloat32Array = g.r.d
 	var end := i + n
+	var bog: bool = b.pit() == "bog" and g.e.id in MIRE
 	var G: Vector2 = g.r.G
 	var D_: Vector2 = g.v - G
 	var g2: float = G.length_squared()
@@ -180,6 +184,8 @@ static func frame(b: Battle, g: Dictionary, X: Transform2D, i: int, n: int, warp
 		match int(d[i]):
 			1, 2:
 				var name: String = F_.names[int(d[i + 1])]
+				if bog:
+					name = soil(b, name)
 				var m: Dictionary = b.fxd[name]
 				var q: Array = m.at[int(d[i + 2]) % m.at.size()]
 				var p: Vector2 = W.call(Vector2(d[i + 7], d[i + 8])) if warp else Vector2(d[i + 7], d[i + 8])
@@ -200,7 +206,7 @@ static func frame(b: Battle, g: Dictionary, X: Transform2D, i: int, n: int, warp
 				i += 10 if d[i] == 1 else 14
 			3:
 				b.draw_set_transform_matrix(X * Transform2D(Vector2(d[i + 3], d[i + 4]), Vector2(d[i + 5], d[i + 6]), W.call(Vector2(d[i + 7], d[i + 8]))))
-				b.draw_rect(Rect2(d[i + 9], d[i + 10], d[i + 11], d[i + 12]), Color(Color.hex((int(d[i + 1]) << 8) | 255), d[i + 2]))
+				b.draw_rect(Rect2(d[i + 9], d[i + 10], d[i + 11], d[i + 12]), Color(mudded(Color.hex((int(d[i + 1]) << 8) | 255), bog), d[i + 2]))
 				i += 13
 			4, 5:
 				var s := i + (5 if d[i] == 4 else 4)
@@ -211,7 +217,7 @@ static func frame(b: Battle, g: Dictionary, X: Transform2D, i: int, n: int, warp
 					p = W.call(p)
 					if l.is_empty() or l[-1] != p:
 						l.append(p)
-				var col := Color(Color.hex((int(d[i + 1]) << 8) | 255), d[i + 2])
+				var col := Color(mudded(Color.hex((int(d[i + 1]) << 8) | 255), bog), d[i + 2])
 				b.draw_set_transform_matrix(X)
 				if d[i] == 4 and l.size() > 1:
 					b.draw_polyline(l, col, d[i + 3])
@@ -276,9 +282,13 @@ static func warm(b: Battle) -> void:
 				s["quake+splash+blow_in+whirlwind"] = 1
 	Snd.ready_for(s.keys())
 
+## в топи вода магов — тина: у водяных картинок есть болотные двойники (../znamena-severa-units/art/hero/props_bog.py)
+static func soil(b: Battle, n: String) -> String:
+	return "bog_" + n if b.fxd.has("bog_" + n) and b.pit() == "bog" else n
 static func prop(b: Battle, n: String, p: Vector2, o := {}) -> void:
 	if not b.fast:
 		b.fx_load()
+		n = soil(b, n)
 		b.fx.append({kind = "prop", n = n, p = p, c = Vector2i.ZERO, z = p.y - b.xy(Vector2i.ZERO).y + o.get("d", 8.0), t = b.clk, ms = o.get("ms", b.fxd[n].at.size() * 1000.0 / b.fxd[n].fps)}.merged(o))
 static func fly(b: Battle, e: Battle.F, n: String, p0: Vector2, p1: Vector2, ms: float, o := {}) -> void:
 	if not b.fast:
@@ -502,8 +512,8 @@ static func go(b: Battle, e: Battle.F, A: Dictionary, q: Battle.F, t: Vector2i, 
 	elif pw == "mend" and R.get("look", "") == "aqua" and not b.fast:
 		var mp := b.xy(mate.c)
 		prop(b, "mag_geyser", mp + Vector2(34 if mp.x < b.xy(e.c).x else -34, 2), {ms = 760.0, loop = 1})
-		b.fx.append({kind = "prop", n = "mag_pour", p = mp + Vector2(0, 2), c = Vector2i.ZERO, z = mp.y - b.xy(Vector2i.ZERO).y + 12, d = 12.0, loop = 1, t = T, ms = 1100.0})
-		b.fx.append({kind = "prop", n = "mag_spray", p = mp - Vector2(0, 60), c = Vector2i.ZERO, z = mp.y - b.xy(Vector2i.ZERO).y + 14, d = 14.0, t = T, ms = 384.0})
+		b.fx.append({kind = "prop", n = soil(b, "mag_pour"), p = mp + Vector2(0, 2), c = Vector2i.ZERO, z = mp.y - b.xy(Vector2i.ZERO).y + 12, d = 12.0, loop = 1, t = T, ms = 1100.0})
+		b.fx.append({kind = "prop", n = soil(b, "mag_spray"), p = mp - Vector2(0, 60), c = Vector2i.ZERO, z = mp.y - b.xy(Vector2i.ZERO).y + 14, d = 14.0, t = T, ms = 384.0})
 		b.noise("heal+splash*.5+glide*.5")
 	if pw == "deal":
 		b.hurt(e, mini(e.hp - 1, int(R.cost_hp)), null, "сделка")
@@ -696,7 +706,7 @@ static func go(b: Battle, e: Battle.F, A: Dictionary, q: Battle.F, t: Vector2i, 
 				b.add_st(w, [["slow", 1, {move = -2}]] if boss(w) else R.st, e)
 		"duel":
 			await b.wait(320)
-			b.add_st(q, [["taunt", 2, {only = 1, taunt = 1, vs = 0.15}]], e)
+			b.add_st(q, [["taunt", 2, {only = 1, taunt = 1, vs = R.st[0][2].get("vs", 0.3)}]], e)
 		"chains":
 			var z := foes(b, e, e.c, int(A.r)).filter(func(w): return w != q)
 			z.sort_custom(func(x, y): return b.dist(x.c, t) < b.dist(y.c, t))
@@ -729,10 +739,12 @@ static func go(b: Battle, e: Battle.F, A: Dictionary, q: Battle.F, t: Vector2i, 
 		strike(b, e, A, z, t)
 	if pw == "firebird" and R.has("ret") and not e.dead:  # возвращается тем же путём
 		var far: float = row(b, e.c, t, int(R.len))[-1][1]
-		await b.until(T + far / 0.42 + 120)
-		for w in row(b, e.c, t, int(R.len)):
+		var way: Array = row(b, e.c, t, int(R.len))
+		way.reverse()
+		for w in way:  # назад летит в два с половиной раза быстрее и задевает сначала дальних
 			var z := b.who(w[0])
 			if z and z != e:
+				await b.until(T + far / 0.42 + 20 + (far - w[1]) / 1.05)
 				if b.foe(z, e):
 					strike(b, e, A, [z, R.x, {}, 0.0], t)
 				else:
@@ -922,7 +934,7 @@ static func lake(b: Battle, z: Dictionary) -> void:
 	m.set_shader_parameter("at", r.position)
 	m.set_shader_parameter("span", Vector2(w, h) * S)
 	m.set_shader_parameter("bed", fld.bake.get_texture())
-	for k in ["org", "size", "shift", "mask", "river", "frost"]:
+	for k in ["org", "size", "shift", "mask", "river", "frost", "murk"]:
 		var v: Variant = fld.pm.get_shader_parameter(k)
 		if v != null:
 			m.set_shader_parameter(k, v)
@@ -1532,29 +1544,23 @@ static func new_round(b: Battle) -> void:
 			b.zones.erase(z)
 
 # ================================================================ поля на земле
-## мягкое свечение под бойцом, у которого способность работает всегда и на всех рядом: видно, докуда она достаёт.
-## Жёлтое помогает своим, голубое студит врагов, лиловое пугает
-const HALO := {warm = 0, aura = 0, guard = 0, bond = 0, scope = 0, chill = 1, tomb = 1, dread = 2}
-const HALO_COL := [Color(1.0, 0.82, 0.34), Color(0.50, 0.80, 1.0), Color(0.68, 0.46, 0.95)]
-static var _halo: ImageTexture
+## круг под бойцом, у которого способность работает всегда и на всех рядом: видно, докуда она достаёт и что делает.
+## Рисунки — art/hero/props_aura.py: aura_<вид> на земле, aup_<вид> летит над ней. Вид выбирается по правилу, а не по герою
+const AURA := {warm = "warm", tomb = "cold", chill = "cold", bond = "bond", guard = "guard", dread = "fear", pack = "pack", antidote = "clean", scope = "sight"}
 static func halo_of(e: Battle.F) -> Array:
 	var best := []
 	for r in e.rules:
-		for k in HALO:
-			if r.has(k):
-				var n: int = int(r[k].r) if r[k] is Dictionary and r[k].has("r") else int(r[k][0]) if r[k] is Array and r[k].size() else 0
-				if n > 0 and (best.is_empty() or n > best[0]):
-					best = [n, HALO[k]]
+		for k in AURA:
+			if r.has(k) and r[k] is Array and r[k].size() and int(r[k][0]) > 0 and (best.is_empty() or int(r[k][0]) > best[0]):
+				best = [int(r[k][0]), AURA[k]]
+		if r.has("aura") and (best.is_empty() or int(r.aura.r) > best[0]):
+			best = [int(r.aura.r), "warm" if r.aura.has("regen") else "ward" if r.aura.has("mag") else "war" if r.aura.has("out") else "guard"]
+		if r.has("warden") and best.is_empty():
+			best = [1, "guard"]
+		if r.has("boneup") and best.is_empty():
+			best = [0, "bone"]
 	return best
 static func halos(b: Battle) -> void:
-	if _halo == null:  # крупные точки и четыре ступени яркости: свет рисованный, а не размытое пятно
-		var im := Image.create(112, 112, false, Image.FORMAT_RGBA8)
-		for y in 112:
-			for x in 112:
-				var d := Vector2(x - 55.5, y - 55.5).length() / 56.0
-				var a := 0.0 if d > 1 else 1.0 if d > 0.93 else 0.22 + 0.45 * snappedf(d * d, 0.2)
-				im.set_pixel(x, y, Color(1, 1, 1, a))
-		_halo = ImageTexture.create_from_image(im)
 	for e in b.men:
 		if e.dead or e.gone or e.ill or b.unseen(e):
 			continue
@@ -1562,14 +1568,23 @@ static func halos(b: Battle) -> void:
 			e.h.halo = halo_of(e)
 		if e.h.halo.is_empty():
 			continue
-		var r := Vector2(62 * (e.h.halo[0] + 0.45), 54 * e.h.halo[0] + 30)
-		var k: float = 0.24 + 0.05 * sin(b.clk / 620.0 + e.uid)
-		b.draw_texture_rect(_halo, Rect2(b.pos_of(e) - r - Vector2(0, 2), r * 2), false, Color(HALO_COL[e.h.halo[1]], k * minf(1.0, (b.clk - e.born) / 500.0)))
-		for i in 3 + 2 * int(e.h.halo[0]):  # редкие искорки поднимаются в круге света
-			var w := fposmod(b.clk / 2600.0 + i * 0.37 + e.uid * 0.11, 1.0)
-			var g := i * 2.4 + floorf(b.clk / 2600.0 + i * 0.37 + e.uid * 0.11) * 1.7
-			var p: Vector2 = (b.pos_of(e) + Vector2(cos(g) * r.x, sin(g) * r.y) * (0.35 + 0.5 * fposmod(g * 0.61, 1.0)) - Vector2(0, 34 * w)).round()
-			b.draw_rect(Rect2(p, Vector2(2, 2) if i % 2 else Vector2(3, 3)), Color(HALO_COL[e.h.halo[1]].lightened(0.35), 0.85 * sin(w * PI)))
+		b.fx_load()
+		var a: int = e.h.halo[0]
+		var n: String = e.h.halo[1]
+		var o := b.pos_of(e)
+		var r := Vector2(31 * (a + 1), 27 * a + 24) if a else Vector2(50, 40)
+		var k := r.x / 75.0
+		var on := minf(1.0, (b.clk - e.born) / 500.0)
+		b.draw_set_transform((o - Vector2(0, 4)).round(), 0, Vector2(k, r.y / 67.0))
+		b.fx_at(b, "aura_" + n, int(b.clk / 210.0) + e.uid, Vector2(0, 28), Color(1, 1, 1, (0.62 + 0.08 * sin(b.clk / 620.0 + e.uid)) * on))
+		b.draw_set_transform(Vector2.ZERO)
+		for i in 4 + 2 * a:  # снег падает, пузыри, мечи, сердца и черепа поднимаются
+			var q: float = b.clk / (3000.0 if n == "cold" else 2400.0) + i * 0.37 + e.uid * 0.11
+			var w := fposmod(q, 1.0)
+			var g := i * 2.4 + floorf(q) * 1.7
+			var h := 58.0 * (1.0 - w) if n == "cold" else 36.0 * w
+			var x := sin(b.clk / 500.0 + i) * (7.0 if n in ["cold", "fear", "clean"] else 2.0)
+			b.fx_at(b, "aup_" + n, 0, o + Vector2(cos(g) * r.x, sin(g) * r.y) * (0.3 + 0.6 * fposmod(g * 0.61, 1.0)) + Vector2(x, -h), Color(1, 1, 1, 0.9 * sin(w * PI) * on))
 static func zones(b: Battle, L: Array) -> void:
 	for z in b.zones:
 		if z.kind == "banner":

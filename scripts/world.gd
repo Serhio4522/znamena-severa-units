@@ -537,6 +537,30 @@ func drake_go() -> void:
 		fly_at = -1.0
 		S.g.drake.off = false
 		S.save()
+## побеждённая гидра ревёт, ныряет головами по одной и уплывает под водой. Кадры — tools/hydra.py
+var dive_at := -1.0
+const DIVE := [0.7, 28 / 10.0, 14 / 5.5]  # сидит, ныряет, плывёт
+func hydra_go() -> void:
+	var t := Time.get_ticks_msec() / 1000.0
+	if dive_at < 0:
+		dive_at = t
+		cam = map.nodes[int(S.g.hydra.at)].p - Vector2(0, 40)
+		Snd.sting("roar_hydra__0")
+		for q in [1.9, 2.4, 2.9, 3.3]:
+			get_tree().create_timer(q).timeout.connect(func(): Snd.rec("splash*.9"))
+	elif t - dive_at > DIVE[0] + DIVE[1] + DIVE[2] + 0.4:
+		dive_at = -1.0
+		S.g.hydra.off = false
+		S.save()
+func _hydra_dive(o: Vector2, t: float) -> void:
+	var s := t - dive_at if dive_at >= 0 else 0.0
+	if s < DIVE[0]:
+		D.land_at(top, "hydra%d" % (int(t * 4.2) % 8), o.x, o.y + 18, 1.0)
+	elif s < DIVE[0] + DIVE[1]:
+		D.land_at(top, "hydive%d" % mini(27, int((s - DIVE[0]) * 10.0)), o.x, o.y + 18, 1.0)
+	elif s < DIVE[0] + DIVE[1] + DIVE[2]:
+		var u: float = (s - DIVE[0] - DIVE[1]) / DIVE[2]
+		D.land_at(top, "hyswim%d" % mini(13, int(u * 14)), roundf(o.x + 14 - 48 * u), roundf(o.y + 18 - 13 * u), 1.0)
 func _drake_fly(t: float) -> void:
 	var d: Dictionary = S.g.get("drake", {})
 	if not d.get("off", false):
@@ -784,6 +808,8 @@ func _mire(i: int, t: float) -> void:
 	var full: bool = S.lord(i) != ""
 	if full:
 		D.land_at(top, "hydra%d" % (int(t * 4.2) % 8), o.x, o.y + 18, 1.0)
+	elif S.g.get("hydra", {}).get("off", false) and int(S.g.hydra.at) == i:
+		_hydra_dive(o, t)
 	for j in POOL.size():
 		var u := fposmod(t * 0.42 + j * 0.383, 1.0)
 		var k := floorf(t * 0.42 + j * 0.383)

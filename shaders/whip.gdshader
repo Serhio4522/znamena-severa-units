@@ -9,10 +9,12 @@ uniform float k = 1.0;  // у озерца и пены: сколько пока�
 uniform vec2 foot;
 uniform vec2 rad;
 varying vec2 wp;
-const vec3 OUT = vec3(0.043, 0.133, 0.247);
-const vec3 FOAM = vec3(0.949, 0.988, 1.0);
-const vec3 FOAM2 = vec3(0.69, 0.863, 0.941);
+uniform float bog = 0.0;  // 1 — хлыст из болотной тины
+#define OUT (bog > 0.5 ? vec3(0.063, 0.078, 0.043) : vec3(0.043, 0.133, 0.247))
+#define FOAM (bog > 0.5 ? vec3(0.784, 0.792, 0.525) : vec3(0.949, 0.988, 1.0))
+#define FOAM2 (bog > 0.5 ? vec3(0.682, 0.706, 0.384) : vec3(0.69, 0.863, 0.941))
 vec3 tone(float x) {
+	if (bog > 0.5) return x < 0.24 ? vec3(0.129, 0.145, 0.067) : x < 0.44 ? vec3(0.224, 0.220, 0.094) : x < 0.64 ? vec3(0.314, 0.333, 0.122) : x < 0.84 ? vec3(0.416, 0.471, 0.169) : vec3(0.557, 0.604, 0.259);
 	return x < 0.24 ? vec3(0.071, 0.247, 0.42) : x < 0.44 ? vec3(0.106, 0.353, 0.557) : x < 0.64 ? vec3(0.165, 0.494, 0.706) : x < 0.84 ? vec3(0.282, 0.659, 0.831) : vec3(0.549, 0.839, 0.925);
 }
 float hash(vec2 p) {
