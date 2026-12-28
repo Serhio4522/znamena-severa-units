@@ -189,7 +189,7 @@ def data(sprites):
         for lv in range(1, 5):
             s = dict(zip(('hp', 'atk', 'def', 'ini', 'agi', 'move', 'range'), t['stats'][lv])); k = i + (f'_{lv}' if lv else '')
             out[k] = dict(id=k, name=t['name'], branch='hero', tree='old', tier=lv, parent=None, **s, role='', hire=60 * (lv + 1), pay=0, tag=0, note='', look='', kind=t['kind'], cav=0, ab=[], snd=t['snd'], art=i, fam=t['fam'])
-    out['katapulta'] = dict(id='katapulta', name='Катапульта', branch='machine', tree='', tier=2, parent=None, hp=60, atk=24, **{'def': 4}, ini=5, agi=1, move=0, range=5, role='', hire=0, pay=0, tag=0, note='', look='', kind='blunt', cav=0, ab=[], snd=['stone', 'human', []])
+    out['katapulta'] = dict(id='katapulta', name='Катапульта', branch='machine', tree='', tier=2, parent=None, hp=60, atk=24, **{'def': 4}, ini=5, agi=1, move=2, range=5, role='', hire=0, pay=0, tag=0, note='', look='', kind='blunt', cav=0, ab=[], snd=['stone', 'human', []])
     return out, ST
 
 

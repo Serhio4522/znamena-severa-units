@@ -568,7 +568,10 @@ func closest(c: Vector2i, r := 4) -> Vector2i:
 	return Vector2i(-1, -1)
 func on_ray(a: Vector2i, b: Vector2i) -> bool:
 	return a.y == b.y or absi(a.x - b.x) == absi(a.y - b.y)
-func screened(a: Vector2i, b: Vector2i) -> bool:
+## by — кто стреляет: камень катапульты летит поверх стен и камней
+func screened(a: Vector2i, b: Vector2i, by: F = null) -> bool:
+	if by and by.id == "katapulta":
+		return false
 	for w in walls.map(func(w): return w.c) + stones.keys():
 		var p = flat(a)
 		var q = flat(b)
@@ -1766,14 +1769,14 @@ func leave(e: F) -> void:
 func hit_from(e: F, q: F, w: Dictionary) -> Variant:
 	if sum(q, "far") and e.u.kind == "arrow":  # помеченного достаёт отовсюду
 		return e.c
-	if dist(e.c, q.c) <= reach_r(e) and not screened(e.c, q.c) and not Hero.smoked(self, e.c, q.c) and peril.get(e.c, 0.0) < 0.1:
+	if dist(e.c, q.c) <= reach_r(e) and not screened(e.c, q.c, e) and not Hero.smoked(self, e.c, q.c) and peril.get(e.c, 0.0) < 0.1:
 		return e.c
 	var low = reach_r(e, Vector2i(-5, -5))
 	var b: Variant = null
 	var bs := 999.0
 	for c in w:
 		var r = low + int(low > 1 and high.has(c))
-		if not w[c].busy and dist(c, q.c) <= r and not screened(c, q.c) and not Hero.smoked(self, c, q.c):
+		if not w[c].busy and dist(c, q.c) <= r and not screened(c, q.c, e) and not Hero.smoked(self, c, q.c):
 			var s: float = w[c].n * 1.0 + (0.0 if signi(q.c.x - c.x) == e.f else 0.2) - (dist(c, q.c) * 0.1 if r > 1 else 0.0) - (0.45 if cover.has(c) else 0.0) - (0.35 if high.has(c) else 0.0) + (0.5 if trap_at(c) and trap_at(c).ally == e.ally else 0.0) + peril.get(c, 0.0) * 9.0
 			if s < bs:
 				bs = s

@@ -61,6 +61,9 @@ func run(a: Array) -> void:
 	if a[1] == "exit":
 		await leave_check(int(a[2]), int(a[3]), a[4] if a.size() > 4 else "")
 		return
+	if a[1] == "engine":
+		await engine_check(int(a[2]), int(a[3]))
+		return
 	if a[1] == "trio":
 		await trio_check(a[2], a[3] if a.size() > 3 else "")
 		return
@@ -498,4 +501,94 @@ func trio_check(how: String, pics := "") -> void:
 	await shoot(pics, "trio_end_" + how)
 	main.back_to_map()
 	print(how, " карта та же: ", was == JSON.stringify([S.g.squad, S.g.foes, S.g.places, S.g.node, S.g.gold]))
+	get_tree().quit()
+
+## катапульта: Инженер ставит её сам, в свой ход она стреляет настоящим нажатием (открыто и через преграду) и катится: --press engine часть частей
+func engine_check(part: int, parts: int) -> void:
+	S.opt.sound = false
+	S.opt.near = false
+	var r := {полей = 0, "сразу есть цель" = 0, "может ходить" = 0, выстрел = 0, "через преграду" = 0, проехала = 0}
+	var i := 0
+	for kind in Field.KIND:
+		i += 1
+		if i % parts != part:
+			continue
+		S.fresh("hero_paladin", false, 12)
+		main.battle(["kr_inzhener", "op_shchitnik"].map(func(k): return S.man(k)), ["op_opolchenets", "op_opolchenets"], {field = kind, seed = i}, func(_w, _b): pass)
+		var b: Battle = main.bt
+		for q in b.men:
+			q.hp = 9000
+			q.mx = 9000
+		var eng: Battle.F = b.men[0]
+		var foe: Battle.F = b.men.filter(func(q): return not q.ally)[0]
+		var kat: Battle.F = null
+		r["полей"] += 1
+		for step in 60:
+			await until(func(): return b.waiting or b.ended, 20)
+			if b.ended or kat and b.cur == kat:
+				break
+			if b.cur == eng and kat == null:
+				b.chosen.emit({t = "use", A = D.units.kr_inzhener.ab.filter(func(A): return A.has("summon"))[0], q = null, c = eng.c})
+				await get_tree().create_timer(1.5).timeout
+				for q in b.men:
+					if q.id == "katapulta":
+						kat = q
+						q.hp = 9000
+						q.mx = 9000
+			else:
+				b.chosen.emit({t = "skip"})
+				await get_tree().process_frame
+		if kat == null or b.cur != kat:
+			print("НЕ ДОЖДАЛИСЬ КАТАПУЛЬТЫ ", kind)
+			continue
+		r["сразу есть цель"] += int(b.targets(kat).size() > 0)
+		r["может ходить"] += int(b.way.size() > 1)
+		if b.way.size() > 1:
+			var c0 := kat.c
+			await get_tree().create_timer(0.4).timeout
+			main.cam.go(b.pos_of(kat))
+			await get_tree().create_timer(0.6).timeout
+			for c in b.way:
+				if c != kat.c and not b.way[c].busy:
+					await finger(main.scr_of(b.xy(c)))
+					break
+			await get_tree().create_timer(1.6).timeout
+			r["проехала"] += int(kat.c != c0)
+		for wall in 2:
+			b.stones.clear()
+			b.pools.clear()
+			var at := Vector2i(-1, -1)
+			for c in b.ring(kat.c, 4):
+				if b.dist(c, kat.c) >= 3 and b.vacant(c) and b.lane(kat.c, c) != null and (at.x < 0 or b.dist(c, kat.c) * 100 - c.y > b.dist(at, kat.c) * 100 - at.y):  # повыше, чтобы не попасть под кнопки
+					at = c
+			if at.x < 0:
+				print("НЕТ МЕСТА ", kind)
+				break
+			put(b, foe, at)
+			if wall:
+				b.stones[b.lane(kat.c, at)[1]] = "barrels"
+			for step in 40:  # ждём, когда катапульта снова сможет стрелять
+				await until(func(): return b.waiting or b.ended, 20)
+				if b.ended or b.cur == kat and kat.act > 0:
+					break
+				b.chosen.emit({t = "skip"})
+				await get_tree().process_frame
+			put(b, foe, at)
+			b.way = b.route(kat)
+			main.okey = ""
+			await get_tree().create_timer(0.4).timeout
+			main.cam.go(b.pos_of(foe))
+			await get_tree().create_timer(0.6).timeout
+			var hp := foe.hp
+			var p: Vector2 = main.scr_of(b.pos_of(foe)) - Vector2(0, 12)
+			for n in 2:
+				if b.waiting and b.cur == kat:
+					await finger(p)
+					await get_tree().create_timer(0.5).timeout
+			await until(func(): return foe.hp < hp, 4)
+			if foe.hp < hp:
+				r["через преграду" if wall else "выстрел"] += 1
+			else:
+				print("НЕ ВЫСТРЕЛИЛА ", kind, " преграда ", wall, ": ", main.toast, " цели ", b.targets(kat).size(), " место ", kat.c, foe.c, " палец ", p, " поле ", main.cam.room(), " окно ", main.modal.get("title", ""), " подсказка ", main.hint_.keys(), " ждёт ", b.waiting and b.cur == kat, " кнопки под пальцем ", main.hits.filter(func(h): return h.r.has_point(p)).map(func(h): return h.r))
+	print("катапульта: ", r)
 	get_tree().quit()
