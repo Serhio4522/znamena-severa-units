@@ -43,7 +43,7 @@ def folk_units():
             ab = [ability(k['name'], k['text'], k['status'], k['src'], s['range'], None if k['name'] in oldrules.O else trap[k['src']]) for k in sk]
             q = oldrules.KIND.get(U.id) or kind(b, U.name, s['range']); out[b][U.id] = dict(s, xp=(n['over'].get('bal') or [0] * 6)[4], tier=n['tier'], note=n['note'], skills=sk, ab=ab, hits=[], kind=q, cav=int(n['role'].startswith('cav')), role=n['role'], folk=1)
             snd[U.id] = dict(w=(FAR if s['range'] > 2 else SOUND)[q], skill=[], body='human')
-    out['peasant']['katapulta'] = dict(hp=60, atk=24, ini=5, agi=1, move=0, range=5, tier=2, note='Её ставит Инженер. Сама не ходит, кидает камни.', skills=[], ab=[], hits=[], kind='blunt', cav=0, role='', folk=1, **{'def': 4}); snd['katapulta'] = dict(w='throw', skill=[], body='human')
+    out['peasant']['katapulta'] = dict(hp=60, atk=24, ini=5, agi=1, move=2, range=5, tier=2, note='Её ставит Инженер. Катится на 2 клетки, кидает камни поверх стен.', skills=[], ab=[], hits=[], kind='blunt', cav=0, role='', folk=1, **{'def': 4}); snd['katapulta'] = dict(w='throw', skill=[], body='human')
     return out, snd
 
 
