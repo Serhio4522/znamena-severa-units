@@ -7,13 +7,43 @@ sys.path[:0] = [str(_A), str(_A / 'skeleton'), str(_A / 'spirit'), str(_A / 'sor
 import engine
 from engine import Fighter
 from kit import d, ramp, M, INK
-from units import legs, face, beard, torso, skirt, belt, cape, pads, ring, burst, crown, feather, furcollar, chain, pouch
+from units import eye, legs, face, beard, torso, skirt, belt, cape, pads, ring, burst, crown, feather, furcollar, chain, pouch
 from archers import bow, shaft, quiver, scarf, vial, hoodback
 from skeletons import hoodrim, Bones, legs as blegs, ribs, skull, blade, horn, flames, bonepads, tatter
 from spirits import robe
 from sorcerers import Warlock, crystal, rod, dart, witchhat
 K = INK
 M.update(hiron=ramp('14161f', '2b303f', '4a5266', '76819a', 'b4c0d2'), hsilver=ramp('4a5878', '8492b0', 'b8c6da', 'e0eaf4', 'ffffff'))
+
+
+# ---- женское лицо и длинные волосы: у лучницы все облики девичьи
+M.setdefault('fair', ramp('8a4a40', 'd08a70', 'f4bc9a', 'ffdcc0', 'fff0e0'))
+def fface(a, p, brow='hair', glow=None, wink=False, lips=False):
+    """лицо лучницы: светлая кожа, узкий подбородок, большие глаза с ресницами, румянец; lips — красные губы, идут не всем (автор оставил Подрывнице)"""
+    a.S('fair', 22, 20, 31, 17, 40, 19, 42, 25, 39.4, 30.4, 33, 34, 26, 31.4, 21.6, 26, vol=2); a.tone('ruby', 3, 23, 28.4, 24.4, 28.4); a.tone('ruby', 3, 39, 28.2, 40.4, 28.2)
+    for i, ex in enumerate((27, 36)):
+        if p.blink or p.hurt or (wink and i == 0): a.l(K, 0, 1.2, ex - .8, 26 - (i == 0) * .4, ex + 2.8, 26 - (i == 1) * .4)
+        else:
+            c = M[glow][1] if glow else M['navy'][1]
+            if a.mat[0] != 1 and abs(a.mat[1]) < .13: eye(a, 0, ex, c, glow or 'aqua')
+            else:
+                for yy in range(22, 26): a.tone(c, 0, ex, yy, ex + 1, yy, ex + 2, yy)
+                a.tone('white', 4, ex, 22); a.tone(glow or 'aqua', 3, ex + 1, 24)
+            a.l(K, 0, 1.3, ex - (1.8 if i == 0 else .4), 21.4 + (.6 if i == 0 else 0), ex + (3 if i == 0 else 4.4), 21.4 + (0 if i == 0 else .6))      # ресницы стрелкой к виску
+        a.l(brow, 1, 1, ex - .6, 19.2 + .5 * (i == 0), ex + 3, 19.2 + .5 * (i == 1))
+    a.tone('fair', 1, 34, 27)
+    if p.mouth: a.flat('ruby' if lips else 'fair', 0, 31.6, 29, 35.4, 29, 34.6, 31.6, 32.4, 31.6)
+    elif lips: a.l('ruby', 2, 1.3, 32, 30.2, 34.6, 30.2)
+    else: a.l('fair', 1, 1, 32.2, 30, 34.4, 30)
+def locks(a, p, m='ginger', y=30, L=24, w=1., tie='gold', braid=False):
+    """длинные пряди из-под капюшона по обе стороны лица, ложатся на грудь; braid — слева толстая коса с лентой"""
+    s = p.sway
+    a.S(m, 40.6, y - 4, 46.4, y - 3, 48.4, y + 6, 46 - s * .3, y + L * .6, 47 - s * .7, y + L * .92, 42.6 - s * .8, y + L, 41.4 - s * .4, y + L * .62, 42.6, y + 7, vol=3); a.l(m, 4, 1, 45, y, 45.6, y + 7, 43.8 - s * .4, y + L * .7)
+    if braid:
+        for j in range(5): k = j / 4; a.E(m, 18.4 - s * k * .8 - 1.2 * math.sin(k * 3), y + 1 + j * 4.8, 4.6 - .5 * j, 3.5, vol=2)
+        x, z = 18.4 - s * .8, y + 23.4; a.L(tie, 2.2, x - 2.6, z, x + 2.6, z, vol=1); a.S(m, x - 2, z + 1, x + 2, z + 1, x + 1, z + 6.4, x - 1.6, z + 5.4, vol=1)
+    else:
+        a.S(m, 22.4, y - 4, 15.8 * w, y - 3, 13.4, y + 6, 15.4 - s * .4, y + L * .6, 13 - s * .9, y + L * .96, 18.4 - s, y + L + 2, 21.4 - s * .5, y + L * .66, 20.4, y + 7, vol=3); a.l(m, 4, 1, 17, y, 15.8, y + 7, 17.6 - s * .5, y + L * .74)
 
 
 class Hero(Fighter):
@@ -124,9 +154,9 @@ class Mag(Warlock):
 
 
 class Luchnik(Hero):
-    id, name = 'hero_luchnik', 'Лучник'; kind = 'bow'; sk = 'cast'; far = ()
+    id, name = 'hero_luchnik', 'Лучница'; kind = 'bow'; sk = 'cast'; far = ()
     size = .93; fat = 10; arm = 'sleeve'; aw = 8; sleeve = 'emer'; cuff = 'leath'; glove = 'leath'; hand = (54, 40); wa = 86; off = (13, 45); reach = 16; smear = 'lime'
-    look = 'Простой зелёный капюшон, короткое красное перо, плащ до земли. Обычный деревянный лук: всё лучшее ещё впереди.'
+    look = 'Рыжая коса из-под простого зелёного капюшона, короткое красное перо, плащ до земли. Обычный деревянный лук: всё лучшее ещё впереди.'
 
     def legs(self, a, p): legs(a, p, 'brown', 'leath', wide=6, w=6.8, cuff='dgold')
     def back(self, a, p): cape(a, p, 'emer', 19, 59, trim='lime'); quiver(a, 13, 33, -26 + p.sway, 'leath', 'gold', ('red', 'white', 'red'), 1.12)
@@ -138,9 +168,9 @@ class Luchnik(Hero):
         with a.at(20, 11, 0): feather(a, 0, 0, 17, 'red', .8, s)
         a.S('emer', 13.6, 35, 13, 20, 18, 9.4, 29, 4, 40, 7, 46.6, 17, 47, 31, 41, 38, 23, 38.6, vol=4); a.S('emer', 17, 13, 9, 13 + s * .5, 4, 20 + s, 10, 21 + s * .4, 14.6, 23, vol=2)
         a.S(K, 19, 27, 21.6, 18.4, 31, 14.6, 41.6, 17.4, 45, 26, 42, 33.6, 31, 36.4, 22, 34.4, vol=0, ink=False)
-        with a.at(1, 1): face(a, p, 'skin', 'ginger')
+        with a.at(1, 1): fface(a, p, 'ginger')
         a.S('ginger', 21, 22, 23, 17, 32, 15.4, 42, 17.6, 44, 22, 38, 19.6, 33, 22.4, 28, 19.6, vol=2); a.l('emer', 3, 1.8, 17.4, 30, 18.4, 20, 24, 14.4, 32, 12.6, 41, 15, 45, 21)
-        a.S('emer', 21, 33, 31, 35, 43, 32.6, 41, 38.6, 31, 41, 22, 39, vol=2); a.E('leath', 21.6, 12, 2.6, 2.6, vol=1)
+        a.S('emer', 21, 33, 31, 35, 43, 32.6, 41, 38.6, 31, 41, 22, 39, vol=2); locks(a, p, 'ginger', braid=True); a.E('leath', 21.6, 12, 2.6, 2.6, vol=1)
     def weapon(self, a, p):
         bow(a, p, 22, 8.6, 'wood', 3.6, 3, 'leath')
     def arrow(self, a, y0, y1=None): shaft(a, y0, y1, self.alen, 'wood', 'steel', 'red', 'wine', 1.15)
@@ -187,5 +217,5 @@ START = 'hero_paladin'
 HEROES = dict(
     hero_mag=dict(name='Маг', fam='sorcerer', kind='magic', snd=['firebolt', 'human', []], stats=[(42, 13, 1, 7, 6, 3, 3), (62, 20, 2, 8, 7, 3, 3), (88, 29, 4, 9, 8, 3, 3), (118, 40, 5, 10, 9, 4, 4), (150, 54, 7, 11, 10, 4, 4)]),
     hero_paladin=dict(name='Паладин', fam='church', kind='blade', snd=['heavy', 'armor', []], stats=[(58, 12, 4, 5, 4, 3, 1), (88, 18, 7, 6, 5, 3, 1), (126, 26, 10, 7, 5, 3, 1), (170, 36, 13, 7, 6, 4, 1), (220, 48, 17, 8, 7, 4, 1)]),
-    hero_luchnik=dict(name='Лучник', fam='archer', kind='arrow', snd=['bow', 'human', []], stats=[(45, 13, 1, 8, 9, 3, 4), (66, 20, 2, 9, 11, 3, 4), (92, 29, 4, 10, 13, 4, 5), (122, 40, 5, 11, 15, 4, 5), (156, 53, 7, 12, 17, 4, 5)]),
+    hero_luchnik=dict(name='Лучница', fam='archer', kind='arrow', snd=['bow', 'human', []], stats=[(45, 13, 1, 8, 9, 3, 4), (66, 20, 2, 9, 11, 3, 4), (92, 29, 4, 10, 13, 4, 5), (122, 40, 5, 11, 15, 4, 5), (156, 53, 7, 12, 17, 4, 5)]),
     hero_skelet=dict(name='Скелет', fam='skeleton', kind='blade', snd=['boneaxe', 'bone', []], stats=[(50, 13, 2, 6, 6, 3, 1), (76, 20, 4, 7, 7, 3, 1), (108, 29, 7, 8, 8, 4, 1), (146, 40, 9, 9, 9, 4, 1), (190, 54, 12, 10, 10, 4, 1)]))

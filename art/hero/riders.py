@@ -21,8 +21,6 @@ def warhorse(coat, mane, cloth, trim='gold', plate='steel', plume=None, sign=Non
         if spike: a.P(trim, 58, y - 21.4, 66, y - 31, 61.4, y - 18.6, vol=1); a.l('white', 4, 1, 60, y - 22, 64.6, y - 29)
         if plume: a.S(plume, 55, y - 23, 52, y - 31 - s * .4, 44 - s, y - 35, 40 - s, y - 31, 46, y - 29, 50, y - 23, vol=3); a.gem(trim, 55, y - 23, 1.8)
         a.S(plate, 49, y - 5, 54.6, y - 7, 54, y + 3, 50, y + 7, 46.6, y + 3, vol=2); a.gem(trim, 51, y - .6, 1.6)
-        # нога всадника в стремени
-        a.L(u.mat, 6, 32, y - 6, 36, y + 2, 34.4, y + 10, vol=2); a.E(u.trim, 36, y + 1.6, 3, 2.8, vol=1); a.S(u.mat, 31, y + 9, 37, y + 8.6, 42, y + 13, 41, y + 15, 31, y + 15, vol=2); a.L(u.trim, 1.8, 32, y + 16, 40, y + 16, vol=1)
     def f(a, p, u):
         with a.at(29, 60, 0, 1.2), a.at(-27, -60): draw(a, p, u)
     return f

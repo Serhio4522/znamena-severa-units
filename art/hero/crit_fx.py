@@ -22,6 +22,7 @@ OWN = dict(     # к общему движению у цели добавлен�
     hero_paladin_pravosudie=[['sword', 0, -26, 4], ['sword', 90, 25, 8], ['sword', 200, 0, 22], ['fx', 200, 'star_gold'], ['wave', 200, 'wave_gold'], ['quake', 200, 14]],
     hero_paladin=[['act', 0]], hero_paladin_gnev_nebes=[['quake', 0, 20]],
     hero_skelet_kosar=[['fx', 0, 'slash_red'], ['fx', 150, 'slash_red', -1], ['fx', 200, 'star_red']], hero_skelet_smert=[['fx', 0, 'slash_red'], ['fx', 120, 'slash_steel', -1], ['fx', 240, 'cross_red'], ['wave', 0, 'wave_dust'], ['fling', 0, 'lift', 640], ['quake', 240, 12]])
+WAIT = dict(hero_paladin_voskresenie=880)      # он висит на крыльях, пока трое павших встают и рубят
 def move(u, m, c, t):
     S = pick('star', c, 'steel'); L = pick('slash', c, 'steel'); W = pick('wave', c, 'dust'); X = pick('cross', c, 'steel'); H = pick('shards', c, 'stone'); T = pick('twist', c, 'aqua')
     big = t == 4
@@ -37,7 +38,7 @@ KNOWN = 'heave pound whirl pact blinkhit bash plant ram leap crosscut ray lowmac
 def table():
     out = {}
     for U in looks.ALL:
-        u = U(); f, _ = looks.CRIT[U.id]; m = getattr(f, '__name__', ''); m = 'shot' if u.kind == 'bow' else m if m in KNOWN else 'crosscut'; c = FX[u.smear]; t = u.tier; q = dict(w=(180, 220, 260, 320, 400)[t], size=(.65, .7, .8, .9, 1.)[t], k=[list(z) for z in OWN.get(U.id) or ([] if (U.id.split('_', 2)[2:] or [''])[0] in ACT else move(u, m, c, t))])
+        u = U(); f, _ = looks.CRIT[U.id]; m = getattr(f, '__name__', ''); m = 'shot' if u.kind == 'bow' else m if m in KNOWN else 'crosscut'; c = FX[u.smear]; t = u.tier; q = dict(w=WAIT.get(u.id, (180, 220, 260, 320, 400)[t]), size=(.65, .7, .8, .9, 1.)[t], k=[list(z) for z in OWN.get(U.id) or ([] if (U.id.split('_', 2)[2:] or [''])[0] in ACT else move(u, m, c, t))])
         s = (U.id.split('_', 2)[2:] or [''])[0]
         if s in ACT: q['k'].append(['act', 0])
         if s in QUAKE: q['k'].append(['quake', 0, QUAKE[s]])

@@ -12,7 +12,7 @@ MOD = dict(merchant='units', archer='archers', skeleton='skeletons', spirit='spi
 
 TREE = dict(merchant='MERCHANT', archer='ARCHER', skeleton='SKELETON', spirit='SPIRIT', giant='GIANT', sorcerer='SORCERER', jester2='JESTER_A', beast='BEASTS2', assassin='ASSASSIN')
 NAME = dict(merchant='Купец', archer='Лучник', skeleton='Скелет', spirit='Дух', giant='Великан', sorcerer='Колдун', beast='Звери', assassin='Убийца', trapper='Ловец', jester2='Шут')
-HERO = dict(mag='Герой Маг', paladin='Герой Паладин', luchnik='Герой Лучник', skelet='Герой Скелет')      # облики веток, art/hero/looks*.py
+HERO = dict(mag='Герой Маг', paladin='Герой Паладин', luchnik='Герой Лучница', skelet='Герой Скелет')      # облики веток, art/hero/looks*.py
 PLUS = dict(**HERO, peasant='Крестьянин', militia='Ополченец', church='Церковь', shepherd='Пастух')      # у них способности без своих картинок, всё о них в folk/cards.py
 BETA = ('luchnik', 'skelet', 'giant', 'merchant', 'beast')              # автор ещё обсудит эти модельки: под каждой стоит «бета»
 DONE = ('ce_svyatoy_voitel',)      # утверждённые автором внутри этих веток: без «беты»

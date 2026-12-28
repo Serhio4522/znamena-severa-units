@@ -125,16 +125,19 @@ def _(a, i, t):
 # ---- клятвы
 def gaunt(a, m, trim, s, flip=1):
     a.S(m, -34 * flip, -8, -20 * flip, -9, -20 * flip, 9, -34 * flip, 8, vol=3); a.L(trim, 3.4, -20 * flip, -10, -20 * flip, 10, vol=1)
-@pic('pal_soul', 8, 4)
-def _(a, i, t):
-    """дух павшего рыцаря из света: стоит с поднятым мечом, рубит, опускает. Кадры: 0 замах, 1-2 удар, 3 после"""
-    m = 'halo_'; q = (-38, 40, 104, 118)[i]; hx, hy = ((9, -40), (17, -33), (18, -24), (15, -21))[i]; ln = (-3, 1, 4, 3)[i]
-    for j in range(5): x = -8 + 4 * j; a.S(m, x - 3, -12, x + 3, -12, x + 1.5 + math.sin(j * 2 + i), 1 - (j % 2) * 4, x, 4 - (j % 2) * 5, vol=1, ink=False, lift=-1)
-    a.S(m, -10 + ln, -31, 10 + ln, -31, 11, -10, 0, -6, -11, -10, vol=3); a.L('glow', 1.8, ln * .6, -28, 0, -14, vol=0, ink=False, lift=1); a.L('glow', 1.8, -5 + ln * .6, -23, 5 + ln * .6, -23, vol=0, ink=False, lift=1)
-    a.L(m, 6, 8 + ln, -28, hx, hy, vol=2)
-    with a.at(hx, hy, q): a.L('gold', 2, -5, -3, 5, -3, vol=1); a.P('white', -2.2, -4, 2.2, -4, 1.6, -22, 0, -27, -1.6, -22, vol=1); a.l('glow', 4, 1.2, 0, -6, 0, -22)
-    a.S(m, -8 + ln, -32, -9 + ln, -42, -4 + ln, -49, 4 + ln, -49, 9 + ln, -42, 8 + ln, -32, ln, -29, vol=3); a.P(K, -4 + ln, -40, 7.6 + ln, -40, 7 + ln, -37, -3 + ln, -37, vol=0, ink=False); a.l('white', 4, 1.6, 0 + ln, -38.6, 5.6 + ln, -38.6); a.L('gold', 2, -8.6 + ln, -42, 8.6 + ln, -42, vol=0)
-    a.S(m, -7 + ln * .4, -24, -15, -25, -16, -14, -10, -8, -5, -13, vol=2); a.P('gold', -11.4, -22, -9.6, -22, -9.6, -12, -11.4, -12, vol=0, ink=False); a.P('gold', -14, -18.6, -7, -18.6, -7, -16.8, -14, -16.8, vol=0, ink=False)
+# павшие рыцари для крита Возвращающего к жизни: настоящие бойцы ордена в полный рост, их обычный удар с полным замахом, отлитый из света.
+# кадры: 0 стойка, 1-2 замах, 3 клинок пошёл, 4 удар, 5-6 проводка, 7 снова стойка
+def fallen(key, uid, size):
+    import branch, engine, folk
+    U = next(q for q in folk.ALL if q.id == uid); u = U(); u.size = size; out = []
+    lum = np.array([M['halo_'][k] for k in range(5)], float); at_ = np.array([.0, .24, .5, .76, 1.])
+    for p in engine.poses(u, 'attack_side')[:8]:
+        q = np.array(engine.frame(u, p).compose()).astype(float); on = q[..., 3] > 0; g = (q[..., 0] * .35 + q[..., 1] * .5 + q[..., 2] * .15) / 255
+        lo, hi = np.percentile(g[on], (4, 97)); g = np.clip((g - lo) / (hi - lo), 0, 1); gold = np.stack([np.interp(g, at_, lum[:, c]) for c in range(3)], -1)
+        q[..., :3] = np.where(on[..., None], gold * .74 + q[..., :3] * .26, 0); y = np.arange(N)[:, None] - (OY + 60 - 13); x = np.arange(N)[None, :]      # к земле тело рассыпается в свет
+        q[..., 3] = np.where((y > 0) & (((x * 5 + y * 3) % 13) < y), 0, q[..., 3]); out.append(Image.fromarray(q.astype(np.uint8)))
+    P['pal_fallen_' + key] = out; SPEC['pal_fallen_' + key] = 12
+fallen('sword', 'ce_rytsar_ordena', 1.14); fallen('mace', 'ce_zashchitnik_very', 1.1); fallen('great', 'ce_svyatoy_voitel', 1.06)
 @pic('pal_vow', 7, 3)
 def _(a, i, t):
     """рукопожатие в латах: клятва братьев"""

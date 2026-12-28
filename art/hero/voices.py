@@ -62,7 +62,7 @@ desnitsa | melee_swing@.68+fire_hit*.2@1.4 | slice*.7@.65+fire_hit*.4@1.2 | -120
 svet | melee_swing@1.05+light_arrow*.3 | light_hit*.7+sword_clash*.6 | -40 choir*.4@1.2+light_hit; 0 slice
 vrachuyushchiy | melee_swing*.8+shine*.2 | blunt_hit*.7+heal*.25@1.3 | 0 light_hit+heal*.6
 zhizn | miss_whoosh*.9+leaves*.3 | light_hit*.5@1.2+leaves*.5+blunt_hit*.5 | 0 slice+leaves*.7; 540 heal*.8
-voskresenie | melee_swing*.8@.9+choir*.15 | light_hit*.7@.85+blunt_hit*.6 | -480 choir@1.05+flap*.6; 0 light_hit@.7+blunt_hit*.6
+voskresenie | melee_swing*.8@.9+choir*.15 | light_hit*.7@.85+blunt_hit*.6 | -1180 choir@1.05+flap*.6; -260 choir*.7@1.2; 0 light_hit@.7+blunt_hit*.6
 svetoch | miss_whoosh+fire_hit*.2@1.5 | light_hit*.8@1.1+fire_hit*.4@1.4 | -300 light_arrow@.8; 0 light_hit+fire_hit*.6
 solntse | miss_whoosh@.8+fireball_cast*.25@1.4 | stab*.8@.9+light_hit*.6@.8+fire_hit*.3 | -620 choir*.8@.9; -80 light_arrow@.6+fire_hit; 0 fire_hit@.8
 svetonosets | melee_swing@1.1+shine*.25 | light_steel+light_hit*.5 | 0 light_hit+slice; 90 slice@1.2
