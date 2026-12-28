@@ -6,7 +6,7 @@ const HERO := {
 	church = ["Паладин", "hero_paladin", "Свет и латы: лечит своих, бьёт нечисть, держит строй."],
 	archer = ["Лучница", "hero_luchnik", "Стрелы, яды и засады. Бьёт первой и далеко."],
 	skeleton = ["Скелет", "hero_skelet", "Не боится ни страха, ни яда. Поднимается после смерти."]}
-const BRANCHES := ["peasant", "militia", "archer", "church", "shepherd", "trapper", "merchant", "jester", "assassin", "sorcerer", "spirit", "skeleton", "giant", "beast", "hero"]
+const BRANCHES := ["peasant", "militia", "archer", "church", "shepherd", "merchant", "jester", "assassin", "sorcerer", "spirit", "skeleton", "giant", "beast", "hero"]
 const FACE := {peasant = "kr_kuznets", militia = "op_shchitnik", archer = "luchnik", church = "ce_rytsar_ordena", shepherd = "pa_pastukh", trapper = "lov_zverolov", merchant = "kupets", jester = "s_shut_skomorokh", assassin = "ub_ten", sorcerer = "charodey", spirit = "prizrak", skeleton = "skelet_voin", giant = "velikan", beast = "volk", hero = "hero_paladin"}
 var world := World.new()
 var valley: Texture2D
@@ -1678,12 +1678,15 @@ func s_goals() -> void:
 func catalog(title: String, back: String, fn: Callable) -> void:
 	kat = {title = title, back = back, fn = fn, branch = kat.get("branch", "peasant"), pick = kat.get("pick", "")}
 	go("cat")
+## вкладка каталога: ловцы растут из Пастуха и стоят вместе с ним
+func shelf(u: Dictionary) -> String:
+	return "shepherd" if u.branch == "trapper" else u.branch
 func s_cat() -> void:
 	wall_()
 	var top = TOP + 46
 	var bh := 108.0
 	var y = begin("cat", Rect2(0, top + 92, W, H - BOT - top - 92 - bh)) + 6
-	var l: Array = D.units.values().filter(func(u): return u.branch == kat.branch)
+	var l: Array = D.units.values().filter(func(u): return shelf(u) == kat.branch)
 	l.sort_custom(func(a, b): return a.tier < b.tier)
 	var t := -9
 	var col := 0
@@ -1781,7 +1784,7 @@ func slot_paint(y: float, l: Array, i: int) -> void:
 func slot_menu(l: Array, i: int) -> void:
 	modal = {title = "Боец", ph = 76.0, paint = slot_paint.bind(l, i), text = D.units[l[i]].name, btns = [["Заменить", func(): catalog("На кого?", "setup", func(id): l[i] = id), "wood", "hire"], ["Подробнее", func(): unit_info(l[i]), "wood", "eye"], ["Убрать", func(): modal = {}; l.remove_at(i), "red", "no"]]}
 func roll(l: Array) -> void:
-	var all: Array = D.units.keys().filter(func(i): return D.units[i].branch in BRANCHES and D.units[i].branch != "hero" and D.units[i].tier >= 1)
+	var all: Array = D.units.keys().filter(func(i): return shelf(D.units[i]) in BRANCHES and D.units[i].branch != "hero" and D.units[i].tier >= 1)
 	l.clear()
 	for i in 6:
 		l.append(all.pick_random())
