@@ -141,7 +141,7 @@ def heroes(out):
                     if r['pw'] == 'charge': a['dash'] = r['len']
                     a['rk'] = n if not isinstance(q, list) else s['name'] + ': ' + n.lower(); ab.append(a)
             ab.sort(key=lambda a: a['R']['m'] == 'pass')
-            out[i] = dict(id=i, name=name[i], branch='hero', tree='hero', tier=u['tier'], parent=chain.get(i), **{k: u[k] for k in ('hp', 'atk', 'def', 'ini', 'agi', 'move', 'range')}, role='', hire=60 * (u['tier'] + 1), pay=0, tag=0, note=u['note'], look='', kind=base['kind'], cav=0, ab=ab, snd=[i if i in VO else base['snd'][0], base['snd'][1], []], fam=base['fam'])
+            out[i] = dict(id=i, name=name[i], branch='hero', tree='hero', tier=u['tier'], parent=chain.get(i), **{k: u[k] for k in ('hp', 'atk', 'def', 'ini', 'agi', 'move', 'range')}, role='', hire=60 * (u['tier'] + 1), pay=0, tag=0, note=u['note'], look='', kind=base['kind'], cav=u.get('cav', 0), ab=ab, snd=[i if i in VO else base['snd'][0], base['snd'][1], []], fam=base['fam'])
             if i in looks_arc.PETS: out[i]['pets'] = looks_arc.PETS[i]
 
 
@@ -181,6 +181,9 @@ def data(sprites):
             kind = oldrules.KIND.get(i, kind)
             out[i] = dict(id=i, name=n['name'].split('|')[0], branch=br, tree=b, tier=n['tier'], parent=own(b, n['parent']) if n['parent'] in by else ('kr_oborvanets' if n['name'] == 'Пастух' else None), hp=s['hp'], atk=s['atk'], **{'def': s['def']}, ini=s['ini'], agi=s['agi'], move=s['move'], range=s['range'], role=n['role'], hire=c[0], pay=c[1], wage=c[1], xp=(n['over'].get('bal') or [0] * 5)[4] or V.NEED.get(n['tier'], 0), tag=n.get('tag') or 0, note=n.get('note') or '', look=(sprites.get(i) or {}).get('look', ''), kind=kind, cav=int(n['role'].startswith('cav')), ab=ab, snd=[w or '', sn.get('body', 'human'), sn.get('skill', [])])
     assert not bad, bad
+    from balance import XP_IN
+    for u in out.values():
+        if u['name'] in XP_IN: u['xin'] = XP_IN[u['name']]
     heroes(out)
     for i, t in HEROES.items():                                  # hero_mag_1…4 — уровни из старых сохранений (до 1.9.9)
         for lv in range(1, 5):

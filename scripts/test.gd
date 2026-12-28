@@ -20,6 +20,11 @@ func run(a: Array) -> void:
 		add_child(th)
 		await th.run(a)
 		clean()
+	elif a[0] == "--press":  # каждая способность пальцем: scripts/test_press.gd
+		var tp = load("res://scripts/test_press.gd").new()
+		tp.main = main
+		add_child(tp)
+		tp.run(a)
 	elif a[0] == "--rules":  # ум и связки врагов: scripts/test_rules.gd
 		var t = load("res://scripts/test_rules.gd").new()
 		t.main = main
@@ -2407,12 +2412,14 @@ func power_checks() -> void:
 	ok("можно поменяться с соседом", b.trade_no(e, q, b.route(e)) == "")
 	await b.swap_with(e, q)
 	ok("поменялись: шаг потратили оба", e.c == Vector2i(8, 4) and q.c == Vector2i(6, 4) and e.mv == mv - 1 and q.owe == 1)
-	ok("второй раз за круг нельзя: " + b.trade_no(e, q, b.route(e)), b.trade_no(e, q, b.route(e)) != "")
+	ok("можно и второй раз, пока есть шаги", b.trade_no(e, q, b.route(e)) == "" and e.mv > 0)
 	b.upkeep(q)
 	ok("у второго в его ход шагов меньше", q.mv == b.moves(q) - 1 and q.owe == 0)
 	b.round_ = 2
 	q.done = true
-	ok("с тем, кто ходил, нельзя", b.trade_no(e, q, b.route(e)) == "уже ходил")
+	b.upkeep(e)
+	await b.swap_with(e, q)
+	ok("можно и с тем, кто уже ходил: он отдаст шаг в следующий ход", e.c == Vector2i(6, 4) and q.c == Vector2i(8, 4) and q.owe == 1)
 	b.free()
 
 ## стрелка над бойцом: нажатие ведёт в прокачку, после возврата он выбран
@@ -2837,7 +2844,7 @@ func shot_crit() -> void:
 	for k in u[3].split(","):
 		var id: String = k.get_slice(":", 0)
 		var no := int(k.get_slice(":", 1)) if ":" in k else 0
-		main.battle([S.man(id)], ["skelet", "skelet", "skelet"], {field = "meadow", seed = 5, title = "Бой"}, func(_a, _b): pass)
+		main.battle([S.man(id)], ["skelet", "skelet", "skelet"], {field = u[5] if u.size() > 5 else "meadow", seed = 5, title = "Бой"}, func(_a, _b): pass)
 		await get_tree().create_timer(0.2).timeout
 		var bt = main.bt
 		bt.ended = true
@@ -2872,8 +2879,8 @@ func shot_crit() -> void:
 			m.born = -9999
 		bt.auto = false
 		bt.speed = 0.5
-		bt.crit_all = OS.get_cmdline_user_args().size() < 5 or OS.get_cmdline_user_args()[4] != "kick"  # пятым словом kick — второй обычный удар
-		bt.kick_all = not bt.crit_all
+		bt.crit_all = u.size() < 5 or not u[4] in ["kick", "hit"]  # пятым словом hit — обычный удар, kick — второй обычный, шестым — поле
+		bt.kick_all = u.size() > 4 and u[4] == "kick"
 		await get_tree().create_timer(0.3).timeout
 		bt.perform(e, A, q[0], e.c if no and bt.on_self(A) else q[0].c)
 		var l: Array = []
@@ -3346,7 +3353,7 @@ func tap_checks() -> void:
 	ok("нажал на своего: поменялись местами, ход цел", b.cur == e and e.act == 1 and e.c == Vector2i(8, 8) and mine[0].c == Vector2i(6, 8) and e.mv == b.moves(e) - 1 and mine[0].owe == 1)
 	await ui_click(body.call(mine[0]))
 	await frames(8)
-	ok("второй раз за круг: подсказка «%s»" % main.hint_.get("s", ""), e.c == Vector2i(8, 8) and main.hint_.get("q") == mine[0])
+	ok("второй раз: снова поменялись, подсказка «%s»" % main.hint_.get("s", ""), e.c == Vector2i(6, 8) and mine[0].c == Vector2i(8, 8))
 	e.mv = b.moves(e)
 	mine[0].owe = 0
 	lay_out.call()

@@ -34,14 +34,14 @@ static func word(k: float) -> String:
 func eye() -> float:
 	return 170.0 if S.night() else 260.0
 ## что сделает отряд, когда увидит героя
-func want(l: Array, bar := HUNT) -> String:
+func want(l: Array, bar := HUNT, h: Array = []) -> String:
 	var mine: float = S.power(S.alive())
 	if mine <= 0:
 		return ""
-	var k: float = S.power(l) / mine
+	var k: float = S.power(l, h) / mine
 	return "hunt" if k >= bar else "flee" if k < FLEE else ""
 func will(e: Dictionary) -> String:
-	var m := want(e.army, 1.12 if e.has("k") else HUNT)  # злодей нападает, как только он сильнее
+	var m := want(e.army, 1.12 if e.has("k") else HUNT, S.hurt(e))  # злодей нападает, как только он сильнее
 	if m == "flee" and (e.has("k") and (e.get("boss") or walls(e)) or beast(e.army)):
 		return ""  # главный злодей, хозяин замка и звери у логова не бегают
 	return m
@@ -95,6 +95,8 @@ func _leave() -> void:
 		if e.mode == "" or e.mode == "hunt" and (safe() or S.time() < S.g.calm or not may(e, h)):
 			continue
 		e.since = S.time()
+		if S.hurt(S.g.places[i]).size():
+			e.hurt = S.g.places[i].hurt
 		S.g.places[i].guard = []
 		S.g.packs.append(e)
 		paths.erase(key(e))  # тут могла жить другая шайка со своей дорогой
@@ -115,6 +117,8 @@ func calm(e: Dictionary, rest: float) -> void:
 	e.rest = S.time() + rest
 	paths.erase(key(e))
 func think(e: Dictionary) -> void:
+	if e.get("siege"):  # осаждает замок: ему не до погони
+		return
 	var p: Vector2 = S.foe_pos(e)
 	var h: Vector2 = S.hero_pos()
 	var d := p.distance_to(h)
@@ -261,6 +265,9 @@ func _home(e: Dictionary, q: Vector2) -> void:
 	if e.has("home"):
 		S.g.packs.erase(e)
 		S.g.places[to].guard = e.army
+		if e.get("hurt", []).size():
+			S.g.places[to].hurt = e.hurt
+			S.g.places[to].was = e.army.duplicate()
 	elif S.g.foes.any(func(v): return not is_same(v, e) and v.alive and (v.node == to or v.next == to)):
 		return  # пока шёл, место занял другой злодей
 	else:

@@ -91,7 +91,10 @@ static func go(b: Battle, e: Battle.F, q: Battle.F, T: float) -> void:
 	var P: Dictionary = all()[key(e.id)]
 	var taped: bool = P.k.size() > 0 and P.k[0][0] == "rec"  # всё, что видно, уже записано
 	if taped:
-		Hero.play(b, "crit:" + key(e.id), e, b.xy(q.c) - b.xy(e.c), T)
+		if key(e.id) == "hero_mag_prostranstvo":  # какие клетки рядом свободны и из чего они, запись не знает
+			Storm.three(b, e, q, T)
+		else:
+			Hero.play(b, "crit:" + key(e.id), e, b.xy(q.c) - b.xy(e.c), T)
 		if key(e.id) == "hero_mag_okean" and not b.fast:  # столб воды не записать картинками: он живой
 			after(b, T, func(): Sea.geyser(b, b.xy(q.c) + Vector2(0, 4), 1080, 92))
 		var own: bool = P.k.any(func(z): return z[0] == "fling")

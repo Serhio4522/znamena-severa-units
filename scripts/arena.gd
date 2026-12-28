@@ -58,11 +58,17 @@ func battle(mine: Array, foes: Array, o: Dictionary, end: Callable) -> void:
 	on_end = end
 	btitle = o.get("title", "Битва")
 	can_flee = o.get("flee", true)
-	bt.ground_plan = Field.plan(o.get("field", "forest"), o.get("seed", 0), mine.size(), foes.size(), o.get("tiny", false), o.get("size", []))
+	bt.ground_plan = Field.plan(o.get("field", "forest"), o.get("seed", 0), mine.size(), foes.size() + o.get("wing", []).size(), o.get("tiny", false), o.get("size", []))
 	bt.ground_plan.house = o.get("house", "")
 	move_child(bt, fld.get_index() + 1)
+	bt.wing = o.get("wing", [])
+	bt.wing_tint = o.get("wing_tint", Color.WHITE)
+	bt.wolves = o.get("wolves", 0)
 	bt.setup(mine, foes, 0, o.get("tint", Color.WHITE))
 	S.Lair.crown(bt, o.get("lord", ""))  # хозяин логова крепче обычного
+	bt.enlist(foes, o.get("hurt", []), bt.wing.size() > 0)
+	bt.enlist(bt.wing, o.get("wing_hurt", []))
+	Storm.sky(bt)
 	if not can_flee:
 		bt.exits = []
 	bt.speed = S.opt.speed
@@ -401,12 +407,11 @@ func battle_tap(p: Vector2) -> void:
 			return
 	var to: Variant = aimed(p)
 	if to is Vector2i:
-		if sel_A.size():
-			say("%s: выберите цель" % sel_A.n)
-		elif bt.way.has(to) and not bt.way[to].busy:
+		sel_A = {}  # нажал на землю: передумал применять и просто идёт
+		if bt.way.has(to) and not bt.way[to].busy:
 			bt.chosen.emit({t = "move", c = to})
 		elif to.x >= 0:
-			say(ground_name(to) if ground_name(to) else "Так далеко не дойти")
+			say(why_far(e, to))
 		return
 	var q: Battle.F = to
 	if sel_A.size():
@@ -417,8 +422,11 @@ func battle_tap(p: Vector2) -> void:
 				else:
 					use(o)
 				return
-		hint(q, "Это не цель для «%s»" % sel_A.n if bt.foe(q, e) == sel_A.has("ally") else "Не достать: подойдите ближе")
-		return
+		var was := sel_A
+		sel_A = {}  # не достал — способность снята, и следующий тап снова обычный ход или удар
+		if q != e and was.get("aim", "") != "self" and bt.foe(q, e) != was.has("ally"):
+			hint(q, "«%s» отсюда не достаёт" % was.n)
+			return
 	if not bt.foe(q, e):
 		var no: String = "" if q == e else bt.trade_no(e, q, bt.way)
 		if q != e and no == "":  # на своего: меняются местами
@@ -562,7 +570,7 @@ func _card(q: Dictionary, x: float, m: float, y: float, o := 0.0) -> void:
 	var s = roundf(lerpf(50, CARD, clampf(absf(x - m) / 40, 0, 1)))
 	var r = Rect2(roundf(x - s / 2), roundf(y - s / 2), s, s)
 	var e: Battle.F = q.e
-	var team: Color = Color("3f8fe0") if e.ally else Color("d8412f")
+	var team: Color = Color("3f8fe0") if e.ally else Color("9a62ff") if e.third else Color("d8412f")
 	var now: bool = q.i == 0
 	if now:
 		var u := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.005)
@@ -571,7 +579,7 @@ func _card(q: Dictionary, x: float, m: float, y: float, o := 0.0) -> void:
 		ui.draw_rect(r.grow(2), D.GOLD)
 	else:
 		ui.draw_rect(r.grow(1), D.INK)
-	D.nine(ui, "slot_2" if e.ally else "slot_red", r)
+	D.nine(ui, "slot_2" if e.ally else "slot_3" if e.third else "slot_red", r)
 	if bt.unseen(e):
 		T(x, y - 8, "?", D.GOLD, 2, 1)
 	else:
@@ -598,6 +606,19 @@ func ground_name(c: Vector2i) -> String:
 	if bt.high.has(c):
 		return "Высота: стрелкам дальность +1, остальным удар сильнее"
 	return ""
+## почему на эту клетку сейчас не встать
+func why_far(e: Battle.F, c: Vector2i) -> String:
+	if bt.stones.has(c) or bt.pools.has(c) and bt.pit() != "bog":
+		return ground_name(c)
+	if not bt.inside(c):
+		return "Здесь поле кончается"
+	if bt.way.has(c):
+		return "Клетка занята"
+	if e.mv <= 0:
+		return "Шаги кончились"
+	if bt.WAYS.any(func(d): return bt.way.has(c + d) and bt.way[c + d].n < e.mv and bt.way[c + d].n and bt.zoned(e, c + d)):
+		return "Враг рядом: мимо него за один ход не пройти"
+	return "Так далеко не дойти"
 ## увести бойца с поля: первое нажатие спрашивает, второе уводит
 func step_out(e: Battle.F) -> void:
 	var c: Vector2i = bt.way_out(e, bt.way)
@@ -765,13 +786,13 @@ func markers() -> void:
 		var a: Vector2 = z[1].normalized()
 		a = Vector2(signf(a.x), 0) if z[2] else Vector2(0, signf(a.y))
 		var b := a.orthogonal()
-		for w in [[7.0, D.INK], [5.0, D.GOLD if on else Color("d8412f") if q and not q.ally else Color("c9bfd2")]]:
+		for w in [[7.0, D.INK], [5.0, D.GOLD if on else Color("9a62ff") if q and q.third and not q.ally else Color("d8412f") if q and not q.ally else Color("c9bfd2")]]:
 			ui.draw_colored_polygon(PackedVector2Array([r.get_center() + a * (10 + w[0]), r.get_center() + a * 9 + b * (w[0] + 1), r.get_center() + a * 9 - b * (w[0] + 1)]), w[1])
 		ui.draw_rect(r.grow(1), D.INK)
 		if on:
 			ui.draw_rect(r.grow(1), D.GOLD, false, 1)
 		if q:
-			D.nine(ui, "slot_2" if q.ally else "slot_red", r)
+			D.nine(ui, "slot_2" if q.ally else "slot_3" if q.third else "slot_red", r)
 			D.pic(ui, q.id, r.grow(-2), q.tint, not q.ally)
 		else:
 			D.nine(ui, "slot_1" if on else "slot_0", r)
@@ -884,7 +905,7 @@ func battle_paint() -> void:
 	if bt.waiting and e.ally:
 		btn(Rect2(W - 108, y + 38, 34, 34), "", skip_ask, "stone", "glass")
 	var here = "В укрытии: броня +3, стрелы слабее" if bt.cover.has(e.c) else "На высоте: стреляет на клетку дальше" if bt.high.has(e.c) and e.u.range > 1 else "На высоте: удар вниз сильнее" if bt.high.has(e.c) else ""
-	var tip = bt.note if bt.clk - bt.note_t < 2600 else ("Ход врага" if not e.ally else here if here else sel_A.n + ": нажмите на цель" if sel_A.size() else ("Нажмите на клетку, врага или своего" if bt.own.size() else "Нажмите на клетку или на врага") if bt.waiting else here)
+	var tip = bt.note if bt.clk - bt.note_t < 2600 else ("Ход врага" if not e.ally else here if here else sel_A.n + ": нажмите на цель" if sel_A.size() else "Оранжевые клетки: там пики, напоретесь" if bt.sharp else ("Нажмите на клетку, врага или своего" if bt.own.size() else "Нажмите на клетку или на врага") if bt.waiting else here)
 	T(10, y + 65, tip if D.width(tip) < 196 else tip.left(38) + "…", D.GOLD if bt.clk - bt.note_t < 2600 else D.DIM)
 	if info:
 		fighter_info(info)

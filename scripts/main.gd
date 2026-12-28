@@ -448,19 +448,34 @@ func steer(d: Vector2, far: float) -> Vector2:
 	return b if S.ground.open(b) else a
 
 func foe_card(v: Dictionary) -> void:
-	var th = S.threat(v.army)
+	var th = S.threat(v.army, S.hurt(v))
 	modal = {title = S.title(v), ph = 134.0, paint = func(y): foe_paint(v, y, th), text = "", btns = [["Закрыть", func(): modal = {}, "stone"]]}
-	modal.btns.push_front(["Догнать" if v.mode == "flee" else "Идти навстречу", func(): modal = {}; follow_foe(v), "red", "move"])
+	if S.foe_pos(v).distance_to(S.hero_pos()) < BESIDE:
+		modal.btns.push_front(["Напасть", func(): modal = {}; meet(v), "red", "battle"])
+	else:
+		modal.btns.push_front(["Догнать" if v.mode == "flee" else "Идти навстречу", func(): modal = {}; follow_foe(v), "red", "move"])
 	if S.rich():
 		modal.btns.push_front(["В бой", func(): modal = {}; fight_foe(v), "red", "battle"])
+const BESIDE := 105.0  # враг так близко, что идти к нему уже не надо
+## отряд врага рядом с героем: на него можно напасть, даже если герой стоит в своём месте
+func near_foe() -> Dictionary:
+	var b := {}
+	var d := BESIDE
+	for v in S.enemies():
+		var q: float = S.foe_pos(v).distance_to(S.hero_pos())
+		if q < d and S.sees(S.foe_pos(v)):
+			d = q
+			b = v
+	return b
 ## идти за отрядом, пока он виден
 var prey := {}
 func follow_foe(v: Dictionary) -> void:
+	v.erase("escape_until")  # идём на него сами: перемирие после отступления кончилось
 	set_out(S.foe_pos(v), -1)
 	if S.trail.size():
 		prey = v
 func foe_paint(v: Dictionary, y: float, th: Array) -> void:
-	army_row(v.army, 36, y + 4, 8, S.FOES[v.k].tint if v.has("k") else Color.WHITE)
+	army_row(v.army, 36, y + 4, 8, S.FOES[v.k].tint if v.has("k") else Color.WHITE, S.hurt(v))
 	T(W / 2, y + 78, "Отряд: %d, %s, ход %s" % [v.army.size(), th[0], S.Chase.word(S.Chase.pace(v.army))], Color("a03a2c"), 1, 1, false)
 	T(W / 2, y + 91, {hunt = "Гонится за вами!", flee = "Убегает от вас"}.get(v.mode, plans(v)), Color("a03a2c") if v.mode == "hunt" else D.BROWN, 1, 1, false)
 	if v.has("k"):
@@ -468,13 +483,20 @@ func foe_paint(v: Dictionary, y: float, th: Array) -> void:
 ## что отряд сделает, если заметит героя
 func plans(v: Dictionary) -> String:
 	var m: String = S.chase.will(v)
-	return "Сильнее вас: заметит и погонится" if m == "hunt" else "Боится вас: заметит и убежит" if m == "flee" else "Сам не нападёт и не убежит"
-func army_row(l: Array, x: float, y: float, n: int, tint := Color.WHITE) -> void:
+	return "Осаждает замок" if v.get("siege") else "Сильнее вас: заметит и погонится" if m == "hunt" else "Боится вас: заметит и убежит" if m == "flee" else "Сам не нападёт и не убежит"
+func army_row(l: Array, x: float, y: float, n: int, tint := Color.WHITE, h: Array = [], frame := "slot_red") -> void:
 	for i in mini(l.size(), n):
 		var r = Rect2(x + i % 4 * 63, y + i / 4 * 36, 34, 34)
-		D.nine(ui, "slot_red", r)
+		D.nine(ui, frame, r)
 		D.pic(ui, l[i], r.grow(-3), tint if i == 0 else Color.WHITE)
+		wound(r, h, i)
 
+## раны врага после прошлого боя: полоска внизу ячейки
+func wound(r: Rect2, h: Array, i: int) -> void:
+	if i < h.size() and h[i] < 0.99:
+		var q := Rect2(r.position.x + 4, r.end.y - 7, r.size.x - 8, 4)
+		ui.draw_rect(q, D.INK)
+		ui.draw_rect(Rect2(q.position + Vector2(1, 1), Vector2(maxf(1, roundf((q.size.x - 2) * h[i])), 2)), Color("e0604e"))
 func walk_map(d: float) -> void:
 	if S.g.is_empty() or modal:
 		world.walking = false
@@ -594,12 +616,71 @@ func enter(i: int) -> void:
 
 func meet(v: Dictionary) -> void:
 	drop_way()
+	if v.get("siege") and S.besieger(v.node).size():
+		meet_siege(v)
+		return
 	Snd.ui("village_gate", 0.7)
-	var th = S.threat(v.army)
+	var th = S.threat(v.army, S.hurt(v))
 	modal = {title = S.title(v), close = false, ph = 118.0 if v.has("k") else 106.0, paint = func(y): foe_paint(v, y, th), text = "Вас догнали!" if v.mode == "hunt" else "Вы догнали беглецов!" if v.mode == "flee" else "Вражеский отряд рядом!" if S.foe_home(v) < 0 or S.map.nodes[v.node].kind == "cross" else "Он пришёл отнять ваше место!" if S.g.places[v.node].owner == 1 else "Он держит это место. Победите его, и второго боя не будет.", btns = [["В бой", func(): modal = {}; fight_foe(v), "red", "battle"], ["Отступить", func(): modal = {}; retreat(v), "stone", "back"]], foe = v}
 	if trapped(v):  # злодей сильнее и сам догнал: бой начнётся в любом случае
 		modal.btns.pop_back()
 		modal.text = "Он догнал вас! Уйти уже не выйдет."
+## под стенами замка застали злодея: бой на троих
+func meet_siege(v: Dictionary) -> void:
+	Snd.ui("village_gate", 0.7)
+	var p: Dictionary = S.g.places[v.node]
+	modal = {title = "Осада замка", close = false, ph = 62.0 + 36 * (ceili(minf(8, v.army.size()) / 4.0) + ceili(minf(8, p.guard.size()) / 4.0)), paint = func(y): siege_paint(v, p, y), text = "%s ломает стены, охрана ещё держится. Враги вам и те и другие, и между собой они тоже дерутся." % S.title(v), btns = [["В бой", func(): modal = {}; fight_siege(v), "red", "battle"], ["Отступить", func(): modal = {}; retreat(v), "stone", "back"]], foe = v}
+func siege_paint(v: Dictionary, p: Dictionary, y: float) -> void:
+	var a = S.threat(v.army, S.hurt(v))
+	var b = S.threat(p.guard, S.hurt(p))
+	T(W / 2, y + 2, "%s: %d, %s" % [S.title(v), v.army.size(), a[0]], Color("a03a2c"), 1, 1, false)
+	army_row(v.army, 36, y + 12, 8, S.FOES[v.k].tint, S.hurt(v))
+	y += 26 + 36 * ceili(minf(8, v.army.size()) / 4.0)
+	T(W / 2, y, "Охрана замка: %d, %s" % [p.guard.size(), b[0]], Color("6a3fb8"), 1, 1, false)
+	army_row(p.guard, 36, y + 10, 8, Color.WHITE, S.hurt(p), "slot_3")
+func fight_siege(v: Dictionary) -> void:
+	if S.alive().is_empty():
+		say("Некому драться", true)
+		return
+	var i: int = v.node
+	var p: Dictionary = S.g.places[i]
+	var o = opts_for(i)
+	o.field = "ssiege" if S.map.snowy(S.map.nodes[i].p) else "siege"
+	o.tiny = false
+	o.title = "Осада: " + S.map.nodes[i].name
+	o.hurt = S.hurt(p)
+	o.wing = v.army
+	o.wing_hurt = S.hurt(v)
+	o.wing_tint = S.FOES[v.k].tint
+	o.music = "boss_strength_of_the_titans"
+	S.rows()
+	battle(S.alive(), p.guard, o, func(w, b): siege_end(w, b, v, i))
+## тройной бой кончился. Победить надо обоих; если герой ушёл или пал, замок у того, кто остался сильнее
+func siege_end(win: bool, b: Battle, v: Dictionary, i: int) -> void:
+	var p: Dictionary = S.g.places[i]
+	var L = after(win, b, v.army + p.guard, true, true)
+	if win:
+		L.append("%s повержен" % S.title(v))
+		S.foe_falls(v)
+		clear_place(i, L)
+		S.hush(S.map.nodes[i].p, 120, 3)
+		if v.get("boss") and not S.g.won:
+			S.g.won = true
+			L.append("Север свободен! Поход выигран. Можно гулять дальше")
+		result(win, b, L, [["Войти", func(): back_to_map(); enter(i), "green", "yes"]])
+		return
+	S.maim(v, everyone(b))
+	S.maim(p, everyone(b), true)
+	if S.power(v.army, S.hurt(v)) >= S.power(p.guard, S.hurt(p)):
+		S.take(v)
+		L.append("%s взял замок" % S.title(v))
+	else:
+		S.driven(v)
+		L.append("Охрана замка отбилась")
+	L.append("Раненые враги останутся ранеными")
+	lose(b, L)
+	S.chase.calm(v, 3.0)
+	result(win, b, L, [["На карту", func(): back_to_map(); retreat(v) if ran(b) else null, "wood", "map"]])
 ## от злодея, который сам догнал героя, не отступают ни на карте, ни в бою
 func trapped(v: Dictionary) -> bool:
 	return v.has("k") and v.mode == "hunt"
@@ -611,12 +692,13 @@ func meet_guard(i: int) -> void:
 	guard_ask(i, S.map.nodes[i].name, "Вас заметили! Охрана выходит навстречу.")
 func guard_ask(i: int, title: String, text: String) -> void:
 	var a: Array = S.g.places[i].guard
-	var th = S.threat(a)
+	var h: Array = S.hurt(S.g.places[i])
+	var th = S.threat(a, h)
 	drop_way()
 	Snd.ui("village_gate", 0.7)
-	modal = {title = title, close = false, ph = 100.0, paint = func(y): band_paint(a, y, th), text = text, btns = [["В бой", func(): modal = {}; fight_place(i, true), "red", "battle"], ["Отступить", func(): modal = {}; back_off(i), "stone", "back"]], at = i}
-func band_paint(a: Array, y: float, th: Array) -> void:
-	army_row(a, 36, y + 4, 8)
+	modal = {title = title, close = false, ph = 100.0, paint = func(y): band_paint(a, y, th, h), text = text, btns = [["В бой", func(): modal = {}; fight_place(i, true), "red", "battle"], ["Отступить", func(): modal = {}; back_off(i), "stone", "back"]], at = i}
+func band_paint(a: Array, y: float, th: Array, h: Array = []) -> void:
+	army_row(a, 36, y + 4, 8, Color.WHITE, h)
 	T(W / 2, y + 80, "Врагов: %d, %s" % [a.size(), th[0]], Color("a03a2c"), 1, 1, false)
 func retreat(v: Dictionary) -> void:
 	var at: int = S.foe_home(v)
@@ -713,7 +795,14 @@ func s_map() -> void:
 		if g.day <= 2 and by_place() == S.map.start:
 			label(W / 2, y - 78, "Наймите бойцов в деревне.", D.CREAM, 6)
 			label(W / 2, y - 63, "Почти все места вокруг держит враг.", D.GOLD, 6)
-		btn(Rect2(60, y - 46, 200, 40), "Войти", map_act, "green", "yes", true, true)
+		var foe_ := near_foe()
+		if foe_.size():
+			btn(Rect2(8, y - 46, 150, 40), "Напасть", func(): meet(foe_), "red", "battle", true, true)
+			btn(Rect2(162, y - 46, 150, 40), "Войти", map_act, "green", "yes", true, true)
+		else:
+			btn(Rect2(60, y - 46, 200, 40), "Войти", map_act, "green", "yes", true, true)
+	elif not world.walking and near_foe().size():
+		btn(Rect2(60, y - 46, 200, 40), "Напасть", func(): meet(near_foe()), "red", "battle", true, true)
 	elif not pc and g.day <= 3 and not world.walking:
 		label(W / 2, y - 33, "Коснитесь места или открытой земли.", D.CREAM, 6)
 		label(W / 2, y - 18, "Два пальца: приблизить карту.", D.CREAM, 6)
@@ -752,7 +841,7 @@ func place_card(i: int, y: float) -> void:
 		if L:
 			T(206, y + 26, "Дней пути: %.1f" % (L / 1500.0), Color("8a5a3c"), 1, 0, false)
 	elif hostile(i) and S.sees(n.p):
-		var th = S.threat(pl.guard)
+		var th = S.threat(pl.guard, S.hurt(pl))
 		T(206, y + 14, "Охрана: %d" % pl.guard.size(), Color("a03a2c"), 1, 0, false)
 		T(206, y + 26, th[0], Color("a03a2c"), 1, 0, false)
 	elif L:
@@ -844,12 +933,14 @@ func s_place() -> void:
 	var lost: bool = foe and pl.owner > 1 and pl.get("lost", false)
 	y = P(16, y, 288, "%s отнял у вас это место. Выбейте его людей, и оно снова ваше." % S.FOES[pl.owner - 2].name if lost else S.map.about(place, pl.done), D.RED if lost else D.CREAM, 1) + 5
 	if foe:
-		var th = S.threat(pl.guard)
+		var th = S.threat(pl.guard, S.hurt(pl))
+		var h_: Array = S.hurt(pl)
 		panel(Rect2(8, y, 304, 96))
 		B(W / 2, y + 8, "Охрана: " + th[0], th[1], 1)
 		var m = mini(pl.guard.size(), 7)
 		for i in m:
 			D.slot(ui, pl.guard[i], Rect2(W / 2 - m * 20 + i * 40, y + 25, 38, 38), Color.WHITE, "slot_red")
+			wound(Rect2(W / 2 - m * 20 + i * 40, y + 25, 38, 38), h_, i)
 		T(W / 2, y + 71, "Ваш отряд: %d бойцов" % S.alive().size(), D.CREAM, 1, 1)
 		y += 102
 		main_fn = func(): fight_place(place)
@@ -1517,7 +1608,7 @@ func s_goals() -> void:
 		T(68, y + 10, F0.name + ("" if not v.alive or D.units[v.army[0]].tier == 0 else ": " + D.units[v.army[0]].name), D.GOLD if v.alive else D.DIM)
 		T(68, y + 23, "Держит главный замок. Одолеть его: победа" if v.get("boss") else "Ходит по Северу, захватывает замки", D.CREAM if v.alive else D.DIM)
 		var visible: bool = v.alive and S.sees(S.foe_pos(v))
-		T(68, y + 36, "Повержен" if not v.alive else "Не разведан" if not visible else "Отряд: %d, %s" % [v.army.size(), S.threat(v.army)[0]], D.GREEN if not v.alive else D.DIM if not visible else S.threat(v.army)[1])
+		T(68, y + 36, "Повержен" if not v.alive else "Не разведан" if not visible else "Отряд: %d, %s" % [v.army.size(), S.threat(v.army, S.hurt(v))[0]], D.GREEN if not v.alive else D.DIM if not visible else S.threat(v.army, S.hurt(v))[1])
 		if not v.alive:
 			D.ico(ui, "yes", 290, y + 28)
 		else:
@@ -1709,18 +1800,33 @@ func fight_place(i: int, road := false) -> void:
 	if S.alive().is_empty():
 		say("Некому драться", true)
 		return
+	var v: Dictionary = S.besieger(i)
+	if v.size():
+		fight_siege(v)
+		return
 	var g: Array = S.g.places[i].guard
 	var o = opts_for(i, road and S.map.nodes[i].kind != "cross" and not S.lord(i))
+	o.hurt = S.hurt(S.g.places[i])
 	if S.lord(i):
 		o.lord = S.lord(i)
 		o.music = "boss_strength_of_the_titans"
 	S.rows()
+	o.wolves = pack_near(o.field, g)
 	battle(S.alive(), g, o, func(w, b): place_end(w, b, i))
+## ночью в лесу и на лугу на шум боя изредка сбегаются волки: примерно каждый десятый бой
+func pack_near(field: String, foes: Array) -> int:
+	if not S.night() or not field in ["forest", "autumn", "meadow", "glade"] or S.chase.beast(foes) or randf() >= 0.1:
+		return 0
+	return clampi(1 + S.alive().size() / 2, 2, 4)
 func fight_foe(v: Dictionary, _from := -1) -> void:
+	if v.get("siege") and S.besieger(v.node).size():
+		fight_siege(v)
+		return
 	if S.alive().is_empty():
 		say("Некому драться", true)
 		return
 	var o = opts_for(S.g.node, S.out())
+	o.hurt = S.hurt(v)
 	if S.out():
 		o.title = "Бой в поле" if not S.ground.road(S.hero_pos()) else "Бой на дороге"
 	if v.has("k"):
@@ -1728,6 +1834,7 @@ func fight_foe(v: Dictionary, _from := -1) -> void:
 		o.flee = not trapped(v)
 		o.music = "boss_strength_of_the_titans"
 	S.rows()
+	o.wolves = pack_near(o.field, v.army)
 	battle(S.alive(), v.army, o, func(w, b): foe_end(w, b, v))
 
 ## все, кто был в бою: и живые, и павшие, и ушедшие с поля
@@ -1854,6 +1961,12 @@ func clear_place(i: int, L: Array) -> void:
 		S.own_look(i)
 		Snd.ui("castle_captured", 0.9)
 		L.append("Место теперь ваше")
+## бой не выигран, но зря не прошёл: павшие враги не вернутся, раненые останутся ранеными
+func beaten(e: Dictionary, b: Battle, L: Array) -> void:
+	var n: int = S.maim(e, everyone(b))
+	var k := roundi(S.worn(e) * 100)
+	if n or k < 95:
+		L.append("Враги потеряли бойцов: %d, у остальных здоровья %d%%" % [n, k] if n else "Враги ранены: здоровья осталось %d%%" % k)
 func place_end(win: bool, b: Battle, i: int) -> void:
 	var boss: String = S.lord(i)
 	var L = after(win, b, S.g.places[i].guard, S.map.nodes[i].kind != "cross", boss != "")
@@ -1868,6 +1981,7 @@ func place_end(win: bool, b: Battle, i: int) -> void:
 	elif win:
 		result(win, b, L, [["Войти", func(): back_to_map(); enter(i), "green", "yes"]])
 	else:
+		beaten(S.g.places[i], b, L)
 		lose(b, L)
 		result(win, b, L, [["На карту", func(): back_to_map(); back_off(i) if ran(b) else null, "wood", "map"]])
 func foe_end(win: bool, b: Battle, v: Dictionary) -> void:
@@ -1883,6 +1997,7 @@ func foe_end(win: bool, b: Battle, v: Dictionary) -> void:
 		if at >= 0:
 			clear_place(at, L)
 	else:
+		beaten(v, b, L)
 		lose(b, L)
 		if v.has("k"):
 			S.chase.calm(v, 3.0)  # победил и доволен: три дня за героем не гоняется

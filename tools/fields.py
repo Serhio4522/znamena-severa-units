@@ -490,7 +490,8 @@ def props():
     P['leafl'] = leaf_(0); P['leafr'] = leaf_(1)
     P['torch'] = torch(); P['wheat0'] = wheat(1); P['wheat1'] = wheat(2)
     for i in range(2): P[f'rockwall{i}'] = rockwall(pal('23222c 34343e 484850 5e5e64 777678 929088 b0ac9c'), 170 + i); P[f'srockwall{i}'] = rockwall(pal('2a3442 3e4a58 54626e 6e7c86 8c9aa0 b0bcc0'), 172 + i, SNOWS); P[f'brockwall{i}'] = rockwall(pal('0e0a14 181220 261c28 362a34 4a3a42 64504e'), 174 + i); P[f'crockwall{i}'] = rockwall(DARKS, 176 + i)
-    relief.add(P, fl); palace.add(P); bridge.add(P); bones.add(P); import lairs; lairs.add(P); L = {}
+    relief.add(P, fl); palace.add(P); bridge.add(P); bones.add(P); import lairs; lairs.add(P); import siege; siege.add(P, STONE, SNOWS, WOODS); L = {}
+    s = np.array(Image.open(Path(__file__).resolve().parent / 'statue.png').convert('RGBA')); P['statue'] = s, 30, 72      # статуя сохранена как есть: её рыцарь в играх уже другой
     for k, (a, cx, cy) in P.items():
         a = np.clip(a, 0, 255).astype(np.uint8); ys, xs = np.nonzero(a[..., 3] > 8); y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1; L[k] = (a[y0:y1, x0:x1], int(cx - x0), int(cy - y0))
     W = 1024; x = y = h = 0; J = {}

@@ -42,7 +42,7 @@ static func draw(m) -> void:
 ## почему бойца ещё нельзя повысить до k, пусто — можно
 static func _why(f: Dictionary, k: String) -> String:
 	var no: String = S.allowed(k)
-	return no if no else "" if S.ready_up(f) else "Нужно опыта: %d из %d" % [f.xp, S.need(f.id)]
+	return no if no else "" if S.g.creative or f.xp >= S.need_to(f.id, k) else "Нужно опыта: %d из %d" % [f.xp, S.need_to(f.id, k)]
 
 ## строка над нижней панелью: что будет от следующего нажатия
 static func _hint(m, f: Dictionary, u: Dictionary, y: float) -> void:
@@ -267,7 +267,7 @@ static func _price(m, u: Dictionary, v: Dictionary, r: Rect2, pay: bool, no: Str
 	var x := r.position.x + 7
 	var y := r.position.y + 8
 	var wide := r.size.x > 120
-	var l := [["xp", ("Нужно опыта: %d" if wide else "%d опыта") % S.need(u.id)]]
+	var l := [["xp", ("Нужно опыта: %d" if wide else "%d опыта") % S.need_to(u.id, v.id)]]
 	if pay and u.tree == "merchant":
 		l.append(["gold", ("Приносит: +%d → +%d в день" if r.size.x > 200 else "+%d → +%d в день") % [S.PURSE[clampi(u.tier, 0, 4)], S.PURSE[clampi(v.tier, 0, 4)]]])
 	elif pay:

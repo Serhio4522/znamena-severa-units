@@ -7,7 +7,8 @@ for p in sorted(D.glob('rec_[0-9]*.png')): R.update(json.loads(p.read_text(encod
 S = json.loads((D / 'rec_names.png').read_text(encoding='utf8')); HW, HR = 62, 54
 ALLY = {'oath', 'rescue', 'mend', 'skin', 'gift', 'fort'}; LINE = {'arrowline', 'sunray', 'firebird', 'spikes'}
 GO = dict(whirl=(62, 0), blink=(186, 108), wall=(124, 0), banner=(62, 0), golem=(62, 0), raiseally=(124, 0), ghost=(124, 0), stepback=(-124, 0), falcon=(62, 0), thorns=(62, 0), steady=(124, 0), traceless=(124, 0), skirm=(124, 0)); GO['raise'] = (124, 0)
-DROP = {'wave', 'steady', 'prey_', 'skirm', 'traceless', 'gates', 'charge', 'watch', 'eagle', 'carry', 'wolves', 'leech', 'coldblade', 'verdict', 'smite', 'glory', 'payback', 'souls', 'command', 'bonemail', 'tide'}
+OLD = ('Каменная кожа|', 'Каменные шипы|', 'Каменный голем|', 'Каменный исполин|')  # способности, которых больше нет
+DROP = {'tear', 'wave', 'steady', 'prey_', 'skirm', 'traceless', 'gates', 'charge', 'watch', 'eagle', 'carry', 'wolves', 'leech', 'coldblade', 'verdict', 'smite', 'glory', 'payback', 'souls', 'command', 'bonemail', 'tide'}
 
 
 def walk(f):
@@ -31,7 +32,7 @@ PR = {**json.loads((GAME / 'data' / 'fx.json').read_text(encoding='utf8')), **js
 out = bytearray(); idx = {}; lost = set(); drop = 0
 for key, r in R.items():
     pw = r['pw']
-    if pw in DROP: continue
+    if pw in DROP or key.startswith(OLD): continue
     side = key.startswith(('Клятва щита', 'Возложение рук'))  # их союзник стоял справа вплотную
     G = (62, 0) if side else (-124, 0) if pw in ALLY else GO.get(pw) or tuple(r['G']); g2 = G[0] ** 2 + G[1] ** 2; far = g2 > 500 ** 2; E = []
     for e in r['e']:

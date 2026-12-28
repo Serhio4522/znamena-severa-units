@@ -346,6 +346,15 @@ static func hits(b: Battle, e: Battle.F, A: Dictionary, p: Vector2i, q: Battle.F
 		"soulburst":
 			for z in near.call(t, int(R.area)):
 				l.append([z, x * e.souls, {pierce = 1}, 620.0])
+		"strike":
+			l.append([q, x * (1.3 if b.sum(q, "wet") else 1.0), o, 0.0])
+		"cloud":
+			for z in near.call(t, int(R.area)):
+				l.append([z, x, o, 560.0 + l.size() * 170])
+		"tempest":
+			var all: Array = near.call(p, 99)
+			for z in all:
+				l.append([z, x, o, 760.0 + l.size() * minf(170, 900.0 / all.size())])
 		"blow":
 			l.append([q, x, o, 0.0])
 		"sweep":
@@ -471,6 +480,11 @@ static func go(b: Battle, e: Battle.F, A: Dictionary, q: Battle.F, t: Vector2i, 
 				break
 	elif pw == "chains":
 		pass
+	elif pw == "tear":
+		Storm.tear(b, e, t, T, {big = 1, huge = 1, up = 96.0, ms = 480.0} if R.has("big") else {big = 1})
+		b.noise("stone_hit*.8@.7+rolling*.7@.8+dark_magic*.4")
+	elif pw in ["strike", "cloud", "tempest"]:
+		Storm.cast(b, e, R, t, l, T)
 	elif not pw in ["carry", "eagle", "gates", "charge"]:
 		play(b, key, e, b.xy(aim) - b.xy(e.c) if aim.x >= 0 and aim != e.c else Vector2.ZERO, T)
 	if an != "skill" and A.aim == "blow" and b.dist(e.c, t) == 1:
@@ -542,6 +556,12 @@ static func go(b: Battle, e: Battle.F, A: Dictionary, q: Battle.F, t: Vector2i, 
 				b.add_st(w, R.st, e)
 		"winter":
 			zone(b, e, {kind = "winter", c = t, r = 3, n = R.n, x = R.x, st = R.st})
+		"cloud":
+			zone(b, e, {kind = "cloud", c = t, r = 1, n = R.n, dmg = R.dmg})
+		"tempest":
+			zone(b, e, {kind = "cloud", c = e.c, r = 99, n = R.n, dmg = R.dmg})
+		"tear":
+			b.noise("miss_whoosh@.7")
 		"moonweb":
 			await b.wait(320)
 			zone(b, e, {kind = "web", c = t, r = 1, n = R.n, st = R.st, hl = R.hl})
@@ -723,6 +743,8 @@ static func go(b: Battle, e: Battle.F, A: Dictionary, q: Battle.F, t: Vector2i, 
 			wall(b, c, "boulder", int(R.stay))
 	if pw == "mountain" and not q.dead:
 		b.add_st(q, [["stun", 1, {stun = 1}]], e)
+	if pw == "tempest":
+		Storm.pourdown(b)
 	if pw == "soulburst":
 		e.atk_up = maxf(0, e.atk_up - 0.05 * e.souls)
 		e.souls = 0
@@ -756,9 +778,12 @@ static func strike(b: Battle, e: Battle.F, A: Dictionary, z: Array, t: Vector2i)
 		q.h.brittle = e
 	var n: int = maxi(0, b.hit_on(e, q, {x = z[1], area = 1}.merged(z[2])))
 	var n_: String = "pal_hit_steel" if R.get("look", "") == "steel" else {fire = "arc_hit_fire", ice = "arc_hit_ice", moon = "arc_hit_moon", boom = "arc_hit_fire"}.get(R.get("look", ""), SPARK.get(R.pw, "pal_hit_red"))
-	if b.fxd.has(n_):
+	if R.pw in ["strike", "cloud", "tempest"]:
+		Storm.hit(b, R, q, b.xy(was))
+	elif b.fxd.has(n_):
 		prop(b, n_, b.xy(was) - Vector2(0, 26), {k = 0.8})
-	b.noise("ice_hit*.5" if R.has("freeze") or R.pw == "icebolt" else "flesh_hit*.4", 0.7)
+	if not R.pw in ["strike", "cloud", "tempest"]:
+		b.noise("ice_hit*.5" if R.has("freeze") or R.pw == "icebolt" else "flesh_hit*.4", 0.7)
 	if R.has("leechup"):
 		b.heal(e, n * R.leechup)
 	if R.pw == "whirl" and R.has("hl"):
@@ -773,7 +798,8 @@ static func strike(b: Battle, e: Battle.F, A: Dictionary, z: Array, t: Vector2i)
 	if R.has("freeze"):
 		q.h.icy = b.clk + 1500
 	var v := (b.xy(was) - b.xy(e.c)).normalized()
-	q.fling = {k = "hop" if R.pw in ["spikes", "earthquake"] else "nudge", t = b.clk, ms = 340.0, v = -v}
+	if not R.pw in ["strike", "cloud", "tempest"]:
+		q.fling = {k = "hop" if R.pw in ["spikes", "earthquake"] else "nudge", t = b.clk, ms = 340.0, v = -v}
 	if R.pw == "icebolt":
 		b.add_st(q, [["frost", 1, {stun = 1}]] if wet else R.st, e)
 	elif R.pw == "earthquake":
@@ -802,7 +828,6 @@ static func lift(b: Battle, q: Battle.F, c: Vector2i, h: float, ms: float) -> vo
 	q.mms = ms * 0.45
 # ================================================================ вода и демоны
 const LASH := {hero_mag_prilivy = 0.85, hero_mag_okean = 1.3}  # чья обычная атака — водяной хлыст
-const RIFT := {hero_mag_zemletryaseniya = 1}  # бьёт молотом по земле, до врага бежит трещина
 const HELL := {hero_mag_sosud_demona = "hero_mag_voploshchenie", hero_mag_voploshchenie = "hero_mag_istinnyy"}  # кем становятся
 
 ## вода ли тут: река, болото или разлив (лава не в счёт)
@@ -996,38 +1021,6 @@ static func billow(b: Battle, e: Battle.F, t: Vector2i, R: Dictionary, T: float)
 	Sea.wave(b, o - n * BACK[big], n, tide_len(b, e, t, R), {hold = up / 1000.0, go = 1.5} if big else {hold = 0.3, go = 0.7, wide = 30.0, tall = 29.0, late = up - 300.0})
 	b.noise("quake*.4+splash@.7+blow_in*.7" if big else "splash+blow_in*.6")
 
-## молот бьёт в землю: до врага бежит трещина, из неё лезут камни. Возвращает, через сколько мс ударит
-static func rift(b: Battle, e: Battle.F, t: Vector2i) -> float:
-	var o := b.xy(e.c)
-	var g := b.xy(t)
-	var far := o.distance_to(g)
-	var S: Vector2 = o + (Vector2(30 * e.f, 4 + 8 * signf(g.y - o.y)) if absf(g.x - o.x) < 30 else Vector2(minf(54, far * 0.62) * e.f, 4))
-	var D_ := g - S
-	var L := D_.length()
-	var ms := 110 + roundf(L * 1.5)
-	if b.fast:
-		return ms
-	b.fx_load()
-	b.quake(e.c, 7, true)
-	prop(b, "wave_dust", S, {k = 0.7, d = -16.0})
-	var z0 := b.xy(Vector2i.ZERO).y
-	if L > 26:  # картинки трещины нарисованы через каждые 15 градусов
-		var turn := posmod(roundi(rad_to_deg(Vector2(D_.x, D_.y / 0.87).angle()) / 15.0), 24)
-		var n := maxi(1, roundi(L / 56.0))
-		for i in n:
-			var p := S + D_ * (i / float(n))
-			b.fx.append({kind = "prop", n = "mag_crack", i = turn, p = p + Vector2(0, 28), c = Vector2i.ZERO, z = p.y - z0 - 40, d = 0.0, t = b.clk + ms * i / n, ms = 1300.0 - ms * i / n})
-	var m := maxi(1, roundi(L / 30.0))
-	for i in range(1, m):
-		var u := i / float(m)
-		var w := 1.0 if i % 2 else -1.0
-		var p := S + D_ * u + Vector2(7 * D_.y, -6 * D_.x) / L * w
-		b.fx.append({kind = "prop", n = "spike", p = p, k = 0.34 + 0.2 * u, c = Vector2i.ZERO, z = p.y - z0 + 1, d = 1.0, t = b.clk + ms * u, ms = 620.0})
-	b.fx.append({kind = "prop", n = "spike", p = g + Vector2(0, 4), k = 0.8, c = Vector2i.ZERO, z = g.y - z0 + 6, d = 6.0, t = b.clk + ms, ms = 640.0})
-	b.fx.append({kind = "prop", n = "shards_stone", p = g - Vector2(0, 20), k = 0.8, c = Vector2i.ZERO, z = g.y - z0 + 12, d = 12.0, t = b.clk + ms, ms = b.fxd.shards_stone.at.size() * 1000.0 / b.fxd.shards_stone.fps})
-	b.noise("stone_hit*.8+quake*.5")
-	return ms
-
 ## в облике демона: другой рисунок, ближний бой, и собой не владеет
 static func hell(b: Battle, e: Battle.F, R: Dictionary) -> void:
 	var id: String = HELL.get(e.id, "")
@@ -1208,7 +1201,7 @@ static func rewind(b: Battle, e: Battle.F) -> void:
 		q.tow = null
 	b.settle()
 	for q in b.men:
-		if q.ally == e.ally:
+		if not b.foe(q, e):
 			b.add_st(q, [["up", 2, {out = 0.2}]], e)
 	b.float_(e, "два хода назад", D.GOLD)
 	await b.wait(500)
@@ -1221,6 +1214,8 @@ static func out(b: Battle, a: Battle.F, t: Battle.F, o: Dictionary) -> float:
 	x *= 1.0 + (b.has(a, "sea").near if o.has("flood") and b.has(a, "sea") is Dictionary else sea(b, a).get("out", 0.0))  # разлив сам и есть вода
 	if o.get("strike", 0) and b.has(a, "steady") and not a.ran:
 		x *= 1.0 + b.has(a, "steady")
+	if Storm.raining(b) and b.arr(a, "gale").size():  # маг грозы в дождь сильнее
+		x *= 1.0 + b.arr(a, "gale")[0]
 	x *= 1.0 + a.h.get("pay", 0.0)
 	var D_ := b.arr(a, "doomed")
 	if D_.size() and t.hp < t.mx * D_[0]:
@@ -1306,6 +1301,8 @@ static func soak(b: Battle, t: Battle.F, n: int, src: Battle.F, why: String) -> 
 ## после удара a по t на n урона
 static func after(b: Battle, a: Battle.F, t: Battle.F, n: int, o: Dictionary) -> void:
 	a.h.erase("pay")
+	if n and o.get("strike", 0) and not o.get("area", 0):
+		Storm.forks(b, a, t)
 	if n and o.get("strike", 0) and b.arr(a, "bladeheal").size():
 		var r := b.arr(a, "bladeheal")
 		var l := mates(b, a, a.c, int(r[0])).filter(func(q): return q.hp < q.mx)
@@ -1398,7 +1395,7 @@ static func begin(b: Battle, e: Battle.F) -> bool:
 		b.heal(e, e.mx * rg)
 	for z in b.zones:
 		if z.kind == "flood":
-			if e.c in z.l and z.ally != e.ally:
+			if e.c in z.l and not b.ours(z, e):
 				e.mv = maxi(0, e.mv - 2)
 				b.add_st(e, z.st, z.by)
 				var r := b.calc(z.by, e, {x = z.dmg, area = 1})
@@ -1408,7 +1405,7 @@ static func begin(b: Battle, e: Battle.F) -> bool:
 			continue
 		if b.dist(z.c, e.c) > z.r or z.kind == "gate":
 			continue
-		var bad: bool = z.ally != e.ally
+		var bad: bool = not b.ours(z, e)
 		match z.kind:
 			"banner":
 				if not bad:
@@ -1422,6 +1419,13 @@ static func begin(b: Battle, e: Battle.F) -> bool:
 					e.h.icy = b.clk + 900
 					if wet and not e.dead:
 						b.add_st(e, [["frost", 1, {stun = 1}]], z.by)
+			"cloud":
+				if bad:
+					var r := b.calc(z.by, e, {x = z.dmg, area = 1})
+					Storm.bolt(b, b.xy(e.c), {h = 140.0})
+					Storm.clap(b, 0.8)
+					Storm.jolt(b, e)
+					b.hurt(e, (r[0] + r[1]) / 2.0, z.by, "гроза")
 			"smoke":
 				if bad and z.bad:
 					b.hurt(e, z.flat, z.by, "едкий дым")
@@ -1493,7 +1497,7 @@ static func passed(b: Battle, e: Battle.F) -> bool:
 			b.float_(e, "стой!", D.GOLD)
 			stop = true
 	for z in b.zones:
-		if z.kind == "web" and z.ally != e.ally and b.dist(z.c, e.c) <= z.r and not e.dead:
+		if z.kind == "web" and not b.ours(z, e) and b.dist(z.c, e.c) <= z.r and not e.dead:
 			b.add_st(e, z.st, z.by)
 			stop = true
 	return stop
@@ -1501,7 +1505,7 @@ static func own_wall(b: Battle, e: Battle.F, c: Vector2i) -> bool:
 	return b.walls.any(func(w): return w.c == c and w.get("side") is bool and w.side == e.ally)
 static func gate(b: Battle, e: Battle.F, c: Vector2i) -> Vector2i:
 	for z in b.zones:
-		if z.kind == "gate" and z.ally == e.ally and z.c == c:
+		if z.kind == "gate" and b.ours(z, e) and z.c == c:
 			return z.to
 	return Vector2i(-1, -1)
 ## дым: снаружи внутрь издалека не видно
@@ -1520,6 +1524,7 @@ static func setup(b: Battle) -> void:
 				q.h.pet = 1
 				q.done = false
 static func new_round(b: Battle) -> void:
+	Storm.new_round(b)
 	for z in b.zones.duplicate():
 		z.n -= 1
 		if z.n <= 0 or z.by.dead and z.kind == "banner" and z.n > 50:
@@ -1527,6 +1532,44 @@ static func new_round(b: Battle) -> void:
 			b.zones.erase(z)
 
 # ================================================================ поля на земле
+## мягкое свечение под бойцом, у которого способность работает всегда и на всех рядом: видно, докуда она достаёт.
+## Жёлтое помогает своим, голубое студит врагов, лиловое пугает
+const HALO := {warm = 0, aura = 0, guard = 0, bond = 0, scope = 0, chill = 1, tomb = 1, dread = 2}
+const HALO_COL := [Color(1.0, 0.82, 0.34), Color(0.50, 0.80, 1.0), Color(0.68, 0.46, 0.95)]
+static var _halo: ImageTexture
+static func halo_of(e: Battle.F) -> Array:
+	var best := []
+	for r in e.rules:
+		for k in HALO:
+			if r.has(k):
+				var n: int = int(r[k].r) if r[k] is Dictionary and r[k].has("r") else int(r[k][0]) if r[k] is Array and r[k].size() else 0
+				if n > 0 and (best.is_empty() or n > best[0]):
+					best = [n, HALO[k]]
+	return best
+static func halos(b: Battle) -> void:
+	if _halo == null:  # крупные точки и четыре ступени яркости: свет рисованный, а не размытое пятно
+		var im := Image.create(112, 112, false, Image.FORMAT_RGBA8)
+		for y in 112:
+			for x in 112:
+				var d := Vector2(x - 55.5, y - 55.5).length() / 56.0
+				var a := 0.0 if d > 1 else 1.0 if d > 0.93 else 0.22 + 0.45 * snappedf(d * d, 0.2)
+				im.set_pixel(x, y, Color(1, 1, 1, a))
+		_halo = ImageTexture.create_from_image(im)
+	for e in b.men:
+		if e.dead or e.gone or e.ill or b.unseen(e):
+			continue
+		if not e.h.has("halo"):
+			e.h.halo = halo_of(e)
+		if e.h.halo.is_empty():
+			continue
+		var r := Vector2(62 * (e.h.halo[0] + 0.45), 54 * e.h.halo[0] + 30)
+		var k: float = 0.24 + 0.05 * sin(b.clk / 620.0 + e.uid)
+		b.draw_texture_rect(_halo, Rect2(b.pos_of(e) - r - Vector2(0, 2), r * 2), false, Color(HALO_COL[e.h.halo[1]], k * minf(1.0, (b.clk - e.born) / 500.0)))
+		for i in 3 + 2 * int(e.h.halo[0]):  # редкие искорки поднимаются в круге света
+			var w := fposmod(b.clk / 2600.0 + i * 0.37 + e.uid * 0.11, 1.0)
+			var g := i * 2.4 + floorf(b.clk / 2600.0 + i * 0.37 + e.uid * 0.11) * 1.7
+			var p: Vector2 = (b.pos_of(e) + Vector2(cos(g) * r.x, sin(g) * r.y) * (0.35 + 0.5 * fposmod(g * 0.61, 1.0)) - Vector2(0, 34 * w)).round()
+			b.draw_rect(Rect2(p, Vector2(2, 2) if i % 2 else Vector2(3, 3)), Color(HALO_COL[e.h.halo[1]].lightened(0.35), 0.85 * sin(w * PI)))
 static func zones(b: Battle, L: Array) -> void:
 	for z in b.zones:
 		if z.kind == "banner":
@@ -1539,6 +1582,9 @@ static func zones(b: Battle, L: Array) -> void:
 			L.append([b.xy(z.c).y + 1, "zone", [z, z.c, 0]])
 		elif z.kind == "flood":
 			tide(b, z)
+		elif z.kind == "cloud":
+			if z.r < 9 and b.clk - z.t > 2300:
+				L.append([b.xy(z.c).y + 60, "zone", [z, z.c, 0]])
 		else:
 			for c in b.ring(z.c, int(z.r)):
 				L.append([b.xy(c).y - (30 if z.kind != "smoke" else 7), "zone", [z, c, 0]])
@@ -1558,6 +1604,10 @@ static func paint(b: Battle, q: Array) -> void:
 				b.fx_at(b, z.look, int(b.clk / 140.0), p + Vector2(-8, 8))
 		"gate":
 			b.fx_at(b, "mag_gate", int(b.clk / 110.0), p + Vector2(0, 8), Color(1, 1, 1, a))
+		"cloud":
+			a = 0.9 * smoothstep(0.0, 1.0, (u - 2300) / 400.0)
+			b.fx_at(b, "mag_cloud", int(b.clk / 105.0), p + Vector2(-34, -112), Color(1, 1, 1, a))
+			b.fx_at(b, "mag_cloud", int(b.clk / 115.0) + 3, p + Vector2(30, -106), Color(1, 1, 1, a))
 		"web":
 			b.fx_at(b, "web", int(b.clk / 160.0) + h, p, Color(1, 1, 1, 0.85 * a))
 		"winter":
@@ -1612,6 +1662,10 @@ static func plan(b: Battle, e: Battle.F, A: Dictionary, w: Dictionary) -> Dictio
 					if not q.st.any(func(y): return y.i == z[0]):
 						s += 0.4 if z[2].has("stun") else 0.2
 			match R.pw:
+				"cloud":
+					if b.zones.any(func(z): return z.kind == "cloud" and z.by == e):
+						continue
+					s += 0.12 * foes(b, e, q.c, 1).size()
 				"timestop", "smoke", "moonweb", "gravity", "winter":
 					s += 0.18 * foes(b, e, q.c, int(R.area)).size()
 				"duel":
@@ -1629,8 +1683,10 @@ static func plan(b: Battle, e: Battle.F, A: Dictionary, w: Dictionary) -> Dictio
 	var s := 0.0
 	var o := {}
 	match R.pw:
-		"whirl", "flash", "shed", "earthquake":
+		"whirl", "flash", "shed", "earthquake", "tempest":
 			s = worth.call(e.c, null, e.c)
+			if R.pw == "tempest" and b.zones.any(func(z): return z.kind == "cloud" and z.by == e):
+				s = 0.0
 		"mend":
 			for q in mates(b, e, e.c, int(A.r)):
 				var v: float = minf(R.hl, q.mx - q.hp) / q.mx * 1.6

@@ -28,7 +28,7 @@ const DASH := 95.0
 const LAVA := 0.15  # лава снимает столько ОЗ сразу и каждый ход
 const BLADE := 0.42  # скорость клинков, точек за мс
 const PLAIN := {m = "hit", x = 1.0, strike = 1}
-const GOOD := ["shield", "leaf", "soul", "howl", "hide", "rage", "cure", "up", "block", "heart"]
+const GOOD := ["aim", "shield", "leaf", "soul", "howl", "hide", "rage", "cure", "up", "block", "heart"]
 const HEAVY := ["kostyanoy_golem", "kostyanoy_koloss", "kostyanoy_titan"]
 const AIM := {side = 90.0, up = 30.0, down = 150.0, upl = -30.0, downl = 210.0, up2 = 60.0, down2 = 120.0}
 
@@ -40,6 +40,7 @@ class F:
 	var man := {}  # запись в отряде, если боец оттуда
 	var c := Vector2i.ZERO
 	var ally := false
+	var third := false  # третья сторона: защитники замка в тройном бою или волки. Им враги и герой, и злодей
 	var f := 1
 	var hp := 1
 	var mx := 1
@@ -55,7 +56,6 @@ class F:
 	var left := false  # ушёл с поля живым
 	var bon := {}  # прибавки от предметов
 	var owe := 0  # столько шагов уже отдал, меняясь местами: вычтутся из его хода
-	var traded := 0  # в каком круге менялся местами
 	var tow: F = null  # кого тащит на аркане
 	var flew := Vector2.ZERO  # с какого и по какое мгновение питомец не на плече
 	var fling := {}  # цель дёрнули или подбросили, scripts/crit.gd
@@ -78,6 +78,7 @@ class F:
 	var by: F = null
 	var ill := false
 	var tamed := false
+	var slot := -1  # какой по счёту во вражеском отряде на карте: по нему после боя видно, кто выжил
 	var auto := false
 	var eaten := 0
 	var stolen := 0
@@ -289,11 +290,15 @@ func setup(mine: Array, foes: Array, seed := 0, tint := Color.WHITE) -> void:
 				var e = add_man(m.id if m is Dictionary else m, c, side == 0, m if m is Dictionary else {})
 				if side == 1:
 					e.tint = tint if i == 0 and k == 0 else Color.WHITE
+	if wing.size():  # тройной бой: в замке защитники, сбоку в пролом лезет злодей
+		for e in men:
+			e.third = not e.ally
+		flank(wing, ground_plan.get("flank", 1), false, wing_tint)
 	for e in men:
 		var v: float = has(e, "feast")
 		if v:
 			for a in men:
-				if a.ally == e.ally:
+				if not foe(a, e):
 					a.hp += roundi(a.mx * v)
 	for e in men.duplicate():
 		for z in arr(e, "pets"):
@@ -306,6 +311,57 @@ func setup(mine: Array, foes: Array, seed := 0, tint := Color.WHITE) -> void:
 	settle()
 	for e in men:
 		e.vis = 0.0 if unseen(e) else 1.0
+
+var wing := []  # третий отряд, который стоит сбоку у пролома: злодей под стенами чужого замка
+var wing_tint := Color.WHITE
+var wolves := 0  # столько волков прибежит на шум в третьем круге
+## третий отряд встаёт у бокового края: бойцы впереди, стрелки за ними
+func flank(l: Array, side: int, third: bool, tint := Color.WHITE) -> void:
+	var o := Vector2i(0 if side < 0 else COLS * 2 - 1, ROWS / 2 - 1)
+	var cells: Array = []
+	for y in range(2, ROWS - 3):
+		for x in COLS * 2:
+			var c := Vector2i(x, y)
+			if inside(c) and vacant(c) and not pools.has(c):
+				cells.append(c)
+	var deep := func(c: Vector2i) -> int: return c.x if side < 0 else COLS * 2 - 1 - c.x
+	cells.sort_custom(func(a, b): return deep.call(a) + absi(a.y - o.y) * 1.6 < deep.call(b) + absi(b.y - o.y) * 1.6)
+	cells = cells.slice(0, l.size())
+	cells.sort_custom(func(a, b): return deep.call(a) > deep.call(b))
+	var order_ := range(l.size())
+	order_.sort_custom(func(a, b): return D.units[l[a]].range < D.units[l[b]].range)
+	for i in mini(cells.size(), l.size()):
+		var e := add_man(l[order_[i]], cells[i], false)
+		e.third = third
+		e.f = -side
+		e.tint = tint if order_[i] == 0 else Color.WHITE
+## волки услышали бой и бросаются на всех
+func howl() -> void:
+	var l: Array = []
+	for i in wolves:
+		l.append("volk")
+	wolves = 0
+	flank(l, 1 if randf() < 0.5 else -1, true)
+	for e in men:
+		if e.third:
+			e.born = clk
+			e.done = true
+	noise("howl")
+	say("На шум прибежали волки! Им всё равно, кого грызть")
+	settle()
+
+## враги приходят с ранами прошлого боя. foes — отряд с карты, h — доли здоровья по порядку
+func enlist(foes: Array, h: Array, third := false) -> void:
+	var l: Array = range(foes.size())
+	for e in men:
+		if not e.ally and e.by == null and e.man.is_empty() and e.third == third:
+			for i in l:
+				if foes[i] == e.id:
+					e.slot = i
+					l.erase(i)
+					if i < h.size() and h[i] < 1.0:
+						e.hp = clampi(roundi(e.mx * h[i]), 1, e.mx)
+					break
 
 func start() -> void:
 	running = true
@@ -544,7 +600,10 @@ func sum(e: F, k: String) -> float:
 func stun(e: F) -> bool:
 	return sum(e, "stun") > 0
 func foe(a: F, b: F) -> bool:
-	return a.ally != b.ally
+	return a.ally != b.ally or a.third != b.third
+## своё ли это q: ловушка, облако или круг на земле
+func ours(z: Dictionary, q: F) -> bool:
+	return z.ally == q.ally and (z.get("by") == null or z.by.third == q.third)
 func near(e: F, k: String, enemy: bool) -> Array:
 	return men.filter(func(a): return a != e and foe(a, e) == enemy and arr(a, k).size() and dist(a.c, e.c) <= arr(a, k)[0])
 ## лучшая прибавка от своих рядом (знамёна, командиры, псалмы)
@@ -824,7 +883,7 @@ func calc(a: F, t: F, o := {}) -> Array:
 	var dread := 0.0
 	for e in near(a, "dread", true):
 		dread = maxf(dread, arr(e, "dread")[1])
-	x *= maxf(0.1, 1.0 + sum(a, "out") + aura(a, "out") - dread)
+	x *= maxf(0.1, 1.0 + sum(a, "out") + (sum(a, "aim") if strike else 0.0) + aura(a, "out") - dread)
 	if arr(a, "anger").size():
 		var g = arr(a, "anger")
 		x *= 1.0 + minf(g[2], floorf((1.0 - float(a.hp) / a.mx) / g[0]) * g[1])
@@ -892,8 +951,6 @@ func calc(a: F, t: F, o := {}) -> Array:
 	if shot:
 		if cover.has(t.c) and not past:
 			n *= 0.75
-		if not past and sum(t, "pavise"):
-			n *= 0.5
 		if has(t, "windy"):
 			n *= 1.0 - has(t, "windy")
 		if not past and not o.get("area", 0) and bulwark(a, t):
@@ -1027,6 +1084,7 @@ func spawn(id: String, c: Vector2i, ally: bool, life := 0, by: F = null, ill := 
 	var e = add_man(id, c, ally)
 	e.life = life
 	e.by = by
+	e.third = by != null and by.third and by.ally == ally
 	e.ill = ill
 	e.done = true
 	if ill:
@@ -1111,7 +1169,7 @@ func slide(q: F, c: Vector2i, ms := 200.0, by: F = null) -> void:
 	q.at = xy(c)
 	q.mt = clk
 	q.mms = ms
-	q.st = q.st.filter(func(s): return not s.v.has("pavise"))
+	q.st = q.st.filter(func(s): return not s.v.has("stay"))
 	Mind.moved(self, by, q, was)
 	snare(q)
 	soak(q, by)
@@ -1136,7 +1194,7 @@ func snare(q: F) -> bool:
 	if q.dead or q.ill:
 		return false
 	var z = trap_at(q.c)
-	if z.is_empty() or z.ally == q.ally or ghost(q) or (has(q, "trample") and q.ran > 1):
+	if z.is_empty() or ours(z, q) or ghost(q) or (has(q, "trample") and q.ran > 1):
 		return false
 	z.got = q
 	z.t = clk
@@ -1151,6 +1209,16 @@ func snare(q: F) -> bool:
 func reply(t: F, a: F, x: float, why := "в ответ") -> void:
 	var r = calc(t, a, {x = x})
 	hurt(a, (r[0] + r[1]) / 2.0, t, why)
+	if "пик" in why:  # видно, что наткнулся он сам: пика вышла навстречу
+		float_(a, "напоролся на пику!", Color("ffb04a"))
+		pop(a.c, "pierce", Color("ffd36a"))
+		noise("trap", 0.7)
+## какие клетки боец q держит под пикой против e: Мастер пик — 2 клетки вперёд от всех, упор пики — клетка перед ним от конницы
+func pikes(q: F, e: F) -> Array:
+	var r := int(has(q, "zone"))
+	if q.dead or stun(q) or not r and not (has(q, "brace") and e and e.u.cav):
+		return []
+	return ring(q.c, maxi(1, r)).filter(func(c): return inside(c) and not stones.has(c) and (dist(c, q.c) == 2 and ahead(q, c) if r else c != q.c and (c.x == q.c.x or ahead(q, c))))
 
 func hit_on(a: F, t: F, o: Dictionary) -> int:
 	if t.dead or not t in men:
@@ -1199,7 +1267,7 @@ func hit_on(a: F, t: F, o: Dictionary) -> int:
 			float_(t, "отбил удар", Color("cfd8dc"))
 			reply(t, a, has(t, "parry"))
 			return -1
-	if not area and randf() < maxf(0, has(t, "dodge") + sum(t, "dodge")) + sum(a, "blind"):
+	if not area and not sum(a, "aim") and randf() < maxf(0, has(t, "dodge") + sum(t, "dodge")) + sum(a, "blind"):
 		float_(t, "мимо", Color("cfd8dc"))
 		if has(t, "mock"):
 			add_st(a, [["weak", 2, {out = -0.15}]], t)
@@ -1215,6 +1283,8 @@ func hit_on(a: F, t: F, o: Dictionary) -> int:
 	var v: bool = o.get("strike", 0) and has(a, "vs") and (caster(t) or t.u.range > 1)
 	var n = hurt(t, r[0] + randf() * (r[1] - r[0]), a, "×1.5" if v else "")
 	stats.hits += 1
+	if o.get("strike", 0) and sum(a, "aim"):  # прицел с колена тратится одним выстрелом
+		a.st = a.st.filter(func(s): return not s.v.has("aim"))
 	Hero.after(self, a, t, n, o)
 	if n and not t.dead and arr(t, "rage").size() and t.fury < arr(t, "rage")[1]:
 		t.fury += 1
@@ -1359,7 +1429,7 @@ func pull_to(a: F, q: F, p: Vector2i) -> Vector2i:
 	var bs := 99.0
 	for d in WAYS:
 		var c := p + d
-		var z := dist(c, q.c) - (0.5 if pools.has(c) else 9.0 if trap_at(c) and trap_at(c).ally == a.ally else 0.0)
+		var z := dist(c, q.c) - (0.5 if pools.has(c) else 9.0 if trap_at(c) and ours(trap_at(c), a) else 0.0)
 		if z < bs and (vacant(c) or c == a.c and inside(c) or open_pit(c) and not ghost(q)):
 			bs = z
 			b = c
@@ -1379,12 +1449,14 @@ func special(a: F, A: Dictionary, q: F, g: Dictionary, n: int) -> bool:
 	if R.has("turn"):
 		spend(int(R.cost))
 		q.ally = a.ally
+		q.third = a.third
 		q.st = []
 		add_st(q, [["puppet", 0, {}]])
 		float_(q, "теперь за нас" if a.ally else "предал!", Color("c9a6ff"))
 		return true
 	if R.has("tame"):
 		q.ally = a.ally
+		q.third = a.third
 		q.st = []
 		q.tamed = true
 		q.done = true
@@ -1486,7 +1558,7 @@ func special(a: F, A: Dictionary, q: F, g: Dictionary, n: int) -> bool:
 		if vacant(c):
 			a.c = c
 			a.at = xy(c)
-			a.st = a.st.filter(func(s): return not s.v.has("pavise"))
+			a.st = a.st.filter(func(s): return not s.v.has("stay"))
 			snare(a)
 	return R.has("over")
 
@@ -1584,12 +1656,9 @@ func path(w: Dictionary, c: Vector2i) -> Array:
 		l.push_front(c)
 		c = w[c].from
 	return l
-## почему e не может поменяться местами со своим q. Пусто — может. Как в 6.2.0: шаги тратят оба
+## почему e не может поменяться местами со своим q. Пусто — может. Шаги тратят оба: кто уже ходил, отдаст их в свой следующий ход.
+## Меняться можно сколько угодно раз, пока хватает шагов
 func trade_no(e: F, q: F, w: Dictionary) -> String:
-	if q.done:
-		return "уже ходил"
-	if q.traded == round_ or e.traded == round_:
-		return "в этом круге уже менялись"
 	if q.ill or q.windup or q.leap or e.tow or stun(q) or snared(q) or sunk(q) or sunk(e) or chaining or moves(q) <= 0 or men.any(func(a): return a.tow == q):
 		return "сейчас не меняется"
 	if pools.has(e.c) and pit() != "bog" and not ghost(q) or pools.has(q.c) and pit() != "bog" and not ghost(e):
@@ -1614,8 +1683,6 @@ func swap_with(e: F, q: F) -> void:
 	if T.p.size() and not await walk(e, T.p):
 		return
 	var to := q.c
-	e.traded = round_
-	q.traded = round_
 	q.owe += T.n
 	e.mv = maxi(0, e.mv - (2 if pools.has(to) and not ghost(e) else 1))
 	var ms: float = 170.0 + 90.0 * T.n
@@ -1919,7 +1986,7 @@ func walk(e: F, l: Array, dash := false) -> bool:
 		e.ran += 1
 		noise(body(e, 0), 0.12 if unseen(e) else 0.55)
 		await wait(e.mms)
-		e.st = e.st.filter(func(s): return not s.v.has("pavise"))
+		e.st = e.st.filter(func(s): return not s.v.has("stay"))
 		for q in men:
 			if foe(q, e) and has(q, "zone") and dist(q.c, e.c) == 2 and ahead(q, e.c) and not stun(q) and not e.uid in q.par:
 				q.par.append(e.uid)
@@ -1950,7 +2017,7 @@ func drag(e: F, was: Vector2i) -> void:
 		var to := was  # если по пути вода, лава или свой капкан, врага протащит через них
 		for d in WAYS:
 			var c: Vector2i = q.c + d
-			if dist(c, e.c) == 1 and (open_pit(c) and not ghost(q) or trap_at(c) and trap_at(c).ally == e.ally and vacant(c)):
+			if dist(c, e.c) == 1 and (open_pit(c) and not ghost(q) or trap_at(c) and ours(trap_at(c), e) and vacant(c)):
 				to = c
 				break
 		slide(q, to, e.mms, e)
@@ -2024,7 +2091,7 @@ func perform(e: F, A: Dictionary, q: F, t: Vector2i) -> void:
 	var landf := 4
 	var k := 1.0
 	var fly_: Dictionary = sp.get("fly", {})
-	var how: String = "lash" if not use and Hero.LASH.has(e.id) else "rift" if not use and Hero.RIFT.has(e.id) else fly_.get("t", "")
+	var how: String = "lash" if not use and Hero.LASH.has(e.id) else "zap" if not use and Storm.ZAPS.has(e.id) else "tear" if not use and Storm.TEARS.has(e.id) else fly_.get("t", "")
 	var whirl: bool = use and how == "back" and A.aim == "around"  # бумеранг облетает круг
 	var roped: bool = use and how == "rope" and R.has("pull")  # аркан тянет врага
 	var rain: bool = use and how == "sling" and A.has("area") and R.has("x") and not A.has("burn")  # горсть камней падает на область
@@ -2108,6 +2175,9 @@ func perform(e: F, A: Dictionary, q: F, t: Vector2i) -> void:
 		var z: F = saver if saver else q if q else g.foes[0] if g.foes.size() else null
 		if z and not fast:
 			Crit.go(self, e, z, T)
+	if how == "tear" and flying and crit_.is_empty():
+		Storm.tear(self, e, saver.c if saver else t, T0 + hit_ms)
+		noise("stone_hit*.7@.8+rolling*.5@.9")
 	if saver:
 		clash(saver, e, hit_ms)
 	var end = T0 + ms_of(e, an)
@@ -2239,9 +2309,15 @@ func perform(e: F, A: Dictionary, q: F, t: Vector2i) -> void:
 				Hero.lash(self, e, many[i], ms)
 				first = ms
 				continue
-			if how == "rift":
-				ms = Hero.rift(self, e, many[i])
-				first = ms
+			if how == "zap":  # молния бьёт сразу, у крита своя картинка
+				if crit_.is_empty():
+					Storm.zap(self, pos_of(e) + Vector2(30 * e.f, -44), p1, 300.0, {k = Storm.ZAPS[e.id]})
+					if not fast:
+						Hero.prop(self, "mag_zaphit", p1, {k = 0.9, d = 46.0})
+				first = 40.0
+				continue
+			if how == "tear":  # ком уже поднят в начале замаха
+				first = 430.0 if crit_.is_empty() else 560.0
 				continue
 			if how in ["pillar", "thorns", "angel", "brand"]:
 				if not fast:
@@ -2646,7 +2722,7 @@ func upkeep(e: F) -> bool:
 	if fires.any(func(f): return f.c == e.c):
 		add_st(e, [["fire", 1, {burn = 1}]])
 	for g in gases:
-		if g.c == e.c and g.ally != e.ally:
+		if g.c == e.c and not ours(g, e):
 			add_st(e, g.st, g.by)
 	var rg = aura(e, "regen") + sum(e, "regen") + has(e, "mend")
 	if rg and e.hp < e.mx:
@@ -2738,6 +2814,8 @@ func finish_turn(e: F) -> void:
 func new_round() -> void:
 	round_ += 1
 	Hero.new_round(self)
+	if wolves and round_ >= 3:
+		howl()
 	for l in [fires, walls, gases]:
 		for x in l.duplicate():
 			x.n -= 1
@@ -3207,6 +3285,7 @@ var _way: Variant = null  # для какого хода посчитаны go �
 var go: Array = []
 var own: Array = []  # клетки своих, с кем можно поменяться местами
 var red: Array = []
+var sharp := {}  # клетки, где враг держит пики: рисуются оранжевым, и о них говорит строка внизу
 func _draw() -> void:
 	if fast:
 		return
@@ -3254,10 +3333,22 @@ func _draw() -> void:
 				zone(red, Color(1.0, 0.22, 0.18, 0.24 + 0.08 * pulse + (0.14 + 0.1 * pulse if chaining else 0.0)), Color(1, 0.55, 0.45, 0.6), Color(1, 0.5, 0.42, 0.95), 0.3)
 			if cur.tow and cur.act > 0:  # куда забросить пойманного
 				zone(toss_cells(cur), Color(1.0, 0.62, 0.12, 0.30 + 0.14 * pulse), Color(1, 0.8, 0.4, 0.6), Color(1, 0.78, 0.3, 1.0), 0.35)
+			if cur.ally and not auto:
+				sharp = {}  # пики: сюда лучше не соваться, а своего пикинёра видно, что он держит
+				for q in men:
+					if foe(q, cur) and not unseen(q):
+						for c in pikes(q, cur):
+							sharp[c] = 1
+				for z in [[pikes(cur, null), Color(1.0, 0.8, 0.35)], [sharp.keys(), Color(1.0, 0.45, 0.15)]]:
+					zone(z[0], Color(z[1], 0.10 + 0.05 * pulse), Color(z[1], 0.25), Color(z[1], 0.7), 0.2)
+					for c in z[0]:
+						if who(c) == null:
+							D.ab_icon(self, "spikes", flat(c).x, flat(c).y, 1.5, Color(1, 1, 1, 0.9))
 			if cur.ally and not auto:  # чем полезна клетка: щит — укрытие, стрелка — высота
 				for c in cover.keys() + high.keys():
 					if who(c) == null:
 						D.ico(self, "def" if cover.has(c) else "up", flat(c).x, xy(c).y - (4 if cover.has(c) else 2), 0.7, Color(1, 1, 1, 0.95 if way.has(c) else 0.45))
+	Hero.halos(self)
 	for e in men:
 		if e.windup:
 			var g = scope(e, e.windup.A, e.c, who(e.windup.c), e.windup.c)
@@ -3300,7 +3391,7 @@ func _draw() -> void:
 		if g.kind == "breath":
 			for c in g.cells:
 				L.append([xy(c).y - 3, "breath", [g, c]])
-		elif g.kind in ["boom", "pop", "leave", "off", "one", "dunk", "chips", "pillar", "thorns", "angel", "brand", "spores", "gong", "magic", "sign", "clods", "crit", "beast", "bird", "drakelet", "fall", "saw", "snip", "aim", "ghost", "glint", "hover", "holy", "shout", "haunt", "rec", "prop", "fly", "eagle", "sea", "snake"]:
+		elif g.kind in ["boom", "pop", "leave", "off", "one", "dunk", "chips", "pillar", "thorns", "angel", "brand", "spores", "gong", "magic", "sign", "clods", "crit", "beast", "bird", "drakelet", "fall", "saw", "snip", "aim", "ghost", "glint", "hover", "holy", "shout", "haunt", "rec", "prop", "fly", "eagle", "sea", "snake", "storm"]:
 			L.append([xy(g.c).y + g.get("z", 2.0) if g.has("c") else 9999.0, "fx", g])
 			if g.get("fire", false) or g.kind == "pop" and blob(g.icon):  # взрыв позади бойца, лицо видно
 				L.append([xy(g.c).y - 1, "blast", g])
@@ -3589,7 +3680,7 @@ func under(e: F) -> void:
 	var h = clampf(float(e.hp) / e.mx, 0, 1)
 	draw_rect(Rect2(p.x - w / 2 - 1, p.y + 4, w + 2, 7), D.INK)
 	draw_rect(Rect2(p.x - w / 2, p.y + 5, w, 5), Color("4a2a2e"))
-	var col = (Color("6fc46a") if h > 0.35 else Color("d9b23c")) if e.ally else (Color("e0604e") if h > 0.35 else Color("d98a3c"))
+	var col = (Color("6fc46a") if h > 0.35 else Color("d9b23c")) if e.ally else (Color("9a62ff") if h > 0.35 else Color("d08cf0")) if e.third else (Color("e0604e") if h > 0.35 else Color("d98a3c"))
 	draw_rect(Rect2(p.x - w / 2, p.y + 5, maxf(1, w * h), 5), col)
 	draw_rect(Rect2(p.x - w / 2, p.y + 5, maxf(1, w * h), 1), col.lightened(0.35))
 	var o: Dictionary = hurts.get(e, {})
@@ -3786,6 +3877,8 @@ func effect(g: Dictionary) -> void:
 			Holy.draw(self, g)
 		"rec", "prop", "fly", "eagle", "sea", "snake":
 			Hero.draw(self, g)
+		"storm":
+			Storm.draw(self, g)
 		"shout":
 			Mind.bubble(self, pos_of(g.e), g.s, t / g.ms, 84.0 if g.e.u.sp.scale > 1 else 62.0, COLS * HW + 31)
 		"haunt":

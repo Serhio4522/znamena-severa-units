@@ -9,7 +9,7 @@ const FOES := [
 	{base = "hero_luchnik", name = "Лучник", tint = Color(0.9, 0.95, 0.99), col = Color("8a8aa8"), army = ["hero_luchnik_skorostrel", "snayper", "lesnoy_strelok", "lesnoy_strelok", "op_alebardist", "op_alebardist", "op_kopeyshchik"]},
 	{base = "hero_mag", name = "Маг", tint = Color(0.92, 0.99, 0.92), col = Color("6fc46a"), army = ["hero_mag_kamen", "piromant", "stuzhnik", "stuzhnik", "shaman", "op_strazhnik", "op_strazhnik", "op_strazhnik"]},
 	{base = "hero_skelet", name = "Скелет", tint = Color(0.96, 0.9, 0.99), col = Color("b98cf0"), army = ["hero_skelet_sklep", "kostyanoy_latnik", "kostyanoy_latnik", "kostyanoy_latnik", "kostyanoy_strelok", "kostyanoy_strelok"]}]
-const HIRE := {castle = ["luchnik", "op_opolchenets", "kr_kuznets"], town = ["op_opolchenets", "kupets", "s_shut_ulichny_shut", "kr_kuznets"], village = ["kr_krestyanin", "pa_pastukh", "ce_poslushnik", "kr_oborvanets"], church = ["ce_poslushnik", "ce_lekar", "ce_khramovnik"], tavern = ["s_shut_ulichny_shut", "kupets", "ub_nayomnik"], camp = ["ub_nayomnik", "op_kopeyshchik", "pa_kochevnik", "kr_oborvanets"], hut = ["uchenik_kolduna", "ogonyok"], graves = []}
+const HIRE := {castle = ["luchnik", "op_opolchenets", "kr_kuznets"], town = ["op_opolchenets", "kupets", "s_shut_ulichny_shut", "kr_kuznets"], village = ["kr_krestyanin", "pa_pastukh", "lov_zverolov", "ce_poslushnik", "kr_oborvanets"], church = ["ce_poslushnik", "ce_lekar", "ce_khramovnik"], tavern = ["s_shut_ulichny_shut", "kupets", "ub_nayomnik"], camp = ["ub_nayomnik", "lov_zverolov", "op_kopeyshchik", "pa_kochevnik", "kr_oborvanets"], hut = ["uchenik_kolduna", "ogonyok"], graves = []}
 const INCOME := {castle = 30, mine = 20, town = 12, mill = 8, field = 6, village = 5}
 const TAKE := ["castle", "town", "village", "church", "tavern", "camp", "tower", "gate", "mine", "mill", "field"]  # после победы место становится вашим
 const Ground := preload("res://scripts/ground.gd")
@@ -836,7 +836,7 @@ func add_bands(first := false) -> void:
 	var mine = power(alive())
 	idle.shuffle()
 	# рядом всегда есть с кем справиться, иначе из разорения не выбраться
-	if not near.any(func(i): return hostile(i) and power(g.places[i].guard) < mine * 0.8):
+	if not near.any(func(i): return hostile(i) and power(g.places[i].guard, hurt(g.places[i])) < mine * 0.8):
 		var here = hero_pos()
 		var l: Array = idle.filter(func(i): return i in near)
 		if l.is_empty():
@@ -902,16 +902,18 @@ func _guard(kind: String, i: int) -> Array:
 			return ["luchnik", tierless("archer", t.call(0)), "op_opolchenets"]
 	return []
 
-func power(l: Array) -> float:
+## h — какая доля здоровья осталась у каждого из l (см. hurt)
+func power(l: Array, h: Array = []) -> float:
 	var s := 0.0
-	for f in l:
+	for i in l.size():
+		var f = l[i]
 		var u: Dictionary = D.units[f.id if f is Dictionary else f]
-		var hp: float = f.hp if f is Dictionary else u.hp
+		var hp: float = f.hp if f is Dictionary else u.hp * (h[i] if i < h.size() else 1.0)
 		var b: Dictionary = Items.bonus(f.get("items", [])) if f is Dictionary else {hp = 0, atk = 0, def = 0}
 		s += sqrt(maxf(0, hp + (b.hp if hp > 0 else 0)) * (1 + (u.def + b["def"]) * 0.07) * (u.atk + b.atk) * (1.15 if u.range > 1 else 1.0)) * (Lair.weight(f) if f is String else 1.0)
 	return s * sqrt(maxf(1, l.size()))
-func threat(l: Array) -> Array:
-	var k = power(l) / maxf(1.0, power(alive()))
+func threat(l: Array, h: Array = []) -> Array:
+	var k = power(l, h) / maxf(1.0, power(alive()))
 	if k < 0.6:
 		return ["слабее вас", D.GREEN]
 	if k < 1.0:
@@ -919,6 +921,55 @@ func threat(l: Array) -> Array:
 	if k < 1.6:
 		return ["опасно", Color("ffb04a")]
 	return ["очень опасно", D.RED]
+
+# ---------------------------------------------------------------- раны врагов
+## После боя, который игрок не выиграл, враги остаются побитыми: павших больше нет, у живых столько здоровья, сколько осталось.
+## Доли здоровья лежат рядом с отрядом: hurt у злодея и шайки (army), hurt и was у места (guard; was — чьи это раны: новая охрана цела)
+const REST := ["castle", "town", "village", "church", "tavern", "camp"]  # где раны заживают быстро
+func hurt(e: Dictionary) -> Array:
+	var h: Array = e.get("hurt", [])
+	return h if e.has("army") or e.get("was") == e.guard else []
+func worn(e: Dictionary) -> float:
+	var h := hurt(e)
+	var l: Array = e.get("army", e.get("guard", []))
+	return 1.0 if h.is_empty() or l.is_empty() else (h.reduce(func(a, x): return a + x, 0.0) + maxf(0, l.size() - h.size())) / l.size()
+## кто пережил бой: men — враги игрока из этого боя, у каждого slot, номер в отряде. Возвращает, сколько пало
+func maim(e: Dictionary, men: Array, third := false) -> int:
+	var k := "army" if e.has("army") else "guard"
+	var part := {}
+	for q in men:
+		if q.slot >= 0 and q.third == third and not q.ally and not q.dead and q.hp > 0 and not q.tamed:
+			part[q.slot] = clampf(float(q.hp) / q.mx, 0.05, 1.0)
+	var l: Array = []
+	var h: Array = []
+	for i in e[k].size():
+		if part.has(i) or i == 0 and (e.has("k") or part.is_empty()):  # сам злодей не гибнет, пока его отряд держит поле: еле живой, но в строю
+			l.append(e[k][i])
+			h.append(part.get(i, 0.1))
+	var lost: int = e[k].size() - l.size()
+	e[k] = l
+	e.hurt = h
+	if k == "guard":
+		e.was = l.duplicate()
+	return lost
+## где отряд отдохнёт: злодей в своём месте, охрана у себя дома
+func rest_in(v: Dictionary) -> bool:
+	var i := foe_home(v)
+	return i >= 0 and g.places[i].owner == v.k + 2 and map.nodes[i].kind in REST
+func _mend(e: Dictionary, k: float) -> void:
+	if e.get("hurt", []).size():
+		e.hurt = e.hurt.map(func(x): return minf(1.0, x + k))
+		if e.hurt.min() >= 1.0:
+			e.erase("hurt")
+			e.erase("was")
+func mend(dt: float) -> void:
+	for v in g.foes:
+		if v.alive:
+			_mend(v, dt * (0.9 if rest_in(v) else 0.06))
+	for e in g.packs:
+		_mend(e, dt * 0.06)
+	for i in g.places.size():
+		_mend(g.places[i], dt * (0.2 if map.nodes[i].kind in REST else 0.08))
 
 ## кого вообще можно нанять: новобранцы и первый тир, без великанов
 func for_hire(id: String) -> bool:
@@ -977,8 +1028,11 @@ func need(id: String) -> int:
 		return 0
 	var x = D.units[id].get("xp")
 	return int(x) if x != null else D.NEED.get(D.units[id].tier, 9999)
+## сколько опыта нужно, чтобы стать именно этим: к некоторым путь короче
+func need_to(id: String, to: String) -> int:
+	return mini(need(id), int(D.units[to].get("xin", 9999)))
 func ready_up(f: Dictionary) -> bool:
-	return D.kids_of(f.id).size() > 0 and (g.creative or f.xp >= need(f.id))
+	return D.kids_of(f.id).any(func(k): return g.creative or f.xp >= need_to(f.id, k))
 
 func allowed(id: String) -> String:
 	var u: Dictionary = D.units[id]
@@ -996,7 +1050,7 @@ func allowed(id: String) -> String:
 func promote(f: Dictionary, id: String) -> void:
 	var n: Dictionary = D.units[id]
 	if not g.creative:
-		f.xp = maxi(0, f.xp - need(f.id))
+		f.xp = maxi(0, f.xp - need_to(f.id, id))
 	if own_row(f.id) != own_row(id) and f.get("row", -1) == own_row(f.id):  # взял лук: теперь ему место сзади
 		f.erase("row")
 		f.erase("col")
@@ -1034,6 +1088,7 @@ func pass_time(dt: float) -> bool:
 		g.tod -= 1.0
 		fresh_day = true
 		new_day()
+	mend(dt)
 	_foes(dt)
 	chase.step(dt)
 	return fresh_day
@@ -1110,6 +1165,12 @@ func _foes(dt: float) -> void:
 		if v.next < 0:
 			v.wait -= dt
 			if v.wait <= 0:
+				if v.get("siege"):
+					siege_ends(v)
+					continue
+				if worn(v) < 0.95 and rest_in(v):  # лечится, пока не придёт в себя
+					v.wait = 0.15
+					continue
 				if v.get("boss") and randf() < 0.55:
 					v.wait = 0.5
 					continue
@@ -1143,14 +1204,62 @@ func foe_comes(v: Dictionary) -> void:
 	v.wait = randf_range(0.1, 0.3)
 	unstack(v)
 	var p: Dictionary = g.places[v.node]
-	if INCOME.has(map.nodes[v.node].kind) and p.owner != v.k + 2 and (p.owner == 1 or p.guard.is_empty() or power(p.guard) <= power(v.army) * 1.6):
-		v.wait = randf_range(0.5, 1.0)  # расставляет своих людей
-		if p.owner == 1:
-			say("%s отнял: %s" % [FOES[v.k].name, map.nodes[v.node].name])
-			Snd.ui("village_gate", 0.7)
-			p.lost = true  # было вашим: на странице места так и сказано
-		p.owner = v.k + 2
-		p.guard = guard(map.nodes[v.node].kind, v.node)  # уходит дальше, а своих людей оставляет
+	if INCOME.has(map.nodes[v.node].kind) and p.owner != v.k + 2 and (p.owner == 1 or p.guard.is_empty() or power(p.guard, hurt(p)) <= power(v.army, hurt(v)) * 1.6):
+		if map.nodes[v.node].kind == "castle" and p.guard.size() and p.owner != 1:  # замок с охраной с ходу не взять
+			v.siege = true
+			v.wait = randf_range(0.9, 1.4)
+			say("%s осаждает: %s" % [FOES[v.k].name, map.nodes[v.node].name])
+			return
+		take(v)
+## злодей, который прямо сейчас осаждает место i. Пока стены держатся, там бьются трое: он, охрана и герой
+func besieger(i: int) -> Dictionary:
+	for v in g.foes:
+		if v.alive and v.get("siege") and foe_home(v) == i and g.places[i].guard.size():
+			return v
+	return {}
+## осада кончилась без героя: сильный берёт замок, но и сам уходит со стен побитым
+func siege_ends(v: Dictionary) -> void:
+	v.erase("siege")
+	var p: Dictionary = g.places[v.node]
+	if p.owner == 1 or p.owner == v.k + 2 or p.guard.is_empty():
+		v.wait = 0.3
+		return
+	var a := power(v.army, hurt(v))
+	var b := power(p.guard, hurt(p))
+	var loss := clampf(minf(a, b) / maxf(1.0, maxf(a, b)), 0.1, 1.0) * 0.55
+	if a * 1.15 >= b:
+		bleed(v, loss)
+		take(v)
+	else:
+		bleed(v, 0.6)
+		bleed(p, loss)
+		driven(v)
+## отряд e потерял долю k здоровья
+func bleed(e: Dictionary, k: float) -> void:
+	var l: Array = e.get("army", e.get("guard", []))
+	var h := hurt(e)
+	e.hurt = range(l.size()).map(func(i): return clampf((h[i] if i < h.size() else 1.0) - k * randf_range(0.7, 1.3), 0.1, 1.0))
+	if not e.has("army"):
+		e.was = l.duplicate()
+## охрана отбилась: злодей уходит от стен и сюда скоро не вернётся
+func driven(v: Dictionary) -> void:
+	v.erase("siege")
+	v.wait = 0.1
+	g.places[v.node].quiet = maxf(g.places[v.node].get("quiet", 0.0), time() + 3)
+	say("%s не взял: %s" % [FOES[v.k].name, map.nodes[v.node].name])
+## место v.node теперь его
+func take(v: Dictionary) -> void:
+	var p: Dictionary = g.places[v.node]
+	v.erase("siege")
+	v.wait = randf_range(0.5, 1.0)  # расставляет своих людей
+	if p.owner == 1:
+		say("%s отнял: %s" % [FOES[v.k].name, map.nodes[v.node].name])
+		Snd.ui("village_gate", 0.7)
+		p.lost = true  # было вашим: на странице места так и сказано
+	p.owner = v.k + 2
+	p.erase("hurt")
+	p.erase("was")
+	p.guard = guard(map.nodes[v.node].kind, v.node)  # уходит дальше, а своих людей оставляет
 
 func time() -> float:
 	return float(g.day) + g.tod

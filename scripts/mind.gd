@@ -26,7 +26,7 @@ static func look(b, e) -> void:
 	b.avoid = {}
 	if e.wise and not b.ghost(e):
 		for z in b.traps:
-			if z.got == null and z.ally != e.ally and (not z.hid or b.men.any(func(a): return a.ally == e.ally and b.has(a, "see") and b.dist(a.c, z.c) <= b.has(a, "see"))):
+			if z.got == null and not b.ours(z, e) and (not z.hid or b.men.any(func(a): return not b.foe(a, e) and b.has(a, "see") and b.dist(a.c, z.c) <= b.has(a, "see"))):
 				b.avoid[z.c] = 1
 
 ## клетка: чем кончится, если остаться на ней до следующего хода. Доля оставшихся ОЗ, а если убьёт, то больше единицы
@@ -54,7 +54,7 @@ static func threat(b, e) -> Dictionary:
 				hit[c] = hit.get(c, 0.0) + 40.0
 	if not b.undead(e) and not b.near(e, "antidote", false).size():
 		for g in b.gases:
-			if g.ally != e.ally and not e.st.any(func(s): return s.v.has("flat") or s.v.has("pct")):  # уже отравлен: облако ничего не добавит
+			if not b.ours(g, e) and not e.st.any(func(s): return s.v.has("flat") or s.v.has("pct")):  # уже отравлен: облако ничего не добавит
 				for s in g.st:
 					var v: Dictionary = s[2]
 					tick[g.c] = maxf(tick.get(g.c, 0.0), v.get("flat", b.attack(g.by) * v.get("atk", 0.0) if g.by else 0.0) + e.mx * v.get("pct", 0.0))
@@ -242,7 +242,7 @@ static func dig(b, foes: Array) -> void:
 ## бойцы уже на местах: запомнить связку, защитника поставить рядом со стрелком
 static func setup(b) -> void:
 	b.play_ = {}
-	if plain:
+	if plain or b.wing.size():  # в тройном бою не до приёмов
 		return
 	var foes: Array = b.men.filter(func(e): return not e.ally)
 	var P := find(foes.map(func(e): return e.id))
@@ -286,7 +286,7 @@ static func binds(A: Dictionary) -> bool:  # кандалы и всё, что д
 	return A.size() > 0 and A.R.get("st", []).any(func(s): return s[2].get("move", 0) <= -2 or s[2].has("stun"))
 ## есть ли свой, подходящий под ok, который в свой ход дотянется до q
 static func mate(b, e, q, ok: Callable) -> bool:
-	return b.men.any(func(a): return a != e and a.ally == e.ally and not a.ill and not b.stun(a) and ok.call(a) and b.dist(a.c, q.c) <= a.u.move + a.u.range)
+	return b.men.any(func(a): return a != e and not b.foe(a, e) and not a.ill and not b.stun(a) and ok.call(a) and b.dist(a.c, q.c) <= a.u.move + a.u.range)
 
 ## m походит раньше, чем q очнётся: оглушение держится до его хода
 static func sooner(b, m, q) -> bool:
@@ -299,7 +299,7 @@ static func trouble(b, e, q, c: Vector2i) -> float:
 	if b.pools.has(c) and not b.ghost(q):
 		return 0.35 if b.pit() == "bog" else 0.75
 	var z: Dictionary = b.trap_at(c)
-	if z and z.ally == e.ally and not b.ghost(q):
+	if z and b.ours(z, e) and not b.ghost(q):
 		return 0.45 + minf(0.5, float(z.dmg) / q.hp)
 	if not b.undead(q) and gas_at(b, c, e) > gas_at(b, q.c, e):  # снаружи внутрь или с края в середину
 		return 0.9 if can(b, e, "gas") else 0.4
@@ -403,7 +403,7 @@ static func post(b, e, w: Dictionary) -> Dictionary:
 static func trap_cell(b, e, l: Array) -> Vector2i:
 	if not can(b, e, "snare"):
 		return l[0]
-	var p: Array = b.men.filter(func(a): return a.ally == e.ally and a.u.ab.any(func(A): return A.R.has("pull")))
+	var p: Array = b.men.filter(func(a): return not b.foe(a, e) and a.u.ab.any(func(A): return A.R.has("pull")))
 	if p.is_empty():
 		return l[0]
 	var best: Vector2i = l[0]
@@ -431,7 +431,7 @@ static func moved(b, by, q, was: Vector2i) -> void:
 		return
 	if b.pools.has(q.c) and not b.ghost(q):
 		cheer(b, by, b.pit())
-	elif not b.ghost(q) and b.trap_at(q.c) and b.trap_at(q.c).ally == by.ally:
+	elif not b.ghost(q) and b.trap_at(q.c) and b.ours(b.trap_at(q.c), by):
 		cheer(b, by, "trap")
 	elif not b.undead(q) and gas_at(b, q.c, by) > gas_at(b, was, by):
 		cheer(b, by, "gas")
@@ -459,7 +459,7 @@ static func poured(b, e, l: Array) -> void:
 static func rang(b, e, A: Dictionary) -> void:
 	if not A.has("ally") or A.aim != "around" or not can(b, e, "bell"):
 		return
-	var mates: Array = b.men.filter(func(a): return a.ally == e.ally and a != e)
+	var mates: Array = b.men.filter(func(a): return not b.foe(a, e) and a != e)
 	var l: Array = b.men.filter(func(q): return b.foe(q, e) and not b.hidden(q, e) and not q.ill and mates.any(func(a): return b.dist(a.c, q.c) <= a.u.move + a.u.range))
 	if l.is_empty() or mates.size() < 2:
 		return

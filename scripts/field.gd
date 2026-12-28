@@ -13,6 +13,9 @@ const KIND := {
 	court = {name = "Двор замка", a = "court", b = "grass", c = "forest", path = 40.0, way = "dirt", blob = 7, edge = "wall", out = [1, 2], big = ["oak0", "oak1", "fir1", "fir2", "fir3"], low = ["bush_green0", "bush_green1", "bush_green2", "bush_green3"], rock = ["statue", "barrels", "crates", "well", "cart", "hay"], hide = ["low0", "low1"], high = ["court"], air = "leaf", gloom = 0.12, open = 1, deco = ["crack0", "crack1", "straw0", "arrow", "rubble0", "tuft0", "tuft1", "shield"]},
 	hall = {name = "Тронный зал", a = "hall", b = "hall", c = "rock", path = 46.0, way = "court", neat = 1, edge = "hwall", out = [2, 2], big = [], low = [], rock = ["rcolumn", "statue", "rcolumn", "brazier"], hide = ["low0", "low1"], high = ["court"], air = "dust", gloom = 0.34, deco = ["crack0", "crack1", "sword", "shield", "rubble1"]},
 	scourt = {name = "Снежный замок", a = "court", b = "snow", c = "snow", path = 40.0, way = "dirt", blob = 11, edge = "swall", out = [1, 2], big = ["sfir0", "sfir1", "sfir2", "soak0"], low = ["bush_snow0", "bush_snow2"], rock = ["statue", "barrels", "sboulder0", "crates"], hide = ["slow0", "slow1"], high = ["court"], air = "snow", gloom = 0.1, deco = ["crack0", "srubble0", "srubble1", "arrow", "stuft0"]},
+	# осада: злодей пробил боковую стену, в замке ещё держится охрана
+	siege = {name = "Осаждённый замок", a = "court", b = "grass", c = "forest", path = 40.0, way = "dirt", blob = 7, breach = 1, edge = "wall", out = [1, 2], big = ["oak0", "oak1", "fir1", "fir2", "fir3"], low = ["bush_green0", "bush_green1", "bush_green2", "bush_green3"], rock = ["statue", "barrels", "crates", "well", "cart", "hay"], hide = ["low0", "low1"], high = ["court"], air = "leaf", gloom = 0.12, open = 1, deco = ["crack0", "crack1", "rubble0", "rubble1", "arrow", "arrow", "sword", "shield", "tuft0"]},
+	ssiege = {name = "Осаждённый замок", a = "court", b = "snow", c = "snow", path = 40.0, way = "dirt", blob = 11, breach = 1, edge = "swall", out = [1, 2], big = ["sfir0", "sfir1", "sfir2", "soak0"], low = ["bush_snow0", "bush_snow2"], rock = ["statue", "barrels", "sboulder0", "crates"], hide = ["slow0", "slow1"], high = ["court"], air = "snow", gloom = 0.1, deco = ["crack0", "crack1", "rubble0", "rubble1", "arrow", "arrow", "sword", "shield", "srubble0"]},
 	village = {name = "Деревня", a = "grass", b = "dirt", c = "forest", way = "dirt", path = 58.0, edge = "open", out = [3, 4], bar = ["fence0", "fence1", "fence2"], big = ["oak0", "oak1", "oak2", "hay", "oak3"], low = ["bush_green0", "bush_green1", "bush_green2", "bush_green3", "fern0", "stump", "peb1"], rock = ["hay", "cart", "well", "barrels", "oak0", "crates"], hide = ["fence", "hedge0", "fence"], high = ["grass"], air = "leaf", back = 1, open = 1, beast = "fly", deco = ["straw0", "straw1", "flower0", "flower2", "tuft0", "tuft1", "tuft2", "fern0"]},
 	meadow = {name = "Луг", a = "grass", b = "dirt", c = "forest", way = "dirt", path = 44.0, edge = "open", out = [2, 3], bar = ["hedge0", "hedge1", "hedge2", "bush_green3"], big = ["oak0", "oak2", "oak3", "fir2", "boulder1"], low = ["bush_green0", "bush_green1", "bush_green2", "bush_green3", "fern0", "fern1", "peb0", "peb1"], rock = ["oak2", "boulder0", "oak0", "boulder1"], hide = ["hedge1", "hedge0", "hedge2"], high = ["grass"], air = "leaf", back = 1, open = 1, beast = "fly", deco = ["tuft2", "flower0", "flower1", "flower2", "flower3", "tuft0", "tuft1", "fern1"]},
 	farm = {name = "Нива", a = "grass", b = "dirt", c = "forest", way = "dirt", path = 44.0, edge = "open", out = [3, 4], bar = ["fence0", "fence1", "fence2"], big = ["oak0", "oak2", "oak1"], low = ["bush_green0", "bush_green1", "bush_green2", "bush_green3", "fern0", "fern1"], rock = ["hay", "oak2", "crates", "cart"], hide = ["fence", "hedge0", "logs", "hedge2"], high = ["grass"], air = "leaf", back = 1, wheat = 1, open = 1, beast = "fly", deco = ["straw0", "flower0", "flower1", "flower2", "flower3", "tuft0", "tuft1", "fern1"]},
@@ -34,6 +37,7 @@ const KIND := {
 ## поле длинное: на телефоне оно занимает всё место между лентой ходов и нижней плашкой. У замка сверху ещё видна стена, в зале трон
 const SIZES := [[6, 11], [6, 12], [7, 12], [7, 13], [7, 13], [8, 13], [8, 14]]
 const WALLED := [[6, 10], [6, 11], [7, 12], [7, 13], [7, 12], [8, 13], [8, 14]]
+const SIEGE := [[7, 11], [8, 11], [8, 12], [8, 13]]
 const HALL := [[7, 10], [8, 11], [8, 12]]
 const TINY := [5, 6]
 
@@ -49,7 +53,7 @@ static func plan(kind: String, seed := 0, mine := 6, foes := 6, tiny := false, s
 	var most = maxi(mine, foes)
 	var s: Array = size
 	if s.is_empty():
-		var l: Array = (HALL if K.edge == "hwall" else WALLED if K.edge != "open" else SIZES).filter(func(q): return q[0] * q[1] >= (mine + foes) * 3.6 and q[0] * 2 >= most)
+		var l: Array = (SIEGE if K.has("breach") else HALL if K.edge == "hwall" else WALLED if K.edge != "open" else SIZES).filter(func(q): return q[0] * q[1] >= (mine + foes) * 3.6 and q[0] * 2 >= most)
 		if most <= 4:
 			l = l.filter(func(q): return q[0] * q[1] <= 84)
 		s = l[r.randi() % l.size()] if l.size() else [8, 12] if K.edge == "hwall" else [8, 14]
@@ -61,7 +65,9 @@ static func plan(kind: String, seed := 0, mine := 6, foes := 6, tiny := false, s
 	var w: int = L.w
 	var h: int = L.h
 	L.exits = _exits(K, w, h, L.seed)
-	L.rain = K.has("open") and int(r.seed) % 6 == 0
+	if K.has("breach"):
+		L.flank = 1 if int(r.seed) % 2 else -1  # с какой стороны пролом
+	L.rain = K.has("open") and kind in Storm.RAINY and int(r.seed) % 6 == 0  # в замке и в логове дождя нет
 	if K.has("deck"):
 		var a = h / 2 - 2
 		var b = h - 1 - a
@@ -82,6 +88,8 @@ static func plan(kind: String, seed := 0, mine := 6, foes := 6, tiny := false, s
 			var d: Vector2i = twin.call(c)
 			if not free.call(c) or not free.call(d) or Battle.dist(c, d) < 2:
 				continue
+			if D_ == L.stones and (c.x < 2 or c.x > w * 2 - 3):
+				continue  # у края поля всегда есть проход: иначе дерево в крайней клетке делает тупик, которого не видно
 			if K.has("neat") and absf(c.x * HW / 2 + 31 - (w * HW + HW / 2) / 2) < 50:
 				continue  # ковёр посреди зала свободен
 			var near := false
@@ -109,7 +117,7 @@ static func plan(kind: String, seed := 0, mine := 6, foes := 6, tiny := false, s
 				c.x += 1
 			for o in [Vector2i.ZERO, Vector2i(2, 0), Vector2i(1, 1) if r.randf() < 0.5 else Vector2i(-1, -1)]:
 				for q in [c + o, twin.call(c + o)]:
-					if free.call(q) and q.y >= 2 and q.y <= h - 3:
+					if free.call(q) and q.y >= 2 and q.y <= h - 3 and (kind in ["swamp", "mire"] or q.x > 1 and q.x < w * 2 - 2):
 						L.pools[q] = 1
 						if not joined(L):
 							L.pools.erase(q)
@@ -833,8 +841,20 @@ func _castle(r: RandomNumberGenerator) -> void:
 	# боковые стены: одна сплошная стена, вид сверху, от башни до башни
 	var foot = FHT + 85
 	var yy = foot - 57 * ceilf((foot - y - 30) / 57.0) + 57
+	var hole := INF  # середина пролома
+	if L.has("flank"):
+		hole = yy + 57 * roundf(((L.h / 2 - 1) * HR + 36 + 68 - yy) / 57.0)
+		var x: float = x2 if L.flank > 0 else x1
+		beh.append([hole + 17, ("s" if w == "swall" else "") + "breach", x, 1.0, 0.95, 0, 0.0])
+		beh.append([hole - 24, "warflag", x - 48 if L.flank > 0 else x + 16, 1.0, 1.0, 0])
+		for q in [[30, -96, 0], [44, -72, 1], [32, -44, 0], [58, -58, 0], [36, -18, 1]]:  # камни, что скатились во двор
+			beh.append([hole + q[1], ("srubble%d" if w == "swall" else "rubble%d") % q[2], x - L.flank * q[0], 1.0, 1.0, 0])
+		for q in [-1, 1]:
+			lights.append([Vector2(x, hole - 68 + q * 60), 120.0, 1])
 	while yy <= foot + 1:
 		for x in [x1, x2]:
+			if absf(yy - hole) < 60 and (x == x2) == (L.flank > 0):
+				continue
 			beh.append([yy - 40, {wall = "side", swall = "sside", cwall = "cside"}[w], x, 1.0, 0.9, 0, 0.0])
 		yy += 57
 	for x in [x1, x2]:
@@ -1166,6 +1186,12 @@ func _air() -> void:
 				air.draw_rect(Rect2(p, Vector2(4 if a > 0.5 else 2, 2)), Color(c, 0.85))
 				air.draw_rect(Rect2(p + Vector2(1, 1), Vector2(2, 2)), Color(c.darkened(0.25), 0.85))
 
+## дождь начался посреди боя
+func pour() -> void:
+	pm.set_shader_parameter("wetness", 1.0)
+	pm.set_shader_parameter("gloom", K.get("gloom", 0.0) + 0.12)
+	for m in [bm, fm]:
+		m.set_shader_parameter("cloud", 0.0)
 ## дождь, туман, бабочки и летучие мыши
 func _sky(t: float) -> void:
 	if L.rain:

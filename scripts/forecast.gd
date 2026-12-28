@@ -54,7 +54,7 @@ static func _count(b: Battle, e: Battle.F, A: Dictionary, q: Battle.F, c: Vector
 	if c != e.c:
 		e.ran += b.path(b.way, c).size()
 		e.c = c
-		e.st = e.st.filter(func(s): return not s.v.has("pavise"))
+		e.st = e.st.filter(func(s): return not s.v.has("stay"))
 		b.settle()
 	if use and A.has("dash") and q:
 		var l: Variant = b.lane(e.c, q.c)

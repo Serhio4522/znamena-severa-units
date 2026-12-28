@@ -80,6 +80,8 @@ static func day(v: Dictionary) -> void:
 				v.grew = S.g.day
 				if S.g.day > 1:
 					S.say("Слухи: %s теперь %s" % [S.FOES[v.k].name, D.units[id].name])
+	if S.worn(v) < 0.7:  # побитый отряд не растёт: сперва залечит раны у себя
+		return
 	var want: float = minf(goal(v), S.power(v.army) * 1.22 + 6)
 	for n in 6:
 		if S.power(v.army) >= want:
@@ -103,7 +105,10 @@ static func aim(v: Dictionary, limit: int) -> int:
 	var far := {v.node: 0.0}
 	var best := -1
 	var top := INF
-	var force: float = S.power(v.army)
+	var force: float = S.power(v.army, S.hurt(v))
+	var ill: bool = S.worn(v) < 0.8  # ранен: сначала домой лечиться, если дом недалеко
+	var bed := -1
+	var near_ := INF
 	while q.size():
 		var n: int = q.pop_front()
 		if far[n] >= 5:
@@ -115,15 +120,18 @@ static func aim(v: Dictionary, limit: int) -> int:
 			first[i] = i if n == v.node else first[n]
 			far[i] = far[n] + 1
 			q.append(i)
+			if ill and S.g.places[i].owner == v.k + 2 and S.map.nodes[i].kind in S.REST and far[i] < near_:
+				near_ = far[i]
+				bed = first[i]
 			if S.INCOME.has(S.map.nodes[i].kind) and S.g.places[i].owner != v.k + 2:
 				var p: Dictionary = S.g.places[i]
-				if p.guard.size() and p.owner != 1 and S.power(p.guard) > force * 1.6:
+				if p.guard.size() and p.owner != 1 and S.power(p.guard, S.hurt(p)) > force * 1.6:
 					continue
 				var s: float = far[i] + randf() * 0.8 + (2.5 if p.owner > 1 else -0.6 if p.owner == 1 else 0.0)
 				if s < top:
 					top = s
 					best = first[i]
-	return best
+	return bed if bed >= 0 else best
 
 ## поход из прежней версии: были барон, лучник, колдун и скелет, каждый становится своим героем
 static func mend() -> void:
