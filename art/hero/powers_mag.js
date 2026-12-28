@@ -94,6 +94,7 @@ function lake(z){const k=c=>c[0]+','+c[1],L=new Set(z.l.map(k)),xs=z.l.map(c=>c[
  if(!S){const st=p=>M[p]===1?1:M[p]===3?2.6:9,go=(p,q,e)=>{const n=D[q]+e*st(p);if(n<D[p])D[p]=n};for(let n=0;n<2;n++){for(let y=0,p=0;y<h;y++)for(let x=0;x<w;x++,p++){if(x)go(p,p-1,1);if(y){go(p,p-w,1);if(x)go(p,p-w-1,1.41);if(x<w-1)go(p,p-w+1,1.41)}}for(let y=h-1,p=w*h-1;y>=0;y--)for(let x=w-1;x>=0;x--,p--){if(x<w-1)go(p,p+1,1);if(y<h-1){go(p,p+w,1);if(x<w-1)go(p,p+w+1,1.41);if(x)go(p,p+w-1,1.41)}}}}
  const N=new Float32Array(w*h);for(let y=0,p=0;y<h;y++)for(let x=0;x<w;x++,p++){const X=x+x0,Y=y+y0,d=D[p];N[p]=d>400?1e6:d*(.8+.42*wav(X/46,Y/90,3))+(wav(X/17,Y/15,7)-.5)*18+(wav(X/6,Y/6,11)-.5)*5}
  const mk=()=>{const c=document.createElement('canvas');return c};return{x0,y0,w,h,D,N,M,S,top:S?88:Math.max(...z.l.map(c=>FLOWN(c)))>0?101:52,a:mk(),b:mk(),t:-1}}
+const LW=[0xe06a3a16,0xfff8fcf0,0xffece4b8,0x90e4d48c,0xb0f4f4d8],LB=[0xe00e1a14,0xff3d706a,0xff2a524a,0x902a5c50,0xa03f7a70];
 function lakeAt(z,g,X,Y,lv){const A=Math.max(0,Math.floor(-X)-g.x0),B=Math.min(g.w,Math.ceil(W-X)-g.x0),E=Math.max(0,Math.floor(-Y)-g.y0),F=Math.min(g.h,Math.ceil(H-Y)-g.y0),w=B-A,h=F-E;if(w<2||h<2)return;
  const T=Math.floor(clock/75),key=T+'|'+A+'|'+E+'|'+w+'|'+h;if(g.key!==key){g.key=key;for(const c of[g.a,g.b])if(c.width!==w||c.height!==h){c.width=w;c.height=h}
   const o=v,ga=g.a.getContext('2d'),gb=g.b.getContext('2d'),I=ga.createImageData(w,h),J=gb.createImageData(w,h),m=new Uint32Array(I.data.buffer),f=new Uint32Array(J.data.buffer),t=clock*.0021,run=z.flow||0,TH=9+7*run;
@@ -101,7 +102,7 @@ function lakeAt(z,g,X,Y,lv){const A=Math.max(0,Math.floor(-X)-g.x0),B=Math.min(g
    if(g.D[p]<=0&&g.M[p]===2){if(!g.S&&lv>4&&q>0){let near=0;for(const[a,b]of[[0,14],[0,-14],[13,0],[-13,0]]){const j=p+a+b*g.w;if(j>=0&&j<g.M.length&&g.M[j]!==2)near=1}if(near)m[i]=0xff000000}continue}
    if(q<0){if(q>-4)f[i]=0x5a1c2616;continue}
    m[i]=q<7?0xd8000000:0xff000000;const r=wav(X1/3.2,Y1/3.2,T>>2&1);
-   if(q<1.3)f[i]=0xe06a3a16;else if(q<3.4+run*2.5+r*2.2)f[i]=0xfff8fcf0;else if(q<5.4+run*4+r*2)f[i]=0xffece4b8;else if(q<TH&&r>.4)f[i]=0x90e4d48c;else if(q>TH+4&&q<TH+6.2&&wav(X1/9,Y1/9,5)>.52)f[i]=0xb0f4f4d8}
+   const Z=earth==='bog'?LB:LW;if(q<1.3)f[i]=Z[0];else if(q<3.4+run*2.5+r*2.2)f[i]=Z[1];else if(q<5.4+run*4+r*2)f[i]=Z[2];else if(q<TH&&r>.4)f[i]=Z[3];else if(q>TH+4&&q<TH+6.2&&wav(X1/9,Y1/9,5)>.52)f[i]=Z[4]}
   ga.putImageData(I,0,0);gb.putImageData(J,0,0);ga.globalCompositeOperation='source-in';const tl=g.c||(g.c=document.createElement('canvas'));if(tl.width!==w||tl.height!==h){tl.width=w;tl.height=h}const gt=tl.getContext('2d');gt.clearRect(0,0,w,h);v=gt;try{const dx=-A-g.x0,dy=-E-g.y0,q=earth==='bog'?'hexbog':'hexw';for(let r=Math.floor((E+g.y0)/HR)-1;r<=Math.ceil((F+g.y0)/HR)+1;r++)for(let i=Math.floor((A+g.x0)/31)-2;i<=Math.ceil((B+g.x0)/31)+2;i++)if(!(i+r&1))fxAt(q,clock/220+tileOf([i,r]),Math.round(i*HW/2+dx),Math.round(r*HR+dy))}finally{v=o}ga.drawImage(tl,0,0);ga.globalCompositeOperation='source-over'}
  v.drawImage(g.a,Math.round(X)+A+g.x0,Math.round(Y)+E+g.y0);v.drawImage(g.b,Math.round(X)+A+g.x0,Math.round(Y)+E+g.y0)}
 // вода поднимается, стоит, а когда срок вышел — уходит обратно в берега
@@ -120,17 +121,21 @@ const LASH={hero_mag_prilivy:.85,hero_mag_okean:1.3};
 const bez=(P,u)=>{const w=1-u;return[0,1].map(i=>w*w*w*P[0][i]+3*w*w*u*P[1][i]+3*w*u*u*P[2][i]+u*u*u*P[3][i])};
 const mixn=(a,b,k)=>a+(b-a)*k;
 const WH={out:0xff3f220b,c:[0xff6b3f12,0xff8e5a1b,0xffb47e2a,0xffd4a848,0xffecd68c],foam:0xfffffcf2,fs:0xfff0dcb0,N:46};
+// в топи хлыст, брызги и разлив из тины: другие краски тех же рисунков
+const WHW={...WH},WHB={out:0xff0b1410,c:[0xff112521,0xff183839,0xff1f5550,0xff2b786a,0xff429a8e],foam:0xff86cac8,fs:0xff62b4ae};
+const fxAtW=fxAt;fxAt=(n,...a)=>fxAtW(earth==='bog'&&FXD['bog_'+n]?'bog_'+n:n,...a);
+const BITW={'#7df0dc':'#8e9a42','#c8fcf4':'#aeb462','#1c84b8':'#50581f','#ffffff':'#c8ca86','#84fff0':'#8e9a42','#54c4dc':'#6a782b'},bitsW=bits;bits=(p,n,c,...o)=>bitsW(p,n,earth==='bog'&&Array.isArray(c)?c.map(x=>BITW[x]||x):c,...o);
 function whipCurve(S,g,K,d){const T=[g[0]-2*d,g[1]-12],D=Math.hypot(T[0]-S[0],T[1]-S[1]),up=Math.min(S[1],T[1])-(92+D*.22)*K,P=[S,[S[0]-10*d,up+18],[T[0]-(T[0]-S[0])*.12-6*d,up-26*K],T],n=WH.N,q=[];
  for(let i=0;i<=160;i++)q.push(bez(P,i/160));const l=[0];for(let i=1;i<q.length;i++)l.push(l[i-1]+Math.hypot(q[i][0]-q[i-1][0],q[i][1]-q[i-1][1]));const L=l[160],p=[];for(let i=0,j=0;i<=n;i++){const w=L*i/n;while(j<159&&l[j+1]<w)j++;const u=(w-l[j])/(l[j+1]-l[j]||1);p.push(mixp(q[j],q[j+1],clamp(u)))}
  const a=[];let o=0;for(let i=0;i<n;i++){let x=Math.atan2((p[i+1][0]-p[i][0])*d,-(p[i+1][1]-p[i][1]));while(x-o>Math.PI)x-=2*Math.PI;while(x-o<-Math.PI)x+=2*Math.PI;a.push(o=x)}return{S,g,K,d,L,a}}
 // точки столба в миг t: [x,y,радиус]; up — сколько мс до удара
 function whipPose(W,t,up){const n=WH.N,h=t-up,{K,d,L,a}=W,seg=L/n,grow=clamp(t/(up*.5)),len=1-(1-grow)**2.6,cock=soft((t-up*.22)/(up*.42)),fall=clamp((h-150)/420),p=[];let x=W.S[0],y=W.S[1];
- for(let i=0;i<=n;i++){const q=i/n,b=Math.exp(-q*15),tip=Math.exp(-(((1-q)*11)**2)),r=K*((8.6*(1-q)**.75+4)+7*b+2.2*tip)*(1+.09*Math.sin(q*19-t*.024))*(.45+.55*clamp(grow*2.2-q*.6))*(1-.3*fall);
+ for(let i=0;i<=n;i++){const q=i/n,b=Math.exp(-q*15),tip=Math.exp(-(((1-q)*11)**2)),r=K*((8.8*(1-q)**.9+3.6-1.2*q)+7*b+.8*tip)*(1+.09*Math.sin(q*19-t*.024))*(.45+.55*clamp(grow*2.2-q*.6))*(1-.3*fall);
   p.push([x,y,Math.max(1.6,r)]);if(i===n)break;
   const sway=.2*Math.sin(q*5.2-t*.011)*(1-q*.3),A=-(.06+2.75*q**2.1)*1+.1*Math.sin(q*8-t*.014),e=mixn(sway,A,cock),w=clamp((h+215-q*105)/110),z=mixn(e,a[i],w**1.7*(1.0+.0*q)),after=h>0?.16*Math.sin(h*.03-q*5)*Math.exp(-h/140)*q*(1-q)*3:0,v=z+after;
   x+=Math.sin(v)*d*seg*len;y-=Math.cos(v)*seg*len}
  if(fall)for(let i=1;i<=n;i++){const q=i/n,G=mixn(W.S[1],W.g[1],q),k=fall*fall*(.75+.5*wav(i*.35,1.5,5));p[i][1]=Math.min(G,p[i][1]+230*k)}return p}
-function whipDraw(W,t,up,cv){const p=whipPose(W,t,up),K=W.K,n=WH.N,h=t-up,fall=clamp((h-150)/420);let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const[x,y,r]of p){x0=Math.min(x0,x-r);x1=Math.max(x1,x+r);y0=Math.min(y0,y-r);y1=Math.max(y1,y+r)}
+function whipDraw(W,t,up,cv){Object.assign(WH,earth==='bog'?WHB:WHW);const p=whipPose(W,t,up),K=W.K,n=WH.N,h=t-up,fall=clamp((h-150)/420);let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const[x,y,r]of p){x0=Math.min(x0,x-r);x1=Math.max(x1,x+r);y0=Math.min(y0,y-r);y1=Math.max(y1,y+r)}
  for(const q of W.drops){const u=t-q.t;if(u<0||u>q.ms)continue;const X=q.p[0]+q.v[0]*u,Y=q.p[1]+q.v[1]*u+.00052*u*u;x0=Math.min(x0,X-4);x1=Math.max(x1,X+4);y0=Math.min(y0,Y-4);y1=Math.max(y1,Y+4)}
  const cx=W.S[0],cy=W.S[1],rx=21*K,ry=8*K;x0=Math.floor(Math.min(x0,cx-rx-8));x1=Math.ceil(Math.max(x1,cx+rx+8));y0=Math.floor(y0-6);y1=Math.ceil(Math.max(y1,cy+ry+8));const w=x1-x0,H=y1-y0;if(w<2||H<2||w>1400||H>1400)return;
  cv.width=w;cv.height=H;const g=cv.getContext('2d'),I=g.createImageData(w,H),m=new Uint32Array(I.data.buffer),fl=t*.2,L=W.L;
@@ -152,7 +157,7 @@ function whipDraw(W,t,up,cv){const p=whipPose(W,t,up),K=W.K,n=WH.N,h=t-up,fall=c
  for(const q of W.drops){const u=t-q.t;if(u<0||u>q.ms)continue;const X=q.p[0]+q.v[0]*u,Y=q.p[1]+q.v[1]*u+.00052*u*u;if(Y>q.g)continue;const z=u>q.ms*.7?q.z-1:q.z;if(z<1)continue;for(let a=0;a<z;a++)for(let b=0;b<z;b++)put(X+a,Y+b,a+b===0&&z>1?WH.foam:b===z-1?WH.c[2]:WH.c[4]);if(z>2){for(let a=0;a<z;a++){put(X+a,Y+z,WH.out);put(X+z,Y+a,WH.out)}}}
  g.putImageData(I,0,0);v.drawImage(cv,x0,y0)}
 // озерцо: вода проступает из земли, по ней идут круги, потом она уходит
-function pondDraw(S,K,t,ms,cv){const k=Math.min(soft(t/260),soft((ms-t)/420)),rx=40*K*k,ry=16*K*k,w=Math.ceil(rx)*2+12,H=Math.ceil(ry)*2+10;if(k<.05)return;cv.width=w;cv.height=H;const g=cv.getContext('2d'),I=g.createImageData(w,H),m=new Uint32Array(I.data.buffer);
+function pondDraw(S,K,t,ms,cv){Object.assign(WH,earth==='bog'?WHB:WHW);const k=Math.min(soft(t/260),soft((ms-t)/420)),rx=40*K*k,ry=16*K*k,w=Math.ceil(rx)*2+12,H=Math.ceil(ry)*2+10;if(k<.05)return;cv.width=w;cv.height=H;const g=cv.getContext('2d'),I=g.createImageData(w,H),m=new Uint32Array(I.data.buffer);
  for(let y=0,o=0;y<H;y++)for(let x=0;x<w;x++,o++){const X=x-w/2,Y=y-H/2,a=Math.atan2(Y/ry,X/rx),d=Math.hypot(X/rx,Y/ry)+(wav(Math.cos(a)*2.2+9,Math.sin(a)*2.2+9,41)-.5)*.34;if(d>1.04)continue;const e=(1-d)*ry;if(d>1-.9/ry){m[o]=0xb01c2618;continue}
   if(d>1-3/ry){m[o]=wav(X/4+50,Y/3+50+t*.004,43)>.45?WH.fs:WH.c[3];continue}const ring=Math.sin(d*15-t*.016)+(wav(X/9+40,Y/4+40+t*.003,45)-.5)*1.5;m[o]=ring>1.05?WH.c[4]:ring>.62?WH.c[3]:ring>-.35?WH.c[2]:WH.c[1]}
  g.putImageData(I,0,0);v.drawImage(cv,Math.round(S[0]-w/2),Math.round(S[1]-H/2))}

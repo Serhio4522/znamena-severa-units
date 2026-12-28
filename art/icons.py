@@ -1,5 +1,5 @@
 """Значки способностей и эффектов: способность рисуется НАД целью в шестиугольнике, эффект ПОД целью в кружке.
-python -B icons.py  ->  icons/icons.png (в ряд, клетка 16x16) и icons/icons.json (имя -> номер)"""
+python -B icons.py  ->  icons/icons.png (по 64 в ряд, клетка 32x32) и icons/icons.json (имя -> номер)"""
 import json, math
 import branch                                                  # настраивает пути
 from kit import Art, OX, OY, INK
@@ -9,7 +9,7 @@ from skeletons import smallskull
 from spirits import flake
 import trappers, beasts, giants, sorcerers                                     # их цвета: камень, души
 from branch import ART
-K = INK; C = 16
+K = INK; C = 32                                                # рисуется в мерке 16x16, но вдвое подробнее: игра и страница ставят значок в половину
 
 
 def flask(mat, mark=None):
@@ -281,19 +281,21 @@ ICONS.update(bite=scaled(bite, .84), howl=howl, aim=aimed, tusks=tusks, horns=sc
 
 def build():
     from PIL import Image
-    import sys; sys.path[:0] = [str(ART / 'hero')]; import heroicons; ICONS.update(heroicons.ICONS)      # свои значки способностей героев
-    sh = Image.new('RGBA', (C * len(ICONS), C))
+    import sys; sys.path[:0] = [str(ART / 'hero')]; import heroicons, icons2; ICONS.update(heroicons.ICONS); ICONS.update(icons2.ICONS)      # свои значки способностей героев
+    def star(a, x, y, m='glow', s=2): a.P(m, *[c for i in range(10) for c in (x + math.sin(math.pi / 5 * i) * s * (1.25 if i % 2 == 0 else .52), y - math.cos(math.pi / 5 * i) * s * (1.25 if i % 2 == 0 else .52))], vol=1); return a
+    old = Art.star; Art.star = star                                                          # звезда по точкам на двойной мерке рассыпается
+    W = 64; sh = Image.new('RGBA', (C * W, C * -(-len(ICONS) // W)))                     # по 64 в ряд: длинную полосу телефон не примет
     def pic(f, k=1.):
         a = Art(); a.layers.clear(); a.order.clear(); a.nofolk = 0; a.use('fx')
-        with a.at(0, 0, 0, k): f(a)
+        with a.at(0, 0, 0, k * 2): f(a)
         im = a.compose(); return im.crop(im.getbbox())
     for i, (n, f) in enumerate(ICONS.items()):
         q = pic(f); k = 1.
-        while n.startswith('h_') and max(q.size) > C and k > .6: k -= .04; q = pic(f, k)      # значок героя ужимается в клетку целиком
+        while max(q.size) > C and k > .6: k -= .03; q = pic(f, k)      # значок героя ужимается в клетку целиком
         w, h = q.size
         if w > C or h > C: print('великоват', list(ICONS)[i], w, h); q = q.crop((max(0, (w - C) // 2), max(0, (h - C) // 2), min(w, (w + C) // 2), min(h, (h + C) // 2)))
-        sh.paste(q, (i * C + (C - q.width) // 2, (C - q.height) // 2))
-    d = ART / 'icons'; d.mkdir(exist_ok=True); sh.save(d / 'icons.png', optimize=True); (d / 'icons.json').write_text(json.dumps({n: i for i, n in enumerate(ICONS)}), encoding='utf8'); print('значков', len(ICONS)); return sh
+        sh.paste(q, (i % W * C + (C - q.width) // 2, i // W * C + (C - q.height) // 2))
+    d = ART / 'icons'; d.mkdir(exist_ok=True); sh.save(d / 'icons.png', optimize=True); Art.star = old; (d / 'icons.json').write_text(json.dumps({n: i for i, n in enumerate(ICONS)}), encoding='utf8'); print('значков', len(ICONS)); return sh
 
 
 if __name__ == '__main__': build()

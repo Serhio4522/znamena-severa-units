@@ -27,7 +27,7 @@ CA.desnitsa=x=>{x.F('pal_fist',-190,{p:[x.g[0],x.g[1]-2],fall:220,ms:760,out:180
 CA.otets=x=>{[-1,1].forEach((s,i)=>shade_(cur,'attack_side',[x.g[0]+62*s,x.g[1]+(i?6:-2)],-s,0,x.T+90+i*120,.55,'sepia(1) saturate(2.4) brightness(1.4)'));x.F('slash_gold',90);x.F('slash_gold',210,{f:-x.f});x.F('pal_hit_gold',0,{k:1.2});x.F('pal_heart_otets',200,{p:[x.o[0],x.o[1]-70],ms:700,rise:-8});x.F('wave_dust',0,{low:1,d:-.2});x.shake('shiver',0,460)};
 
 CA.svet=x=>{x.F('pal_shaft',-220,{low:1,ms:560,d:.05,k:.85,fall:60});x.F('slash_gold',0);x.F('pal_hit_gold',70);x.shake('nudge',0,360)};
-CA.vrachuyushchiy=x=>{x.F('pal_hit_gold',0);x.ball('pal_lifemote',x.m,[x.o[0],x.o[1]-40],380,140,{h:26});x.run(500,()=>fxh('pal_hand',[x.o[0],x.o[1]-50],{ms:760,from:2,d:.5,rise:8}));x.shake('nudge',0,400)};
+CA.vrachuyushchiy=x=>{x.F('pal_hit_gold',0);x.ball('pal_lifemote',x.m,[x.o[0],x.o[1]-40],380,140,{h:26});x.run(500,()=>fxp('pal_hit_lime',[x.o[0],x.o[1]-34],{k:.7}));x.shake('nudge',0,400)};
 // он зависает на крыльях, вокруг врага из земли встают трое павших рыцарей в полный рост, рубят по очереди с настоящим замахом, потом падает он сам, и рыцари уходят в небо
 CA.voskresenie=x=>{const g=x.g;for(const[n,dx,dy,t0,t,f]of[['sword',62,2,-1190,-520,-1],['mace',30,-42,-1090,-330,-1],['great',30,40,-990,-140,-1]]){const p=[g[0]+dx*x.f,g[1]+dy],F=f*x.f,N='pal_fallen_'+n,out=250-t;x.dust(10,GLD,t0,{p,up:1,ms:620});x.F('pal_shaft',t0,{p,low:1,ms:430,k:.62,d:dy>0?.5:-.2,out:200});x.paint(t0,out+560-t0+t,dy>0?.55:-.15,u=>{const T=u+t0-t,up=clamp(u/330),go=clamp((T-out)/560),i=T<-300?0:T<-170?1:T<-70?2:T<0?3:T<90?4:T<170?5:T<260?6:7,y=p[1]-Math.round(66*go*go);
  if(up<1){v.save();v.beginPath();v.rect(Math.round(p[0])-80,Math.round(p[1])-120,160,124);v.clip()}

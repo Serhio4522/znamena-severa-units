@@ -589,6 +589,27 @@ def names_page():
           30, y + 10, WIDE - 60, 62, fill='#F7FAFC', stroke='#A0AEC0', fs=12)
     p.finish(y + 80)
 
+def items_page(num):
+    """предметы игры: картинки и слова выгружает ../znamena-severa-game/tools/gallery.py --items"""
+    d = os.path.join(HERE, '..', 'art', 'items'); q = json.load(open(os.path.join(d, 'items.json'), encoding='utf8')); pic = lambda k: img_tag(open(os.path.join(d, k + '.png'), 'rb').read(), 72, 72, k)
+    p = Page(num, 'v9_items', WIDE); p.title('Предметы', 'Что делает каждая вещь, сколько стоит и насколько она редкая. Рамка вокруг картинки такая же, как в игре')
+    C = [('#F7FAFC', '#A0AEC0'), ('#F0FFF4', '#48BB78'), ('#EBF8FF', '#3182CE'), ('#FAF5FF', '#805AD5'), ('#FFFFF0', '#D69E2E')]; W_ = (WIDE - 60 - 3 * 14) // 4; y = 92
+    for i, r in enumerate(q['rank']): p.add(r.capitalize(), f'rounded=1;html=1;align=center;verticalAlign=middle;fontSize=13;fontStyle=1;fontColor=#1A202C;fillColor={C[i][0]};strokeColor={C[i][1]};strokeWidth=2;arcSize=20;' + F, 30 + i * 180, y, 166, 28)
+    y += 44; card = lambda n, sub, t, im, c, x, y_: p.add(f'<table style="border-collapse:collapse;width:100%"><tr><td style="width:80px;vertical-align:top;padding:0">{im}</td><td style="vertical-align:top;text-align:left;padding:0 0 0 6px"><b style="font-size:14px">{html.escape(n)}</b><br><span style="color:#718096;font-size:11px">{html.escape(sub)}</span><br>{html.escape(t)}</td></tr></table>', f'rounded=1;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=6;fontSize=12;fontColor=#2D3748;fillColor={c[0]};strokeColor={c[1]};strokeWidth=2;arcSize=6;' + F, x, y_, W_, 98)
+    big = {'weapon': 'Оружие', 'armor': 'Защита', 'charm': 'Сувениры'}
+    for w, t in q['who'].items():
+        p.add(html.escape(t.capitalize()), 'text;html=1;align=left;verticalAlign=middle;fontSize=20;fontStyle=1;fontColor=#1A202C;' + F, 30, y, 900, 32); y += 36
+        for s in q['slot']:
+            l = sorted((v['rank'], v['price'], v['n'], k) for k, v in q['items'].items() if v['who'] == w and v['slot'] == s)
+            if not l: continue
+            p.add(big[s], 'text;html=1;align=left;verticalAlign=middle;fontSize=14;fontStyle=1;fontColor=#4A5568;' + F, 30, y, 400, 22); y += 26
+            for i, (r, c, n, k) in enumerate(l): card(n, f"{q['rank'][r]}, {c} золота", q['items'][k]['text'], pic(k), C[r], 30 + i % 4 * (W_ + 14), y + i // 4 * 110)
+            y += -(-len(l) // 4) * 110 + 6
+        y += 10
+    p.add('Зелья', 'text;html=1;align=left;verticalAlign=middle;fontSize=20;fontStyle=1;fontColor=#1A202C;' + F, 30, y, 900, 32); y += 40
+    for i, (k, (n, t)) in enumerate(q['drink'].items()): card(n, 'пьют на экране «Отряд»' if 'mana' not in k else 'на карте', t, pic(k), C[0], 30 + i * (W_ + 14), y)
+    p.finish(y + 110); return p
+
 # ---------- build all pages ----------
 rule_page()
 my_page()
@@ -692,6 +713,7 @@ mine_ = Path(HERE).parent / 'unit_trees_v7.drawio'
 mine_ = {d.get('id'): d for d in ET.parse(mine_).getroot().findall('diagram')} if mine_.exists() else {}
 for k_, (ident_, nm_, page_, pid_) in enumerate(BLANKS):
     root.append(mine_[pid_] if pid_ in mine_ else make_blank_page(Path(HERE).parent / 'art' / 'hero', ident_, nm_, page_, pid_)); names.append(page_); order[pid_] = 19 + k_
+items_page('24. Предметы'); names.append('24. Предметы'); order['v9_items'] = len(names) - 1
 # страницы, которые автор завёл сам («Копия 19. Герои»), остаются как есть, в конце
 for pid_, d_ in mine_.items():
     if pid_ not in order: order[pid_] = len(names); names.append(d_.get('name')); root.append(d_)

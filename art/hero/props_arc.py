@@ -173,17 +173,29 @@ def _(a, i, t):
         if R: star_(a, R, R * .36, 'gold', 5, i * 12, vol=1); star_(a, R * .6, R * .26, 'white', 5, i * 12, vol=0, ink=False, lift=1)
         if i > 1:
             for j in range(6): u, v = d(j * 60 + 20); r = (0, 0, 27, 32, 36, 38, 39)[i]; s = (0, 0, 5, 7, 6, 4.4, 3)[i]; a.P('gold' if j % 2 else 'ice', *[w for e in range(10) for w in (u * r + (s if e % 2 == 0 else s * .42) * d(e * 36 + i * 20)[0], v * r * .86 + (i - 2) ** 2 * .7 + (s if e % 2 == 0 else s * .42) * d(e * 36 + i * 20)[1])], vol=1)
-@pic('arc_phoenix', 11, 6)
+@pic('arc_phoenix', 13, 8)
 def _(a, i, t):
-    """феникс летит вправо: два огненных крыла, хохолок, длинный хвост"""
-    w = (-24, -10, 0, -12, 0, -10)[i]; dn = 1 if i in (2, 3, 4) else 0
-    for j, (y, L) in enumerate(((-6, 40), (1, 50), (8, 42))): z = 3 * math.sin(t * math.tau + j); a.S(('red', 'flame', 'red')[j], -10, y * .4, -24, y * .8 - 3 + z, -L - 5, y * 1.7 + z, -28, y * .9 + 4 + z, vol=2); a.E('gold', -L, y * 1.6 + z, 3.4, 2.6, vol=1)
-    with a.at(0, 2 * dn, 0, 1, -.85 if dn else 1):
-        for s in (0, 1):
-            m, n = (('red', 'flame') if s == 0 else ('flame', 'gold')); x0 = 8 - s * 7
-            a.S(m, x0 + 5, -3, x0 - 1, -12 + w * .7, x0 - 12, -20 + w * 1.25, x0 - 30, -22 + w * 1.5, x0 - 25, -14 + w * 1.25, x0 - 31, -10 + w * 1.15, x0 - 22, -5 + w * .85, x0 - 25, 0 + w * .7, x0 - 12, 3 + w * .25, x0 - 4, 5, vol=3)
-            a.S(n, x0 + 2, -3, x0 - 3, -9 + w * .6, x0 - 11, -14 + w * 1.05, x0 - 20, -15 + w * 1.2, x0 - 13, -4 + w * .55, x0 - 5, 2, vol=1, ink=False, lift=1)
-    a.S('gold', -12, 0, 0, -8, 15, -9, 24, -5, 22, 2, 10, 7, -4, 7, vol=4); a.E('gold', 25, -8, 7, 6.4, vol=3); a.P('dgold', 30, -11, 40, -7, 30, -4, vol=1); [a.S('red', 22 - j * 3, -13, 17 - j * 6, -23 + j * 2, 13 - j * 6, -21 + j * 3, 19 - j * 3, -11, vol=1) for j in range(3)]; a.E('white', 27, -9, 2, 2, vol=0, ink=False); a.tone(K, 0, 28, -9)
+    """феникс летит вправо: взмах настоящих перьевых крыльев, кончики горят; длинный хвост из трёх перьев с огненными глазками, хохолок, изогнутая шея"""
+    from gearkit import plume
+    import fire as F
+    q0, k = ((18, 1.), (6, 1.02), (-34, .9), (-96, .8), (-150, .92), (-172, 1.), (-140, .86), (-40, .84))[i]; b = (3, 2, 0, -2, -3, -3, -1, 1)[i]; W = math.sin(t * math.tau)
+    def wing(x, y, s, m, n, tip, lift):
+        g = lambda e: q0 + (-88 - q0) * e
+        for j in range(8):
+            e = j / 7; L = (41 - 17 * e) * s * k; u, v = d(g(e)); F.fire(a, x - 9 * e + u * L * .92, y + v * L * .92 + 5, 8 * s, 11 * s, (t + j * .27) % 1, 'flame', 30 + j, cup=True) if j % 2 == 0 else 0
+        for j in range(8): e = 1 - j / 7; plume(a, m, x - 9 * e, y, g(e), (41 - 17 * e) * s * k, 8.4 * s, tip, lift)
+        for j in range(6): e = 1 - j / 5; plume(a, n, x - 7 * e, y, g(e * .94), (23 - 8 * e) * s * k, 7.4 * s, None, 1 + lift)
+        for j in range(4): e = 1 - j / 3; u, v = d(g(e * .7)); a.E('gold', x - 4 * e + u * 6 * s, y + v * 6 * s, 3.8 * s, 3.4 * s, vol=1, lift=1)
+    for j, (y, L, m) in enumerate(((-4, 40, 'red'), (8, 42, 'red'), (2, 54, 'flame'))):                      # хвост: длинные горящие перья, на конце каждого язык пламени
+        z = 4 * math.sin(t * math.tau - 1.2 + j); q = -90 + (y - 2) * -1.5 - z; u, v = d(q); X, Y = -10 + u * L, y * .5 + b + v * L
+        for e in (.72, .98): F.fire(a, -10 + u * L * e, y * .5 + b + v * L * e + 6, 11, 14, (t + j * .3 + e) % 1, 'flame', 50 + j, cup=True)
+        plume(a, m, -9, y * .5 + b, q, L, 10, 'gold'); a.E('gold', X + 6, Y - v * 6, 3, 2.4, vol=0, ink=False, lift=1); a.E('red', X + 6, Y - v * 6, 1.5, 1.2, vol=0, ink=False)
+    with a.at(7, b - 3): wing(0, 0, .84, 'red', 'red', 'flame', -1)
+    a.S('flame', -14, 1 + b, -4, -6 + b, 7, -8 + b, 15, -11 + b * .6, 20, -18 + b * .3, 27, -21 + b * .3, 33, -17 + b * .3, 31, -11 + b * .4, 25, -6 + b * .6, 18, 1 + b, 8, 6 + b, -4, 5 + b, vol=4); a.S('gold', 2, 3.4 + b, 10, 3 + b, 18, -3 + b, 24, -10 + b * .5, 20, -9 + b * .5, 11, -2 + b, vol=1, ink=False, lift=1)
+    y = -15.6 + b * .3
+    for j in range(4): a.S(('gold', 'flame', 'red', 'red')[j], 28 - j * 2, y - 4, 22 - j * 5, y - 15 + j * 3 + W, 14 - j * 4, y - 16 + j * 6 + W * 2, 17 - j * 2, y - 9 + j * 4, 24 - j * 2, y - 1, vol=2)
+    a.S('dgold', 31, y - 3.4, 36, y - 3, 39.4, y + 1, 38.4, y + 5, 35.6, y + 2, 31.4, y + 2.6, vol=2); a.P('red', 24, y - 3.4, 32, y - 1.2, 25, y + .6, vol=0, ink=False); a.E('white', 29, y - 1.2, 2, 1.7, vol=0, ink=False); a.tone(K, 0, 29.4, y - 1.2)
+    with a.at(2, b - 2): wing(0, 0, 1.08, 'red', 'flame', 'gold', 0)
 @pic('arc_feather', 7, 4)
 def _(a, i, t):
     with a.at(0, 0, (-24, 0, 24, 0)[i]): a.S('red', 0, -11, 6, -3, 3, 7, 0, 10, -4, 6, -5, -4, vol=2); a.S('gold', 0, -6, 3, 0, 0, 6, -2, 0, vol=0, ink=False, lift=1); a.l('dgold', 1, 1.2, 0, -8, 0, 13)

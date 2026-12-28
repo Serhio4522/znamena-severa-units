@@ -5,16 +5,16 @@ const SEA=(()=>{let gl=null,P,U={},C;const init=()=>{C=document.createElement('c
  gl.linkProgram(P);gl.useProgram(P);const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);const l=gl.getAttribLocation(P,'a');gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,2,gl.FLOAT,false,0,0);
  // тот же шум, что в игре: 64×64, повторяется
  const D=new Uint8Array(64*64);let n=12345;for(let i=0;i<4096;i++){n=(Math.imul(n,1103515245)+12345)>>>0;D[i]=n>>>16&255}gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,64,64,0,gl.RED,gl.UNSIGNED_BYTE,D);for(const[k,q]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.REPEAT],[gl.TEXTURE_WRAP_T,gl.REPEAT]])gl.texParameteri(gl.TEXTURE_2D,k,q);
- for(const k of['kind','dir','tt','hold','go','len','wide','tall','seed','rows','at','hh'])U[k]=gl.getUniformLocation(P,k)};
+ for(const k of['kind','dir','tt','hold','go','len','wide','tall','seed','rows','at','hh','bog'])U[k]=gl.getUniformLocation(P,k)};
  // нарисовать кусок [x,y,w,h] относительно точки o
  return(q,kind,t,x,y,w,h,rows=[-1e4,1e4])=>{if(gl===null)init();if(!gl)return;x=Math.floor(x);y=Math.floor(y);w=Math.min(C.width,Math.ceil(w));h=Math.min(C.height,Math.ceil(h));if(w<2||h<2)return;gl.viewport(0,0,w,h);gl.enable(gl.SCISSOR_TEST);gl.scissor(0,0,w,h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
-  gl.uniform1f(U.kind,kind);gl.uniform2f(U.dir,...q.n);gl.uniform1f(U.tt,Math.floor(t/48)*.048);for(const k of['hold','go','len','wide','tall','seed'])gl.uniform1f(U[k],q[k]);gl.uniform2f(U.rows,...rows);gl.uniform2f(U.at,x,y);gl.uniform1f(U.hh,h);gl.drawArrays(gl.TRIANGLES,0,3);v.drawImage(C,0,C.height-h,w,h,Math.round(q.o[0])+x,Math.round(q.o[1])+y,w,h)}})();
+  gl.uniform1f(U.kind,kind);gl.uniform1f(U.bog,earth==='bog'?1:0);gl.uniform2f(U.dir,...q.n);gl.uniform1f(U.tt,Math.floor(t/48)*.048);for(const k of['hold','go','len','wide','tall','seed'])gl.uniform1f(U[k],q[k]);gl.uniform2f(U.rows,...rows);gl.uniform2f(U.at,x,y);gl.uniform1f(U.hh,h);gl.drawArrays(gl.TRIANGLES,0,3);v.drawImage(C,0,C.height-h,w,h,Math.round(q.o[0])+x,Math.round(q.o[1])+y,w,h)}})();
 // капли считает сама страница: шейдеру так легче. Те же формулы в игре, scripts/sea.gd
 const seaDrops=(q,kind,t,rows)=>{t=Math.floor(t/48)*.048;const H=(x,y)=>{const s=Math.sin(x*12.9898+y*78.233)*43758.5453;return .1+.8*(s-Math.floor(s))},S=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)},{hold,go,wide,tall,n,o}=q;
  for(let j=0;j<(kind===1?22:30);j++){const r1=H(j,q.seed),life=.42+.3*H(j,q.seed+9),x=t/life+r1*5,s=(Math.floor(x)-r1*5)*life,u=t-s,r2=H(j+.5,Math.floor(x)),r3=H(j+40.5,Math.floor(x));let X,Y,k;
   if(kind===1){const a=S(hold*.22,hold*1.08,s)*(1-S(hold+go*.86,hold+go+.24,s))*(.35+.65*S(hold*.75,hold+go*.16,s)),z=tall*a*.8+u*(60+110*r1)-330*u*u;if(s<hold*.4||a<.25||z<=0)continue;const l=seaLead(q,s)+4+u*(90+150*r3),w=(r2-.5)*2.2*wide,gy=n[1]*l+n[0]*w;if(gy<rows[0]||gy>=rows[1])continue;X=n[0]*l-n[1]*w;Y=gy-z;k=r3>.55?2:1}
   else{if(s<0||s>=go)continue;const low=j>17;X=low?(r2-.5)*2*wide*1.6+(r2-.5)*u*190:(r2-.5)*wide*2+(r2-.5)*u*230;Y=low?4-u*(90+120*r3)+260*u*u:-tall*S(0,.17,s)-u*(40+90*r3)+330*u*u;if(Y>=12)continue;k=r3>.5?2:1}
-  v.fillStyle=r2>.5?'#fff':'#a4f1ec';v.fillRect(Math.round(o[0])+Math.floor(X)-k+1,Math.round(o[1])+Math.floor(Y)-k+1,2*k-1,2*k-1)}};
+  v.fillStyle=earth==='bog'?r2>.5?'#a3ab54':'#5f6d29':r2>.5?'#fff':'#a4f1ec';v.fillRect(Math.round(o[0])+Math.floor(X)-k+1,Math.round(o[1])+Math.floor(Y)-k+1,2*k-1,2*k-1)}};
 const seaLead=(q,t)=>{if(t<q.hold)return 0;const u=(t-q.hold)/q.go;return u<1?q.len*(.25*u*u+.75*u):q.len+44*(1-Math.exp(-(t-q.hold-q.go)*6))};
 // через сколько мс от начала движения гребень дойдёт до s
 const seaAt=(q,s)=>q.go*1000*(Math.sqrt(.5625+Math.max(0,Math.min(1,s/q.len)))-.75)*2;

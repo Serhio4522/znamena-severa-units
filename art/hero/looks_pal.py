@@ -55,6 +55,21 @@ def havenger(m='steel', trim='gold', eye='ruby', hair='red'):
         a.L(trim, 3.2, 31.7, 4.4, 31.7, 19, vol=1); a.gem(eye, 31.7, 20.4, 2.1)
         for x, y in ((21, 12.6), (24.6, 9.6)): a.l(K, 0, 1.2, x, y, x + 2.4, y + 3)           # зарубки
     return f
+def hstorm(m='steel', trim='gold', eye='ruby', hair='red'):
+    """шлем Стального вихря: гребень из кованых лезвий, от него назад летит длинный конский хвост, на висках полумесяцы, как на его секире, взгляд горит сквозь золотую личину"""
+    def f(a, p, u):
+        s = p.sway; _coif3(a)
+        a.S(hair, 34, 2, 25, -9, 13, -10 + s * .6, 4 - s, -2, 0 - s * 1.6, 11, 3 - s * 1.8, 25, 8 - s, 16, 13, 9, 21, 7, vol=4); [a.l(hair, k, 1.2, 28, -3 + i * 2, 16, -5 + i * 3.4, 8 - s * .6 + i * 2, 4 + i * 3, 4 - s * 1.4 + i * 2, 16 + i) for i, k in enumerate((4, 1, 0))]
+        for k in (-1, 1):
+            with a.at(31.6 + k * 14.6, 17, 0, k, 1): a.S(m, 0, 5, 1, -6, 5, -13, 8.4, -4, 6.4, 5, 2, 9, vol=3); a.l('white', 4, 1.2, 5.4, -10, 7.4, -4, 5.8, 4); a.E(trim, 1.4, .6, 2.4, 2.4, vol=1)
+        a.S(m, 17.4, 33, 16.8, 16, 22, 8, 31.6, 4.6, 41.4, 8, 46.6, 16, 46, 33, 40, 38.6, 31.6, 42, 23.2, 38.6, vol=4)
+        a.P(K, 20, 20.4, 30, 23.6, 33.4, 23.6, 43.4, 20.4, 43, 27.4, 34.4, 28.6, 29, 28.6, 20.4, 27.4, vol=0, ink=False)
+        if not (p.blink or p.hurt): [a.l(eye, 3, 2.4, x - 2, 24 + z, x + 2, 24 - z) or a.tone('white', 4, x, 23.8) for x, z in ((25, -.7), (38.4, .7))]
+        a.P(trim, 16.6, 15.4, 24, 16.4, 31.7, 19.4, 39.4, 16.4, 46.8, 15.4, 46.4, 19.4, 39.8, 20.6, 33.6, 24.4, 33.2, 40, 31.7, 42.4, 30.2, 40, 29.8, 24.4, 23.6, 20.6, 17, 19.4, vol=2); a.gem(eye, 31.7, 19.8, 2.2)
+        [a.l(K, 0, 1.2, 31.7 + k * x, 31 + x * .1, 31.7 + k * x, 35.4 - x * .16) for k in (-1, 1) for x in (4.4, 7.6, 10.8)]
+        for x, y, h in ((24.4, 7.6, 6), (28, 6, 8.4), (31.8, 5.6, 10), (35.6, 6, 8.4), (39.2, 7.6, 6)): a.P(m, x - 1.9, y + 2, x - 2.6, y - h * .6, x + .6, y - h, x + 2.1, y + 2, vol=1)
+        a.L(trim, 2.4, 21, 10, 26, 7.6, 31.7, 6.8, 37.4, 7.6, 42.4, 10, vol=1)
+    return f
 def hhood(m='white', trim='gold', hair='blond', glow=None, bearded=False):
     def f(a, p, u):
         a.S(m, 13, 37, 12.6, 21, 17, 9, 27, 3, 38, 3.4, 47, 11, 50, 22, 49, 36, 42, 41, 21, 41, vol=4); a.S(K, 18, 31, 19, 18.6, 25, 12.4, 32, 11, 40, 13, 45, 20, 45, 31, 40, 36, 23, 36, vol=0, ink=False)
@@ -245,8 +260,8 @@ add('gnev_nebes', 'Гнев небес', 4, 'Молот пробивает ст�
 wr = dict(cape_='red', smear='ruby', light_='ruby')
 add('kara', 'Рыцарь кары', 1, 'Красный плащ, меч длиннее прежнего, щит оставил дома: обе руки заняты замахом.', ce.crosscut, **wr, helm_=hopen('steel', 'gold', 'hair', True), top=crest('red', 13, 0, .85), front=tabard('red', 'cross', 'white', 'gold'), two=True, wpn=blade_('taper', 38, 3.6, 'steel', 'gold', 'ruby', 'down', None, False, 1.1, 'leath', None, 4))
 add('sokrushitel', 'Сокрушитель лат', 2, 'Молот с клювом: вскрывает панцири, как орехи. На поясе трофейные застёжки.', ce.lowmace, **wr, helm_=hgreat('steel', 'dgold', 'ruby'), front=plates('steel', 'dgold'), trim='dgold', pad=1.2, **BOTH(17), wpn=warpick(33, 'hiron', 'dgold', 1.36, 24))
-add('rassekayushchiy', 'Рассекающий', 3, 'Двусторонняя секира и рваный красный плащ. Перед ним всегда пусто на три шага.', spin, **{**wr, 'cape_': 'blood', 'rag': True}, helm_=hbarbute('hiron', 'dgold', 'ruby'), top=brush('red'), front=plates('steel', 'dgold', 'ruby'), trim='dgold', pad=1.2, **BOTH(17), wpn=axe(33, 'steel', 'dgold', True, 1.16, 'ruby', 24))
-add('vikhr', 'Стальной вихрь', 4, 'Великая секира больше его самого, стальные полосы вместо плаща: когда он крутится, они тоже режут.', spin, **{**wr, 'cape_': None, 'smear': 'steel', 'light_': 'steel'}, mat='steel', helm_=hgreat('steel', 'gold', 'ruby', False), top=SEQ(horned('steel', .6, 1, 14, 12)), backs=lambda a, p, u: [a.P('silver', 31 + x * .5, 34, 31 + x + 3, 36, 31 + x * 1.25 + p.sway * 2, 58, 31 + x * 1.1 - 3 + p.sway * 2, 52, vol=1) for x in (-20, -12, -4, 4, 12, 20)] and None, front=plates('hiron', 'gold', 'ruby'), padm='gold', pad=1.45, **BOTH(18, slip=13), wpn=stormaxe(34, 'steel', 'gold', 'ruby', .96, 24))
+add('rassekayushchiy', 'Рассекающий', 3, 'Двусторонняя секира и рваный красный плащ. Перед ним всегда пусто на три шага.', spin, **{**wr, 'cape_': 'blood', 'rag': True}, helm_=hbarbute('hiron', 'dgold', 'ruby'), top=brush('red'), front=plates('steel', 'dgold', 'ruby'), trim='dgold', pad=1.2, **BOTH(17), wpn=axe(33, 'steel', 'dgold', True, .92, 'ruby', 24))
+add('vikhr', 'Стальной вихрь', 4, 'Чёрные латы в золоте, гребень из лезвий и багряный плащ до земли. Когда он крутится, видно только сталь.', spin, **{**wr, 'cape_': None, 'smear': 'steel', 'light_': 'steel'}, mat='hiron', backs=capes('blood', 'gold', False, 23), helm_=hstorm('steel', 'gold', 'ruby', 'red'), front=plates('hiron', 'gold', 'ruby'), padm='gold', pad=1.45, **BOTH(18, slip=13), wpn=stormaxe(34, 'steel', 'gold', 'ruby', .9, 24))
 def _turn(a, p, u, q, fn):
     with a.at(0, 0, q): fn(a, p, u)
 add('vershitel', 'Вершитель', 3, 'Чёрный капюшон палача и широкий меч без острия: колоть он не собирается.', ce.lowmace, **{**wr, 'cape_': 'black'}, mat='hiron', helm_=lambda a, p, u: (a.S('black', 13, 40, 13, 20, 20, 7, 31, 1, 42, 7, 48.6, 20, 48, 40, 31, 44, vol=4), [a.S(K, x - 4, 23.6, x, 21, x + 4, 23.6, x, 26, vol=0, ink=False) for x in (26, 38)], None if p.blink or p.hurt else [a.tone('ruby', 4, x, 23, x + 1, 23) for x in (25.4, 37.6)], a.l('gold', 3, 1.8, 14, 37, 31, 41.6, 47.6, 37)) and None, front=tabard('black', 'gem', 'ruby', 'gold'), two=True, wpn=blade_('exec', 40, 4.8, 'steel', 'gold', 'ruby', 'cross', 'ruby', True, 1.05, 'leath', None, 4))

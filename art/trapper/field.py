@@ -43,7 +43,7 @@ def signs(im, l, c):
     x, y = xy(c); d = ImageDraw.Draw(im)
     for i, (n, k) in enumerate(l):
         X, Y = x + (i - (len(l) - 1) / 2) * 20, y + 20; [d.ellipse([(X - r) * Z, (Y - r) * Z, (X + r) * Z, (Y + r) * Z], fill=f) for r, f in ((9.5, '#1f2933'), (8.3, '#e9e2cf'))]
-        q = IP.crop((IC[n] * 16, 0, IC[n] * 16 + 16, 16)).resize((32, 32), 0); im.alpha_composite(q, (round((X - 8) * Z), round((Y - 8) * Z)))
+        q = IP.crop((IC[n] % 64 * 32, IC[n] // 64 * 32, IC[n] % 64 * 32 + 32, IC[n] // 64 * 32 + 32)); im.alpha_composite(q, (round((X - 8) * Z), round((Y - 8) * Z)))
         if k: d.rectangle([(X + 4) * Z, (Y + 3) * Z, (X + 12) * Z, (Y + 12) * Z], fill='#1f2933'); d.text(((X + 8) * Z, (Y + 7.4) * Z), str(k), font=ImageFont.truetype('segoeuib.ttf', 16), fill='#fff', anchor='mm')
 
 

@@ -9,6 +9,7 @@ UNDEAD = ['skeleton', 'spirit']
 R = {
  # ---- Маг: пространство
  'Поднять в воздух': [('Бросить гекс', act('shot', 3, 'knock', 'tear', flat=30)), ('Поднять врага', act('shot', 3, 'wind', 'carry', far=3))],
+ 'Поднять врага': act('shot', 3, 'wind', 'carry', far=3),
  'Скачок': act(icon='swap', pw='blink', cell=40, cd=3, useMove=1), 'Врата': act(icon='swap', pw='gates', cell=40, cd=5), 'Массовый скачок': act(icon='swap', pw='blink', cell=40, cd=4, team=6, mass=.25, useMove=1),
  'Огромная глыба': act('shot', 4, 'stone', 'tear', x=1.2, side=.4, big=1, stay=2), 'Каменный град': act('shot', 5, 'rocks', 'stones', x=.6, n=3, cd=2), 'Гора с небес': act('shot', 5, 'peak', 'mountain', x=1.2, area=2, cd=3),
  'Перестройка поля': act(icon='bonewall', pw='wall', cell=4, look='stonewall', n=3, cd=3), 'Тяготение': act('shot', 4, 'tornado', 'gravity', x=.6, area=2, cd=4, st=[S('slow', 1, move=-2)]),
@@ -31,7 +32,7 @@ R = {
  'Чёрная метка': act('shot', 4, 'curse', 'hexmark', cd=2, st=[S('curse', 2, out=-.2, noheal=1)]), 'Чёрная метка@Ломающий волю': act('shot', 4, 'curse', 'hexmark', cd=3, rob=.35, st=[S('curse', 2, out=-.35, noheal=1)]),
  'Облик демона': act(icon='horns', pw='demon', n=3, cd=6, form=dict(out=1.2, df=10, inn=-.3, mv=6)), 'Истинный облик': act(icon='horns', pw='demon', n=0, once=1, killheal=40, form=dict(out=2, df=16, inn=-.5, mv=7)),
  # ---- Паладин: щит
- 'Клятва щита': act(icon='shield', pw='oath', cell='ally', r=1, only=1, st=[S('shield', 0, inn=-.3)]), 'Ни шагу назад': act(icon='shield', pw='stand', cd=2, self=[S('shield', 1, inn=-.3)]), 'Ответ щитом': act(icon='shield', pw='stand', cd=2, ret=.2, self=[S('shield', 1, inn=-.3, thorns=.2)]),
+ 'Клятва щита': act(icon='shield', pw='oath', cell='ally', r=1, only=1, st=[S('shield', 0, inn=-.3)]), 'Живая стена': pas('shield', 'bulwark', front=.25), 'Ответ щитом': pas('shield', 'bulwark', front=.25, thorns=.2),
  'Последний рубеж': pas('shield', 'laststand', last=1), 'Стяг обета': act(icon='crown', pw='banner', look='flag', area=2, n=3, cd=5, st=[S('up', 1, out=.1, **{'def': 2})]), 'Великое знамя': act(icon='crown', pw='banner', look='flagbig', area=3, n=99, cd=4, st=[S('up', 1, out=.15, **{'def': 4})]),
  'На помощь': act(icon='lunge', pw='rescue', cell='ally', r=4, only=1, cd=3, st=[S('shield', 1, inn=-1)]), 'Общая клятва': pas('heads', 'bond', area=2, bond=[2, 0]), 'Нерушимое братство': pas('heads', 'bond', area=3, bond=[3, .15]),
  'Расплата': pas('rage', 'payback', payback=[.1, .3]), 'Кровь за кровь': pas('sword', 'avenge', avenge=[4, 1.3], payback=[.1, .3]),
@@ -45,7 +46,7 @@ R = {
  'Широкий взмах': act('blow', 1, 'scythe', 'sweep', x=.8, arc=3, cd=2, pose='crit'), 'Вихрь стали': act(icon='tornado', pw='whirl', x=1, area=1, hl=5, cd=3, pose='crit', look='steel'),
  'Приговор': pas('scythe', 'verdict', doomed=[.3, 1.3]), 'Без пощады': pas('scythe', 'verdict', doomed=[.4, 1.3], frenzy=1),
  'Натиск': act('blow', 1, 'horns', 'charge', len=5, x=1, step=.08, push=1, n=1, cd=2, pose='crit'), 'Сквозь строй': act('blow', 1, 'horns', 'charge', len=5, x=1, step=.08, push=0, n=2, cd=2, pose='crit'), 'Лавина': act('blow', 1, 'horns', 'charge', len=6, x=1, step=.08, push=0, n=9, cd=3, pose='crit', first=[STUN]),
- 'Вызов на поединок': act('shot', 3, 'taunt', 'duel', cd=4, st=[S('taunt', 2, only=1, vs=.15)]), 'Слава победителя': pas('crown', 'glory', glory=[.1, 2, 3]),
+ 'Вызов на поединок': act('shot', 3, 'taunt', 'duel', cd=4, st=[S('taunt', 2, only=1, vs=.3)]), 'Слава победителя': pas('crown', 'glory', glory=[.1, 2, 3]),
  # ---- Лучник
  'Точный выстрел': pas('mark', 'steady', steady=.2), 'Дальний выстрел': pas('mark', 'steady', steady=.25, reachup=2), 'Метка добычи': act('shot', 9, 'mark', 'prey', cd=3, st=[S('mark', 3, inn=.15)]), 'Никуда не уйдёт': act('shot', 14, 'mark', 'prey', cd=3, far=1, st=[S('mark', 3, inn=.2)]),
  'Стрела насквозь': act('shot', 6, 'pierce', 'arrowline', x=.8, len=6, prc=.5, cd=2), 'Неотвратимая': act('shot', 14, 'pierce', 'arrowline', x=1.2, len=20, prc=1, cd=4, big=1),

@@ -50,7 +50,8 @@ def table():
             if s in CAST: q['cast'] = CAST[s]
         elif U.id.startswith('hero_mag'):
             q['shot'] = dict(trail=TRAIL[c], big=1.1 + .06 * t)
-            if s in CAST or s in ACT and s not in ('vremya', 'mgnoveniya', 'chasy', 'vspyat', 'minuvshee', 'zhnets'): q['cast'] = CAST.get(s, 60)
+            if s in CAST or s in ACT and s not in ('mgnoveniya', 'zhnets'): q['cast'] = CAST.get(s, 60)
+        if getattr(f, '__name__', '') in ('stopblow', 'ghostblow', 'rewind', 'aloft'): q['push'] = 0      # колдует на месте, к врагу не подаётся
         for z in q['k']: assert z[0] not in ('fx', 'loop', 'wave') or z[2] in HAVE, (U.id, z)
         out[U.id] = q
     return out

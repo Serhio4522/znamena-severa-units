@@ -196,19 +196,19 @@ def giftblow(u):
     return P(u, dict(off=(14, 40), bob=2), dict(off=(12, 28), hand=(48, 36), wa=0, lean=-3, bob=-1, charge=.4), dict(off=(9, 16), hand=(47, 26), wa=-14, lean=-7, charge=.9, away=True, mouth=1), dict(SHOT, hand=(52, 32), wa=48, off=(8, 14), charge=1.1, away=True, dial=.7, hh=-20, mm=48), dict(SHOT, off=(8, 18), shot=1, dial=.9, hh=0, mm=58),
              dict(hand=(48, 28), wa=-8, off=(8, 20), lean=-4, charge=.9, dial=.9, hh=-10, mm=-8), dict(SHOT, hand=(55, 36), wa=62, off=(9, 24), charge=1.3, dial=1, hh=20, mm=62), dict(hand=(51, 39), wa=26, off=(12, 38), lean=2, bob=1), {})
 def stopblow(u):
-    """Остановивший часы: удар посохом о землю, всё замирает, и стрелка сама указывает на врага"""
+    """Остановивший часы: удар посохом о землю, и всё замирает вместе с ним. Врага посохом не тычет: бьют сами часы"""
     z = lambda k, m: dict(dial=k, hh=m * .1, mm=m)
     return P(u, dict(hand=(49, 34), wa=4, lean=-2), dict(hand=(48, 24), wa=0, off=(9, 26), lean=-6, bob=-1, away=True, **z(.5, -60)), dict(hand=(48, 17), wa=0, off=(6, 17), lean=-8, bob=-2, dy=-3, away=True, mouth=1, charge=.6, **z(1, -30)), dict(hand=(51, 44), wa=4, off=(7, 30), lean=6, bob=4, **z(1.12, 0)),
-             dict(hand=(51, 44), wa=4, off=(7, 30), lean=6, bob=5, charge=1.4, **z(1.12, 0)), dict(SHOT, shot=1, **z(1.12, 90)), dict(SHOT, hand=(53, 37), wa=56, **z(.9, 90)), dict(hand=(51, 40), wa=24, lean=2, **z(.4, 90)), {})
+             dict(hand=(51, 45), wa=4, off=(6, 22), lean=5, bob=5, charge=1., mouth=1, **z(1.12, 0)), dict(hand=(51, 45), wa=4, off=(5, 17), lean=4, bob=5, charge=1.4, mouth=1, **z(1.12, 0)), dict(hand=(51, 45), wa=4, off=(5, 17), lean=4, bob=5, charge=.8, **z(1.12, 0)), dict(hand=(50, 42), wa=2, off=(9, 30), lean=2, bob=2, **z(.5, 0)), {})
 def ghostblow(u):
-    """Идущий вспять: шаг назад, во вчерашний день, и удар оттуда, где он уже стоял"""
+    """Идущий вспять: отступает во вчерашний день, крутит посохом стрелки назад, а бьёт его вчерашняя тень"""
     return P(u, dict(lean=4, dx=2, stride=.4), dict(hand=(46, 38), wa=-12, lean=-8, dx=-8, stride=-.6, bob=1, spin=0), dict(hand=(43, 32), wa=-26, off=(11, 34), lean=-12, dx=-16, stride=-1, bob=2, charge=.6, sheer=.5, dial=.7, hh=-40, mm=-26), dict(hand=(44, 26), wa=-24, off=(9, 28), lean=-8, dx=-20, charge=1.1, sheer=.8, mouth=1, dial=1, hh=-90, mm=-60),
-             dict(SHOT, dx=9, lean=12, shot=1, stride=1, dial=1, hh=90, mm=58), dict(SHOT, dx=9, lean=11, stride=1, dial=.7, hh=80, mm=58), dict(hand=(51, 38), wa=36, lean=5, dx=6, stride=.5), dict(hand=(50, 41), wa=12, dx=2, stride=.2), {})
+             dict(hand=(47, 14), wa=-10, off=(5, 15), lean=-7, dx=-14, dy=-2, charge=1.5, sheer=.4, mouth=1, away=True, dial=1.1, hh=-170, mm=-300), dict(hand=(48, 13), wa=2, off=(4, 14), lean=-6, dx=-10, dy=-2, charge=1.2, sheer=.2, mouth=1, away=True, dial=1.05, hh=-220, mm=-520), dict(hand=(48, 20), wa=2, off=(7, 22), lean=-3, dx=-6, charge=.5, dial=.7, hh=-240, mm=-640), dict(hand=(49, 34), wa=0, dx=-2), {})
 def rewind(u):
-    """Хозяин минувшего: взлетает, переворачивает часы, стрелки несутся назад, и прошлое обрушивается на врага"""
+    """Хозяин минувшего: взлетает, держит часы над собой, стрелки несутся назад, и прошлое само обрушивается на врага"""
     z = lambda k, h, m: dict(dial=k, hh=h, mm=m)
     return P(u, dict(hand=(48, 34), wa=2, off=(13, 36), bob=2), dict(hand=(48, 22), wa=-4, off=(9, 24), dy=-3, lean=-4, charge=.5, away=True, **z(.6, -20, -90)), dict(hand=(49, 14), wa=8, off=(5, 17), dy=-7, lean=-6, charge=1, away=True, mouth=1, **z(1.05, -60, -260)), dict(hand=(50, 13), wa=16, off=(3, 14), dy=-9, lean=-6, charge=1.3, away=True, mouth=1, **z(1.15, -110, -500)),
-             dict(hand=(50, 13), wa=20, off=(3, 13), dy=-9, lean=-6, charge=1.6, away=True, mouth=1, **z(1.2, -170, -760)), dict(SHOT, off=(8, 32), dy=-5, shot=1, **z(1.2, 90, 90)), dict(SHOT, off=(8, 34), dy=-3, hand=(53, 37), wa=56, **z(1, 90, 90)), dict(hand=(51, 38), wa=26, off=(11, 36), dy=-1, lean=2, **z(.5, 90, 90)), {})
+             dict(hand=(50, 13), wa=20, off=(3, 13), dy=-9, lean=-6, charge=1.6, away=True, mouth=1, **z(1.2, -170, -760)), dict(hand=(52, 11), wa=24, off=(2, 11), dy=-11, lean=-8, charge=1.8, away=True, mouth=1, **z(1.25, -230, -980)), dict(hand=(52, 13), wa=20, off=(3, 14), dy=-9, lean=-6, charge=1.2, away=True, **z(1.15, -260, -1080)), dict(hand=(50, 26), wa=8, off=(8, 28), dy=-4, lean=-2, charge=.4, **z(.6, -270, -1100)), {})
 def wind(u, *ks):
     """10 кадров умения. Стрелки идут за руками: минутная — за посохом, часовая — за свободной рукой"""
     import rig; out = []
