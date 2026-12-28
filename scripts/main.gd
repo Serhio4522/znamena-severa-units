@@ -4,7 +4,7 @@ extends Arena
 const HERO := {
 	sorcerer = ["Маг", "hero_mag", "Огонь, лёд, проклятия и призраки. Слабый вблизи, страшный издалека."],
 	church = ["Паладин", "hero_paladin", "Свет и латы: лечит своих, бьёт нечисть, держит строй."],
-	archer = ["Лучник", "hero_luchnik", "Стрелы, яды и засады. Бьёт первым и далеко."],
+	archer = ["Лучница", "hero_luchnik", "Стрелы, яды и засады. Бьёт первой и далеко."],
 	skeleton = ["Скелет", "hero_skelet", "Не боится ни страха, ни яда. Поднимается после смерти."]}
 const BRANCHES := ["peasant", "militia", "archer", "church", "shepherd", "trapper", "merchant", "jester", "assassin", "sorcerer", "spirit", "skeleton", "giant", "beast", "hero"]
 const FACE := {peasant = "kr_kuznets", militia = "op_shchitnik", archer = "luchnik", church = "ce_rytsar_ordena", shepherd = "pa_pastukh", trapper = "lov_zverolov", merchant = "kupets", jester = "s_shut_skomorokh", assassin = "ub_ten", sorcerer = "charodey", spirit = "prizrak", skeleton = "skelet_voin", giant = "velikan", beast = "volk", hero = "hero_paladin"}
@@ -621,10 +621,10 @@ func meet(v: Dictionary) -> void:
 		return
 	Snd.ui("village_gate", 0.7)
 	var th = S.threat(v.army, S.hurt(v))
-	modal = {title = S.title(v), close = false, ph = 118.0 if v.has("k") else 106.0, paint = func(y): foe_paint(v, y, th), text = "Вас догнали!" if v.mode == "hunt" else "Вы догнали беглецов!" if v.mode == "flee" else "Вражеский отряд рядом!" if S.foe_home(v) < 0 or S.map.nodes[v.node].kind == "cross" else "Он пришёл отнять ваше место!" if S.g.places[v.node].owner == 1 else "Он держит это место. Победите его, и второго боя не будет.", btns = [["В бой", func(): modal = {}; fight_foe(v), "red", "battle"], ["Отступить", func(): modal = {}; retreat(v), "stone", "back"]], foe = v}
+	modal = {title = S.title(v), close = false, ph = 118.0 if v.has("k") else 106.0, paint = func(y): foe_paint(v, y, th), text = "Вас догнали!" if v.mode == "hunt" else "Вы догнали беглецов!" if v.mode == "flee" else "Вражеский отряд рядом!" if S.foe_home(v) < 0 or S.map.nodes[v.node].kind == "cross" else "Враг пришёл отнять ваше место!" if S.g.places[v.node].owner == 1 else "Враг держит это место. Победите его, и второго боя не будет.", btns = [["В бой", func(): modal = {}; fight_foe(v), "red", "battle"], ["Отступить", func(): modal = {}; retreat(v), "stone", "back"]], foe = v}
 	if trapped(v):  # злодей сильнее и сам догнал: бой начнётся в любом случае
 		modal.btns.pop_back()
-		modal.text = "Он догнал вас! Уйти уже не выйдет."
+		modal.text = "Враг догнал вас! Уйти уже не выйдет."
 ## под стенами замка застали злодея: бой на троих
 func meet_siege(v: Dictionary) -> void:
 	Snd.ui("village_gate", 0.7)
@@ -655,12 +655,51 @@ func fight_siege(v: Dictionary) -> void:
 	o.music = "boss_strength_of_the_titans"
 	S.rows()
 	battle(S.alive(), p.guard, o, func(w, b): siege_end(w, b, v, i))
+## креатив: проверочный бой на троих в любом месте карты. Отряд идёт здоровыми копиями, на карте после боя всё как было
+func trio_ask() -> void:
+	drop_way()
+	modal = {title = "Тройной бой", text = "Вы, второй отряд и третий, все против всех. Это проверка: на карте после боя ничего не изменится.", btns = [["Осада замка", trio.bind("siege"), "red", "battle"], ["Два отряда в поле", trio.bind("field"), "red", "battle"], ["Враг и стая волков", trio.bind("wolves"), "red", "battle"], ["Закрыть", func(): modal = {}, "stone"]]}
+func trio(how: String) -> void:
+	modal = {}
+	if S.alive().is_empty():
+		say("Некому драться", true)
+		return
+	var mine: Array = S.alive().map(func(f):
+		var q: Dictionary = f.duplicate(true)
+		q.hp = q.max
+		return q)
+	var o := opts_for(S.g.node, true)
+	if how == "siege":
+		o.field = "ssiege" if S.map.snowy(S.hero_pos()) else "siege"
+	elif how == "wolves":
+		o.field = "snow" if S.map.snowy(S.hero_pos()) else "forest"
+	o.seed = randi() % 1000000 + 1
+	o.tiny = false
+	o.erase("house")
+	o.title = {siege = "Осада замка", field = "Два отряда в поле", wolves = "Враг и стая волков"}[how]
+	var p: float = S.power(mine)
+	var k: int = randi() % S.FOES.size()
+	var a: Array = S.fit_army(S.FOES[k].army.duplicate(), p * (0.9 if how == "wolves" else 0.6))
+	var b: Array = S.fit_army((["op_sotnik", "op_gvardeets", "op_latnik", "snayper", "op_kopeyshchik", "op_shchitnik"] if how == "siege" else S.FOES[(k + 1 + randi() % (S.FOES.size() - 1)) % S.FOES.size()].army).duplicate(), p * 0.6)
+	if how == "wolves":
+		o.tint = S.FOES[k].tint
+		o.wolves = 4
+		b = a
+	else:
+		o.wing = a
+		o.wing_tint = S.FOES[k].tint
+	battle(mine, b, o, func(w, z): trio_end(w, z, how))
+func trio_end(win: bool, b: Battle, how: String) -> void:
+	var alive := b.men.filter(func(e): return not e.dead and not e.by)
+	var t := func(f: Callable) -> int: return alive.filter(f).size()
+	modal = {title = "Победа!" if win else "Отступили" if b.fled else "Поражение", close = false, text = "Кругов: %d\nВаших на поле: %d, ушли: %d\nВторой отряд: %d\nТретий отряд: %d\n\nНа карте всё осталось как было." % [b.round_, t.call(func(e): return e.ally), b.left_list.size(), t.call(func(e): return not e.ally and not e.third), t.call(func(e): return not e.ally and e.third)], btns = [["Ещё раз", trio.bind(how), "red", "battle"], ["На карту", back_to_map, "wood", "map"]]}
+
 ## тройной бой кончился. Победить надо обоих; если герой ушёл или пал, замок у того, кто остался сильнее
 func siege_end(win: bool, b: Battle, v: Dictionary, i: int) -> void:
 	var p: Dictionary = S.g.places[i]
 	var L = after(win, b, v.army + p.guard, true, true)
 	if win:
-		L.append("%s повержен" % S.title(v))
+		L.append("%s %s" % [S.title(v), S.past(v, "повержен", "повержена")])
 		S.foe_falls(v)
 		clear_place(i, L)
 		S.hush(S.map.nodes[i].p, 120, 3)
@@ -673,7 +712,7 @@ func siege_end(win: bool, b: Battle, v: Dictionary, i: int) -> void:
 	S.maim(p, everyone(b), true)
 	if S.power(v.army, S.hurt(v)) >= S.power(p.guard, S.hurt(p)):
 		S.take(v)
-		L.append("%s взял замок" % S.title(v))
+		L.append("%s %s замок" % [S.title(v), S.past(v, "взял", "взяла")])
 	else:
 		S.driven(v)
 		L.append("Охрана замка отбилась")
@@ -775,6 +814,8 @@ func s_map() -> void:
 	bar(Rect2(155, TOP + 20, 66, 9), t, "xp" if not S.night() else "mp")
 	ibtn(W - 82, TOP + 3, 36, "eye", func(): follow = true; world.zoom = 0.62, "wood")
 	ibtn(W - 42, TOP + 3, 36, "settings", map_menu, "stone")
+	if S.rich() and not world.walking:
+		btn(Rect2(W - 122, TOP + 48, 116, 30), "Тройной бой", trio_ask, "red", "battle", true, true)
 	# вкладки-вымпелы
 	var y = H - BOT - 58
 	D.nine(ui, "beam", Rect2(-OX - 4, y + 4, W + 2 * OX + 8, 60 + BOT))
@@ -931,7 +972,7 @@ func s_place() -> void:
 	view(n, pl, y, vh)
 	y += vh + 5
 	var lost: bool = foe and pl.owner > 1 and pl.get("lost", false)
-	y = P(16, y, 288, "%s отнял у вас это место. Выбейте его людей, и оно снова ваше." % S.FOES[pl.owner - 2].name if lost else S.map.about(place, pl.done), D.RED if lost else D.CREAM, 1) + 5
+	y = P(16, y, 288, "%s: теперь это место за врагом. Выбейте его людей, и оно снова ваше." % S.FOES[pl.owner - 2].name if lost else S.map.about(place, pl.done), D.RED if lost else D.CREAM, 1) + 5
 	if foe:
 		var th = S.threat(pl.guard, S.hurt(pl))
 		var h_: Array = S.hurt(pl)
@@ -1690,7 +1731,7 @@ func take_() -> void:
 
 # ================================================================ любая битва
 var WHERE: Array = [""] + Field.KIND.keys()  # пусто — случайное место
-const READY := [["Паладин", 0], ["Лучник", 1], ["Маг", 2], ["Скелет", 3]]
+const READY := [["Паладин", 0], ["Лучница", 1], ["Маг", 2], ["Скелет", 3]]
 func s_setup() -> void:
 	scenery(0.62)
 	var y = TOP + 50
@@ -1992,7 +2033,7 @@ func foe_end(win: bool, b: Battle, v: Dictionary) -> void:
 		S.g.places[v.home].quiet = maxf(S.g.places[v.home].get("quiet", 0.0), S.time() + 3)
 		S.hush(S.foe_pos(v), 120, 3)
 	elif win:
-		L.append("%s повержен" % S.title(v))
+		L.append("%s %s" % [S.title(v), S.past(v, "повержен", "повержена")])
 		at = S.foe_falls(v)
 		if at >= 0:
 			clear_place(at, L)

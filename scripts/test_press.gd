@@ -58,6 +58,12 @@ func run(a: Array) -> void:
 		wounds()
 		get_tree().quit()
 		return
+	if a[1] == "exit":
+		await leave_check(int(a[2]), int(a[3]), a[4] if a.size() > 4 else "")
+		return
+	if a[1] == "trio":
+		await trio_check(a[2], a[3] if a.size() > 3 else "")
+		return
 	if a[1] == "card":
 		await card(a[2])
 		return
@@ -335,4 +341,161 @@ func card(f: String) -> void:
 	await get_tree().create_timer(1.0).timeout
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(f)
+	get_tree().quit()
+
+## уход с поля настоящими нажатиями: --press exit часть частей [папка/ для снимков]. На каждом поле герой уходит сам: пальцем по следам, шаг за шагом
+func finger(p: Vector2) -> void:
+	for down in [true, false]:
+		var e = InputEventMouseButton.new()
+		e.button_index = MOUSE_BUTTON_LEFT
+		e.pressed = down
+		e.position = p + Vector2(main.OX, 0)
+		main._input(e)
+		await get_tree().create_timer(0.03).timeout
+	await get_tree().process_frame
+func leave_check(part: int, parts: int, pics := "") -> void:
+	S.opt.sound = false
+	var r := {ушёл = 0, всего = 0, закрыто = 0, "следы не видны" = 0}
+	var i := 0
+	for kind in Field.KIND:
+		for how in ["тропа", "последним шагом", "враг рядом", "догнали"]:
+			i += 1
+			if i % parts != part:
+				continue
+			S.fresh("hero_paladin", false, 12)
+			S.opt.near = i % 3 != 0
+			S.opt.speed = 2.0
+			main.battle(["hero_paladin", "op_shchitnik"].map(func(k): return S.man(k)), ["op_opolchenets", "op_opolchenets"], {field = kind, seed = i, flee = how != "догнали"}, func(_w, _b): pass)
+			var b: Battle = main.bt
+			var h: Battle.F = b.men[0]
+			var z: Battle.F = b.men.filter(func(q): return not q.ally)[0]
+			for q in b.men:
+				q.hp = 9000
+				q.mx = 9000
+			await until(func(): return b.waiting, 20)
+			while b.cur != h:
+				b.chosen.emit({t = "skip"})
+				await get_tree().process_frame
+				await until(func(): return b.waiting, 20)
+			var ex: Array = b.exits + b.shut
+			if how in ["последним шагом", "враг рядом"]:  # встаёт на тропу ровно последним шагом
+				var c := Vector2i(-1, -1)
+				for q in b.route(z, 40):
+					if b.dist(q, ex[0]) == 2 and b.vacant(q):
+						c = q
+				if c.x >= 0:
+					put(b, h, c)
+					h.mv = 9
+					h.mv = b.route(h).get(ex[0], {n = 2}).n
+				if how == "враг рядом":
+					put(b, z, b.closest(ex[0] + Vector2i(1, -1), 2))
+				b.way = b.route(h)
+				await get_tree().create_timer(0.1).timeout
+				if how == "последним шагом" and c.x >= 0:
+					b.chosen.emit({t = "move", c = ex[0]})
+					await until(func(): return b.waiting, 20)
+					if b.cur != h:
+						print("ХОД КОНЧИЛСЯ САМ ", kind)
+			r["всего"] += 1
+			var t0 := Time.get_ticks_msec()
+			var n := 0
+			while not h.left and Time.get_ticks_msec() - t0 < 25000 and n < 24:
+				await until(func(): return b.waiting or b.ended or h.left, 20)
+				if b.ended or h.left:
+					break
+				if b.cur != h:
+					b.chosen.emit({t = "skip"})
+					await get_tree().process_frame
+					continue
+				await get_tree().create_timer(0.35).timeout
+				var p: Vector2 = main.scr_of(b.door_at(ex[0]))
+				var room: Rect2 = main.cam.room()
+				room.position.x -= main.OX
+				if not room.has_point(p):  # игрок двигает поле пальцем вниз, к тропе
+					if h.c in ex:
+						r["следы не видны"] += 1
+						print("СЛЕДОВ НЕ ВИДНО ", kind, " ", how, " ", p, room)
+					main.cam.go(b.door_at(ex[0]))
+					await get_tree().create_timer(0.6).timeout
+					p = main.scr_of(b.door_at(ex[0]))
+					if not room.has_point(p):
+						r["следы не видны"] += 1
+						print("ДО СЛЕДОВ НЕ ДОЕХАТЬ ", kind, " ", how, " ", p, room)
+				if pics and n == 0 and i % 7 == 0:
+					await RenderingServer.frame_post_draw
+					get_viewport().get_texture().get_image().save_png("%sexit_%s_%d.png" % [pics, kind, i])
+				await finger(p)
+				if how == "догнали":
+					break
+				await finger(p)
+				if "Шаги кончились" in main.toast and b.waiting and b.cur == h:
+					b.chosen.emit({t = "skip"})
+				n += 1
+			if how == "догнали":
+				var ok: bool = not h.left and "не уйти" in main.toast
+				r["закрыто"] += int(ok)
+				if not ok:
+					print("ПЛОХО ", kind, " догнали: ", main.toast)
+			else:
+				await until(func(): return h.left, 6)
+				r["ушёл"] += int(h.left)
+				if not h.left:
+					print("ПЛОХО ", kind, " ", how, ": ", main.toast, " ", h.c, " ", ex, " шагов ", h.mv)
+	print("уход с поля: ", r)
+	get_tree().quit()
+
+## тройной бой из креатива: --press trio siege|field|wolves [папка/ для снимков]. Кнопка на карте, выбор, автобой до конца, карта после боя та же
+func by_text(s: String) -> bool:
+	for q in main.hits:
+		if q.get("s", "") == s:
+			return true
+	return false
+func shoot(pics: String, n: String) -> void:
+	if pics:
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(pics + n + ".png")
+func trio_check(how: String, pics := "") -> void:
+	S.opt.sound = false
+	S.opt.near = false
+	S.fresh("hero_paladin", true, 12)
+	for i in ["hero_paladin_natisk", "ce_rytsar_ordena", "luchnik", "piromant", "op_latnik"]:
+		S.add(i)
+	main.modal = {}
+	main.open_map()
+	await get_tree().create_timer(1.0).timeout
+	await shoot(pics, "trio_map")
+	await finger(Vector2(main.W - 60, main.TOP + 62))
+	await get_tree().create_timer(0.4).timeout
+	print("окно по нажатию: ", main.modal.get("title", "НЕТ"))
+	await shoot(pics, "trio_ask")
+	var was: String = JSON.stringify([S.g.squad, S.g.foes, S.g.places, S.g.node, S.g.gold])
+	main.trio(how)
+	var b: Battle = main.bt
+	await until(func(): return b.waiting, 30)
+	await get_tree().create_timer(0.8).timeout
+	await shoot(pics, "trio_" + how)
+	var side := func(e): return "мы" if e.ally else "третьи" if e.third else "вторые"
+	var n := {}
+	for e in b.men:
+		n[side.call(e)] = n.get(side.call(e), 0) + 1
+	print(how, " стороны: ", n, " поле ", main.btitle)
+	b.auto = true
+	b.speed = 12.0
+	b.chosen.emit({t = "auto"})
+	var hits := {}
+	var hp := {}
+	var t0 := Time.get_ticks_msec()
+	while not b.ended and Time.get_ticks_msec() - t0 < 80000:
+		await get_tree().process_frame
+		for e in b.men + b.fallen:
+			if hp.has(e.uid) and e.hp < hp[e.uid] and b.cur and not is_same(b.cur, e):
+				var k: String = side.call(b.cur) + " бьют: " + side.call(e)
+				hits[k] = hits.get(k, 0) + 1
+			hp[e.uid] = e.hp
+	await get_tree().create_timer(1.0).timeout
+	print(how, " конец ", b.ended, ", кругов ", b.round_, " ", hits)
+	print(how, " итог: ", main.modal.get("title", "НЕТ"), " | ", str(main.modal.get("text", "")).replace("\n", "; "))
+	await shoot(pics, "trio_end_" + how)
+	main.back_to_map()
+	print(how, " карта та же: ", was == JSON.stringify([S.g.squad, S.g.foes, S.g.places, S.g.node, S.g.gold]))
 	get_tree().quit()

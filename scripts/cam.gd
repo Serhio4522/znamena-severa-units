@@ -17,6 +17,7 @@ var tz := 1.0
 var last: Variant = null  # ради чего ехала в последний раз
 var turn_n := -1
 var moves := 0  # сколько раз за ход решала, куда смотреть
+var door_n := -1  # в каком ходу уже показали тропу
 var easy := 0  # сколько раз подряд хватило бы обычного приближения
 var free := false  # игрок смотрит поле сам
 var live := false
@@ -29,6 +30,7 @@ func reset() -> void:
 	zu = 0.0
 	last = null
 	turn_n = -1
+	door_n = -1
 	easy = 0
 
 ## окно между лентой ходов и нижней плашкой, в точках экрана
@@ -241,6 +243,9 @@ func step() -> void:
 		else:
 			start_turn()
 		moves += 1
+	elif bt.waiting and bt.cur and bt.cur.ally and bt.cur.c in bt.exits and door_n != turn_n and not free:  # встал на тропу: показать следы под ногами
+		door_n = turn_n
+		show(box(bt.door_at(bt.cur.c)), false)
 	if not live:
 		live = true
 		p = to

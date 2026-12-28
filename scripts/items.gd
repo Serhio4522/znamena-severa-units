@@ -107,7 +107,7 @@ static func place_word(unit: String, slot: String) -> String:
 	return "Место: " + (SLOT_NAME if k == "man" else KINDS[k].slot)[slot].to_lower()
 static func hint(unit: String) -> String:
 	var k := kind(unit)
-	return "Три места: оружие, защита и сувенир. Нажмите на вещь или на место." if k == "man" else "Обычные вещи ему не подходят, у него свои: %s." % KINDS[k].name
+	return "Три места: оружие, защита и сувенир. Нажмите на вещь или на место." if k == "man" else "Обычные вещи этому бойцу не подходят, есть свои: %s." % KINDS[k].name
 ## что это за вещь, для лавки
 static func title(id: String) -> String:
 	var it: Dictionary = ITEMS[id]

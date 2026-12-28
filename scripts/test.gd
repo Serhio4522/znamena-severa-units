@@ -1316,6 +1316,7 @@ func pass_checks(from: int, n: int) -> void:
 			if main.scr == "map" and not main.modal and S.hero_pos().distance_to(S.map.nodes[at].p) > S.watch(at).y and S.ground.open(S.hero_pos()):
 				r["отступили"] += 1
 			else:
+				print("  стоит ", S.hero_pos(), " открыто ", S.ground.open(S.hero_pos()), " рядом ", S.ground.near(S.hero_pos(), 30), " дорог отсюда ", range(S.map.nodes.size()).filter(func(z): return S.ground.path(S.hero_pos(), S.ground.near(S.map.nodes[z].p, 90)).size() > 1).size(), " из ", S.map.nodes.size())
 				print("НЕ ОТСТУПИЛ ", sd, " ", at, " ", main.scr, " ", S.hero_pos().distance_to(S.map.nodes[at].p), " круг ", S.watch(at).y, " окно ", main.modal.get("title", ""), " охрана ", S.g.places[at].guard.size())
 			main.lose(null)
 			if S.out() or S.trail.size() or S.g.node != S.map.start:
@@ -2879,13 +2880,16 @@ func shot_crit() -> void:
 			m.born = -9999
 		bt.auto = false
 		bt.speed = 0.5
-		bt.crit_all = u.size() < 5 or not u[4] in ["kick", "hit"]  # пятым словом hit — обычный удар, kick — второй обычный, шестым — поле
+		bt.crit_all = u.size() < 5 or not u[4] in ["kick", "hit"]  # пятым словом all — весь крит с начала, hit — обычный удар, kick — второй обычный, шестым — поле
 		bt.kick_all = u.size() > 4 and u[4] == "kick"
 		await get_tree().create_timer(0.3).timeout
 		bt.perform(e, A, q[0], e.c if no and bt.on_self(A) else q[0].c)
 		var l: Array = []
 		var t0: float = bt.clk
 		var next: float = Crit.all()[Crit.key(id)].w + 90.0 if Crit.all().has(Crit.key(id)) and bt.crit_all else 90.0
+		var long: bool = u.size() > 4 and u[4] == "all"  # весь крит с самого начала
+		if long:
+			next = 90.0
 		while l.size() < 14:
 			await RenderingServer.frame_post_draw
 			if bt.clk - t0 >= next:
@@ -2894,7 +2898,9 @@ func shot_crit() -> void:
 				var p: Vector2 = bt.get_global_transform_with_canvas() * bt.xy(c) * f
 				var z: float = bt.get_global_transform_with_canvas().get_scale().x * f
 				l.append(im.get_region(Rect2i(int(p.x - 130 * z), int(p.y - 150 * z), int(340 * z), int(230 * z)).intersection(Rect2i(Vector2i.ZERO, im.get_size()))))
-				next += 105
+				next += 125 if long else 105
+				if long:
+					print("кадр ", roundi(bt.clk - t0))
 		var w: int = l[0].get_width()
 		var h: int = l[0].get_height()
 		var out := Image.create(w * 7, h * 2, false, l[0].get_format())

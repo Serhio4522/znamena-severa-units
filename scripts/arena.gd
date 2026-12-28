@@ -70,6 +70,7 @@ func battle(mine: Array, foes: Array, o: Dictionary, end: Callable) -> void:
 	bt.enlist(bt.wing, o.get("wing_hurt", []))
 	Storm.sky(bt)
 	if not can_flee:
+		bt.shut = bt.exits
 		bt.exits = []
 	bt.speed = S.opt.speed
 	bt.over.connect(_over)
@@ -95,6 +96,8 @@ func battle(mine: Array, foes: Array, o: Dictionary, end: Callable) -> void:
 	Snd.play(o.get("music", ["battle_medieval", "battle_battlegrounds"].pick_random()))
 	fit()
 	bt.start()
+	if not can_flee:
+		say("Враг догнал вас: с поля не уйти")
 
 func _over(win: bool) -> void:
 	Snd.play("")
@@ -395,9 +398,12 @@ func battle_tap(p: Vector2) -> void:
 		arc_tap(m.c if m and (c.x < 0 or gap_man(m, on_field(p)) <= 0) and not (bt.who(c) and bt.foe(bt.who(c), e)) else c)  # пустая клетка рядом с врагом тоже цель
 		return
 	var f := on_field(p)
-	for d in bt.exits:
+	if c == e.c and c in bt.exits:  # стоит на тропе: нажал на него самого, значит уходит
+		step_out(e)
+		return
+	for d in bt.exits + bt.shut:  # следы сапог и всё, что ниже них: там поля уже нет, промахнуться нельзя
 		var o: Vector2 = f - bt.door_at(d)
-		if absf(o.x) < 30 and o.y > -11 and o.y < 38:
+		if absf(o.x) < 30 and o.y > -11 or absf(o.x) < 48 and o.y > 4:
 			step_out(e)
 			return
 	if e.tow and e.act > 0:
@@ -438,7 +444,7 @@ func battle_tap(p: Vector2) -> void:
 			hint_.s += ". Местами не поменяться: " + no
 		return
 	if not bt.can_hit(e):
-		hint(q, "Оружие перезаряжается" if e.cd.has("shot") else "%s уже бил" % e.name)
+		hint(q, "Оружие перезаряжается" if e.cd.has("shot") else "%s уже %s" % [e.name, S.past(e.id, "бил", "била")])
 		return
 	var h: Variant = bt.hit_from(e, q, bt.way)
 	if h == null:
@@ -623,7 +629,15 @@ func why_far(e: Battle.F, c: Vector2i) -> String:
 func step_out(e: Battle.F) -> void:
 	var c: Vector2i = bt.way_out(e, bt.way)
 	if c.x < 0:
-		say("За этот ход до тропы не дойти")
+		var no := bt.stay_why(e)
+		if no.has("near") and go_ask == e and Time.get_ticks_msec() - go_t < 4000:
+			go_ask = null
+			Snd.tap()
+			bt.chosen.emit({t = "move", c = no.near})
+			return
+		go_ask = e if no.has("near") else null
+		go_t = Time.get_ticks_msec()
+		say(no.s)
 	elif go_ask == e and Time.get_ticks_msec() - go_t < 4000:
 		go_ask = null
 		Snd.tap()
@@ -754,7 +768,7 @@ func markers() -> void:
 	for q in bt.men:
 		if not bt.unseen(q) and (not q.ally or q in aims) and not in_view(bt.pos_of(q) - Vector2(0, 20)):
 			goals.append([bt.pos_of(q) - Vector2(0, 20), q, q in aims])
-	if bt.waiting and bt.exits.size() and (bt.left_list.size() or go_ask):  # началось бегство: где тропа
+	if bt.waiting and bt.exits.size() and (bt.left_list.size() or go_ask or bt.cur.ally and bt.cur.hp < bt.cur.mx * 0.35):  # началось бегство: где тропа
 		var d := bt.door_at(bt.exits[0]).lerp(bt.door_at(bt.exits[-1]), 0.5)
 		if not in_view(d - Vector2(0, 8)):
 			goals.append([d, null, bt.way_out(bt.cur, bt.way).x >= 0])
@@ -919,7 +933,7 @@ func toggle_auto() -> void:
 		bt.chosen.emit({t = "auto"})
 ## кнопки «отступить» нет: бойцов уводят по одному по тропе за спиной
 func flee() -> void:
-	say("Уйти можно только по тропе внизу поля" if can_flee else "Отсюда не сбежать", true)
+	say("Уйти можно по тропе внизу поля: нажмите на следы" if can_flee else "Враг догнал вас: с поля не уйти", true)
 
 const MODE := {hit = "при каждом ударе", act = "по нажатию", out = "вне боя"}
 func ab_kind(A: Dictionary) -> String:

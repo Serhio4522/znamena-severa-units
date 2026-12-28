@@ -121,6 +121,7 @@ var fallen: Array = []
 var left_list: Array = []  # ушли с поля по тропе
 var fled := false  # бой не выигран, но кто-то ушёл
 var exits: Array = []  # клетки нижнего ряда, откуда уходят
+var shut: Array = []  # те же клетки, когда уйти нельзя: злодей сам догнал героя
 var traps: Array = []
 var gases: Array = []
 var fires: Array = []
@@ -1701,16 +1702,48 @@ func zoned(e: F, c: Vector2i) -> bool:
 	return not ghost(e) and not e.u.cav and not has(e, "jump") and not sum(e, "hide") and men.any(func(q): return foe(q, e) and not q.ill and not sunk(q) and q.u.range <= 2 and (dist(q.c, c) <= 1 or has(q, "zone") and dist(q.c, c) <= has(q, "zone") and ahead(q, c)))
 func can_hit(e: F) -> bool:
 	return e.act > 0 and not e.cd.has("shot")
-## выход, до которого боец дойдёт и успеет уйти за этот ход: клетка или (-1, -1)
+## выход, до которого боец дойдёт и успеет уйти за этот ход: клетка или (-1, -1). Уйти можно, пока остался шаг или удар;
+## рядом с врагом шаги кончаются, поэтому мимо него уходят только с несделанным ударом
 func way_out(e: F, w: Dictionary) -> Vector2i:
 	var b := Vector2i(-1, -1)
 	var n := 99
 	if e.ally and not e.flip and not e.ill and not e.windup and not chaining:
 		for c in exits:
-			if w.has(c) and (c == e.c or not w[c].busy and w[c].n < e.mv and not zoned(e, c)) and w[c].n < n and (e.mv > 0 or e.act > 0):
+			if w.has(c) and w[c].n < n and (c == e.c and (e.mv > 0 or e.act > 0) or c != e.c and not w[c].busy and (e.act > 0 or w[c].n < e.mv and not zoned(e, c))):
 				n = w[c].n
 				b = c
 	return b
+## почему боец сейчас не уйдёт с поля. near — клетка, куда ему встать, чтобы уйти следующим ходом
+func stay_why(e: F) -> Dictionary:
+	if shut.size():
+		return {s = "Враг сам догнал вас: с этого поля не уйти"}
+	if e.flip or e.ill:
+		return {s = "%s сейчас вас не слушает" % e.name}
+	if e.windup:
+		return {s = "%s готовит удар и не может уйти" % e.name}
+	if chaining:
+		return {s = "Это ход на удар: выберите врага рядом"}
+	if exits.is_empty():
+		return {s = "Отсюда не уйти"}
+	if e.act <= 0 and e.mv <= 0:
+		return {s = "Шаги кончились: уйдёт в свой следующий ход"}
+	var free := exits.filter(func(c): return who(c) == null or who(c) == e or hidden(who(c), e))
+	if free.is_empty():
+		var q := who(exits[0])
+		return {s = "Тропу занял враг" if exits.all(func(c): return foe(who(c), e)) else "На тропе стоит %s: пусть сначала уйдёт этот боец" % (q.name if q.ally else who(exits.filter(func(c): return who(c).ally)[0]).name)}
+	if e.mv <= 0:
+		return {s = "Шаги кончились: до тропы дойдёт следующим ходом"}
+	free.sort_custom(func(a, b): return dist(a, e.c) < dist(b, e.c))
+	var c := e.c
+	for o in free:  # ближний выход мог закрыть враг: пробуем соседний
+		var z := F.new()
+		z.c = o
+		c = toward(e, z, way)
+		if c != e.c:
+			break
+	if c == e.c:
+		return {s = "Дорогу к тропе закрыли"}
+	return {s = "За этот ход не уйти. Ещё раз: %s подойдёт к тропе" % e.name, near = c}
 ## увести бойца с поля: он пропустит остаток боя и сохранит здоровье
 func leave(e: F) -> void:
 	e.tow = null
@@ -2159,7 +2192,11 @@ func perform(e: F, A: Dictionary, q: F, t: Vector2i) -> void:
 		e.t0 = due - pf * k - 1
 	if poke:
 		e.h.tilt = [clampf(atan2(V.y, absf(V.x)), -0.56, 0.56) * e.f, e.t0, hit_ms]
+	var early := false
 	if crit_.size() and (an.begins_with("crit") or an.begins_with("attack")) and not fast:  # замах длиннее: боец замирает и копит силу
+		if q and not use and not looped and (pole_ or dist(e.c, t) == 1 and e.u.range <= 1):  # вблизи всё, что видно до удара (кто-то встаёт, что-то падает с неба), начинается вместе с замахом
+			early = true
+			Crit.go(self, e, saver if saver else q, clk + crit_.w + hit_ms)
 		await wait(2 * k)
 		e.froze = 2
 		var s1: Array = sp.get("start", {}).get("up", [16, -46])
@@ -2454,7 +2491,7 @@ func perform(e: F, A: Dictionary, q: F, t: Vector2i) -> void:
 			noise(w3[-2])
 		if S.has("breath") and not fast:
 			fx.append({kind = "breath", cells = g.cells if g.cells.size() else [t], p = e.c, t = clk + hit_ms * 0.4, ms = hit_ms + 500, ice = S.breath == "ice"})
-		if crit_.size():
+		if crit_.size() and not early:
 			big_.call(T0 + hit_ms)
 		if how == "song" and not fast:  # ноты летят от рта к врагам
 			for x in (g.foes.filter(func(z): return foe(z, e)) if use else [q] if q else []):
@@ -3002,7 +3039,7 @@ func turn(e: F) -> void:
 				noise("miss_whoosh@.7")
 				await wait(220)
 				slide(q, a.c, 300.0, e)
-				say("%s забросил врага %s" % [e.name, {water = "в воду", lava = "в лаву", bog = "в топь"}[pit()]])
+				say("%s бросает врага %s" % [e.name, {water = "в воду", lava = "в лаву", bog = "в топь"}[pit()]])
 				await wait(420)
 				if not e.dead:
 					play(e, "idle")
@@ -3058,7 +3095,7 @@ func turn(e: F) -> void:
 
 ## может ли боец сделать что-то ещё, кроме пропуска
 func can_do(e: F) -> bool:
-	return e.mv > 0 or targets(e).size() > 0
+	return e.mv > 0 or e.c in exits and way_out(e, route(e)).x >= 0 or targets(e).size() > 0  # встал на тропу последним шагом: ход ждёт, уйдёт ли он
 func targets(e: F) -> Array:
 	var w = route(e)
 	var l: Array = []
@@ -3508,13 +3545,22 @@ static var t_steps: Texture2D
 func door_at(c: Vector2i) -> Vector2:
 	return flat(c) + Vector2(0, 47)
 func doors(pulse: float) -> void:
-	if exits.is_empty():
+	if exits.is_empty() and shut.is_empty():
 		return
 	if t_steps == null:
 		t_steps = load("res://art/steps.png")
 	var can := Vector2i(-1, -1)
 	if waiting and cur and pick_cells.is_empty():
 		can = way_out(cur, way)
+	for c in shut:  # тропа перекрыта: следы погасли, поперёк красный крест
+		var p := door_at(c)
+		draw_texture(t_steps, (p - t_steps.get_size() / 2).round(), Color(0.62, 0.36, 0.34, 0.5))
+		for k in [-1, 1]:
+			for i in range(-4, 5):
+				draw_rect(Rect2((p + Vector2(i * 3 - 2, i * k * 2 - 2)).round(), Vector2(5, 4)), Color(0.05, 0.03, 0.06, 0.9))
+		for k in [-1, 1]:
+			for i in range(-4, 5):
+				draw_rect(Rect2((p + Vector2(i * 3 - 1, i * k * 2 - 1)).round(), Vector2(3, 2)), Color("e0503c"))
 	for c in exits:
 		var p := door_at(c)
 		var on: bool = can.x >= 0

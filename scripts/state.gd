@@ -6,7 +6,7 @@ var SETS := "user://settings.json"
 const POTIONS := {heal = ["Зелье лечения", "Возвращает бойцу 60% ОЗ.", 25, "potion_heal"], might = ["Зелье силы", "+25% атаки бойцу в следующем бою.", 40, "potion_might"], rise = ["Зелье воскрешения", "Поднимает павшего бойца. Работает только вне боя.", 45, "potion_rise"]}
 const FOES := [
 	{base = "hero_paladin", name = "Паладин", tint = Color(0.99, 0.9, 0.9), col = Color("e0604e"), army = ["hero_paladin_vershitel", "op_sotnik", "ce_rytsar_ordena", "ce_rytsar_ordena", "ce_rytsar_ordena", "op_gvardeets", "ce_tselitel"]},
-	{base = "hero_luchnik", name = "Лучник", tint = Color(0.9, 0.95, 0.99), col = Color("8a8aa8"), army = ["hero_luchnik_skorostrel", "snayper", "lesnoy_strelok", "lesnoy_strelok", "op_alebardist", "op_alebardist", "op_kopeyshchik"]},
+	{base = "hero_luchnik", name = "Лучница", tint = Color(0.9, 0.95, 0.99), col = Color("8a8aa8"), army = ["hero_luchnik_skorostrel", "snayper", "lesnoy_strelok", "lesnoy_strelok", "op_alebardist", "op_alebardist", "op_kopeyshchik"]},
 	{base = "hero_mag", name = "Маг", tint = Color(0.92, 0.99, 0.92), col = Color("6fc46a"), army = ["hero_mag_kamen", "piromant", "stuzhnik", "stuzhnik", "shaman", "op_strazhnik", "op_strazhnik", "op_strazhnik"]},
 	{base = "hero_skelet", name = "Скелет", tint = Color(0.96, 0.9, 0.99), col = Color("b98cf0"), army = ["hero_skelet_sklep", "kostyanoy_latnik", "kostyanoy_latnik", "kostyanoy_latnik", "kostyanoy_strelok", "kostyanoy_strelok"]}]
 const HIRE := {castle = ["luchnik", "op_opolchenets", "kr_kuznets"], town = ["op_opolchenets", "kupets", "s_shut_ulichny_shut", "kr_kuznets"], village = ["kr_krestyanin", "pa_pastukh", "lov_zverolov", "ce_poslushnik", "kr_oborvanets"], church = ["ce_poslushnik", "ce_lekar", "ce_khramovnik"], tavern = ["s_shut_ulichny_shut", "kupets", "ub_nayomnik"], camp = ["ub_nayomnik", "lov_zverolov", "op_kopeyshchik", "pa_kochevnik", "kr_oborvanets"], hut = ["uchenik_kolduna", "ogonyok"], graves = []}
@@ -1246,14 +1246,14 @@ func driven(v: Dictionary) -> void:
 	v.erase("siege")
 	v.wait = 0.1
 	g.places[v.node].quiet = maxf(g.places[v.node].get("quiet", 0.0), time() + 3)
-	say("%s не взял: %s" % [FOES[v.k].name, map.nodes[v.node].name])
+	say("%s не %s: %s" % [FOES[v.k].name, past(v, "взял", "взяла"), map.nodes[v.node].name])
 ## место v.node теперь его
 func take(v: Dictionary) -> void:
 	var p: Dictionary = g.places[v.node]
 	v.erase("siege")
 	v.wait = randf_range(0.5, 1.0)  # расставляет своих людей
 	if p.owner == 1:
-		say("%s отнял: %s" % [FOES[v.k].name, map.nodes[v.node].name])
+		say("%s %s: %s" % [FOES[v.k].name, past(v, "отнял", "отняла"), map.nodes[v.node].name])
 		Snd.ui("village_gate", 0.7)
 		p.lost = true  # было вашим: на странице места так и сказано
 	p.owner = v.k + 2
@@ -1266,6 +1266,10 @@ func time() -> float:
 ## все, кто ходит по карте: злодеи и шайки, снявшиеся с развилок
 func enemies() -> Array:
 	return g.foes.filter(func(v): return v.alive) + g.packs
+## лучница — героиня: «взяла», а не «взял». e — злодей с карты или имя вида
+func past(e: Variant, him: String, her: String) -> String:
+	var id: String = e if e is String else FOES[e.k].base if e.has("k") else ""
+	return her if id.begins_with("hero_luchnik") else him
 func title(e: Dictionary) -> String:
 	return D.units[e.army[0]].name if e.has("k") else "Стая" if chase.beast(e.army) else "Шайка"
 ## быстрота отряда героя: средняя инициатива всех живых
