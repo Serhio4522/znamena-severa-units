@@ -6,6 +6,8 @@ var main: Node
 func run(a: Array) -> void:
 	if a[1] == "shots":
 		await shots(a)
+	elif a[1] == "ride":
+		ride()
 	elif a[1] == "water":
 		await water(a[2], a[3])
 	elif a[1] == "demon":
@@ -553,3 +555,46 @@ func hay(a: Array) -> void:
 			for i in im.size():
 				out.blit_rect(im[i][1], Rect2i(Vector2i.ZERO, im[i][1].get_size()), Vector2i(i * im[0][1].get_width(), 0))
 			out.save_png(a[2] + "rake.png")
+
+## всадники: с какого расстояния работает рывок и где конь встаёт, если за врагом вода, топь или камень
+func ride() -> void:
+	var bad := 0
+	for z in list():
+		var A: Dictionary = z[1]
+		if A.R.get("pw", "") != "charge":
+			continue
+		for kind in ["meadow", "river", "swamp"]:
+			var out: Array = []
+			for d in range(1, 8):
+				var Z := board(z[0])
+				var b: Battle = Z[0]
+				var e: Battle.F = Z[1]
+				var q: Battle.F = Z[3][1]
+				var w: Battle.F = Z[3][4]
+				for x in b.men:
+					if x != e and x != q and x != w:
+						place(b, [[x, Vector2i(x.uid % 7 * 2, 0)]])
+				b.ground_plan.kind = kind
+				place(b, [[e, Vector2i(1, 7)], [q, Vector2i(1 + d * 1, 7 - d)], [w, Vector2i(13, 1)]])
+				if kind != "meadow":
+					for k in 7:
+						for c in [Vector2i(2 + d + k, 6 - d - k), Vector2i(1 + d + 2 * k + 2, 7 - d)]:
+							if b.inside(c) and c != w.c:
+								b.pools[c] = 1
+				e.mv = 0
+				var way := b.route(e)
+				if b.spot(e, A, q.c, way) == null:
+					out.append("%d нельзя" % d)
+					b.free()
+					continue
+				var hp := q.hp
+				var l: Variant = b.lane(e.c, q.c)
+				if l != null and l.size():
+					b.walk(e, l, true)
+				b.perform(e, A, q, q.c)
+				var wet: bool = b.pools.has(e.c)
+				bad += int(wet)
+				out.append("%d −%d%s" % [d, hp - q.hp, " В ВОДЕ" if wet else " за врага" if e.c.y < 7 - d else ""])
+				b.free()
+			print(z[0].trim_prefix("hero_"), " ", kind, ": ", ", ".join(out))
+	print("встали в воду или топь: ", bad)

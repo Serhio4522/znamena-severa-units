@@ -1813,6 +1813,9 @@ func lane(a: Vector2i, b: Vector2i) -> Variant:
 		else:
 			l.append(c)
 	return l
+## с какого расстояния начинается рывок: героям-наездникам и паладинам можно и вплотную, остальным нужен разбег
+func near_(A: Dictionary) -> int:
+	return 1 if A.R.get("pw", "") == "charge" else 2
 func spot(e: F, A: Dictionary, q: Vector2i, w: Dictionary) -> Variant:
 	var b: Variant = null
 	var bs := 999.0
@@ -1826,7 +1829,7 @@ func spot(e: F, A: Dictionary, q: Vector2i, w: Dictionary) -> Variant:
 		var d = dist(c, q)
 		var s: float = w[c].n + (0.0 if signi(q.x - c.x) == e.f else 0.2) + peril.get(c, 0.0) * 9.0
 		if A.has("dash"):
-			if d >= 2 and d <= int(A.dash) + 1 and lane(c, q) != null:
+			if d >= near_(A) and d <= int(A.dash) + 1 and lane(c, q) != null:
 				s -= d * 0.01
 			else:
 				continue

@@ -329,6 +329,8 @@ static func finish(b: Battle, e: Battle.F, R: Dictionary, t: Vector2i, l: Array)
 				break
 		elif not b.vacant(w[0]):
 			break
+		elif b.pools.has(w[0]):  # топь проскакивает, но не встаёт в неё
+			continue
 		elif not met:
 			before = w[0]
 		elif gone:
@@ -533,8 +535,9 @@ static func go(b: Battle, e: Battle.F, A: Dictionary, q: Battle.F, t: Vector2i, 
 	elif not pw in ["carry", "eagle", "gates", "charge"]:
 		play(b, key, e, b.xy(aim) - b.xy(e.c) if aim.x >= 0 and aim != e.c else Vector2.ZERO, T)
 	var goal := e.c
+	var past := finish(b, e, R, t, l) if pw == "charge" else e.c  # где встанет, пробежав насквозь
 	if an == "rush":  # куда доскачет и когда поравняется с каждым
-		goal = finish(b, e, R, t, l)
+		goal = past
 		var road: float = b.xy(goal).distance_to(b.xy(e.c))
 		e.h.rush.y = maxf(260.0, road / 0.42)
 		end = T + e.h.rush.y + 240
@@ -818,10 +821,8 @@ static func go(b: Battle, e: Battle.F, A: Dictionary, q: Battle.F, t: Vector2i, 
 	if pw == "shed":
 		e.h.bones = 0
 	if pw == "charge" and an != "rush" and R.n > 1 and not e.dead:  # пробежал насквозь
-		for w in row(b, e.c, t, int(R.len)):
-			if b.vacant(w[0]) and w[1] > (b.flat(t) - b.flat(e.c)).length():
-				b.slide(e, w[0], 260.0)
-				break
+		if past != e.c and b.vacant(past):
+			b.slide(e, past, 260.0)
 	await b.until(maxf(end - 120, b.clk + 260))
 	if not e.dead:
 		b.play(e, "idle")

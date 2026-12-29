@@ -338,7 +338,7 @@ static func drag(b, e, A: Dictionary, q, w: Dictionary, c0: Vector2i) -> Diction
 				continue
 			to = b.pull_to(e, q, c)
 		elif A.has("dash"):
-			if d < 2 or d > int(A.dash) + 1 or b.lane(c, q.c) == null:
+			if d < b.near_(A) or d > int(A.dash) + 1 or b.lane(c, q.c) == null:
 				continue
 			to = shove_to(b, q, q.c + (c - q.c) / d)
 		else:
