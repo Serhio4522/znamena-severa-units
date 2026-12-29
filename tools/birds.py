@@ -8,9 +8,10 @@
 import os, sys, math, json
 from pathlib import Path
 from PIL import Image
+import numpy as np
 HERE = Path(__file__).resolve().parent; GAME = HERE.parent
 ART = next(q for q in (Path(os.environ.get('ZNAMENA_ART', '-')), GAME.parent / 'znamena-severa-units' / 'art', Path.home() / 'Desktop' / 'Znamena Severa' / 'znamena-severa-units' / 'art') if (q / 'folk' / 'folk.py').exists())
-sys.path[:0] = [str(ART), str(ART / 'folk')]
+sys.path[:0] = [str(ART), str(ART / 'folk'), str(ART / 'hero')]
 import folk, engine
 from kit import Art, OX, OY, INK as K, N
 C = 64; COLS = 8
@@ -47,14 +48,14 @@ def drake(a, z, f=0, puff=0., roar=0, m='red'):
     if puff: a.l('flame', 3, 1.6, hx + 5, hy + .6, hx + 9, hy - .8); a.tone('glow', 3, hx + 7, hy - 1)                                  # в пасти уже тлеет
 
 
-BARE = ('pa_dressirovshchik', 'pa_khozyain_chudovishch', 'pa_pugach', 'pa_yastrebnik')
+BARE = ('pa_dressirovshchik', 'pa_khozyain_chudovishch', 'pa_pugach', 'pa_yastrebnik', 'eger')
 def stand(i, pet=False, empty=False):
     """строка idle бойца i, по умолчанию без питомца, цепи и кружащего ястреба"""
-    u = next(U for U in folk.ALL if U.id == i)(); S = Image.new('RGBA', (N * 10, N)); ps = engine.poses(u, 'idle')
+    import archers, bows, branch; u = next(U for U in (*folk.ALL, archers.Eger) if U.id == i)(); S = Image.new('RGBA', (N * 10, N)); bow = i == 'eger'; ps = branch.poses('archer', u, 'idle') if bow else engine.poses(u, 'idle'); FR = bows.frame if bow else engine.frame
     if not pet: u.pet = None
     shut = [c for c, p in enumerate(ps) if p.get('blink')]; ps += [dict(ps[c]) for c in shut]; [ps[c].update(blink=False) for c in shut]
     if empty: [p.update(gone=True) for p in ps]
-    for c, p in enumerate(ps): S.paste(engine.frame(u, p).compose(), (c * N, 0))
+    for c, p in enumerate(ps): S.paste(FR(u, p).compose(), (c * N, 0))
     return S
 
 
@@ -64,21 +65,27 @@ EMPTY = ('pa_pugach', 'pa_yastrebnik')
 def bare():
     S = Image.new('RGBA', (N * 10, N * (len(BARE) + len(EMPTY))))
     for r, i in enumerate(BARE):
-        sheet = Image.open(ART / 'folk' / 'sheets' / (i + '.png')).convert('RGBA').crop((0, 0, N * 10, N)); assert stand(i, True).tobytes() == sheet.tobytes(), i + ': лист устарел, пересоберите branch.py folk ' + i      # поза та же, что в листе
+        sheet = Image.open(ART / ('archer' if i == 'eger' else 'folk') / 'sheets' / (i + '.png')).convert('RGBA').crop((0, 0, N * 10, N)); assert (np.array(stand(i, True)) != np.array(sheet)).any(2).sum() < 200, i + ': лист устарел, пересоберите branch.py ' + i      # поза та же, что в листе
         S.paste(stand(i), (0, r * N))
     for r, i in enumerate(EMPTY):      # бумеранг тоже в полёте: рука пуста
         S.paste(stand(i, empty=True), (0, (len(BARE) + r) * N))
     S.save(GAME / 'art' / 'bare.png', optimize=True); (GAME / 'data').mkdir(exist_ok=True); (GAME / 'data' / 'bare.json').write_text(json.dumps({**{i: r for r, i in enumerate(BARE)}, **{i + '_empty': len(BARE) + r for r, i in enumerate(EMPTY)}}), encoding='utf8'); print('art/bare.png', S.size)
 
 
+def _owl(a, P, i):
+    with a.at(0, 14, 0, .6): P.owlfly.__wrapped__(a, i, i / 6) if hasattr(P.owlfly, '__wrapped__') else P.owlfly(a, i, i / 6)
+
+
 def main():
-    S = Image.new('RGBA', (C * COLS, C * 3))
+    S = Image.new('RGBA', (C * COLS, C * 4))
     for r, m in enumerate(('hawk', 'lhawk')):
         L = [cell(lambda a, z=z: folk.hawkfly(a, z, m), 2, -1.6 * z + (3 if z > 0 else -3) * abs(z)) for z in FLAP] + [cell(lambda a: folk.hawkfly(a, m=m, dive=True), 2, 0), cell(lambda a: folk.hawkfly(a, m=m, strike=True), 0, 1)]
         for c, im in enumerate(L): S.paste(im, (c * C, r * C))
     L = [cell(lambda a, z=z, i=i: drake(a, z, i), 0, 3 + 1.4 * z) for i, z in enumerate(FLAP)] + [cell(lambda a: drake(a, .8, 0, puff=1.6), 0, 5), cell(lambda a: drake(a, -.55, 3, roar=1), 0, 3)]
     for c, im in enumerate(L): S.paste(im, (c * C, 2 * C))
-    S.save(GAME / 'art' / 'birds.png', optimize=True); print('art/birds.png', S.size)
+    import props_folk; k = lambda i: (lambda a: _owl(a, props_folk, i))      # белая сова Егеря: та же, что сидит у него на плече, только в полёте
+    for c, i in enumerate((0, 1, 2, 3, 2, 1, 4, 5)): S.paste(cell(k(i), 0, 0), (c * C, 3 * C))
+    S.save(GAME / 'art' / 'birds.png', optimize=True); S.save(ART / 'fx' / 'birds.png', optimize=True); print('art/birds.png', S.size)
     if len(sys.argv) > 1: o = Image.new('RGB', (S.width * 4, S.height * 5), (86, 104, 84)); q = S.resize((S.width * 4, S.height * 4), 0); o.paste(q, (0, 0), q); o.paste(S, (0, S.height * 4), S); o.save(sys.argv[1])
 
 

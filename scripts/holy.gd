@@ -9,7 +9,7 @@ static func go(b: Battle, e: Battle.F, q: Battle.F, z: Array, T: float) -> void:
 	var t: float = maxf(b.clk, T + z[1])
 	match z[0]:
 		"holy":  # картинка целиком у ног цели: крест, серафим, гриб
-			b.fx.append({kind = "crit", n = z[2], c = q.c, z = 5.0, t = t, rot = 0.0, p = foot + Vector2(0, z[4]), f = e.f, ms = float(z[3])})
+			b.fx.append({kind = "crit", n = z[2], c = q.c, z = 5.0, t = t, rot = 0.0, p = foot + Vector2(0, z[4]), f = e.f, s = z[5] if z.size() > 5 else 1.0, ms = float(z[3])})
 		"beam":
 			b.fx.append({kind = "pillar", c = q.c, z = 3.0, t = t, ms = float(z[2])})
 		"spores":

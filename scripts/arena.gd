@@ -153,7 +153,7 @@ func cell_at(p: Vector2) -> Vector2i:
 const NEAR := 15.0  # насколько палец может промахнуться, точек экрана
 ## сколько от точки поля до фигурки бойца, 0 — попали
 func gap_man(q: Battle.F, f: Vector2) -> float:
-	var k: float = q.u.sp.scale
+	var k := D.bulk(q.u.sp)
 	var o := f - bt.pos_of(q)
 	return Vector2(maxf(0, absf(o.x) - 20 * k), maxf(0, maxf(-58 * k - o.y, o.y - 10))).length()
 func gap_cell(c: Vector2i, f: Vector2) -> float:
@@ -482,7 +482,7 @@ func hint_paint() -> void:
 		w = maxf(w, D.width(s))
 	w += 40
 	var h := 22.0 + l.size() * 11
-	var p := scr_of(bt.pos_of(q) - Vector2(0, 62 * q.u.sp.scale))
+	var p := scr_of(bt.pos_of(q) - Vector2(0, 62 * D.bulk(q.u.sp)))
 	var x := roundf(clampf(p.x - w / 2, 4 - OX, W + OX - w - 4))
 	var y := roundf(clampf(p.y - h - 2 - maxf(0, 1 - t / 90.0) * -5, TOP + TAPE + 4, H - BOT - 90 - h))
 	panel(Rect2(x, y, w, h))
@@ -831,7 +831,7 @@ func battle_paint() -> void:
 		L.sort_custom(func(a, b): return a.c.y < b.c.y)
 		for q in L:
 			var l: Array = by[q]
-			var p = scr_of(bt.pos_of(q) - Vector2(0, 26 if q.dead else 88 if q.u.sp.scale > 1 else 72))
+			var p = scr_of(bt.pos_of(q) - Vector2(0, 26 if q.dead else 88 if D.bulk(q.u.sp) > 1 else 72))
 			var n = l.size()
 			for i in n:
 				var x = p.x + (i - (mini(n, 2) - 1) / 2.0) * 25 if i < 2 else p.x

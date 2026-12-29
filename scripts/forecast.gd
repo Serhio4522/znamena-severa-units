@@ -81,7 +81,7 @@ static func _count(b: Battle, e: Battle.F, A: Dictionary, q: Battle.F, c: Vector
 			i += 1
 	else:
 		g = b.scope(e, A if use else (S if broad else {}), e.c, q, t)
-		var twice: bool = use and fly == "back" and A.aim == "around" and R.get("x", 0) > 0.7  # вихрь в два круга
+		var twice: bool = use and fly == "back" and A.aim == "around" and R.has("push")  # вихрь в два круга
 		for i in g.foes.size():
 			if twice:
 				hits.append([g.foes[i], {}, i, R.x * 0.5])

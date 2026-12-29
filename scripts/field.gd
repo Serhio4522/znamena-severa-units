@@ -545,7 +545,8 @@ func _heave() -> void:
 	var n: int = fm.get_shader_parameter("quakes")
 	for i in (mini(n, l.size()) if l != null else 0):
 		var c := Vector2(l[i].x, l[i].y).floor() - Vector2(31, 0)
-		heave.draw_rect(Rect2(c - Vector2(0, 38 + ceilf(l[i].z * 1.25)), Vector2(63, 76 + ceilf(l[i].z * 1.25))), Color.WHITE)
+		var up := ceilf(maxf(0.0, l[i].z) * 1.25)
+		heave.draw_rect(Rect2(c - Vector2(0, 38 + up), Vector2(63, 76 + up)), Color.WHITE)
 
 const Q := 6.0
 const PAD := Vector2(186, 252)

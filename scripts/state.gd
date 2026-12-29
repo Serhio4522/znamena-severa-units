@@ -522,6 +522,10 @@ func goods(i: int) -> Array:
 			if k != "man":
 				p.goods.append(Items.roll(false, "", [k]))
 	return p.get("goods", [])
+## какой редкости вещь может лежать у побеждённых: легендарная только за сильным гарнизоном, у пары бойцов не лучше редкой
+func spoils(foes: Array) -> int:
+	var k := power(foes)
+	return 4 if k >= 600 and foes.size() >= 5 else 3 if k >= 300 and foes.size() >= 4 else 2 if k >= 90 else 1
 ## какие вещи нужны отряду: для людей и для тех, кто людских не носит
 func kinds() -> Array:
 	var l := ["man"]

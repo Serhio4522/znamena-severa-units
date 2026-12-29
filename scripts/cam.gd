@@ -124,7 +124,7 @@ func fits(r: Rect2, k: float) -> bool:
 	var v := room().size / k - PAD * 2 / k
 	return r.size.x <= v.x and r.size.y <= v.y
 func box_of(q: Battle.F, c := Vector2i(-9, -9)) -> Rect2:
-	return box(a.bt.xy(q.c if c.x < -8 else c), q.u.sp.scale)
+	return box(a.bt.xy(q.c if c.x < -8 else c), D.bulk(q.u.sp))
 ## половина окна в точках поля: tight — спокойная середина кадра, иначе всё, что не под рамками
 func half(k: float, tight: bool) -> Vector2:
 	return room().size * CALM / 2 / k if tight else (room().size / 2 - PAD) / k

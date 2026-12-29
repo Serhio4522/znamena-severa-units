@@ -93,6 +93,8 @@ static func go(b: Battle, e: Battle.F, q: Battle.F, T: float) -> void:
 	if taped:
 		if key(e.id) == "hero_mag_prostranstvo":  # какие клетки рядом свободны и из чего они, запись не знает
 			Storm.three(b, e, q, T)
+		elif key(e.id) == "hero_mag_tyagotenie":
+			Grav.press(b, q, T)
 		else:
 			Hero.play(b, "crit:" + key(e.id), e, b.xy(q.c) - b.xy(e.c), T)
 		if key(e.id) == "hero_mag_okean" and not b.fast:  # столб воды не записать картинками: он живой
@@ -363,6 +365,5 @@ static func draw(b: Battle, g: Dictionary) -> void:
 		"glint":  # сила копится на оружии
 			for i in 7:
 				var k: float = fposmod(u * 1.6 + i / 7.0, 1.0)
-				var v := Vector2.from_angle(i * 0.9 + 0.4) * 34.0 * (1 - k)
+				var v := Vector2.from_angle(i * 0.9 + 0.4) * 22.0 * (1 - k)
 				b.draw_rect(Rect2((g.p + v).round() - Vector2(1, 1), Vector2(3, 3)), Color("fff2b0", k))
-			b.fx_at(b, "star_gold", 0 if u < 0.8 else 1, g.p, Color(1, 1, 1, 0.55 + 0.45 * u))

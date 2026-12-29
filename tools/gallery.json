@@ -435,7 +435,14 @@
 "h_reap2": 214,
 "h_king": 215,
 "h_tusker": 216,
-"h_lift": 217
+"h_lift": 217,
+"h_stag": 218,
+"h_nag": 219,
+"h_nags": 220,
+"h_wildhunt": 221,
+"h_hunt": 222,
+"h_doom": 223,
+"hay": 224
 },
 "М": {
 "dragon": 1,
@@ -1530,6 +1537,8 @@
 "hero_skelet_hor": 460,
 "hero_mag_istinnyy": 461,
 "sum_golem": 462,
-"sum_ispolin": 463
+"sum_ispolin": 463,
+"hero_skelet_drakon_bez": 464,
+"sum_drakon": 465
 }
 }

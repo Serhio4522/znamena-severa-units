@@ -34,6 +34,7 @@ const AIM := {side = 90.0, up = 30.0, down = 150.0, upl = -30.0, downl = 210.0, 
 
 class F:
 	extends RefCounted
+	var alt := false  # зверь: прошлый удар был укусом
 	var id := ""
 	var u := {}
 	var name := ""
@@ -130,6 +131,7 @@ var zones: Array = []  # стяги, дым, метель, паутина и в�
 var snaps := {}  # каким был бой в начале ходов бойца: {боец: [бой, …]}, для отката времени
 var rew: Rewind = null  # запись боя для перемотки, scripts/rewind.gd
 var ground_plan := {}  # план поля, см. field.gd
+var hay := {}  # стог: сколько охапок осталось (scripts/hay.gd)
 var stones := {}  # камни, деревья, колонны: не пройти и не прострелить
 var pools := {}  # вода и лава: не пройти, но стрелять можно
 var cover := {}  # укрытия: броня и защита от стрел
@@ -164,6 +166,7 @@ var stats = {hits = 0, skills = 0}
 var shake_t := -999.0
 var quakes: Array = []  # удар о землю: {c, t, h}, клетки встают столбиками и опадают
 const HEAVE := 560.0
+var sags: Array = []  # где земля просела под тяготением (scripts/grav.gd)
 func heave(q: Dictionary) -> float:
 	var u: float = (clk - q.t) / HEAVE
 	if u <= 0 or u >= 1:
@@ -183,7 +186,7 @@ func risen() -> Array:
 		if h > 0.5 and l.size() < 19:
 			l.append(Vector4(flat(q.c).x, flat(q.c).y, h, 0))
 	l.sort_custom(func(a, b): return a.y < b.y)
-	return l
+	return Grav.add_to(self, l) if sags.size() else l
 ## земля вокруг c вздыбилась: h высота, mid — и сама клетка
 func quake(c: Vector2i, h: float, mid := false, wait_ := 0.0) -> void:
 	shake_t = clk
@@ -312,6 +315,7 @@ func setup(mine: Array, foes: Array, seed := 0, tint := Color.WHITE) -> void:
 				q.done = false
 				q.tint = Color.WHITE
 	Hero.setup(self)
+	Hay.setup(self)
 	Mind.setup(self)
 	settle()
 	for e in men:
@@ -484,7 +488,7 @@ func float_(e: F, s: String, col := Color.WHITE) -> void:
 	for q in floats:
 		if q.e == e and clk - q.t0 < 350:
 			n += 1
-	floats.append({e = e, p = pos_of(e), s = s, col = col, t = clk + n * 190, t0 = clk, up = 74 if e.u.sp.scale > 1 else 60})
+	floats.append({e = e, p = pos_of(e), s = s, col = col, t = clk + n * 190, t0 = clk, up = 74 if D.bulk(e.u.sp) > 1 else 60})
 
 func say(s: String) -> void:
 	note = s
@@ -527,11 +531,11 @@ func open_pit(c: Vector2i) -> bool:
 	return pools.has(c) and inside(c) and who(c) == null
 ## барахтается: ни бить, ни отвечать не может, ход уходит на то, чтобы выбраться
 func sunk(e: F) -> bool:
-	return pools.has(e.c) and pit() != "bog" and not ghost(e)
+	return pools.has(e.c) and pit() != "bog" and not afloat(e)
 func bogged(e: F) -> bool:
-	return pools.has(e.c) and pit() == "bog" and not ghost(e)
+	return pools.has(e.c) and pit() == "bog" and not afloat(e)
 func soak(q: F, by: F = null) -> void:
-	if q.dead or ghost(q) or not pools.has(q.c):
+	if q.dead or afloat(q) or not pools.has(q.c):
 		return
 	q.mv = 0
 	q.windup = {}
@@ -559,7 +563,7 @@ func climb(e: F) -> void:
 	settle()
 ## пойманного на аркан можно забросить в воду, лаву или топь рядом с ним
 func toss_cells(e: F) -> Array:
-	return ring(e.tow.c, 1).filter(func(c): return open_pit(c) and dist(c, e.c) <= 2) if e.tow and not e.tow.dead and not ghost(e.tow) else []
+	return ring(e.tow.c, 1).filter(func(c): return open_pit(c) and dist(c, e.c) <= 2) if e.tow and not e.tow.dead and not afloat(e.tow) else []
 func closest(c: Vector2i, r := 4) -> Vector2i:
 	for i in r + 1:
 		for q in ring(c, i):
@@ -569,10 +573,12 @@ func closest(c: Vector2i, r := 4) -> Vector2i:
 func on_ray(a: Vector2i, b: Vector2i) -> bool:
 	return a.y == b.y or absi(a.x - b.x) == absi(a.y - b.y)
 ## by — кто стреляет: камень катапульты летит поверх стен и камней
-func screened(a: Vector2i, b: Vector2i, by: F = null) -> bool:
+func screened(a: Vector2i, b: Vector2i, by: F = null, skip := Vector2i(-1, -1)) -> bool:
 	if by and by.id == "katapulta":
 		return false
 	for w in walls.map(func(w): return w.c) + stones.keys():
+		if w == skip:
+			continue
 		var p = flat(a)
 		var q = flat(b)
 		var r = flat(w)
@@ -666,9 +672,9 @@ func reach_r(e: F, c := Vector2i(-9, -9)) -> int:
 func beast(e: F) -> bool:
 	return e.u.branch == "beast"
 func big(e: F) -> bool:
-	return e.u.sp.scale > 1 or e.id in HEAVY
+	return D.bulk(e.u.sp) > 1 or e.id in HEAVY
 func light(e: F) -> bool:
-	return not (beast(e) and e.u.sp.scale > 1.2) and e.u.branch != "giant" and not e.id in HEAVY and not has(e, "solid")
+	return not (beast(e) and D.bulk(e.u.sp) > 1.2) and e.u.branch != "giant" and not e.id in HEAVY and not has(e, "solid")
 func undead(e: F) -> bool:
 	return e.u.branch in ["skeleton", "spirit"]
 func caster(e: F) -> bool:
@@ -707,6 +713,12 @@ func holy(e: F) -> bool:
 var arc := {}  # бросок, который игрок примеряет: {c = откуда, t = куда, A, l = кого заденет}
 static var loop_way := {}
 var crit_all := false  # для проверки: каждый удар критический
+## бьёт ли сейчас вторым обычным ударом. Звери чередуют: раз укусил, раз ударил лапой
+func second(e: F) -> bool:
+	if e.u.branch == "beast":
+		e.alt = not e.alt
+		return not e.alt
+	return randf() < (0.44 if e.id == "gadyuka" else 0.28)
 var kick_all := false  # проверка: каждый обычный удар — второй
 var mul := 1.0  # множитель текущего удара: по пути бумеранг бьёт слабее, чем цель
 func loops(e: F, A: Dictionary) -> bool:
@@ -871,8 +883,11 @@ func snared(e: F) -> bool:
 	return traps.any(func(z): return z.got == e and z.c == e.c)
 func brave(e: F) -> bool:
 	return undead(e) or men.any(func(a): return not foe(a, e) and has(a, "brave") and dist(a.c, e.c) <= has(a, "brave"))
+## держится над водой и топью. Только духи: драконы перелетают через бойцов, но по воде не ходят
+func afloat(e: F) -> bool:
+	return e.u.branch == "spirit"
 func ghost(e: F) -> bool:
-	return e.u.branch == "spirit" or has(e, "fly")
+	return afloat(e) or has(e, "fly")
 func gain(e: F, n: int) -> void:
 	if e and not e.dead and not e.ill:
 		e.xp += n
@@ -1085,6 +1100,9 @@ func _later(ms: float, r: Variant) -> void:
 	await wait(ms)
 	noise(r)
 
+## костяной дракон сошёл со спины хозяина и жив: за плечом пусто
+func look_id(e: F) -> String:
+	return "hero_skelet_drakon_bez" if e.id == "hero_skelet_drakon" and D.units.has("hero_skelet_drakon_bez") and men.any(func(q): return q.by == e and q.id == "sum_drakon" and not q.dead) else e.id
 func spawn(id: String, c: Vector2i, ally: bool, life := 0, by: F = null, ill := false) -> F:
 	c = closest(c)
 	if c.x < 0:
@@ -1098,7 +1116,8 @@ func spawn(id: String, c: Vector2i, ally: bool, life := 0, by: F = null, ill := 
 	if ill:
 		e.hp = 1
 		e.mx = 1
-	pop(c, "hide" if ill else "soul", Color("c9a6ff"))
+	if id != "sum_drakon":
+		pop(c, "hide" if ill else "soul", Color("c9a6ff"))
 	return e
 func revive(t: F, part: float) -> void:
 	var c = closest(t.c)
@@ -1161,7 +1180,7 @@ func shove(q: F, from: Vector2i, a: F = null, wall := 0.0) -> bool:
 	var l: Array = WAYS.map(func(w): return q.c + w)
 	l.sort_custom(func(x, y): return (xy(x) - xy(q.c)).normalized().dot(d) > (xy(y) - xy(q.c)).normalized().dot(d))
 	for c in l.slice(0, 3):
-		if vacant(c) or open_pit(c) and not ghost(q):  # в воду, лаву и топь тоже летит
+		if vacant(c) or open_pit(c) and not afloat(q):  # в воду, лаву и топь тоже летит
 			slide(q, c, 200.0, a)
 			return true
 	if wall and a:
@@ -1438,7 +1457,7 @@ func pull_to(a: F, q: F, p: Vector2i) -> Vector2i:
 	for d in WAYS:
 		var c := p + d
 		var z := dist(c, q.c) - (0.5 if pools.has(c) else 9.0 if trap_at(c) and ours(trap_at(c), a) else 0.0)
-		if z < bs and (vacant(c) or c == a.c and inside(c) or open_pit(c) and not ghost(q)):
+		if z < bs and (vacant(c) or c == a.c and inside(c) or open_pit(c) and not afloat(q)):
 			bs = z
 			b = c
 	return b
@@ -1647,7 +1666,7 @@ func route(e: F, free_mv := -1) -> Dictionary:
 		var door: Vector2i = Hero.gate(self, e, o)
 		for d in WAYS + ([door - o] if door.x >= 0 else []):
 			var c = o + d
-			var step := 2 if pools.has(c) and not gh else 1  # топь вязкая
+			var step := 2 if pools.has(c) and not afloat(e) else 1  # топь вязкая
 			if w.has(c) and w[c].n <= W.n + step or not inside(c) or iced(c) and not Hero.own_wall(self, e, c) or avoid.has(c) or step > 1 and W.n + 1 >= mv and W.n:
 				continue
 			var b = who(c)
@@ -1669,7 +1688,7 @@ func path(w: Dictionary, c: Vector2i) -> Array:
 func trade_no(e: F, q: F, w: Dictionary) -> String:
 	if q.ill or q.windup or q.leap or e.tow or stun(q) or snared(q) or sunk(q) or sunk(e) or chaining or moves(q) <= 0 or men.any(func(a): return a.tow == q):
 		return "сейчас не меняется"
-	if pools.has(e.c) and pit() != "bog" and not ghost(q) or pools.has(q.c) and pit() != "bog" and not ghost(e):
+	if pools.has(e.c) and pit() != "bog" and not afloat(q) or pools.has(q.c) and pit() != "bog" and not afloat(e):
 		return "там не устоять"
 	var n: int = trade(e, q, w).get("n", 99)
 	return "далеко" if n > e.mv else "ему не хватит хода" if n > moves(q) - q.owe else ""
@@ -1679,7 +1698,7 @@ func trade(e: F, q: F, w: Dictionary) -> Dictionary:
 	for d in WAYS:
 		var c: Vector2i = q.c + d
 		if w.has(c) and (c == e.c or not w[c].busy and not zoned(e, c)):
-			var n: int = w[c].n + (2 if pools.has(q.c) and not ghost(e) else 1)
+			var n: int = w[c].n + (2 if pools.has(q.c) and not afloat(e) else 1)
 			if b.is_empty() or n < b.n:
 				b = {n = n, p = path(w, c)}
 	return b
@@ -1692,7 +1711,7 @@ func swap_with(e: F, q: F) -> void:
 		return
 	var to := q.c
 	q.owe += T.n
-	e.mv = maxi(0, e.mv - (2 if pools.has(to) and not ghost(e) else 1))
+	e.mv = maxi(0, e.mv - (2 if pools.has(to) and not afloat(e) else 1))
 	var ms: float = 170.0 + 90.0 * T.n
 	play(e, "walk", true)
 	play(q, "walk", true)
@@ -1800,6 +1819,9 @@ func spot(e: F, A: Dictionary, q: Vector2i, w: Dictionary) -> Variant:
 	for c in w:
 		if w[c].busy:
 			continue
+		var own := Hay.by(self, c) if A.R.get("pw", "") == "hay" else Vector2i(-1, -1)  # свой стог броску не помеха
+		if own.x < 0 and A.R.get("pw", "") == "hay":
+			continue
 		var ar = int(A.r) + (reach_r(e, c) - int(e.u.range) if A.aim == "shot" else 0)
 		var d = dist(c, q)
 		var s: float = w[c].n + (0.0 if signi(q.x - c.x) == e.f else 0.2) + peril.get(c, 0.0) * 9.0
@@ -1808,7 +1830,7 @@ func spot(e: F, A: Dictionary, q: Vector2i, w: Dictionary) -> Variant:
 				s -= d * 0.01
 			else:
 				continue
-		elif d > ar or (d == 0 and A.aim != "around") or ((A.R.has("rays") or A.has("line") and A.R.has("trample")) and not on_ray(c, q)) or (A.aim in ["shot", "place"] and (screened(c, q) or Hero.smoked(self, c, q))):
+		elif d > ar or (d == 0 and A.aim != "around") or ((A.R.has("rays") or A.has("line") and A.R.has("trample")) and not on_ray(c, q)) or (A.aim in ["shot", "place"] and (screened(c, q, null, own) or Hero.smoked(self, c, q))):
 			continue
 		if s < bs:
 			bs = s
@@ -1867,7 +1889,7 @@ func blocked(e: F, A: Dictionary, q: F = null) -> String:
 			if not beast(q) or q.hp >= q.mx * R.tame[1]:
 				return "Нужен раненый зверь"
 		if R.has("tame"):
-			var s: String = "monster" if q.u.role == "monster" or q.id.contains("drakon") or q.id.contains("gidra") else "big" if q.u.sp.scale > 1.2 or q.u.role == "bigbeast" else "small"
+			var s: String = "monster" if q.u.role == "monster" or q.id.contains("drakon") or q.id.contains("gidra") else "big" if D.bulk(q.u.sp) > 1.2 or q.u.role == "bigbeast" else "small"
 			if ["small", "big", "monster"].find(s) > ["small", "big", "monster"].find(R.tame[0]):
 				return "Такого зверя ему не приручить"
 	return ""
@@ -1891,7 +1913,7 @@ func spins(A: Dictionary) -> bool:
 func spun(e: F, A: Dictionary) -> Array:
 	return scope(e, A, e.c, null, e.c).foes if spins(A) else []
 func acts(e: F) -> Array:
-	return e.u.ab.filter(func(A): return A.R.m == "act")
+	return e.u.ab.filter(func(A): return A.R.m == "act" and (A.R.get("pw", "") != "hay" or Hay.near(self, e)))  # сено — только у стога
 
 ## кого и какие клетки заденет: {foes, gap, cells, q, mid}
 func scope(e: F, A: Dictionary, p: Vector2i, q: F, t: Vector2i) -> Dictionary:
@@ -2022,7 +2044,7 @@ func walk(e: F, l: Array, dash := false) -> bool:
 		if e.tow:
 			drag(e, was)
 		if not dash:
-			e.mv = maxi(0, e.mv - (2 if pools.has(c) and not ghost(e) else 1))
+			e.mv = maxi(0, e.mv - (2 if pools.has(c) and not afloat(e) else 1))
 		e.ran += 1
 		noise(body(e, 0), 0.12 if unseen(e) else 0.55)
 		await wait(e.mms)
@@ -2057,7 +2079,7 @@ func drag(e: F, was: Vector2i) -> void:
 		var to := was  # если по пути вода, лава или свой капкан, врага протащит через них
 		for d in WAYS:
 			var c: Vector2i = q.c + d
-			if dist(c, e.c) == 1 and (open_pit(c) and not ghost(q) or trap_at(c) and ours(trap_at(c), e) and vacant(c)):
+			if dist(c, e.c) == 1 and (open_pit(c) and not afloat(q) or trap_at(c) and ours(trap_at(c), e) and vacant(c)):
 				to = c
 				break
 		slide(q, to, e.mms, e)
@@ -2131,7 +2153,7 @@ func perform(e: F, A: Dictionary, q: F, t: Vector2i) -> void:
 	var landf := 4
 	var k := 1.0
 	var fly_: Dictionary = sp.get("fly", {})
-	var how: String = "lash" if not use and Hero.LASH.has(e.id) else "zap" if not use and Storm.ZAPS.has(e.id) else "tear" if not use and Storm.TEARS.has(e.id) else fly_.get("t", "")
+	var how: String = "lash" if not use and Hero.LASH.has(e.id) and (not e.id in Hero.LASH2 or not crit_all and (kick_all or randf() < 0.28)) else "zap" if not use and Storm.ZAPS.has(e.id) else "tear" if not use and Storm.TEARS.has(e.id) else fly_.get("t", "")
 	var whirl: bool = use and how == "back" and A.aim == "around"  # бумеранг облетает круг
 	var roped: bool = use and how == "rope" and R.has("pull")  # аркан тянет врага
 	var rain: bool = use and how == "sling" and A.has("area") and R.has("x") and not A.has("burn")  # горсть камней падает на область
@@ -2171,10 +2193,12 @@ func perform(e: F, A: Dictionary, q: F, t: Vector2i) -> void:
 	if saver:
 		await step_in(saver, q, e)
 	var crit_: Dictionary = Crit.all().get(Crit.key(e.id), {n = "", w = 0, k = []}) if Crit.can(self, e, A) and (q or looped) and foe_or(q, e) and (crit_all or randf() < Crit.CHANCE) else {}
-	if crit_.size() and an.begins_with("attack") and sp.an.has("crit"):  # своя атака всем телом, строка crit в листе бойца
+	if how == "lash" and e.id in Hero.LASH2:
+		crit_ = {}
+	if crit_.size() and an.begins_with("attack") and sp.an.has("crit") and not crit_.has("way"):  # своя атака всем телом, строка crit в листе бойца
 		an = Hero.crit_way(self, e, t)
 		hit_ms = (sp.anims[an][2] + 0.3) * k
-	elif (an.begins_with("attack") or C.size()) and not use and sp.an.has("kick") and (sp.has("start") or an.ends_with("_side") and dist(e.c, t) == 1) and (kick_all or randf() < (0.44 if e.id == "gadyuka" else 0.28)):  # второй обычный удар
+	elif (an.begins_with("attack") or C.size()) and not use and sp.an.has("kick") and (sp.has("start") or an.ends_with("_side") and dist(e.c, t) == 1) and (kick_all or second(e)):  # второй обычный удар
 		an = "kick"
 		key = ""
 		C = {}
@@ -2407,6 +2431,10 @@ func perform(e: F, A: Dictionary, q: F, t: Vector2i) -> void:
 			end = maxf(end + e.pause, T0 + over)
 		if use and S.has("breath") and not fast:  # дыхание стелется по клеткам вслед за сгустком
 			fx.append({kind = "breath", cells = g.cells if g.cells.size() else [t], p = e.c, t = clk, ms = first + 620, ice = S.breath == "ice"})
+			var z: Dictionary = shots.pop_back() if shots.size() > was_ else {}  # вместо летящего сгустка струя из пасти
+			if z.size():
+				var far_ := maxf(z.p0.distance_to(z.p1), fx[-1].cells.map(func(x): return dist(x, e.c) * 62.0 - 20).max())
+				fx.append({kind = "plume", p0 = z.p0, p1 = z.p0 + (z.p1 - z.p0).normalized() * far_, t = clk, ms = 820.0, ice = S.breath == "ice"})
 		if g.gap.size():
 			var d0 := 24.0
 			var a0: float = g.gap[0]
@@ -2420,7 +2448,7 @@ func perform(e: F, A: Dictionary, q: F, t: Vector2i) -> void:
 			var home = p0 + Vector2(-4 * e.f, -8)
 			var fly2 := 0.0
 			if whirl:
-				var turns := 2 if R.x > 0.7 else 1
+				var turns := 2 if R.has("push") else 1
 				fly2 = 200 + 620.0 * turns
 				shots.append({kind = "ring", bow = 0.0, p0 = p0, p1 = home, mid = xy(e.c) - Vector2(0, 24), turns = turns, t = clk, ms = fly2, h = 0.0, id = e.id, an = "arrow", f = e.f, spin = true, beam = null, elem = "", burn = R.has("st")})
 				g.foes.sort_custom(func(a, b): return whirl_at(e, a.c) < whirl_at(e, b.c))
@@ -3135,7 +3163,7 @@ func leap_now(e: F) -> void:
 	e.used["_go"] = 1
 	for q in men.duplicate():
 		if foe(q, e) and dist(q.c, e.c) <= L.r and not q.dead:
-			hit_on(e, q, {flat = 40, low = 20, area = 1})
+			hit_on(e, q, {flat = 50, low = 20, area = 1})
 	e.used.erase("_go")
 	shake_t = clk
 	noise("giant")
@@ -3178,6 +3206,20 @@ func worth(e: F, x: F, o: Dictionary) -> float:
 	var d = (r[0] + r[1]) / 2.0
 	var v = minf(d, x.hp) / x.mx + d / 200.0 + (0.7 if d >= x.hp else 0.0) + (0.12 if x.u.range > 1 else 0.0)
 	return v if foe(x, e) else -1.4 * v
+
+## клетка в пределах хода, откуда удар вокруг себя заденет больше всего врагов; count — сколько заденет из клетки
+func crowd(e: F, w: Dictionary, count: Callable) -> Variant:
+	var b: Variant = null
+	var bs := 0.0
+	for c in w:
+		if w[c].busy:
+			continue
+		var n: int = count.call(c)
+		var s: float = n - peril.get(c, 0.0) * 9.0 - 0.02 * dist(c, e.c)
+		if n and s > bs:
+			bs = s
+			b = c
+	return b
 
 func think(e: F) -> Dictionary:
 	Mind.look(self, e)
@@ -3255,10 +3297,15 @@ func decide(e: F) -> Dictionary:
 				if s > best.s:
 					best = {t = "use", A = A, c = e.c, s = s}
 				continue
-			for q in pool(e, A):
+			var hub: Variant = null  # удар вокруг себя: откуда он заденет больше всего врагов
+			var marks := pool(e, A)
+			if A.aim == "around" and not A.has("ally") and not only:
+				hub = crowd(e, w, func(z): return scope(e, A, z, null, z).foes.size())
+				marks = scope(e, A, hub, null, hub).foes.slice(0, 1) if hub != null else []
+			for q in marks:
 				if only and q != only and not A.has("ally") or blocked(e, A, q):
 					continue
-				var c: Variant = spot(e, A, q.c, w)
+				var c: Variant = hub if hub != null else spot(e, A, q.c, w)
 				if c == null:
 					continue
 				var s := 0.0
@@ -3278,7 +3325,8 @@ func decide(e: F) -> Dictionary:
 						if R.has("flat"):
 							s += worth(e, x, {flat = R.flat, x = 1.0, half = R.get("half", 0), area = 1})
 						elif R.has("x"):
-							s += worth(e, x, {x = R.x, strike = R.get("strike", 0), area = 1})
+							var v_ := worth(e, x, {x = R.x, strike = R.get("strike", 0), area = 1})
+							s += v_ * (1 + maxi(0, int(A.get("cnt", 1)) - g.foes.size()) if x == q and v_ < 0.7 else 1)  # лишние стрелы летят в ту же цель
 						if foe(x, e) and R.has("st"):
 							for z in R.st:
 								if not x.st.any(func(y): return y.i == z[0]):
@@ -3289,7 +3337,11 @@ func decide(e: F) -> Dictionary:
 							s += 0.5
 					if A.has("wall"):
 						s = 0.3
-					if R.has("pull") or R.has("push"):
+					if R.has("x") and (R.has("push") or R.has("pull") or R.has("strip")):  # при равном уроне толчок лучше простого удара
+						s += 0.1
+					if R.has("drain"):
+						s += 0.5 * (1.0 - float(e.hp) / e.mx)
+					if (R.has("pull") or R.has("push")) and hub == null:
 						var z := Mind.drag(self, e, A, q, w, c)
 						c = z.c
 						s += z.v
@@ -3432,10 +3484,12 @@ func _draw() -> void:
 		L.append([xy(g.c).y - 6, "gas", g])
 		L.append([xy(g.c).y + 7, "gas2", g])
 	for g in fx:
-		if g.kind == "breath":
+		if g.kind == "plume":
+			L.append([maxf(g.p0.y, g.p1.y) + 40, "plume", g])
+		elif g.kind == "breath":
 			for c in g.cells:
 				L.append([xy(c).y - 3, "breath", [g, c]])
-		elif g.kind in ["boom", "pop", "leave", "off", "one", "dunk", "chips", "pillar", "thorns", "angel", "brand", "spores", "gong", "magic", "sign", "clods", "crit", "beast", "bird", "drakelet", "fall", "saw", "snip", "aim", "ghost", "glint", "hover", "holy", "shout", "haunt", "rec", "prop", "fly", "eagle", "sea", "snake", "storm"]:
+		elif g.kind in ["boom", "pop", "leave", "off", "one", "dunk", "chips", "pillar", "thorns", "angel", "brand", "spores", "gong", "magic", "sign", "clods", "crit", "beast", "bird", "drakelet", "fall", "saw", "snip", "aim", "ghost", "glint", "hover", "holy", "shout", "haunt", "rec", "prop", "fly", "eagle", "sea", "snake", "storm", "grav", "hay"]:
 			L.append([xy(g.c).y + g.get("z", 2.0) if g.has("c") else 9999.0, "fx", g])
 			if g.get("fire", false) or g.kind == "pop" and blob(g.icon):  # взрыв позади бойца, лицо видно
 				L.append([xy(g.c).y - 1, "blast", g])
@@ -3450,7 +3504,8 @@ func _draw() -> void:
 					for o in [Vector2i(1, -1), Vector2i(-1, -1)]:
 						if who(q[2] + o):
 							see = 0.62
-				D.field_at(self, n, p.x, p.y + 15, 1.0, Color(1, 1, 1, see))
+				if n != "hay" or not Hay.stack(self, q[2], p + Vector2(0, 15), see):
+					D.field_at(self, n, p.x, p.y + 15, 1.0, Color(1, 1, 1, see))
 			"wood":
 				var p = flat(q[2])
 				D.field_at(self, cover[q[2]], p.x, p.y + 27)
@@ -3487,6 +3542,8 @@ func _draw() -> void:
 				fx_at(self, q[1], loop_at(q[1], hash(c)), xy(c) + Vector2(0, -7 if q[1] == "gas" else 12), Color(1, 1, 1, 0.95 if q[1] == "gas" else 0.72))
 				if q[1] == "gas2":
 					bubbles(xy(c), hash(c), 3, 23, 26)
+			"plume":
+				plume(q[2].p0 - Vector2(0, 17), q[2].p1, clk - q[2].t, q[2].ice)
 			"breath":
 				blow(q[2][0], q[2][1])
 	for e in men:
@@ -3582,7 +3639,7 @@ func man(e: F) -> void:
 	e.vis = move_toward(e.vis, 0.0 if unseen(e) else 1.0, 0.09)
 	if e.vis <= 0:
 		return
-	var p = (pos_of(e) - Vector2(0, rise(e.c))).round()
+	var p = (pos_of(e) - Vector2(0, rise(e.c) - (Grav.low(self, e.c, pos_of(e)) if sags.size() else 0.0))).round()
 	var k: float = e.u.sp.scale
 	var a := 1.0
 	var i := 0
@@ -3590,9 +3647,9 @@ func man(e: F) -> void:
 	var A: Array = e.u.sp.anims.get(anim_key(an), [9, 0, 0, 0])
 	var n: int = e.u.sp.an[an].size() if e.u.sp.an.has(an) else 1
 	var deep := 0.0  # стоит в воде по пояс, в топи по колено
-	if pools.has(e.c) and not ghost(e) and clk - e.mt > e.mms * 0.8:
+	if pools.has(e.c) and not afloat(e) and clk - e.mt > e.mms * 0.8:
 		deep = (9.0 if pit() == "bog" else 19.0) * k
-	elif zones.size() and not ghost(e) and Hero.flooded(self, e.c, 520):  # разлив по щиколотку
+	elif zones.size() and not afloat(e) and Hero.flooded(self, e.c, 520):  # разлив по щиколотку
 		deep = 8.0 * k
 	if deep:
 		ripple(p, k, 1)
@@ -3616,6 +3673,12 @@ func man(e: F) -> void:
 	i = int(t * A[0] / 1000.0)
 	if e.hold and an == "walk":
 		i = i % n
+	elif an == "rush" and e.h.has("rush"):  # встал на дыбы, скачет, тормозит
+		var ru: Vector2 = e.h.rush
+		i = mini(2, int(3 * t / ru.x)) if t < ru.x else 3 + int((t - ru.x) / 75.0) % 4 if t < ru.x + ru.y else 7 + int((t - ru.x - ru.y) / 120.0)
+		if i >= n:
+			i = 0
+			an = "idle"
 	elif i >= n:
 		an = "idle"
 	# огненное кольцо в листе Пироманта нарисовано столбиками: берём его замах, а кольцо рисуем сами
@@ -3664,14 +3727,18 @@ func man(e: F) -> void:
 	elif clk > e.flew.x and clk < e.flew.y and an != "walk" and not an.begins_with("death") and Crit.alone(self, e, p, k, col):
 		pass
 	elif an == "idle":
-		D.idle(self, e.id, p, k, e.f < 0, col, e.seed)
+		var rake: Array = Hay.idle(self, e) if e.u.sp.an.has("rake") else []
+		if rake.size():
+			D.frame(self, e.id, "rake", rake[0], p, k, rake[1] < 0, col)
+		else:
+			D.idle(self, look_id(e), p, k, e.f < 0, col, e.seed)
 	elif an == "stab" and e.h.has("tilt"):  # наискосок копьё смотрит на врага
 		var z: Array = e.h.tilt
 		draw_set_transform(p - Vector2(0, 24), z[0] * clampf((clk - z[1]) / (z[2] * 0.4), 0, 1) * clampf((z[2] * 1.6 - clk + z[1]) / (z[2] * 0.35), 0, 1))
 		D.frame(self, e.id, an, i, Vector2(0, 24), k, e.f < 0, col)
 		draw_set_transform(Vector2.ZERO)
 	else:
-		D.frame(self, e.id, an, i, p, k, e.f < 0, col)
+		D.frame(self, look_id(e), an, i, p, k, e.f < 0, col)
 	Haunt.eyes(self, e, an, p, k)
 	D.cut = 1e9
 	if deep:
@@ -3715,7 +3782,7 @@ func corpse(e: F) -> void:
 			D.cut = xy(e.c).y + 3
 			D.frame(self, e.id, "hurt", 0, xy(e.c) + Vector2(0, 19 + t * 0.045), e.u.sp.scale, e.f < 0, Color(e.tint, 1 - t / 1100))
 			D.cut = 1e9
-			ripple(xy(e.c), e.u.sp.scale, 2)
+			ripple(xy(e.c), D.bulk(e.u.sp), 2)
 		return
 	var n: int = e.u.sp.an.death.size()
 	D.frame(self, e.id, "death", mini(n - 1, int(t * e.u.sp.anims.death[0] / 1000.0)), xy(e.c), e.u.sp.scale, e.f < 0, Color(e.tint, 1.0 if t < 1800 else 0.55))
@@ -3932,8 +3999,12 @@ func effect(g: Dictionary) -> void:
 			Hero.draw(self, g)
 		"storm":
 			Storm.draw(self, g)
+		"grav":
+			Grav.draw(self, g)
+		"hay":
+			Hay.draw(self, g)
 		"shout":
-			Mind.bubble(self, pos_of(g.e), g.s, t / g.ms, 84.0 if g.e.u.sp.scale > 1 else 62.0, COLS * HW + 31)
+			Mind.bubble(self, pos_of(g.e), g.s, t / g.ms, 84.0 if D.bulk(g.e.u.sp) > 1 else 62.0, COLS * HW + 31)
 		"haunt":
 			Haunt.draw(self, g, t)
 		"boom" when g.fire:  # взрыв и огонь у ног вместо нарисованного в листе бойца
@@ -4103,6 +4174,44 @@ func hearth(f: Dictionary) -> void:
 	var u = fposmod(Time.get_ticks_msec() / 1000.0 + s % 13 * 0.31, 2.6)
 	if u < 0.88:
 		fx_at(self, "smoke", int(u * 9), p + Vector2(-6 + s % 13, -26))
+## дыхание дракона: клубы вылетают из пасти один за другим, растут и остывают. Те же формулы на странице: battle.js, plume
+const PLUME := {ice = [Color("ffffff"), Color("dff6ff"), Color("a6e0fb"), Color("6db9ec"), Color("4a86cc")], fire = [Color("fff6c8"), Color("ffd257"), Color("ff8f2b"), Color("dc4226"), Color("74222c")]}
+func puff(p: Vector2, r: float, c: Color) -> void:
+	for q in [Vector2(1, 0.45), Vector2(0.8, 0.8), Vector2(0.45, 1)]:
+		draw_rect(Rect2((p - q * r).round(), (q * r * 2).round().max(Vector2.ONE)), c)
+func plume(a: Vector2, b: Vector2, t: float, ice_: bool) -> void:
+	var C: Array = PLUME.ice if ice_ else PLUME.fire
+	var L := maxf(1, a.distance_to(b))
+	var d := (b - a) / L
+	for i in 84:
+		var u := (t - i / 84.0 * 430) / 380
+		if u <= 0 or u >= 1:
+			continue
+		var g := fposmod(i * 0.618, 1.0)
+		var h := fposmod(i * 0.377, 1.0)
+		var far := L * u * (1.3 - 0.3 * u) * (0.86 + 0.2 * h)
+		var side := (g - 0.5) * (5 + L * 0.34 * u)
+		var r := (3.4 + (6 + 3 * h) * minf(1, u * 1.5)) * ((1 - u) / 0.28 if u > 0.72 else 1.0)
+		var p := a + Vector2(d.x * far - d.y * side, d.y * far + d.x * side * 0.8 - (0.0 if ice_ else 9 * u * u))
+		if i % 6 == 5:
+			puff(p + Vector2(-d.y * r * 1.5, d.x * r * 1.5 - 4), 1.2, C[0])
+		else:
+			var n := mini(4, int(u * 3.6 + h * 1.5))
+			puff(p, r, C[n])
+			if n and r > 3.5:
+				puff(p - Vector2(0.2, 0.28) * r, r * 0.5, C[n - 1])
+## иней на земле: белая корка с искрами, без торчащих кристаллов
+func rime(p: Vector2, s: float, k: float) -> void:
+	for i in 15:
+		var a := i * 2.4 + s
+		var r := (0.2 + 0.8 * fposmod(i * 0.618, 1.0)) * 22 * k
+		draw_rect(Rect2((p + Vector2(cos(a) * r, 3 + sin(a) * r * 0.42)).round() - Vector2(4 - i % 3, 1), Vector2(8 - i % 3 * 2, 3 - i % 2)), PLUME.ice[2 - i % 3])
+	for i in 4:
+		var u := fposmod(clk / 900 + i * 0.27, 1.0)
+		if k * (1 - u) > 0.3:
+			var q := (p + Vector2((fposmod(i * 0.618, 1.0) - 0.5) * 34, -2 - 16 * u)).round()
+			draw_rect(Rect2(q - Vector2(1, 0), Vector2(3, 1)), Color.WHITE)
+			draw_rect(Rect2(q - Vector2(0, 1), Vector2(1, 3)), Color.WHITE)
 func blow(g: Dictionary, c: Vector2i) -> void:
 	var t: float = clk - g.t
 	var u = t - dist(c, g.p) * 90
@@ -4110,7 +4219,7 @@ func blow(g: Dictionary, c: Vector2i) -> void:
 		return
 	var k = minf(1, u / 200) * minf(1, (g.ms - t) / 250)
 	if g.ice:
-		ice(xy(c), k)
+		rime(xy(c), hash(c) % 7, k)
 		return
 	var n = "fire_l" if k > 0.75 else "fire_m" if k > 0.4 else "fire_s"
 	for q in [[-11, -4], [13, -7]]:

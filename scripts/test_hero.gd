@@ -18,6 +18,8 @@ func run(a: Array) -> void:
 		await cost(a[2], a[3])
 	elif a[1] == "tape":
 		await tape(a[2])
+	elif a[1] == "hay":
+		await hay(a)
 	elif a[1] == "grow":
 		await grow(a[2])
 	else:
@@ -497,3 +499,57 @@ func cost(id: String, name_: String) -> void:
 		e.used.clear()
 		e.cd.clear()
 		e.act = 1
+
+## Крестьянин и стог: --hero hay папка/ (картинки, если есть окно). Кнопка, три броска, пустой стог, ход компьютера
+func hay(a: Array) -> void:
+	S.fresh("hero_paladin", false, 12)
+	main.battle([S.man("kr_krestyanin")], ["op_latnik", "kr_krestyanin"], {field = "meadow", seed = 5, title = "Бой"}, func(_a, _b): pass)
+	await get_tree().create_timer(0.4).timeout
+	var b = main.bt
+	b.ended = true
+	b.auto = false
+	for k in ["stones", "cover", "pools", "high"]:
+		b[k].clear()
+	var e = b.men.filter(func(m): return m.ally)[0]
+	var f: Array = b.men.filter(func(m): return not m.ally)
+	place(b, [[e, Vector2i(5, 5)], [f[0], Vector2i(9, 5)], [f[1], Vector2i(9, 9)]])
+	e.f = 1
+	for m in b.men:
+		m.mx = 500
+		m.hp = 500
+		m.vis = 1.0
+	print("без стога кнопок: ", b.acts(e).size())
+	b.stones[Vector2i(3, 5)] = "hay"
+	Hay.setup(b)
+	var A: Dictionary = b.acts(e)[0]
+	var pics: bool = DisplayServer.get_name() != "headless"
+	for i in 4:
+		e.act = 1
+		e.mv = 0
+		var w: Dictionary = b.route(e)
+		print("бросок %d: кнопок %d, место %s, осталось %d, ОЗ врага %d, промах %.2f" % [i + 1, b.acts(e).size(), b.spot(e, A, f[0].c, w), Hay.left(b, Vector2i(3, 5)), f[0].hp, b.sum(f[0], "blind")])
+		if b.acts(e).is_empty():
+			break
+		await b.perform(e, A, f[0], f[0].c)
+	b.hay.clear()
+	b.stones[Vector2i(8, 8)] = "hay"
+	f[1].act = 1
+	f[1].mv = 3
+	var ai: Dictionary = Hero.plan(b, f[1], f[1].u.ab[0], b.route(f[1])) if b.acts(f[1]).size() else {}
+	print("компьютер: ", "кинет, оценка %.2f, с клетки %s" % [ai.s, ai.c] if ai.size() else "не хочет")
+	if pics:
+		var im: Array = []
+		var t0: float = b.clk
+		while im.size() < 6 and b.clk - t0 < 16000:
+			await RenderingServer.frame_post_draw
+			var r: Array = Hay.idle(b, e)
+			if r.size() and r[0] in [1, 3, 4, 5, 6, 8] and (im.is_empty() or im[-1][0] != r[0]):
+				var s := get_viewport().get_texture().get_image()
+				var z: float = b.get_global_transform_with_canvas().get_scale().x * s.get_width() / get_viewport().get_visible_rect().size.x
+				var p: Vector2 = b.get_global_transform_with_canvas() * b.xy(Vector2i(4, 5)) * s.get_width() / get_viewport().get_visible_rect().size.x
+				im.append([r[0], s.get_region(Rect2i(int(p.x - 80 * z), int(p.y - 110 * z), int(160 * z), int(140 * z)))])
+		if im.size():
+			var out := Image.create(im[0][1].get_width() * im.size(), im[0][1].get_height(), false, im[0][1].get_format())
+			for i in im.size():
+				out.blit_rect(im[i][1], Rect2i(Vector2i.ZERO, im[i][1].get_size()), Vector2i(i * im[0][1].get_width(), 0))
+			out.save_png(a[2] + "rake.png")

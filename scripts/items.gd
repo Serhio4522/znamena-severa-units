@@ -177,8 +177,9 @@ static func words(id: String) -> String:
 	return s + (". " if s else "") + ITEMS[id].t if ITEMS[id].has("t") else s
 ## случайная вещь: дешёвые чаще. best — трофей получше, от злодея
 ## kinds — для кого: люди, звери, духи, машины
-static func roll(best := false, slot := "", kinds := ["man"]) -> String:
-	var l: Array = ITEMS.keys().filter(func(id): return ITEMS[id].get("who", "man") in kinds and (not best or ITEMS[id].price >= 90) and (slot == "" or ITEMS[id].slot == slot))
+## top — самая высокая редкость, какая может выпасть
+static func roll(best := false, slot := "", kinds := ["man"], top := 4) -> String:
+	var l: Array = ITEMS.keys().filter(func(id): return ITEMS[id].get("who", "man") in kinds and (not best or ITEMS[id].price >= 90) and (slot == "" or ITEMS[id].slot == slot) and rank(id) <= top)
 	var sum := 0.0
 	for id in l:
 		sum += 1.0 / ITEMS[id].price

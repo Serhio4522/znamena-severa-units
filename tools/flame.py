@@ -153,18 +153,26 @@ def splash(f, w=60, H=52):
 
 
 def ice(f, w=54, H=58):
-    """льдины встают из земли: 5 кадров роста, на последнем стоят"""
-    a = np.zeros((H, w, 4), np.uint8); k = (.28, .58, .84, 1.06, 1)[f]; g = H - 9
-    def shard(x, y, L, r, lean):
-        L *= k; top = (x + lean * L, y - L)
-        for v in range(int(L) + 1):
-            z = v / max(1, L); c = x + lean * v; q = r * (.8 + .35 * min(1, z * 3)) * (1 if z < .62 else (1 - z) / .38); Yy = int(y - v)
-            if q < .5 or not 0 <= Yy < H: continue
-            for X in range(math.floor(c - q), math.ceil(c + q) + 1):
-                if not 0 <= X < w: continue
-                e = (X - c) / q; col = ICE[0] if abs(e) > 1 - 1 / q or z > .97 else ICE[4] if e < -.28 and (v + X) % 7 or abs(e + .1) < .8 / q else ICE[3] if e < .1 else ICE[2] if e < .55 else ICE[1]; a[Yy, X] = (*h(col), 255)
-    for s in ((27, g - 7, 41, 6.4, .02), (15, g - 4, 27, 5.4, -.26), (39, g - 4, 31, 5.6, .24), (22, g + 1, 18, 4.6, -.1), (33, g + 2, 21, 4.8, .12)): shard(*s)
-    X, Y = grid(w, H); n = np.array([[rnd(x // 2, y // 2, 71) for x in range(w)] for y in range(H)]); d = np.hypot((X - w / 2) / 23, (Y - g - 2) / 6) + (n - .5) * .3; m = (d < 1) & (a[..., 3] == 0); a[m] = (*h('bfe6f8'), 190); a[m & (d > .8)] = (*h('6aa6d8'), 150); return a
+    """мороз схватил землю: от середины расходится узор инея, по краю низкие осколки веером наружу. 5 кадров, на последнем лежит. Вверх ничего не растёт"""
+    a = np.zeros((H, w, 4), np.uint8); k = (.35, .7, .95, 1.06, 1)[f]; g = H - 9; X, Y = grid(w, H); cx = w / 2
+    n = np.array([[rnd(x // 2, y // 2, 71) for x in range(w)] for y in range(H)]); d = np.hypot((X - cx) / (25 * k), (Y - g) / (8 * k)) + (n - .5) * .34
+    m = d < 1; a[m] = (*h('8fc4e8'), 150); a[m & (d < .62)] = (*h('bfe6f8'), 185); a[m & (d > .86)] = (*h('e6f8ff'), 200)
+    def line(x0, y0, x1, y1, c):
+        L = int(max(abs(x1 - x0), abs(y1 - y0)) * 2) + 1
+        for q in range(L + 1):
+            x, y = int(x0 + (x1 - x0) * q / L), int(y0 + (y1 - y0) * q / L)
+            if 0 <= x < w and 0 <= y < H: a[y, x] = (*h(c), 255)
+    for i in range(6):
+        q = i * TAU / 6 + .26; u, v = math.cos(q), math.sin(q) * .32; line(cx, g, cx + u * 23 * k, g + v * 23 * k, ICE[4])
+        for z in (.45, .72):
+            for s in (-.8, .8): line(cx + u * 23 * k * z, g + v * 23 * k * z, cx + u * 23 * k * z + math.cos(q + s) * 6 * k, g + v * 23 * k * z + math.sin(q + s) * 2 * k, ICE[3])
+    for x, y, u, L in ((-19, 1, -.8, 9), (-10, -5, -.45, 8), (11, -5, .5, 8), (20, 0, .85, 9), (-13, 6, -.7, 7), (14, 6, .7, 7)):      # осколки: короткие, наклонены от середины
+        x0, y0, L = cx + x * k, g + y * k, L * k
+        for t in range(int(L * 2) + 1):
+            z = t / (L * 2); r = 2.6 * (1 - z); c = x0 + u * L * z; yy = int(y0 - L * .72 * z)
+            for X_ in range(math.floor(c - r), math.ceil(c + r) + 1):
+                if 0 <= X_ < w and 0 <= yy < H: a[yy, X_] = (*h(ICE[0] if abs(X_ - c) > r - .4 else ICE[4] if X_ < c else ICE[2]), 255)
+    return a
 
 
 def sheets():

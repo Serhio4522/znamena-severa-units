@@ -244,6 +244,14 @@ func field_at(ci: CanvasItem, name: String, x: float, y: float, k := 1.0, col :=
 	if v > u:
 		ci.draw_texture_rect_region(t_field, Rect2(u, roundf(y) - a[5] * k, v - u, a[3] * k), Rect2(a[0] + (u - l) / k, a[1], (v - u) / k, a[3]), col)
 
+## насколько боец крупный по правилам. Звери нарисованы сразу большими, поэтому их scale = 1, а рост лежит в bulk
+static func bulk(sp: Dictionary) -> float:
+	return sp.get("bulk", sp.scale)
+## множитель для меню и карты: крупный зверь там не больше остальных
+func slim(id: String) -> float:
+	var sp: Dictionary = units[id].sp
+	return sp.scale / bulk(sp)
+
 var cut := 1e9  # ниже этой черты боец не рисуется: он стоит в воде
 ## кадр бойца; p — точка на земле под ним
 func frame(ci: CanvasItem, id: String, an: String, i: int, p: Vector2, k := 1.0, flip := false, col := Color.WHITE) -> void:

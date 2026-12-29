@@ -788,9 +788,9 @@ func _watchers() -> void:
 func _man(q: Array, p: Vector2, col: Color, t: float) -> void:
 	if q[4]:
 		var n: int = D.units[q[1]].sp.an.walk.size()
-		D.frame(top, q[1], "walk", int(t * 11) % n, p, FIG, q[3] < 0, col)
+		D.frame(top, q[1], "walk", int(t * 11) % n, p, FIG * D.slim(q[1]), q[3] < 0, col)
 	else:
-		D.idle(top, q[1], p, FIG, q[3] < 0, col)
+		D.idle(top, q[1], p, FIG * D.slim(q[1]), q[3] < 0, col)
 ## над ледяной горой позёмка: ветер сдувает снег с вершины
 func _frost(o: Vector2, t: float) -> void:
 	for j in 8:

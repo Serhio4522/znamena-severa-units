@@ -224,7 +224,7 @@ static func draw(b, g: Dictionary, t: float) -> void:
 	var e = g.e
 	var c: Array = TINT[e.id]
 	var neck: Vector2 = b.pos_of(e) + Vector2(45 * e.f, -38)
-	var chest: Vector2 = (g.at if not g.into and g.q.dead else b.pos_of(g.q)) - Vector2(0, 25 * g.q.u.sp.scale)
+	var chest: Vector2 = (g.at if not g.into and g.q.dead else b.pos_of(g.q)) - Vector2(0, 25 * D.bulk(g.q.u.sp))
 	var u := clampf(t / FLY, 0, 1)
 	if not g.into:
 		u = 1 - u

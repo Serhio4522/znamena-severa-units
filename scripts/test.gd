@@ -418,6 +418,9 @@ func shot_acts() -> void:
 			if no and A.aim == "around":  # бьёт по кругу: враги с трёх сторон
 				q[1].c = c + Vector2i(-1, -1)
 				q[2].c = c + Vector2i(-1, 1)
+		if no and A.R.get("pw", "") == "hay":
+			bt.stones[c + Vector2i(-2, 0)] = "hay"
+			Hay.setup(bt)
 		for m in bt.men:
 			m.hp = 900
 			m.mx = 900
@@ -2357,6 +2360,12 @@ func kind_checks() -> void:
 	for i in 400:
 		n[S.Items.ITEMS[S.Items.roll(false, "", S.kinds())].get("who", "man")] = 1
 	ok("в добыче вещи для всех, кто в отряде: %s" % [n.keys()], n.size() >= 2 and not n.has("machine"))
+	var weak: Array = ["op_opolchenets", "luchnik"]
+	var best := 0
+	for i in 600:
+		best = maxi(best, S.Items.rank(S.Items.roll(true, "", ["man"], S.spoils(weak))))
+	ok("у слабого гарнизона нет чудесных и легендарных вещей: лучшая ступень %d" % best, best <= 2)
+	ok("у сильного гарнизона легендарная бывает", S.spoils(["op_bastion", "op_palach", "op_griden", "op_gvardeets", "snayper", "ce_paladin"]) == 4)
 	S.g = keep
 	main.sel = 0
 ## сила каждой вещи в бою: стенд из двоих

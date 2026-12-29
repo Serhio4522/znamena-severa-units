@@ -296,7 +296,7 @@ static func sooner(b, m, q) -> bool:
 	return m in l or m.u.ini > q.u.ini
 ## насколько худо станет q на клетке c по милости e
 static func trouble(b, e, q, c: Vector2i) -> float:
-	if b.pools.has(c) and not b.ghost(q):
+	if b.pools.has(c) and not b.afloat(q):
 		return 0.35 if b.pit() == "bog" else 0.75
 	var z: Dictionary = b.trap_at(c)
 	if z and b.ours(z, e) and not b.ghost(q):
@@ -316,7 +316,7 @@ static func shove_to(b, q, from: Vector2i) -> Vector2i:
 	var l: Array = b.WAYS.map(func(w): return q.c + w)
 	l.sort_custom(func(x, y): return (b.flat(x) - b.flat(q.c)).normalized().dot(d) > (b.flat(y) - b.flat(q.c)).normalized().dot(d))
 	for c in l.slice(0, 3):
-		if b.vacant(c) or b.open_pit(c) and not b.ghost(q):
+		if b.vacant(c) or b.open_pit(c) and not b.afloat(q):
 			return c
 	return to
 
@@ -429,7 +429,7 @@ static func cheer(b, e, word: String) -> void:
 static func moved(b, by, q, was: Vector2i) -> void:
 	if by == null or not b.foe(by, q) or not can(b, by) or not b.play_.id in DRAGS:
 		return
-	if b.pools.has(q.c) and not b.ghost(q):
+	if b.pools.has(q.c) and not b.afloat(q):
 		cheer(b, by, b.pit())
 	elif not b.ghost(q) and b.trap_at(q.c) and b.ours(b.trap_at(q.c), by):
 		cheer(b, by, "trap")

@@ -159,7 +159,7 @@ func s_menu() -> void:
 		ui.draw_set_transform(Vector2(x, g), 0, Vector2(1, 0.35))
 		ui.draw_circle(Vector2.ZERO, 26, Color(0, 0, 0, 0.45))
 		ui.draw_set_transform(Vector2.ZERO)
-		D.idle(ui, ids[i], Vector2(x, g), 1.45, i > 1, Color.WHITE, i * 1.3)
+		D.idle(ui, ids[i], Vector2(x, g), 1.45 * D.slim(ids[i]), i > 1, Color.WHITE, i * 1.3)
 	y = g + 32
 	var step := 52.0
 	if S.has_save():
@@ -197,7 +197,7 @@ func s_hero() -> void:
 	ui.draw_set_transform(Vector2(W / 2, y + 170), 0, Vector2(1, 0.35))
 	ui.draw_circle(Vector2.ZERO, 46, Color(0, 0, 0, 0.45))
 	ui.draw_set_transform(Vector2.ZERO)
-	D.idle(ui, h[1], Vector2(W / 2, y + 170), 1.7)
+	D.idle(ui, h[1], Vector2(W / 2, y + 170), 1.7 * D.slim(h[1]))
 	y = P(30, y + 184, 260, h[2], D.CREAM, 1) + 6
 	stats_row(28, y, u)
 	y += 16
@@ -1134,7 +1134,7 @@ func hire_card(i: int, id: String, r: Rect2) -> void:
 	ui.draw_set_transform(Vector2(a.get_center().x, a.end.y - 9), 0, Vector2(1, 0.3))
 	ui.draw_circle(Vector2.ZERO, 21, Color(0, 0, 0, 0.45))
 	ui.draw_set_transform(Vector2.ZERO)
-	D.idle(ui, id, Vector2(a.get_center().x, a.end.y - 8), minf(1.3, (a.size.y - 8) / 62.0), false, Color.WHITE, i * 1.7)
+	D.idle(ui, id, Vector2(a.get_center().x, a.end.y - 8), minf(1.3, (a.size.y - 8) / 62.0) * D.slim(id), false, Color.WHITE, i * 1.7)
 	x += 78
 	y += 9
 	var l = D.lines(u.name, 66)
@@ -1175,7 +1175,7 @@ func unit_info(id: String) -> void:
 		t += "• %s. %s\n" % [A.n, A.t]
 	modal = {title = u.name if D.headw(u.name) < 225 else D.titles.get(u.branch, "Боец"), ph = 104.0, paint = func(y): info_head(u, y), text = t.strip_edges() if t else "Способности появятся с прокачкой." if D.kids_of(id).size() else "Особых способностей нет.", btns = [["Закрыть", func(): modal = {}, "stone"]]}
 func info_head(u: Dictionary, y: float) -> void:
-	D.idle(ui, u.id, Vector2(W / 2, y + 70), 1.0 if u.sp.scale > 1 else 1.2)
+	D.idle(ui, u.id, Vector2(W / 2, y + 70), (1.0 if D.bulk(u.sp) > 1 else 1.2) * D.slim(u.id))
 	if D.headw(u.name) >= 225:
 		T(W / 2, y + 2, u.name, D.BROWN, 1, 1, false)
 	stats_row(42, y + 84, u, D.BROWN, false)
@@ -1380,7 +1380,7 @@ func fighter(f: Dictionary, y: float, h: float) -> void:
 	ui.draw_set_transform(Vector2(56, y + 90), 0, Vector2(1, 0.35))
 	ui.draw_circle(Vector2.ZERO, 28, Color(0, 0, 0, 0.4))
 	ui.draw_set_transform(Vector2.ZERO)
-	D.idle(ui, f.id, Vector2(56, y + 90), 1.4 if u.sp.scale <= 1 else 1.15, false, Color.WHITE if f.hp > 0 else Color(0.5, 0.5, 0.6))
+	D.idle(ui, f.id, Vector2(56, y + 90), (1.4 if D.bulk(u.sp) <= 1 else 1.15) * D.slim(f.id), false, Color.WHITE if f.hp > 0 else Color(0.5, 0.5, 0.6))
 	if f.hp <= 0:
 		D.ico(ui, "skull", 56, y + 58)
 	if f.might:
@@ -1780,7 +1780,7 @@ func slot_edit(l: Array, i: int, r: Rect2, side: int) -> void:
 		hit(r, func(): catalog("Кого взять?", "setup", func(id): l.append(id)))
 func slot_paint(y: float, l: Array, i: int) -> void:
 	if i < l.size():
-		D.idle(ui, l[i], Vector2(W / 2, y + 66), 1.1)
+		D.idle(ui, l[i], Vector2(W / 2, y + 66), 1.1 * D.slim(l[i]))
 func slot_menu(l: Array, i: int) -> void:
 	modal = {title = "Боец", ph = 76.0, paint = slot_paint.bind(l, i), text = D.units[l[i]].name, btns = [["Заменить", func(): catalog("На кого?", "setup", func(id): l[i] = id), "wood", "hire"], ["Подробнее", func(): unit_info(l[i]), "wood", "eye"], ["Убрать", func(): modal = {}; l.remove_at(i), "red", "no"]]}
 func roll(l: Array) -> void:
@@ -1947,7 +1947,7 @@ func after(win: bool, b: Battle, foes: Array, town := false, lord := false) -> A
 			loot.append(S.POTIONS[it][3])
 			L.append("Найдено: " + S.POTIONS[it][0])
 		if not fell and randf() < (1.0 if lord else 0.45 if town else 0.2):
-			var it: String = S.Items.roll(lord, "", S.kinds())
+			var it: String = S.Items.roll(lord, "", S.kinds(), 4 if lord else S.spoils(foes))
 			S.stash(it)
 			loot.append(S.Items.icon(it))
 			L.append("Найдена вещь: " + S.Items.ITEMS[it].n)

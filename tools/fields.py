@@ -330,14 +330,10 @@ def crates():
             a.R('wood', x - s, y - s, 2 * s, 2 * s, vol=2); a.R('leath', x - s, y - s, 2 * s, 5, vol=1); a.R('leath', x - s, y + s - 5, 2 * s, 5, vol=1); a.L('leath', 4, x - s + 3, y - s + 6, x + s - 3, y + s - 6, vol=1); [a.E('gold', x + i * (s - 3), y + j * (s - 3), 1.4, 1.4, vol=0, ink=False) for i in (-1, 1) for j in (-1, 1)]
     return shadowed(art(f), 32, 8)
 def hay():
-    def f(a):
-        a.S('gold', -27, 0, -26, -22, -14, -38, 6, -42, 22, -30, 28, -10, 26, 2, 0, 5, vol=9); [a.l('gold', t, 1.4, x, y, x + dx, y + 12) for t, x, y, dx in ((0, -18, -20, -4), (4, -8, -34, -5), (0, 2, -30, 1), (4, 12, -24, 4), (0, 18, -14, 3), (4, -14, -8, -3), (4, 4, -14, 1), (0, -2, -10, -2), (0, 10, -36, 5))]
-        # вилы воткнуты зубьями в стог, наружу торчит черенок
-        X, Y, dx, dy = 15, -41, .64, -.77; a.L('wood', 3, X, Y, X + dx * 27, Y + dy * 27, vol=1)
-        for q in (-5, 0, 5): a.L('steel', 1.8, X - dy * q, Y + dx * q, X - dy * q - dx * 11, Y + dx * q - dy * 11, vol=0)
-        a.L('steel', 2.4, X + dy * 6, Y - dx * 6, X - dy * 6, Y + dx * 6, vol=0)
-        a.S('gold', -2, -33, 6, -36, 14, -33, 22, -27, 20, -20, 8, -22, 0, -26, vol=3, ink=False); [a.l('gold', t, 1.4, x, y, x + q, y + 9) for t, x, y, q in ((4, 5, -35, -3), (0, 12, -33, 2), (4, 18, -29, 3), (0, 1, -31, -4))]
-    return shadowed(art(f), 32, 8)
+    """стог сена: рисунок haystack из ../znamena-severa-units/art/hero/props_folk.py, растасканный стог игра берёт оттуда же (scripts/hay.gd)"""
+    P = OUT.parent / 'znamena-severa-units' / 'art' / 'hero'; m = json.loads((P / 'props_folk.json').read_text(encoding='utf8'))['haystack']; x, y = m['at'][0]
+    a = blank(160, 160); a[80 - m['y']:80 - m['y'] + m['h'], 80 - m['x']:80 - m['x'] + m['w']] = np.array(Image.open(P / 'props_folk.png').convert('RGBA').crop((x, y, x + m['w'], y + m['h'])))
+    return shadowed(a, 32, 8)
 def cart():
     def f(a):
         a.S('gold', -20, -30, -8, -38, 10, -36, 22, -28, vol=4); a.P('wood', -30, -28, 28, -28, 24, -10, -26, -10, vol=3); [a.l('leath', 0, 1.2, -28, y, 26, y) for y in (-22, -16)]; a.L('wood', 4, 26, -16, 40, -4, vol=1)

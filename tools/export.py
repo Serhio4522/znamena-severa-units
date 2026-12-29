@@ -55,7 +55,7 @@ def cells(im, row, n, dx=-AX, dy=-AY, s=N): return [(im.crop((c * s, row * s, (c
 
 def ready(job):
     """боец со спрайтами: листы из art/ветка"""
-    b, i = job; D = ART / b; j = json.loads((D / 'sheets' / (i + '.json')).read_text(encoding='utf8')); im = Image.open(D / 'sheets' / (i + '.png')).convert('RGBA'); A = {}; meta = dict(scale=j['scale'], anims={}, casts={}, roll=j['roll'], lob=j['lob'], far_hit=j.get('far_hit'))
+    b, i = job; D = ART / b; j = json.loads((D / 'sheets' / (i + '.json')).read_text(encoding='utf8')); im = Image.open(D / 'sheets' / (i + '.png')).convert('RGBA'); A = {}; meta = dict(scale=j['scale'], bulk=j.get('bulk', j['scale']), anims={}, casts={}, roll=j['roll'], lob=j['lob'], far_hit=j.get('far_hit'))
     if j.get('kick0'): meta['kick0'] = j['kick0']      # откуда летит снаряд второго удара
     for n, a in j['anims'].items():
         A[n] = cells(im, a['row'], a['frames']); meta['anims'][n] = [a['fps'], int(a['loop']), a.get('hit', 0), a.get('step', 0)]
@@ -72,6 +72,8 @@ def ready(job):
             g = Image.open(q).convert('RGBA'); A[f'b{key}'] = cells(g, 0, 11, -64, -112, 128)[1:]
             if c.get('shot'): A[f's{key}'] = [(g.crop((0, 0, 128, 128)), -64, -64)]
         meta['casts'][key] = m
+    if i == 'eger':                                            # сова сорвалась с плеча: тот же крит без неё
+        import archers, bows, engine; u = archers.Eger(); A['crit_bare'] = [(bows.frame(u, dict(p, nopet=1)).compose(), -AX, -AY) for p in engine.poses(u, 'crit')]; meta['anims']['crit_bare'] = meta['anims']['crit']; meta['perch'] = crits_pa.perch(u)
     j.get('round') and meta.update(round=j['round']); S, fl, an = pack(A); S.save(GAME / 'art' / 'units' / (i + '.png'), optimize=True); P = Image.open(D / 'idle64' / (i + '.png')).convert('RGBA')
     return i, dict(meta, fr=fl, an=an), P.tobytes(), 0
 
@@ -79,7 +81,7 @@ def ready(job):
 def stub(job):
     """боец без спрайтов: рисует folk.py"""
     b, k = job; u = Kata() if b == 'kata' else folk.BR[b][k](); A = {}; cut = 0; meta = dict(scale=getattr(u, 'scale', 1), anims={}, casts={}, roll=False, lob=False, far_hit=None, stub=1); OX, OY = AX - 30, AY - 60
-    for a, fps, loop in engine.ROWS + [('attack_' + w, 12, False) for w in engine.MORE if u.kind == 'bow'] + [('crit', 12, False)] * (u.id in engine.crits()) + [('kick', 12, False)] * (u.id in engine.kicks()):
+    for a, fps, loop in engine.ROWS + [('attack_' + w, 12, False) for w in engine.MORE if u.kind == 'bow'] + [('crit', 12, False)] * (u.id in engine.crits()) + [('kick', 12, False)] * (u.id in engine.kicks()) + [(q, z, False) for q, z in importlib.import_module('hay').acts(u.id)]:
         ps = engine.poses(u, a); l = []
         shut = [c for c, p in enumerate(ps) if p.get('blink')] if a == 'idle' else []
         for c, p in enumerate(ps):
@@ -87,7 +89,7 @@ def stub(job):
             if a == 'turn' and c > 1: from_ = im; im = Image.new('RGBA', (N, N)); im.paste(from_.transpose(Image.FLIP_LEFT_RIGHT), (2 * AX - N, 0))
             l.append((im, -AX, -AY))
         if shut: A['blink'] = [(engine.frame(u, ps[shut[0]]).compose(), -AX, -AY)]; meta['blink'] = shut[0]
-        A[a] = l; meta['anims'][a] = [fps, int(loop), engine.crits()[u.id][1] if a == 'crit' else engine.kicks()[u.id][1] if a == 'kick' else getattr(u, 'hit', engine.HIT) if a.startswith('attack') else 0, 9 if (a.startswith('attack') or a in ('crit', 'kick')) and u.kind in ('swing', 'thrust', 'punch') else 0]
+        A[a] = l; meta['anims'][a] = [fps, int(loop), engine.crits()[u.id][1] if a == 'crit' else engine.kicks()[u.id][1] if a == 'kick' else importlib.import_module('hay').HIT if a == 'hay' else getattr(u, 'hit', engine.HIT) if a.startswith('attack') else 0, 9 if (a.startswith('attack') or a in ('crit', 'kick')) and u.kind in ('swing', 'thrust', 'punch') else 0]
     if 'crit' in A and getattr(u, 'pet', None):                  # питомец сорвался с плеча: тот же удар без него
         A['crit_bare'] = [(engine.frame(u, dict(p, nopet=1), arrows=False).compose(), -AX, -AY) for p in engine.poses(u, 'crit')]; meta['anims']['crit_bare'] = meta['anims']['crit']; meta['perch'] = crits_pa.perch(u)
     if getattr(u, 'fly', None) and u.fly(): meta['fly'] = u.fly()
@@ -117,7 +119,18 @@ def golems(out, sp):
         m = M[key]; A = {n: [(im.crop((m['at'][s + j][0], m['at'][s + j][1], m['at'][s + j][0] + m['w'], m['at'][s + j][1] + m['h'])), -m['x'], -m['y']) for j in range(c)] for n, (c, _, s) in row.items()}
         S, fl, an = pack(A); S.save(GAME / 'art' / 'units' / (i + '.png'), optimize=True); o = out['kostyanoy_koloss']
         out[i] = dict(o, id=i, name=name, tree='', branch='machine', parent=None, tier=1, ab=[], role='', move=3, range=1, kind='blunt'); out[i].pop('look', 0)
-        sp[i] = dict(scale=k, anims={n: [f, int(n in ('idle', 'walk')), 4 if 'attack' in n else 0, 9 if 'attack' in n else 0] for n, (_, f, _) in row.items()}, casts={}, roll=False, lob=False, far_hit=None, fr=fl, an=an, pic=sp['kostyanoy_koloss']['pic'])
+        sp[i] = dict(scale=k, anims={n: [f, int(n in ('idle', 'walk')), 4 if 'attack' in n else 0, 9 if 'attack' in n else 0] for n, (_, f, _) in row.items()}, casts={}, roll=False, lob=False, far_hit=None, fr=fl, an=an, pic=sp['kostyanoy_koloss'].get('pic', 0))
+
+    # костяной дракон, который сошёл со спины хозяина: свои кадры и холодное дыхание на 3 клетки; хозяин без дракона — отдельный рисунок
+    out['hero_skelet_drakon_bez'] = dict(out['hero_skelet_drakon'], id='hero_skelet_drakon_bez', tree='', branch='machine', parent=None, ab=[]); out['hero_skelet_drakon_bez'].pop('look', 0)
+    m = json.loads((ART / 'hero' / 'props_ske.json').read_text(encoding='utf8'))['ske_drake']; im = Image.open(ART / 'hero' / 'props_ske.png').convert('RGBA'); o = out['ledyanoy_drakon']; os_ = sp['ledyanoy_drakon']; ice = Image.open(GAME / 'art' / 'units' / 'ledyanoy_drakon.png').convert('RGBA')
+    A = {n: [(im.crop((m['at'][s + j][0], m['at'][s + j][1], m['at'][s + j][0] + m['w'], m['at'][s + j][1] + m['h'])), -m['x'], -m['y']) for j in range(c)] for n, (c, _, s) in {**row, 'c_side': (10, 9, 38), 'c_up': (10, 9, 38), 'c_down': (10, 9, 38)}.items()}
+    for n in ('b', 's'): A[n] = [(ice.crop((x, y, x + w, y + h)), a, b) for x, y, w, h, a, b in (os_['fr'][j] for j in os_['an'][n])]
+    S, fl, an = pack(A); S.save(GAME / 'art' / 'units' / 'sum_drakon.png', optimize=True); ab = json.loads(json.dumps(o['ab']))
+    for a in ab:
+        if a.get('breath'): a.update(n='Холодное дыхание', t='Линия на 3 клетки: 80% урона.', r=3); a['R']['x'] = .8; a['R'].pop('st', 0)
+    out['sum_drakon'] = dict(o, id='sum_drakon', name='Костяной дракон', tree='', branch='machine', parent=None, tier=4, ab=ab, role=''); out['sum_drakon'].pop('look', 0)
+    sp['sum_drakon'] = dict(os_, scale=1, bulk=1.35, anims={n: [f, int(n in ('idle', 'walk')), 4 if 'attack' in n else 0, 9 if 'attack' in n else 0] for n, (_, f, _) in row.items()}, fr=fl, an=an); sp['sum_drakon'].pop('blink', 0)
 
 
 def heroes(out):
@@ -162,8 +175,8 @@ def data(sprites):
             i = own(b, n['name']); s = V.stats(n['role'], n['tier'], n['over']); c = V.cost(n['role'], n['tier'], n['over']); ch = [n]
             while ch[0]['parent'] in by: ch.insert(0, by[ch[0]['parent']])
             assert i, (b, n['name']); br = 'trapper' if i.startswith('lov_') else b; ab = []
-            for k in resolve(ch):
-                src = own(b, k['src'])
+            for k in resolve(ch) + oldrules.EXTRA.get(i, []):
+                src = k['src'] if k in oldrules.EXTRA.get(i, []) else own(b, k['src'])
                 if src[:3] in ('kr_', 'op_', 'ce_', 'pa_') or k['name'] in oldrules.X:
                     r = oldrules.O.get(k['name']) or oldrules.X.get(k['name']); r is None and bad.append((n['name'], k['name'])); r = dict(r or dict(m='pass', aim='self', r=0, icon='sword')); a = dict(n=k['name'], t=k['text'], src=src, c=None)
                     a.update(aim=r.pop('aim'), r=r.pop('r'), icon=r.pop('icon')); a.update({q: r.pop(q) for q in ('ally', 'area', 'line', 'burn', 'dash', 'summon', 'me') if q in r}); a['R'] = r
@@ -210,8 +223,9 @@ if __name__ == '__main__':
         for i, u in D.items(): u['sp'] = sp[u.get('art', i)]
         import portraits; portraits.build(D)
         ST.pop('units'); (GAME / 'data' / 'units.json').write_text(json.dumps(dict(units=D, titles=TITLE, sound={k: ST[k] for k in ('weapon', 'shot', 'skillshot', 'body', 'vol', 'peak')}), ensure_ascii=False, separators=(',', ':')), encoding='utf8'); print('данные', len(D), (GAME / 'data' / 'units.json').stat().st_size // 1024, 'КБ')
-        import crit_fx, fx_crits; old = fx_crits.load(); FX = dict(crit_fx.table())      # критические удары: таблицы веток важнее того, что записано в crit.gd
+        import crit_fx, fx_crits; FX = fx_crits.load(); FX.update(crit_fx.table())      # критические удары: таблицы веток важнее того, что записано в crit.gd
         for p in sorted((ART / 'folk').glob('crits_*.py')): FX.update(getattr(importlib.import_module(p.stem), 'FX', {}))
+        import plain; FX = plain.calm(FX)
         FX = {i: dict(q, n='Критический удар', k=[['rec', 0] if z[0] == 'act' else z for z in q['k']]) for i, q in FX.items() if i in D}
         # живая вода: текст шейдера один на «Тест способностей» и игру
         (GAME / 'shaders' / 'sea.gdshader').write_text('shader_type canvas_item;\nrender_mode unshaded, blend_disabled;\n// Собрано из ../znamena-severa-units/art/hero/sea.glsl (tools/export.py data): править там\nuniform sampler2D noise : filter_linear, repeat_enable;\nuniform vec2 at;\nvarying vec2 wp;\n' + (ART / 'hero' / 'sea.glsl').read_text(encoding='utf8') + '\nvoid vertex() { wp = VERTEX; }\nvoid fragment() { COLOR = sea(floor(wp) + at); }\n', encoding='utf8', newline='\n')

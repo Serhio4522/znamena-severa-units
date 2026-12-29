@@ -8,7 +8,7 @@ S = json.loads((D / 'rec_names.png').read_text(encoding='utf8')); HW, HR = 62, 5
 ALLY = {'oath', 'rescue', 'mend', 'skin', 'gift', 'fort'}; LINE = {'arrowline', 'sunray', 'firebird', 'spikes'}
 GO = dict(whirl=(62, 0), blink=(186, 108), wall=(124, 0), banner=(62, 0), golem=(62, 0), raiseally=(124, 0), ghost=(124, 0), stepback=(-124, 0), falcon=(62, 0), thorns=(62, 0), steady=(124, 0), traceless=(124, 0), skirm=(124, 0)); GO['raise'] = (124, 0)
 OLD = ('Каменная кожа|', 'Каменные шипы|', 'Каменный голем|', 'Каменный исполин|')  # способности, которых больше нет
-DROP = {'strike', 'gale', 'forks', 'cloud', 'tempest', 'tear', 'wave', 'steady', 'prey_', 'skirm', 'traceless', 'gates', 'charge', 'watch', 'eagle', 'carry', 'wolves', 'leech', 'coldblade', 'verdict', 'smite', 'glory', 'payback', 'souls', 'command', 'bonemail', 'tide'}
+DROP = {'gravity', 'strike', 'gale', 'forks', 'cloud', 'tempest', 'tear', 'wave', 'steady', 'prey_', 'skirm', 'traceless', 'gates', 'charge', 'watch', 'eagle', 'carry', 'wolves', 'leech', 'coldblade', 'verdict', 'smite', 'glory', 'payback', 'souls', 'command', 'bonemail', 'tide'}
 
 
 def walk(f):
