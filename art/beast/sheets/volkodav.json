@@ -3,7 +3,7 @@
  "name": "Волкодав",
  "tier": 3,
  "skill": "Мёртвая хватка",
- "look": "Чёрный зверь в стальном ошейнике с шипами. Челюсти окованы железом: что схватил, то не отпустит.",
+ "look": "Чёрный зверь в стальном ошейнике с шипами. Если сомкнул челюсти, добычу уже не отпустит.",
  "parent": "lovchiy_volk",
  "frame": 160,
  "anchor": [
@@ -15,7 +15,8 @@
  "far": [
   1
  ],
- "scale": 1.08,
+ "scale": 1,
+ "bulk": 1.08,
  "roll": false,
  "lob": false,
  "anims": {
@@ -41,7 +42,7 @@
    "fps": 12,
    "loop": false,
    "hit": 4,
-   "step": 10
+   "step": 14
   },
   "attack_up": {
    "row": 3,
@@ -49,7 +50,7 @@
    "fps": 12,
    "loop": false,
    "hit": 4,
-   "step": 14
+   "step": 21
   },
   "attack_down": {
    "row": 4,
@@ -57,7 +58,7 @@
    "fps": 12,
    "loop": false,
    "hit": 4,
-   "step": 15
+   "step": 22
   },
   "skill": {
    "row": 5,
@@ -83,7 +84,7 @@
    "fps": 12,
    "loop": false,
    "hit": 4,
-   "step": 12
+   "step": 13
   }
  },
  "arrow": {},
@@ -103,7 +104,7 @@
  "far_dummy": true,
  "second": {},
  "box64": [
-  45,
+  46,
   48
  ]
 }

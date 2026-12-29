@@ -1,7 +1,8 @@
 """Картинки критов Ополчения, Церкви и Пастуха: python -B hero/props_folk.py -> props_folk.png/json. Точка (0, 0) — земля под предметом"""
+import random
 import props
 from props import pic, d
-props.P.clear(); props.SPEC.clear(); props.M.update(iron=props.ramp('1c2030', '343a50', '565e78', '8088a2', 'b4bcd0'))
+props.P.clear(); props.SPEC.clear(); props.M.update(iron=props.ramp('1c2030', '343a50', '565e78', '8088a2', 'b4bcd0'), hay_=props.ramp('3e2a16', '745022', 'a47c36', 'cba655', 'ead28c'))
 
 
 @pic('bell_s', fps=12, n=3)
@@ -80,5 +81,20 @@ def owlfly(a, i, t):
     for s_ in (-1, 1): a.E('grey', s_ * 3.6, y - 10.4, 3.7, 3.9, vol=0, ink=False, lift=2); a.E('aqua', s_ * 3.6, y - 10.6, 2.5, 2.6, vol=0, lift=1); a.tone(props.K, 0, s_ * 3.6, y - 10.6)
     a.P('amber', -1.6, y - 8.6, 1.6, y - 8.6, 0, y - 5, vol=0)
     for s_ in (-1, 1): L = 8 if low else 3; [a.L('amber', 1.8, s_ * 3.6, y + 12, s_ * 3.6 + q, y + 12 + L, vol=0) for q in (-2, .4, 2.6)]
+
+@pic('haystack', fps=1, n=4)
+def haystack(a, i, t):
+    """стог сена, как на поле боя в игре (tools/fields.py, hay). 0 полный, дальше его растащили вилами: ниже и с ямкой сбоку"""
+    H = (45, 38, 31, 23)[i]; W = (27, 28, 29, 30)[i]; g = random.Random(5); top = lambda x: -H * (1 - abs((x + 2) / W) ** 2.3) - (0 if abs(x + 8 - 2 * i) > 9 or not i else -4 * i * (1 - abs(x + 8 - 2 * i) / 9))
+    xs = [W * (n / 12 - 1) for n in range(25)]; a.S('hay_', *[v for x in xs for v in (x, top(x) + 1.4 * math.sin(x * 1.7))], W + 1, 3, 10, 6, -10, 6, -W - 1, 3, vol=2)
+    for n in range(210):                                      # солома лежит прядями от макушки вниз, слева светлее
+        x = g.uniform(-W + 1, W - 1); h = -top(x); y = -h * g.random() ** .8 + 2; u = (x + W) / (2 * W); v = 1 + y / H
+        t_ = 3.5 - 2.4 * u - 1.5 * max(0, 1 + y / max(h, 1) - .35) + g.uniform(-.9, .9); L = g.uniform(5, 9); q = x / W * .9 + g.uniform(-.25, .25)
+        a.l('hay_', max(0, min(4, round(t_))), 1.2, x, y, x + L * math.sin(q), min(5, y + L * math.cos(q)))
+    for n in range(22): x = g.uniform(-W, W); y = top(x); q = x / W * 1.1 + g.uniform(-.6, .6); a.l('hay_', 3 if x < 4 else 1, 1.2, x, y + 2, x + 6 * math.sin(q), y + 2 - 5 * math.cos(q))      # торчит по краю
+    X, Y, dx, dy = 13, 7 - H, .5, -.87; a.L('wood', 3, X, Y, X + dx * 26, Y + dy * 26, vol=1); a.L('iron', 2.2, X + dy * 6, Y - dx * 6, X - dy * 6, Y + dx * 6, vol=0)
+    for q in (-5, 0, 5): a.L('iron', 1.8, X - dy * q, Y + dx * q, X - dy * q - dx * 6, Y + dx * q - dy * 6, vol=0)
+    for n in range(26): x = g.uniform(3, 23); y = max(top(x), 8 - H) + g.uniform(5, 9); a.l('hay_', g.choice((1, 2, 2, 3)), 1.2, x, y, x + g.uniform(-1, 3), y + g.uniform(4, 7))      # зубья ушли в сено
+    for n in range(8 + 7 * i): q = n * 2.4; r = 25 + 12 * g.random(); x, y = r * math.cos(q), 3 + 6 * math.sin(q); a.l('hay_', 1 + n % 3, 1.2, x - 3, y, x + 3, y + g.uniform(-2, 2))      # растрёпанная солома вокруг
 
 if __name__ == '__main__': props.main('folk')

@@ -145,23 +145,23 @@ def dirk_small(a, x, y, q):
 
 
 class UbPrizrak(Ubiytsa):
-    id, name, tier, skill = 'ub_prizrak', 'Призрак', 4, 'Растворение'; size = 0.945; sleeve = 'teal'; glove = 'moon'; cuff = 'aqua'; wlen = 30; smear = 'aqua'; aw = 8; hide = VANISH
-    look = 'Белая маска без рта, плащ рвётся в туман ещё до того, как он шагнул. Клинки светятся. Кого он убил, те уверены, что в комнате никого не было.'
+    id, name, tier, skill = 'ub_prizrak', 'Призрак', 4, 'Растворение'; size = 0.945; sleeve = 'black'; glove = 'ash'; cuff = 'black'; wlen = 30; smear = 'aqua'; aw = 8; hide = VANISH
+    look = 'Чёрный капюшон и гладкая белая маска с двумя прорезями. По одной щеке от глаза идёт чёрная слеза. Плащ изорван в лоскуты, в каждой руке по кинжалу.'
     def back(self, a, p):
-        s = p.sway * 1.4; a.P('teal', 17, 33, 45, 33, 52 + s, 48, 48 + s, 52, 51 + s * 1.3, 58, 42 + s, 55, 39 + s, 61, 33 + s, 55, 27 + s, 62, 22 + s, 55, 15 + s, 60, 15 + s, 53, 9 + s, 54, vol=3); [a.l('aqua', 3, 1.4, x, 44, x + (x - 31) * .2 + s, 55) for x in (17, 24, 38, 45)]
-    def legs(self, a, p): legs(a, p, 'black', 'teal', wide=5.8, w=6.4)
-    def body(self, a, p): torso(a, 'black', 11.6); a.S('teal', 21, 36, 31, 32, 41, 36, 38, 44, 31, 49, 24, 44, vol=3); a.P('aqua', 31, 36, 35, 41, 31, 46, 27, 41, vol=1); belt(a, 48, 11.4, 'black', 'aqua', 3); a.S('teal', 15, 38, 19, 31, 31, 33, 43, 31, 47, 38, 40, 37, 31, 40, 22, 37, vol=3); a.S('moon', 10, 34, 15, 30, 23, 32, 21, 38, 14, 39, vol=2); a.S('moon', 52, 34, 47, 30, 39, 32, 41, 38, 48, 39, vol=2)
+        s = p.sway * 1.4; a.P('ash', 17, 33, 45, 33, 51 + s, 48, 47 + s, 51, 49 + s * 1.3, 58, 42 + s, 55, 39 + s, 61, 33 + s, 55, 27 + s, 62, 22 + s, 55, 15 + s, 59, 15 + s, 51, 11 + s, 49, vol=3); [a.l('ash', 0, 1.4, x, 44, x + (x - 31) * .2 + s, 55) for x in (20, 27, 36, 42)]
+    def legs(self, a, p): legs(a, p, 'black', 'black', wide=5.8, w=6.4)
+    def body(self, a, p):
+        torso(a, 'black', 11.4); skirt(a, p, 'black', w=12, hem=53, open_=3); a.l('leath', 2, 2.6, 22, 35, 39, 47); a.l('leath', 2, 2.6, 40, 35, 23, 47); belt(a, 47.4, 11.2, 'leath', 'silver'); [a.P('silver', 26 + i * 4, 37 + i * 3, 28 + i * 4, 37 + i * 3, 27 + i * 4, 42 + i * 3, vol=0) for i in range(3)]
+        a.S('ash', 15, 38, 19, 31, 31, 33, 43, 31, 47, 38, 38, 42, 31, 39, 24, 42, vol=3)
     def head(self, a, p):
-        a.S('teal', 11, 37, 11, 18, 18, 7, 29, 2, 27, -5 + p.sway * .5, 37, 3, 47, 10, 51, 22, 50, 37, 40, 39, 22, 39, vol=4); a.S(K, 19, 30, 20, 18, 31, 12, 43, 18, 44, 30, 38, 37, 25, 37, vol=0, ink=False); a.S('moon', 21, 19, 31, 15, 42, 19, 42, 28, 37, 35, 32, 37, 26, 34, 21, 27, vol=2)
-        for x, k in ((27, -1), (37, 1)): a.S(K, x - 3.4 * 1, 23 + k * .6, x, 20.4, x + 3.4, 23 - k * .6, x, 27, vol=0, ink=False); p.blink or p.hurt or a.S('aqua', x - 2, 23.6, x, 21.8, x + 2, 23.4, x, 25.4, vol=0, ink=False, lift=1)
-        [a.l('ash', 2, 1, x, 31, x, 34) for x in (29, 32, 35)]; a.l('aqua', 3, 1.4, 31.6, 15.4, 31.6, 19)
+        a.S('ash', 13, 36, 12.6, 19, 19, 8, 31, 2.6, 43, 8, 49.4, 19, 49, 36, 40, 39, 22, 39, vol=4); a.S(K, 18.6, 30, 19, 18, 31, 10.4, 43.6, 18, 44, 30, 38, 37.6, 25, 37.6, vol=0, ink=False)      # капюшон, под ним чернота
+        a.S('moon', 21.6, 19.6, 26, 15.6, 37, 15.6, 41.6, 19.6, 41, 28, 36.6, 34, 31.6, 37, 26.6, 34, 22.2, 28, vol=3)      # гладкая маска
+        for x, k in ((26.8, -1), (36.6, 1)): a.P(K, x - 3.6, 24 - k * .9, x, 22.4, x + 3.6, 24 + k * .9 - 1.6 * (k > 0), x, 27, vol=0, ink=False); p.blink or p.hurt or a.E('aqua', x, 24.6, 1.4, 1.3, vol=0, ink=False, lift=1)
+        a.l(K, 0, 1.6, 36.6, 27, 36.2, 32); a.l('ash', 2, 1.2, 29.6, 32.4, 33.6, 32.4)
     def weapon(self, a, p): W['ub_prizrak'](a, p, self)
     def offhand(self, a, p):
         with a.at(0, 0, -34): OFF['ub_prizrak'](a, p, self)
         self.palm(a)
-    def aura(self, a, p):
-        if p.pose in ('idle', 'walk'):
-            for i in range(6): t = (p.t + i / 6) % 1; a.E('aqua', 14 + (i * 13) % 38 + 3 * math.sin(t * 6), 62 - 22 * t, 2.8 * (1 - t) + .6, 2.8 * (1 - t) + .6, vol=0, ink=False, lift=i % 2)
     def fx(self, a, p):
         f = p.f
         for i in range(10): w = i * 36 + f * 26; t = min(1, f / 5); u, v = d(w); r = 26 * (1 - t) + 8; a.E('aqua', 31 + u * r, 56 - 46 * t * (i % 3 + 1) / 3 + v * 6, 3 * (1 - t * .6), 3 * (1 - t * .6), vol=0, ink=False, lift=i % 2)

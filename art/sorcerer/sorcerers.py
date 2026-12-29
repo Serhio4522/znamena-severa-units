@@ -9,7 +9,7 @@ from engine import Fighter
 from kit import d, ramp, M, INK, N, OX, OY
 from units import face, beard, belt, burst, ring, feather, crown, furcollar, pads, chain, legs, tophat
 from skeletons import skull, horn, smallskull, tatter, flames, cloud, ribs, Skelet, bonepads
-from spirits import robe, flake, icicle, snow, Ogonyok
+from spirits import robe, flake, icicle, snow, rimeburst, Ogonyok
 from archers import hoodback, vial, leaves, eye
 K = INK
 M.update(night=ramp('16142c', '2a2650', '463e7c', '6e64a8', 'a89cd8'), hex=ramp('2a1046', '5a2290', '9242cc', 'c47cf0', 'f0ccff'), soul=ramp('0c3a34', '14705a', '2cb884', '7cecb0', 'dcffe4'), ember=ramp('3a1420', '7a2028', 'c0402c', 'ec7a3c', 'ffc878'), pale=ramp('5a5470', '948ca4', 'c4bcc8', 'e6e0e2', 'fffaf4'))
@@ -136,8 +136,8 @@ class Charodey(Warlock):
     def head(self, a, p): a.S('brown', 20, 28, 20, 18, 31, 15, 41, 18, 42, 28, vol=2); face(a, p, 'skin', 'brown'); beard(a, 'brown', 3); p.mouth and a.flat('ruby', 0, 31, 29, 36, 29, 36, 32, 31, 32); witchhat(a, 'navy', 'gold', 21, (7, 0), 17, 16, 'ruby')
     def weapon(self, a, p): rod(a, 21, 17, 'wood', 3.2, (-12, 6)); crystal(a, -26, 'flame', .9)
     def fx(self, a, p):
-        X = bows.tx(self); send(a, p, self, lambda a, y: (dart(a, 'flame', y, 26, 6), [a.star(k * 6, y + 14 + p.f, 'glow', 1) for k in (-1, 1)]), 26); f = p.f - 7
-        if p.cast != 1 and f >= 0: boomfire(a, X, 36, .8, f); blaze(a, X, 60, .8, p.f, 5)
+        X = bows.tx(self); send(a, p, self, lambda a, y: dart(a, 'flame', y, 18, 3.8), 18); f = p.f - 7
+        if p.cast != 1 and f >= 0: boomfire(a, X, 36, .55, f)
 
 
 class Ognedyshka(Warlock):
@@ -168,11 +168,10 @@ class Ognedyshka(Warlock):
 class Piromant(Around):
     id, name, tier, skill = 'piromant', 'Пиромант', 3, 'Огненное кольцо'
     smear = 'flame'; sleeve = 'black'; cuff = 'ember'; glove = 'ember'; size = .94; aw = 8.6
-    look = 'Чёрный балахон, подол тлеет и никогда не догорает. Лица нет, только два уголька и железная маска. Посох крутит огненное кольцо.'
+    look = 'Чёрный балахон, прожжённый у груди до углей. Лица нет, только два уголька и железная маска. Посох крутит огненное кольцо.'
 
     def body(self, a, p):
         robe(a, p, 'black', 12, 17, 60, None, 32, 5); s = p.sway
-        fire.fire(a, 31 + s, 60.6, 38, 12.5, p.t, 'flame', 4, .15)
         a.P('ember', 27, 33, 35, 33, 34, 52, 31, 56, 28, 52, vol=2); a.l('flame', 3, 1.4, 31, 36, 29, 41, 33, 45, 31, 51); belt(a, 45, 11.6, 'ember', 'gold')
     def head(self, a, p):
         a.S('ember', 12, 35, 12, 19, 18, 8, 26, 2, 24, -5, 34, 1, 43, 8, 48, 19, 48, 32, 40, 38, 22, 38, vol=3); a.S(K, 18, 30, 19, 18, 28, 12, 38, 13, 43.6, 20, 43, 31, 37, 36, 24, 36, vol=0, ink=False)
@@ -194,19 +193,16 @@ class Piromant(Around):
 
 class Povelitel(Warlock):
     id, name, tier, skill = 'povelitel_plameni', 'Повелитель пламени', 4, 'Огненный дождь'; sk = 'cast'; far = (3,); land = 4; dummy = True
-    smear = 'flame'; sleeve = 'red'; cuff = 'gold'; glove = 'gold'; size = .93; aw = 9.4; hand = (51, 42); off = (11, 44)
-    look = 'Волосы, борода и корона из живого огня. Золотые наплечники раскалены, на посохе маленькое солнце. По его слову горит небо.'
+    smear = 'flame'; sleeve = 'red'; cuff = 'gold'; glove = 'gold'; size = .93; aw = 7.2; hand = (51, 42); off = (11, 44)
+    look = 'На голове корона из живого огня, рыжая борода опалена. На посохе маленькое солнце. По его слову горит небо.'
 
     def back(self, a, p): tatter(a, p, 'ember', 21, 60, trim='flame', n=7, tw=14)
     def headfire(self, a, p, k):
-        fire.fire(a, 31, 35, 31, 45 * k, p.t, 'flame', 1, .62)                    # волосы одним куском: корень за лицом, поэтому между огнём и короной нет просвета
-        fire.fire(a, 31, 18, 22, 29 * k, p.t + .3, 'flame', 4, .5)
+        fire.fire(a, 31, 17, 21, 24 * k, p.t + .3, 'flame', 4, .5)      # горит только корона
     def body(self, a, p):
-        robe(a, p, 'red', 13, 17, 60, None, 32, 5); fire.fire(a, 31 + p.sway, 60.6, 37, 10, p.t + .4, 'flame', 6, .15); a.P('gold', 26, 33, 36, 33, 34.6, 56, 31, 59, 27.4, 56, vol=2); a.P('ember', 28, 36, 34, 36, 33, 53, 31, 56, 29, 53, vol=1); [a.gem('ruby', 31, y, 1.8) for y in (40, 50)]; belt(a, 45, 12, 'gold', 'ruby', 4)
-        for k in (-1, 1): a.S('gold', 31 + k * 7, 35, 31 + k * 9, 29, 31 + k * 17, 27, 31 + k * 23, 33, 31 + k * 21, 40, 31 + k * 12, 38, vol=3); fire.fire(a, 31 + k * 17, 29.5, 11, 14, p.t + k * .2, 'flame', 2 + k)
+        robe(a, p, 'red', 13, 17, 60, None, 32, 5); a.P('gold', 26, 33, 36, 33, 34.6, 56, 31, 59, 27.4, 56, vol=2); a.P('ember', 28, 36, 34, 36, 33, 53, 31, 56, 29, 53, vol=1); [a.gem('ruby', 31, y, 1.8) for y in (40, 50)]; belt(a, 45, 12, 'gold', 'ruby', 4)
     def head(self, a, p):
-        face(a, p, 'tan', 'flame', evil=True, glow='flame')
-        firebeard(a, p, 46, 'flame', 'ember')
+        a.S('ember', 19, 34, 19, 18, 31, 14, 43, 18, 43, 34, 39, 24, 23, 24, vol=2); face(a, p, 'tan', 'ember', evil=True, glow='flame'); beard(a, 'ember', 6)
         if p.mouth: a.E(K, 33.6, 30, 2.8, 2, vol=0, ink=False)
         a.P('gold', 19, 19, 18, 8, 23, 13, 26, 5, 31, 11, 36.6, 5, 39.6, 13, 44, 8, 43, 19, 31, 16.6, vol=3); a.gem('ruby', 31, 14, 2.4)
     def weapon(self, a, p):
@@ -243,8 +239,7 @@ class Stuzhnik(Warlock):
     def fx(self, a, p):
         X = bows.tx(self); send(a, p, self, lambda a, y: (shard(a, y, 24, 5), flake(a, 0, y + 28, 6, p.f * 30)), 24); f = p.f - 7
         if p.cast != 1 and f >= 0:
-            flake(a, X, 34, (16, 21, 24)[f], f * 14, w=(3, 2.4, 1.6)[f]); burst(a, X, 34, (14, 22, 28)[f], 'ice', 10, f * 12, (2.6, 1.8, 1)[f]); g = (f + 1) / 3
-            for i in range(6): icicle(a, X + (i - 2.5) * 6.4, 62, -(12 + i * 5 % 8) * g, (i - 2.5) * 5, 'ice', 3.4)
+            flake(a, X, 34, (16, 21, 24)[f], f * 14, w=(3, 2.4, 1.6)[f]); burst(a, X, 34, (14, 22, 28)[f], 'ice', 10, f * 12, (2.6, 1.8, 1)[f]); rimeburst(a, X, 34, f, 5, 1.05)
             [a.E('white', X + (i - 2) * 9, 62, 5, 2, vol=0, ink=False) for i in range(5)]
 
 
@@ -260,7 +255,7 @@ class Vladyka(Warlock):
     def head(self, a, p):
         a.S('white', 19, 34, 19, 18, 31, 14, 43, 18, 43, 34, vol=2); face(a, p, 'pale', 'white', evil=True, glow='ice'); a.S('white', 21, 26, 26, 28.6, 31, 27.6, 36, 28.6, 42, 26, 42, 35, 37 + p.sway * .4, 45, 32 + p.sway * .8, 52, 27 + p.sway * .4, 45, 21, 35, vol=3); [a.l('white', 1, 1.2, x, 34, x + p.sway * .5, 44) for x in (27, 32, 36.6)]
         if p.mouth: a.flat('navy', 0, 31, 29, 36, 29, 36, 32, 31, 32)
-        [a.P('ice', x - 3.6, 18, x + 3.6, 18, x + (x - 31) * .28, -4 + abs(x - 31) * .62, vol=2) for x in (20.6, 41.4, 25.8, 36.2, 31)]; a.L('silver', 3, 19, 18, 31, 16, 43, 18, vol=1); a.gem('blue', 31, 16, 2.2)
+        a.P('silver', 18, 19, 16.4, 7.6, 21.6, 11.6, 24.4, 4.4, 28.2, 10.4, 31, 1.6, 33.8, 10.4, 37.6, 4.4, 40.4, 11.6, 45.6, 7.6, 44, 19, 31, 16.4, vol=3); a.l('ice', 3, 1.6, 19, 16.6, 31, 14, 43, 16.6); [a.P('ice', x, y - 4, x + 1.9, y, x, y + 3, x - 1.9, y, vol=1) for x, y in ((16.6, 7), (24.4, 3.6), (31, .6), (37.6, 3.6), (45.4, 7))]; a.gem('blue', 31, 13, 2)      # кованая корона, на зубцах по капле льда
     def weapon(self, a, p): rod(a, 19, 17, 'silver', 3.2, (-12, -4, 4), 'blue'); a.P('ice', -2.4, 16, 2.4, 16, 0, 22, vol=1); [a.P('ice', k * 1.6, -15, k * 5.4, -17, k * 9.4, -25, k * 3.4, -20.6, vol=1) for k in (-1, 1)]; flake(a, 0, -32, 12.6, p.t * 20, 'ice', 3.2); a.gem('blue', 0, -32, 3.6); a.P('ice', -2.8, -17, 2.8, -17, 0, -24, vol=1)
     def aura(self, a, p): snow(a, p, 27, 4, 2)
     def arrow(self, a, y0, y1=None): shard(a, y0, self.alen, 4)
@@ -319,7 +314,8 @@ class Chernoknizhnik(Warlock):
     def body(self, a, p): robe(a, p, 'wine', 11, 14, 59, None, 32, 4); a.P('black', 27, 33, 35, 33, 34, 55, 31, 58, 28, 55, vol=2); [a.E('ruby', 31, y, 1.4, 1.4, vol=0, ink=False, lift=1) for y in (37, 41, 50, 54)]; belt(a, 45.6, 11, 'black', 'ruby'); chain(a, 21, 47, 27, 50, 'silver')
     def head(self, a, p):
         a.S('grey', 20, 30, 19, 17, 25, 11, 36, 10, 42, 16, 43, 28, 40, 21, 23, 21, vol=2); face(a, p, 'pale', 'grey', evil=True, glow='ruby'); a.S('grey', 20, 22, 19.4, 13, 26, 7.6, 36, 7.4, 43, 13, 42.6, 21, 38, 16, 33, 20.6, 29, 15.6, 23, 17, vol=3); a.l('grey', 4, 1.4, 25, 10.6, 35, 9.6)
-        [a.l('grey', 1, 1.6, 33 + k * .6, 28.6, 33 + k * 4.4, 28.8, 33 + k * 7.4, 27) for k in (-1, 1)]; a.l('ruby', 0, 1.2, 30.4, 30.8, 36, 30.8); [a.P('white', x - 1, 30.8, x + 1, 30.8, x, 33, vol=0, ink=False) for x in (31.4, 35)]; a.S('grey', 30, 33.4, 33.2, 32.6, 36.4, 33.4, 35.4, 37, 33.4 + p.sway * .4, 41.6, 31, 37, vol=1)      # узкая острая бородка, тонкие усы, клыки
+        a.l('ruby', 0, 1.8, 28.6, 30.2, 33, 31, 37.6, 30.2); [a.P('white', x - 1.3, 30.8, x + 1.3, 30.8, x, 34.4, vol=0, ink=False, lift=1) for x in (30.2, 36)]
+        # a.S('grey', 30, 33.4, 33.2, 32.6, 36.4, 33.4, 35.4, 37, 33.4 + p.sway * .4, 41.6, 31, 37, vol=1)      # узкая острая бородка, тонкие усы, клыки
     def offhand(self, a, p): b = 1.6 * math.sin(p.t * 6.28); a.star(-9, -13 + b, 'ruby', 1); a.star(7, -15 - b, 'ruby', 1); bookopen_at(a, b); self.palm(a)
     def weapon(self, a, p):
         rod(a, 17, 17, 'black', 3, (-9, 6), 'ruby')
@@ -525,6 +521,11 @@ class Grobokopatel(Warlock):
             if f >= 0: grave(a, X + x, y, f + 1, 1 if p.f < 8 else .5); h = min(1, f / 4); h > 0 and bring(a, Skelet, X + x, y, h)
 
 
+def skullfire(a, p, y, k):
+    """череп на посохе горит изнутри: ровное пламя поднимается из-за темени, сам череп поверх огня и виден целиком"""
+    fire.fire(a, 0, y + 5 * k, 12.4, 23 * k - 2, p.t, 'soul', 5, .5, cup=2); smallskull(a, 0, y, k, 0, 'bone', 'soul')
+
+
 class Nekromant(Grobokopatel):
     id, name, tier, skill = 'nekromant', 'Некромант', 2, 'Подъём мёртвых'
     kind = 'magic'; swidth = 8; smear = 'soul'; sleeve = 'emer'; cuff = 'bone'; glove = 'pale'; size = .94; wlen = 29; wa = 4
@@ -540,7 +541,7 @@ class Nekromant(Grobokopatel):
     def head(self, a, p):
         a.S('emer', 12, 36, 12, 20, 17, 9, 26, 3, 38, 3, 46, 10, 50, 21, 49, 35, 40, 39.6, 22, 39.6, vol=4); a.S(K, 19, 30, 19.6, 18, 28, 12, 38, 13, 43, 20, 43, 31, 37, 36, 25, 36, vol=0, ink=False); face(a, p, 'pale', 'dusk', evil=True, glow='soul'); a.l('pale', 1, 1.8, 25, 27.6, 27, 31); a.l('pale', 1, 1.8, 39, 27, 37, 31); a.S('emer', 18, 20, 22, 12, 31, 9, 40, 12, 44.6, 20, 38, 17.6, 31, 18.6, 24, 17.6, vol=2, ink=False); a.l('soul', 3, 1.4, 16, 33, 15.6, 20, 21, 11, 30, 7, 39, 8, 46, 16, 47, 30)
     def offhand(self, a, p): flames(a, 0, -5, .85, 'soul', p.t, 4); self.palm(a)
-    def weapon(self, a, p): rod(a, 20, 17, 'black', 3.2, (-12, 5), 'bone'); [a.S('bone', k * 1, -16, k * 6, -19, k * 7.6, -25, k * 5.6, -28, k * 5, -22, k * 1, -19, vol=1) for k in (-1, 1)]; smallskull(a, 0, -26, 1.15, 0, 'bone', 'soul'); flames(a, 0, -31, .6, 'soul', p.t, 3)
+    def weapon(self, a, p): rod(a, 20, 17, 'black', 3.2, (-12, 5), 'bone'); [a.S('bone', k * 1, -16, k * 6, -19, k * 7.6, -25, k * 5.6, -28, k * 5, -22, k * 1, -19, vol=1) for k in (-1, 1)]; skullfire(a, p, -26, 1.15)
 
 
 class PovelitelMertvykh(Nekromant):
@@ -556,8 +557,7 @@ class PovelitelMertvykh(Nekromant):
         a.S('silver', 18, 38, 18, 19, 31, 14, 44, 19, 45, 38, 41, 27, 22, 27, vol=2); face(a, p, 'pale', 'silver', evil=True, glow='soul'); a.l('pale', 1, 1.8, 25, 27.6, 27, 31); a.l('pale', 1, 1.8, 39, 27, 37, 31); a.S('silver', 28, 32, 35, 32, 34, 38, 31.6 + p.sway * .5, 45, 30, 38, vol=2)
         for i, x in enumerate((19.4, 25, 31, 37, 42.6)): h = 15 + 5 * math.sin(i / 4 * 3.14); a.L('bone', 3, x, 16, x + (x - 31) * .12, 16 - h * .5, vol=1); a.L('bone', 2.6, x + (x - 31) * .12, 15 - h * .5, x + (x - 31) * .2 + 1, 16 - h, vol=1)
         a.S('dbone', 18, 19, 19, 14, 31, 12, 43, 14, 44, 19, 31, 17, vol=2); a.gem('soul', 31, 15, 2.6)
-    def weapon(self, a, p): rod(a, 18, 17, 'dbone', 3.6, (-10, -4, 4, 10), 'soul'); [horn(a, k, 0, -20, .8, 'bone') for k in (-1, 1)]; smallskull(a, 0, -25, 1.35, 0, 'bone', 'soul'); flames(a, 0, -31, .85, 'soul', p.t, 4)
-    def aura(self, a, p): [fire.fire(a, x, y, 8, h, (p.t + i * .3) % 1, 'soul', i + 3, cup=2) for i, (x, y, h) in enumerate(((5, 56, 13), (15, 59, 9), (47, 59, 9), (57, 56, 13)))]      # огоньки парят у земли: низ у них круглый, а не срезан
+    def weapon(self, a, p): rod(a, 18, 17, 'dbone', 3.6, (-10, -4, 4, 10), 'soul'); [horn(a, k, 0, -20, .8, 'bone') for k in (-1, 1)]; skullfire(a, p, -25, 1.35)
 
 
 class Lich(Around):

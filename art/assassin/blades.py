@@ -61,8 +61,8 @@ def hidden(L=25):
     return f
 
 
-W = dict(ub_ten=shade(23), ub_nindzya=nihon(33, 2, 'blood', 'iron', bend=4), ub_nochnoy=B('leaf', 27, 2.9, 'moon', 'silver', 'aqua', 'moon', s=.6, grip='black'), ub_prizrak=B('taper', 29, 3.3, 'aqua', 'moon', None, 'thorn', glow='white', s=.66, grip='teal'),
+W = dict(ub_ten=shade(23), ub_nindzya=nihon(33, 2, 'blood', 'iron', bend=4), ub_nochnoy=B('leaf', 27, 2.9, 'moon', 'silver', 'aqua', 'moon', s=.6, grip='black'), ub_prizrak=B('taper', 29, 3.3, 'steel', 'silver', None, 'thorn', s=.66, grip='black'),
          ub_lovets=B('leaf', 27, 3, 'steel', 'gold', 'glow', 'sun', glow='glow', s=.5, grip='purp'), ub_oko=S(33, 'moon', 'gold', 'glow', w=2.9, bend=8), ub_uskolzayushchiy=bowie(24), ub_neulovimyy=bowie(28), ub_otravitel=kris(25),
          ub_naemnyy=B('barbed', 28, 2.6, 'steel', 'gold', 'ruby', 'thorn', s=.6, grip='black'), ub_assasin=hidden(25), ub_master_gildii=B('flame', 32, 3.1, 'steel', 'gold', 'ruby', 'wing', glow='blood', s=.76, grip='black', knob='ruby'),
          ub_master_klinka=nihon(41, 2.7, 'navy', 'gold', hamon='ice', tassel='blood', bend=6), ub_tantsuyushchiy=jian(41))
-OFF = dict(ub_nochnoy=B('leaf', 22, 2.5, 'moon', 'silver', None, 'moon', s=.54, grip='black'), ub_prizrak=B('taper', 23, 2.9, 'aqua', 'moon', None, 'thorn', glow='white', s=.6, grip='teal'), ub_naemnyy=B('barbed', 21, 2.3, 'steel', 'gold', None, 'thorn', s=.52, grip='black'), ub_neulovimyy=bowie(24))
+OFF = dict(ub_nochnoy=B('leaf', 22, 2.5, 'moon', 'silver', None, 'moon', s=.54, grip='black'), ub_prizrak=B('taper', 23, 2.9, 'steel', 'silver', None, 'thorn', s=.6, grip='black'), ub_naemnyy=B('barbed', 21, 2.3, 'steel', 'gold', None, 'thorn', s=.52, grip='black'), ub_neulovimyy=bowie(24))

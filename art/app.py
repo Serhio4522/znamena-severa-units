@@ -103,6 +103,7 @@ def plus(data):
         for u in units: u.update(dict(ok=1) if u['id'] in DONE else {})
         data.append(dict(id=b, title=t, start=units[0 if b in HERO else 1]['id'], beta=b in BETA, lines=HL[b] if b in HERO else folk.lines(b), units=units))
         for u in units:
+            if u['id'] == 'hero_skelet_drakon': u['alone'] = card('hero', next(U for U in looks.ALL if U.id == 'hero_skelet_drakon_bez'))      # дракон сошёл со спины
             if u['id'] == 'hero_mag_voploshchenie': u['form'] = card('hero', next(U for U in looks.ALL if U.id == 'hero_mag_istinnyy'))      # во что превращает «Истинный облик»
     return dict(s1, **s2)
 
@@ -110,13 +111,16 @@ def plus(data):
 def crits(data):
     """критический удар: что происходит у цели (folk/fx_crits.py читает LIST из scripts/crit.gd игры), откуда летит снаряд, тот же удар без питомца"""
     import folk, engine, crits_pa, fx_crits; T = fx_crits.load(); us = {u['id']: u for b in data for u in b['units']}; K = {U.id: U for U in folk.ALL}; K.update({U.id: U for U in importlib.import_module('trappers').ALL})
-    for i in crits_pa.MOVES:
+    import archers; K['eger'] = archers.Eger
+    for i in [*crits_pa.MOVES, 'eger']:
         if 'crit' not in us[i]['anims']: continue
-        q = K[i](); us[i]['crit0'] = crits_pa.start(q)
+        q = K[i](); FR = engine.frame
+        if i == 'eger': import bows; FR = lambda u, p, arrows: bows.frame(u, p)
+        else: us[i]['crit0'] = crits_pa.start(q)
         if getattr(q, 'pet', None):
-            n = us[i]['frame']; l = engine.poses(q, 'crit'); S = Image.new('RGBA', (n * len(l), n)); b = io.BytesIO(); [S.paste(engine.frame(q, dict(p, nopet=1), arrows=False).compose(), (k * n, 0)) for k, p in enumerate(l)]
+            n = us[i]['frame']; l = engine.poses(q, 'crit'); S = Image.new('RGBA', (n * len(l), n)); b = io.BytesIO(); [S.paste(FR(q, dict(p, nopet=1), arrows=False).compose(), (k * n, 0)) for k, p in enumerate(l)]
             S.save(b, 'WEBP', lossless=True, method=2, quality=60); us[i].update(bare='data:image/webp;base64,' + base64.b64encode(b.getvalue()).decode(), perch=crits_pa.perch(q))
-    import crit_fx, looks, looks_arc; T.update(crit_fx.table()); engine.crits(); [T.update(getattr(sys.modules[f.stem], 'FX', {})) for f in sorted((ART / 'folk').glob('crits_*.py'))]      # новое и переделанное, чего в игре ещё нет
+    import crit_fx, looks, looks_arc; T.update(crit_fx.table()); engine.crits(); [T.update(getattr(sys.modules[f.stem], 'FX', {})) for f in sorted((ART / 'folk').glob('crits_*.py'))]; import plain; T = plain.calm(T)      # новое и переделанное, чего в игре ещё нет
     for i, l in looks_arc.PETS.items(): us[i]['pets'] = l
     for U in looks.ALL:
         if U().kind == 'bow':
@@ -146,6 +150,8 @@ def build():
     snd = plus(data); CR = crits(data)
     page = (ART / 'app.html').read_text(encoding='utf8').replace('/*BATTLE*/', (ART / 'battle.js').read_text(encoding='utf8')).replace('/*POWERS*/', 'const SEAGL=' + json.dumps((ART / 'hero' / 'sea.glsl').read_text(encoding='utf8'), ensure_ascii=False) + ';\n' + js('powers')).replace('/*CRITACTS*/', js('critacts')).replace('/*PROPS*/{}', json.dumps(props())).replace('/*PROPPICS*/{}', json.dumps({p.stem: url(p) for p in sorted((ART / 'hero').glob('props_*.png'))})).replace('/*PROPPIC*/', url(ART / 'hero' / 'props.png'))
     for a, v in (('/*ICONPIC*/', url(ART / 'icons' / 'icons.png')), ('/*ICONS*/{}', (ART / 'icons' / 'icons.json').read_text(encoding='utf8')), ('/*TRAPPIC*/', url(ART / 'trapper' / 'traps.png')), ('/*TRAPS*/{}', (ART / 'trapper' / 'traps.json').read_text(encoding='utf8')), ('/*FXPIC*/', url(ART / 'fx' / 'fx.png')), ('/*BIRDPIC*/', url(ART / 'fx' / 'birds.png')), ('/*CRITS*/{}', json.dumps(CR)), ('/*FX*/{}', (ART / 'fx' / 'fx.json').read_text(encoding='utf8')), ('/*DUMMY*/', url(ART / 'dummy' / 'dummy.png')), ('/*DATA*/[]', json.dumps(data, ensure_ascii=False)), ('/*SOUND*/{}', json.dumps(sound(snd), ensure_ascii=False))): page = page.replace(a, v)
+    # Только полигон. В архиве прежние рисунки зверей и конных паладинов без правил, характеристик и звуков.
+    page = page.replace('/*COMPARE*/{}', (ART / 'compare.json').read_text(encoding='utf8'))
     for o in ([Path(os.environ['PAGE_OUT'])] if os.environ.get('PAGE_OUT') else (OUT, COPY)): o.parent.mkdir(exist_ok=True); o.write_text(page, encoding='utf8')
     print(OUT.name, 'готов, бойцов:', sum(len(b['units']) for b in data))
 

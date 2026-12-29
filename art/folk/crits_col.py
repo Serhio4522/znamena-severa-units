@@ -27,8 +27,8 @@ def uchenik_kolduna(u):
                    K(u, **H(48, 40, 20), off=(7, 40), lean=-22, dx=-7, bob=9, blink=True, feet=((36, 55, -30), (50, 55, -34))), K(u, **H(48, 42, 14), off=(8, 48), lean=-14, dx=-7, bob=9, feet=((36, 56, -30), (50, 56, -34)))], 4)
 def charodey(u):
     """чертит посохом огненный круг и толкает его двумя руками"""
-    w = K(u, **H(46, 10, 12), off=(16, 24), away=True, lean=-6, bob=-1, feet=WIDE, mouth=1, extra=ringed(64, 20, 15, 'flame', 20))
-    return end(u, [K(u, **H(50, 30, 30), away=True, lean=2, extra=ringed(64, 20, 7, 'flame')), dict(w, extra=ringed(64, 20, 11, 'flame', 10)), w, K(u, **two((32, 32), 40), lean=-13, dx=-4, bob=2, feet=((14, 58, 0), (44, 57, -12)), extra=many(ringed(64, 24, 15, 'flame', 45), ball(64, 24, 6, 'flame'))), K(u, **two((55, 35), 70), lean=17, dx=9, bob=2, feet=LUNGE, mouth=1, extra=rays(84, 24, 'flame', 6, 19, 10)),
+    w = K(u, **H(46, 10, 12), off=(16, 24), away=True, lean=-6, bob=-1, feet=WIDE, mouth=1, extra=ringed(64, 20, 9, 'flame', 20))
+    return end(u, [K(u, **H(50, 30, 30), away=True, lean=2, extra=ringed(64, 20, 5, 'flame')), dict(w, extra=ringed(64, 20, 7, 'flame', 10)), w, K(u, **two((32, 32), 40), lean=-13, dx=-4, bob=2, feet=((14, 58, 0), (44, 57, -12)), extra=many(ringed(64, 24, 8, 'flame', 45), ball(64, 24, 3, 'flame'))), K(u, **two((55, 35), 70), lean=17, dx=9, bob=2, feet=LUNGE, mouth=1, extra=rays(84, 24, 'flame', 4, 12, 7)),
                    K(u, **two((54, 36), 72), lean=15, dx=8, bob=2, feet=LUNGE), K(u, **H(51, 38, 30), lean=4, dx=4, feet=WIDE)], 4)
 def ogneduv(u):
     """вдохнул полную грудь жара из жаровни и дохнул, как кузнечный горн"""
@@ -129,8 +129,8 @@ def P(u, *ks):
     return out
 def palm(u):
     """посох стоит, чары срываются с ладони"""
-    b = dict(hand=(u.hand[0], u.hand[1] - 1), wa=u.wa); m = u.smear
-    return P(u, dict(b, off=(17, 38), lean=-2, extra=ball(17, 30, 2.4, m, 4)), dict(b, off=(13, 28), lean=-7, dx=-2, bob=1, extra=ball(13, 19, 4, m, 5, 20)), dict(b, off=(11, 25), lean=-10, dx=-3, bob=2, stride=-.3, extra=ball(11, 15, 5.4, m, 6, 45)), dict(b, off=(33, 26), lean=3, dx=3, stride=.4, extra=ball(35, 18, 5.4, m, 5, 70)), dict(b, off=(59, 30), lean=12, dx=8, bob=1, stride=.8, mouth=1, from_off=1, extra=rays(66, 30, m, 4, 13, 9)), dict(b, off=(58, 31), lean=10, dx=7, bob=1, stride=.7), dict(b, off=(30, 38), lean=3, dx=3, stride=.3), {})
+    b = dict(hand=(u.hand[0], u.hand[1] - 1), wa=u.wa); m = u.smear; z = .6 if u.id == 'charodey' else 1; B_ = lambda x, y, r, *k: ball(x, y, r * z, *k)
+    return P(u, dict(b, off=(17, 38), lean=-2, extra=B_(17, 30, 2.4, m, 4)), dict(b, off=(13, 28), lean=-7, dx=-2, bob=1, extra=B_(13, 19, 4, m, 5, 20)), dict(b, off=(11, 25), lean=-10, dx=-3, bob=2, stride=-.3, extra=B_(11, 15, 5.4, m, 6, 45)), dict(b, off=(33, 26), lean=3, dx=3, stride=.4, extra=B_(35, 18, 5.4, m, 5, 70)), dict(b, off=(59, 30), lean=12, dx=8, bob=1, stride=.8, mouth=1, from_off=1, extra=rays(66, 30, m, 4, 13, 9)), dict(b, off=(58, 31), lean=10, dx=7, bob=1, stride=.7), dict(b, off=(30, 38), lean=3, dx=3, stride=.3), {})
 def spin(u):
     """посох колесом перед собой, чары срываются с разгона"""
     m = u.smear; a = lambda q: [(m, 46, 30, u.wlen, q - 120, q - 10, 7)]
@@ -149,7 +149,7 @@ for f, ids in ((palm, 'charodey piromant vladyka_stuzhi cherny_koldun zaklinatel
 _ = lambda w, *k, **o: dict(w=w, k=[list(z) for z in k], **o)
 FX = dict(
     uchenik_kolduna=_(360, ['fx', 0, 'star_aqua'], ['fx', 60, 'spark_aqua'], ['fx', 120, 'puff', 1, 0, 20], ['fling', 0, 'hop', 460], ['quake', 0, 5], ['snd', -420, 'mg_spark@1.3'], ['snd', -160, 'boing*.6'], ['snd', 0, 'light_hit+poof'], shot=dict(big=2.1, trail='7ce8f0'), size=.8),
-    charodey=_(340, ['fx', 0, 'star_fire'], ['fx', 60, 'burst'], ['fx', 120, 'fire_m', 1, 0, 16], ['burn', 200], ['fling', 0, 'back', 440], ['quake', 0, 7], ['snd', -400, 'mg_fire*.7@1.3'], ['snd', 0, 'fire_hit+explosion_big*.4'], shot=dict(big=1.9, trail='ffb050'), size=.9),
+    charodey=_(340, ['fx', 0, 'star_fire'], ['fx', 120, 'fire_s', 1, 0, 16], ['burn', 200], ['fling', 0, 'nudge', 360], ['snd', -400, 'mg_fire*.7@1.3'], ['snd', 0, 'fire_hit'], shot=dict(big=1.15, trail='ffb050'), size=.7),
     ogneduv=_(320, ['loop', 0, 'fire_l', 620], ['fx', 0, 'star_fire'], ['fx', 300, 'scorch', 1, 0, 24], ['burn', 260], ['fling', 0, 'back', 640], ['quake', 0, 6], ['snd', -420, 'blow_in'], ['snd', 0, 'inferno*.8@1.1+fire_hit*.7'], shot=dict(hide=1, fast=2)),
     piromant=_(400, ['fx', 0, 'burst'], ['fx', 0, 'star_fire'], ['fx', 80, 'shards_fire'], ['loop', 60, 'fire_m', 560], ['wave', 40, 'wave_gold'], ['burn', 260], ['quake', 0, 14], ['fling', 0, 'back', 560], ['snd', -420, 'fireball_cast@.9'], ['snd', 0, 'explosion_big*.8+fire_hit'], shot=dict(big=2.3, trail='ff8030')),
     povelitel_plameni=_(480, ['meteor', 0, 'rock_fire'], ['fx', 0, 'burst'], ['fx', 40, 'shards_fire'], ['loop', 80, 'fire_l', 700], ['wave', 0, 'wave_gold'], ['wave', 120, 'wave_dust'], ['burn', 260], ['quake', 0, 22], ['fling', 0, 'trip', 660], ['snd', -460, 'inferno*.6@.8'], ['snd', 0, 'explosion_big+quake*.7+fire_hit'], shot=dict(hide=1, fast=2)),

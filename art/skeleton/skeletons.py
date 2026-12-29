@@ -173,10 +173,12 @@ def bonearmor(a, p, mat='bone', trim=None, w=12):
 
 
 def bonepads(a, mat='bone', s=1, spikes=2, y=35):
+    im = a.img; 'pads' in a.order and a.use('pads')
     for k in (-1, 1):
         with a.at(30 + k * 12, y, 0, k * s, s):
             for i in range(spikes): a.P(mat, 1 + i * 3.4, -3 + i * 1.6, 4.6 + i * 3.4, -1 + i * 1.6, 5 + i * 4, -9 + i * 2.4, vol=1)
             a.S(mat, -4, -3, 1, -5, 6, -3, 8, 2, 5, 4.5, -4, 3, vol=2); a.l(mat, 1, 1, -1, 2, 5, 2.4)
+    a.img = im
 
 
 class KostyanoyLatnik(Bones):

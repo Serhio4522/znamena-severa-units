@@ -78,15 +78,15 @@ def seconds(br, U, mod, frame, HERE):
 def make(job):
     br, i = job; mod = importlib.import_module(MOD[br]); HERE = ART / br; u = mod.ALL[i](); frame = FRAME.get(br, engine.frame); far = getattr(u, 'far', ())
     rows = [r for r in engine.ROWS if r[0] != 'turn' or not hasattr(u, 'motion')]      # звери поворачиваются без отдельных кадров
-    own = engine.crits().get(u.id); boot = engine.kicks().get(u.id); boot2 = engine.kicks().get(u.id + '+') if own else None; jab = engine.kicks().get(u.id + '=') if own else None; pace = getattr(u, 'pace', 12); tail = ([('crit', 12, False)] if own else []) + ([('kick', 12, False)] if boot else []) + ([('kick2', 12, False)] if boot2 else []) + ([('stab', 12, False)] if jab else []) + ([('crit_' + w, 12, False) for w in importlib.import_module('crit_moves').ways(u, engine.crits())] if own and br == 'hero' else [])      # свой критический удар, строка crit
-    sheet = Image.new('RGBA', (N * 10, N * (len(rows) + len(tail) + len(engine.more(u))))); cut = 0; shoots = u.kind in ('bow', 'xbow', 'throw', 'magic'); aims = engine.DIRS + engine.more(u)
-    meta = dict(id=u.id, name=u.name, tier=u.tier, skill=u.skill, look=u.look, parent=mod.PARENT.get(u.id), frame=N, anchor=[OX + 30, OY + 60], attack=u.kind, skill_kind=getattr(u, 'sk', 'cast'), far=list(far), scale=getattr(u, 'scale', 1), roll=getattr(u, 'roll', False), lob=getattr(u, 'lob', False), anims={}, arrow={}, **(dict(round=u.round) if getattr(u, 'round', None) else {}), **(dict(fly=u.fly()) if getattr(u, 'fly', None) and u.fly() else {}))
+    own = engine.crits().get(u.id); boot = engine.kicks().get(u.id); boot2 = engine.kicks().get(u.id + '+') if own else None; jab = engine.kicks().get(u.id + '=') if own else None; pace = getattr(u, 'pace', 12); tail = ([('crit', 12, False)] if own else []) + ([('kick', 12, False)] if boot else []) + ([('kick2', 12, False)] if boot2 else []) + ([('stab', 12, False)] if jab else []) + ([('rush', 12, False)] if hasattr(u, 'rush') else []) + ([(a, f, False) for a, f in importlib.import_module('hay').acts(u.id)] if br == 'folk' else []) + ([('crit_' + w, 12, False) for w in importlib.import_module('crit_moves').ways(u, engine.crits())] if own and br == 'hero' else [])      # свой критический удар, строка crit
+    sheet = Image.new('RGBA', (N * max(10, len(engine.poses(u, 'skill'))), N * (len(rows) + len(tail) + len(engine.more(u))))); cut = 0; shoots = u.kind in ('bow', 'xbow', 'throw', 'magic'); aims = engine.DIRS + engine.more(u)
+    meta = dict(id=u.id, name=u.name, tier=u.tier, skill=u.skill, look=u.look, parent=mod.PARENT.get(u.id), frame=N, anchor=[OX + 30, OY + 60], attack=u.kind, skill_kind=getattr(u, 'sk', 'cast'), far=list(far), scale=getattr(u, 'scale', 1), bulk=getattr(u, 'bulk', getattr(u, 'scale', 1)), roll=getattr(u, 'roll', False), lob=getattr(u, 'lob', False), anims={}, arrow={}, **(dict(round=u.round) if getattr(u, 'round', None) else {}), **(dict(fly=u.fly()) if getattr(u, 'fly', None) and u.fly() else {}))
     for r, (a, fps, loop) in enumerate(rows + [('attack_' + w, 12, False) for w in aims[5:]] + tail):
         if a[7:] in getattr(u, 'noway', ()): continue          # звери назад не бьют: сначала разворачиваются
         ps = poses(br, u, a); wide = a == 'skill' and far; fps += a.startswith('attack') and br == 'merchant'; fps = pace if a.startswith('attack') else fps; shut = [c for c, p in enumerate(ps) if p.get('blink')] if a == 'idle' else []
         if shut and len(ps) > 9: ps = [dict(p, blink=False) for p in ps]; shut = []      # в листе 10 столбцов: на моргание места уже нет
         ps += [dict(ps[c]) for c in shut]; [ps[c].update(blink=False) for c in shut]          # моргает отдельным кадром в конце строки: игра вставляет его раз в несколько секунд
-        meta['anims'][a] = dict(row=r, frames=len(ps) - len(shut), fps=fps, loop=loop, **(dict(blink=dict(at=shut[0], col=len(ps) - 1)) if shut else {}), **(dict(hit=own[1]) if a[:4] == 'crit' else dict(hit=boot[1]) if a == 'kick' else dict(hit=boot2[1]) if a == 'kick2' else dict(hit=jab[1], step=9) if a == 'stab' else dict(hit=getattr(u, 'hit', engine.HIT)) if a.startswith('attack') else dict(hit=u.act_hit) if a == 'skill' and getattr(u, 'act_hit', None) else {}))
+        meta['anims'][a] = dict(row=r, frames=len(ps) - len(shut), fps=fps, loop=loop, **(dict(blink=dict(at=shut[0], col=len(ps) - 1)) if shut else {}), **(dict(hit=own[1]) if a[:4] == 'crit' else dict(hit=boot[1]) if a == 'kick' else dict(hit=boot2[1]) if a == 'kick2' else dict(hit=jab[1], step=9) if a == 'stab' else dict(hit=3) if a == 'rush' else dict(hit=importlib.import_module('hay').HIT) if a == 'hay' else dict(hit=getattr(u, 'hit', engine.HIT)) if a.startswith('attack') else dict(hit=u.act_hit) if a == 'skill' and getattr(u, 'act_hit', None) else {}))
         for c, p in enumerate(ps):
             fr = frame(u, p); im = fr.compose(); b = im.getbbox()
             if a == 'turn' and c > 1: im = ImageChops.offset(ImageOps.mirror(im), 2 * (OX + 30) - N, 0)      # вторая половина разворота смотрит уже влево
@@ -124,6 +124,10 @@ def make(job):
     if br == 'folk': meta['box64'] = [0, 0]                 # их портреты делает folk/pics.py, всадники шире клетки
     else:
         tall = getattr(u, 'tall', False)                       # герой выше клетки портрета: берём от макушки, ступни не видны
+        if max(b[2] - b[0], b[3] - b[1]) > 64 and not tall:      # высокий боец не влезает в портрет: рисуем его заново поменьше, а не сжимаем
+            was = u.size
+            while max(b[2] - b[0], b[3] - b[1]) > 63: u.size *= .97; im = frame(u, poses(br, u, 'idle')[1]).compose(('fxback', 'fxfront', 'hfire')); b = im.getbbox()
+            u.size = was
         assert tall or b[2] - b[0] <= 64 and b[3] - b[1] <= 64, (u.id, b)
         x = max(b[2] - 64, min(b[0], OX)) if b[2] - b[0] <= 64 else min(max(b[0], OX - 3), b[2] - 64); y = b[1] if tall else max(b[3] - 64, min(b[1], OY)); meta['box64'] = [x, y]
         im.crop((x, y, x + 64, y + 64)).save(HERE / 'idle64' / (u.id + '.png'))
@@ -137,6 +141,6 @@ def make(job):
 if __name__ == '__main__':
     br = sys.argv[1]; only = [a for a in sys.argv[2:] if a[0] != '-']; HERE = ART / br; mod = importlib.import_module(MOD[br])
     for d in ('sheets', 'idle64', 'parts'): (HERE / d).mkdir(exist_ok=True)
-    with ProcessPoolExecutor(3) as ex:
+    with ProcessPoolExecutor(6) as ex:
         for i, cut in ex.map(make, [(br, i) for i, U in enumerate(mod.ALL) if not only or U.id in only]): print(i, 'обрезано кадров:', cut)
     if '--no-page' not in sys.argv: import app; app.build()

@@ -38,7 +38,7 @@
   "attack_side": {
    "row": 2,
    "frames": 8,
-   "fps": 13,
+   "fps": 12,
    "loop": false,
    "hit": 4,
    "step": 10
@@ -46,7 +46,7 @@
   "attack_up": {
    "row": 3,
    "frames": 8,
-   "fps": 13,
+   "fps": 12,
    "loop": false,
    "hit": 4,
    "step": 21
@@ -54,7 +54,7 @@
   "attack_down": {
    "row": 4,
    "frames": 8,
-   "fps": 13,
+   "fps": 12,
    "loop": false,
    "hit": 4,
    "step": 9
@@ -80,7 +80,7 @@
   "attack_upl": {
    "row": 8,
    "frames": 8,
-   "fps": 13,
+   "fps": 12,
    "loop": false,
    "hit": 4,
    "step": 9
@@ -88,7 +88,7 @@
   "attack_downl": {
    "row": 9,
    "frames": 8,
-   "fps": 13,
+   "fps": 12,
    "loop": false,
    "hit": 4,
    "step": 17

@@ -39,7 +39,7 @@ def folk_units():
             assert n or root, (b, U.name)
             ch = [n]
             while ch[0]['parent'] in by: ch.insert(0, by[ch[0]['parent']])
-            s = V.stats(n['role'], n['tier'], n['over']); sk = [dict(name=k['name'], text=k['text'], src=k['src'].split('|')[0], status=k['status']) for k in resolve(ch)]; sk.sort(key=lambda k: k['status'] == 'old')
+            s = V.stats(n['role'], n['tier'], n['over']); sk = [dict(name=k['name'], text=k['text'], src=k['src'].split('|')[0], status=k['status']) for k in resolve(ch) + oldrules.EXTRA.get(U.id, [])]; sk.sort(key=lambda k: k['status'] == 'old')
             ab = [ability(k['name'], k['text'], k['status'], k['src'], s['range'], None if k['name'] in oldrules.O else trap[k['src']]) for k in sk]
             q = oldrules.KIND.get(U.id) or kind(b, U.name, s['range']); out[b][U.id] = dict(s, xp=(n['over'].get('bal') or [0] * 6)[4], tier=n['tier'], note=n['note'], skills=sk, ab=ab, hits=[], kind=q, cav=int(n['role'].startswith('cav')), role=n['role'], folk=1)
             snd[U.id] = dict(w=(FAR if s['range'] > 2 else SOUND)[q], skill=[], body='human')

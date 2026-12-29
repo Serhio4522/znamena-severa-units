@@ -59,7 +59,7 @@
   },
   "skill": {
    "row": 5,
-   "frames": 10,
+   "frames": 14,
    "fps": 9,
    "loop": false
   },
@@ -99,7 +99,7 @@
   },
   "crit": {
    "row": 11,
-   "frames": 9,
+   "frames": 10,
    "fps": 12,
    "loop": false,
    "hit": 4,
@@ -115,7 +115,7 @@
   },
   "crit_up": {
    "row": 13,
-   "frames": 9,
+   "frames": 10,
    "fps": 12,
    "loop": false,
    "hit": 4,
@@ -123,7 +123,7 @@
   },
   "crit_down": {
    "row": 14,
-   "frames": 9,
+   "frames": 10,
    "fps": 12,
    "loop": false,
    "hit": 4,
@@ -134,6 +134,6 @@
  "second": {},
  "box64": [
   45,
-  44
+  51
  ]
 }

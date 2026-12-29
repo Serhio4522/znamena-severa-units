@@ -112,6 +112,19 @@
    "loop": false,
    "hit": 4,
    "step": 7
+  },
+  "hay": {
+   "row": 13,
+   "frames": 10,
+   "fps": 11,
+   "loop": false,
+   "hit": 6
+  },
+  "rake": {
+   "row": 14,
+   "frames": 9,
+   "fps": 7,
+   "loop": false
   }
  },
  "arrow": {},

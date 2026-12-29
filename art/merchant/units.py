@@ -114,11 +114,13 @@ def cape(a, p, mat, w=17, hem=57, lining=None, trim=None, top=33):
 
 
 def pads(a, mat, trim=None, s=1, y=35):
+    im = a.img; 'pads' in a.order and a.use('pads')               # наплечник лежит поверх руки, рука выходит из-под него
     for k in (-1, 1):
         with a.at(30 + k * 11.5, y, 0, k * s, s):
             a.S(mat, -4, -3, 1, -5, 6, -3, 8, 2, 5, 4.5, -4, 3)
             if trim:
                 a.l(trim, 3, 1.6, -3, 3, 4.5, 3.8, 7.3, 1.6)
+    a.img = im
 
 
 def furcollar(a, mat='fur', w=14, y=34, h=4):

@@ -10,6 +10,8 @@ from sorcerers import witchhat, rod, dart, soul
 M.update(lemon=ramp('6a4a00', 'c89400', 'ffd820', 'fff27a', 'ffffe0'), hstone=ramp('2a2c3c', '4c5064', '7c8296', 'aab0c0', 'dfe4ec'), moss=ramp('1c2c20', '34502c', '5c7c38', '8cac50', 'c8dc80'), sea=ramp('0a2448', '124c84', '1c84b8', '54c4dc', 'c8fcf4'), blood=ramp('2a0814', '5c0c20', '9c1c2c', 'd84844', 'ffa088'),
          clay=ramp('38201c', '64382a', '94583a', 'c48454', 'ecb884'), pearl=ramp('6a6090', 'a4a0c8', 'd8d8f0', 'f4f0ff', 'ffffff'), frost=ramp('2c4c78', '5c90bc', 'a0d4ec', 'd8f6ff', 'ffffff'), dawnc=ramp('7c2c38', 'c85c3c', 'f49c4c', 'ffd484', 'fff8d4'), moonc=ramp('343c74', '6470b4', 'a4b4e8', 'd8e4ff', 'ffffff'),
          volt=ramp('2a3aa0', '4a78ec', '7cbcff', 'c8f0ff', 'ffffff'), gale=ramp('141a30', '26304c', '3e4c70', '64749c', '9cacd0'), gzap=ramp('26304c', '4a62a8', '6c9ae8', 'a4d4ff', 'f0fbff'))
+# краски мрачных мантий: та же стихия, но без праздника
+M.update(murk=ramp('07131f', '0e2a3c', '1b4a5c', '3c8088', '9cd0c8'), void=ramp('0c0716', '1c1030', '352050', '5c3c7c', 'a084b8'), rime=ramp('121e34', '263c58', '4a6c8c', '86acc0', 'dcecf0'), peat=ramp('14100e', '2a201a', '463629', '6e5840', 'a48c66'), dread=ramp('120608', '2a0c10', '4c161a', '7c2a28', 'b85c44'), ash=ramp('14141c', '282a34', '464a56', '747884', 'b0b4bc'))
 import fire as _fire
 def flames(a, x, y, s, mat, ph=0, n=5):
     """пламя героев: снизу круглое, поэтому не выглядит обрезанным"""

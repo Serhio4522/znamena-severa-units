@@ -8,7 +8,7 @@ from heroes import K, M
 from kit import ramp
 import numpy as np
 props.P.clear(); props.SPEC.clear()
-W, H, F_ = 150, 134, 4
+W, H, F_ = 150, 134, 1      # круг стоит неподвижно: он только чуть светлеет и темнеет, это делают игра и страница
 Y, X = np.mgrid[0:H, 0:W]; U, V = (X - W / 2 + .5) / (W / 2 - 1), (Y - H / 2 + .5) / (H / 2 - 1); R = np.hypot(U, V); T = np.arctan2(V, U); TAU = math.tau
 tri = lambda x: np.abs((x % 1) - .5) * 2                  # пила 1..0..1
 rng = np.random.default_rng(7)

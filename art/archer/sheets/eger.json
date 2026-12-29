@@ -108,10 +108,10 @@
   },
   "crit": {
    "row": 13,
-   "frames": 10,
+   "frames": 9,
    "fps": 12,
    "loop": false,
-   "hit": 6
+   "hit": 4
   }
  },
  "arrow": {
@@ -181,8 +181,8 @@
  },
  "second": {},
  "crit0": [
-  48,
-  -19
+  42,
+  -12
  ],
  "box64": [
   44,

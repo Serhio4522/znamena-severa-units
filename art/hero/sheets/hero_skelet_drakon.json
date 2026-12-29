@@ -14,6 +14,7 @@
  "skill_kind": "cast",
  "far": [],
  "scale": 1,
+ "bulk": 1,
  "roll": false,
  "lob": false,
  "anims": {
@@ -99,10 +100,10 @@
   },
   "crit": {
    "row": 11,
-   "frames": 10,
+   "frames": 9,
    "fps": 12,
    "loop": false,
-   "hit": 5,
+   "hit": 4,
    "step": 7
   },
   "kick": {
@@ -115,25 +116,25 @@
   },
   "crit_up": {
    "row": 13,
-   "frames": 10,
+   "frames": 9,
    "fps": 12,
    "loop": false,
-   "hit": 5,
+   "hit": 4,
    "step": 7
   },
   "crit_down": {
    "row": 14,
-   "frames": 10,
+   "frames": 9,
    "fps": 12,
    "loop": false,
-   "hit": 5,
+   "hit": 4,
    "step": 7
   }
  },
  "arrow": {},
  "second": {},
  "box64": [
-  43,
-  34
+  53,
+  35
  ]
 }

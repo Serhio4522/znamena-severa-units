@@ -196,8 +196,8 @@
   "go": 5,
   "blow": false,
   "shot": [
-   36,
-   8
+   93,
+   15
   ],
   "beam": [
    "aqua",
@@ -223,8 +223,8 @@
     "go": 5,
     "blow": false,
     "shot": [
-     32,
-     18
+     81,
+     20
     ],
     "beam": [
      "aqua",

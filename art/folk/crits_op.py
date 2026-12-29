@@ -133,11 +133,8 @@ def znamenosets(u):
           K(u, hand=(58, 38), wa=88, off=(10, 38), lean=22, dx=15, bob=4, feet=LUNGE, mouth=1, smear='line', quiet=1, sway=-4), K(u, hand=(57, 39), wa=88, off=(10, 39), lean=21, dx=15, bob=4, feet=LUNGE, sway=-2), K(u, hand=(50, 40), wa=40, lean=7, dx=7, bob=2, feet=WIDE, sway=2)]
     ks += [back(u, ks[7], .5), K(u)]; return done(u, ks, 5, 10)
 def knyazhiy_znamenosets(u):
-    """воткнул знамя в землю и поднял руку: на зов выбегает княжеская дружина"""
-    w = K(u, hand=(47, 11), wa=0, off=(9, 34), away=True, lean=-6, bob=-2, dy=-5, feet=TUCK, mouth=1, quiet=1, sway=3)
-    ks = [K(u, hand=(47, 30), wa=2, lean=-2, bob=1), K(u, hand=(47, 20), wa=0, lean=-4, away=True, bob=3, feet=CROUCH), w, K(u, hand=(50, 42), wa=2, off=(10, 34), lean=8, bob=6, feet=WIDE, mouth=1, quiet=1, sway=-3, extra=dirt(52, 9, 20)), K(u, hand=(50, 42), wa=2, off=(4, 12), oa=-20, lean=-2, bob=2, feet=WIDE, mouth=1, quiet=1, sway=3, extra=rays(4, 8, r=5, R=14)),
-          K(u, hand=(50, 41), wa=2, off=(58, 28), oa=80, lean=9, dx=2, bob=2, feet=LUNGE, mouth=1, quiet=1, sway=-3), K(u, hand=(50, 41), wa=2, off=(58, 29), oa=80, lean=9, dx=2, bob=2.6, feet=LUNGE, mouth=1, quiet=1, sway=3), K(u, hand=(50, 41), wa=2, off=(30, 36), lean=4, bob=1, feet=WIDE)]
-    ks += [back(u, ks[7], .5), K(u)]; return done(u, ks, 5)
+    """размахнулся знаменем от плеча, полотнище хлопнуло перед врагом, и тут же ударил копейным навершием"""
+    return znamenosets(u)
 
 
 MOVES = {'op_' + f.__name__: (f, h) for f, h in ((opolchenets, 5), (kopeyshchik, 5), (alebardist, 4), (berdyshnik, 6), (sotnik, 5), (pikinyor, 4), (master_pik, 5), (strazhnik, 5), (gvardeets, 5), (griden, 5), (knyazhiy_griden, 5), (tyuremshchik, 6), (palach, 4), (verkhovnyy_palach, 5), (shchitnik, 4), (latnik, 5), (bastion, 5), (taranshchik, 5), (znamenosets, 5), (knyazhiy_znamenosets, 5))}

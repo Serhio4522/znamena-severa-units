@@ -15,7 +15,8 @@
  "far": [
   1
  ],
- "scale": 1.38,
+ "scale": 1,
+ "bulk": 1.38,
  "roll": false,
  "lob": false,
  "anims": {
@@ -57,7 +58,7 @@
    "fps": 12,
    "loop": false,
    "hit": 4,
-   "step": 7
+   "step": 24
   },
   "skill": {
    "row": 5,
@@ -83,7 +84,7 @@
    "fps": 12,
    "loop": false,
    "hit": 4,
-   "step": 11
+   "step": 14
   }
  },
  "arrow": {},
@@ -103,7 +104,7 @@
  "far_dummy": true,
  "second": {},
  "box64": [
-  51,
+  46,
   48
  ]
 }

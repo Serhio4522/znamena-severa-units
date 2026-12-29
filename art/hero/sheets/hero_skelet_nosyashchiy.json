@@ -1,19 +1,20 @@
 {
  "id": "hero_skelet_nosyashchiy",
- "name": "Носящий кости",
+ "name": "Мёртвый всадник",
  "tier": 2,
  "skill": "",
- "look": "Каждый павший отдаёт ему по кости. Доспех растёт прямо на глазах.",
+ "look": "Конь пал под ним в одном бою, и поднялись они тоже вместе. Сена больше не просит.",
  "parent": null,
  "frame": 160,
  "anchor": [
   76,
   108
  ],
- "attack": "swing",
+ "attack": "thrust",
  "skill_kind": "cast",
  "far": [],
  "scale": 1,
+ "bulk": 1,
  "roll": false,
  "lob": false,
  "anims": {
@@ -55,7 +56,7 @@
    "fps": 12,
    "loop": false,
    "hit": 4,
-   "step": 7
+   "step": 20
   },
   "skill": {
    "row": 5,
@@ -89,7 +90,7 @@
    "fps": 12,
    "loop": false,
    "hit": 4,
-   "step": 11
+   "step": 23
   },
   "turn": {
    "row": 10,
@@ -113,8 +114,15 @@
    "hit": 4,
    "step": 7
   },
-  "crit_up": {
+  "rush": {
    "row": 13,
+   "frames": 9,
+   "fps": 12,
+   "loop": false,
+   "hit": 3
+  },
+  "crit_up": {
+   "row": 14,
    "frames": 9,
    "fps": 12,
    "loop": false,
@@ -122,18 +130,18 @@
    "step": 7
   },
   "crit_down": {
-   "row": 14,
+   "row": 15,
    "frames": 9,
    "fps": 12,
    "loop": false,
    "hit": 4,
-   "step": 7
+   "step": 21
   }
  },
  "arrow": {},
  "second": {},
  "box64": [
-  46,
-  50
+  43,
+  22
  ]
 }

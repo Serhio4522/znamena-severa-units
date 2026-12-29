@@ -299,13 +299,25 @@ class Prizrak(Ghost):
         chill(a, p, self, 5, .9)
 
 
+def rimeburst(a, X, Y, f, n=5, s=1):
+    """мороз ударил: по земле расходится плоский узор инея, а от врага веером летят осколки льда и гаснут. Ничего не растёт снизу"""
+    g = min(1, (f + 1) / 3); a.use('fxback')
+    for i in range(6):
+        u, v = d(i * 60 + 30); r = 25 * g * s; x, y = X + u * r, 61 + v * r * .34; a.l('ice', 3, 2, X, 61, x, y)
+        for k in (.5, .78): m, o = d(i * 60 + 30 + 52); e, z = d(i * 60 + 30 - 52); [a.l('white', 4, 1, X + u * r * k, 61 + v * r * .34 * k, X + u * r * k + q * 6 * g, 61 + v * r * .34 * k + w * 2.4 * g) for q, w in ((m, o), (e, z))]
+    a.use('fx')
+    if f < 4:
+        for i in range(n + 2):
+            q = -110 + 220 * i / (n + 1); u, v = d(q); r = (12, 21, 27, 31)[f] * s; L = (7, 6, 4.4, 2.6)[f] * (1 + .3 * (i % 2)) * s
+            with a.at(X + u * r, Y + v * r + f * f * .8, q): a.P('ice', 0, -L, 2.4 * s, 1, 0, L * .7, -2.4 * s, 1, vol=1)
+
+
 def chill(a, p, u, n, s=1):
     """ледяной удар: враг покрывается инеем и примерзает ногами к земле. n — сколько сосулек"""
     f = p.f - 5; X = next_x(u)
     if f < 0 or a.nofolk == 1: return
     if f < 3: flake(a, X - 5, 33, (15, 19, 22)[f] * s, f * 16, w=(3, 2.2, 1.4)[f]); burst(a, X - 5, 33, (13, 20, 26)[f] * s, 'ice', 10, f * 12, (2.4, 1.8, 1)[f])
-    g = min(1, (f + 1) / 3)
-    for i in range(n): x = X + (i - (n - 1) / 2) * 34 / n; icicle(a, x, 61 + i % 2 * 2, -(9 + i * 5 % 7) * g * s, (i - (n - 1) / 2) * 5, 'ice', 3)
+    rimeburst(a, X, 33, f, n, s)
     for i in range(6): q = f * 5; a.star(X - 20 + i * 8, 14 + (i * 11 + q) % 40, 'white', 1)
 
 
@@ -390,7 +402,7 @@ class LedPrizrak(Ghost):
             n = min(6, p.f + 1)
             for i in range(n):
                 x = 8 + i * 13; a.S('ice', x - 8, 61, x - 3, 58.6, x + 5, 59, x + 9, 61.4, x + 3, 63.6, x - 5, 63.4, vol=1, lift=1)
-                if i % 2: icicle(a, x, 59, -6 - i % 3 * 3)
+                if i % 2: a.star(x, 58, 'white', 1)
             for i in range(5): a.star(10 + i * 15, 48 - (p.f * 3 + i * 7) % 16, 'ice', 1)
 
 

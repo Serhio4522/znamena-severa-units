@@ -1,9 +1,9 @@
 {
  "id": "hero_skelet_yozh",
- "name": "Костяной ёж",
+ "name": "Чёрный охотник",
  "tier": 3,
  "skill": "",
- "look": "Обниматься с ним пробовали. Рёбра растут наружу и ждут, кто замахнётся.",
+ "look": "Чёрный плащ, чёрный конь, под капюшоном темнота. Раненого чует за три дня пути.",
  "parent": null,
  "frame": 160,
  "anchor": [
@@ -14,6 +14,7 @@
  "skill_kind": "cast",
  "far": [],
  "scale": 1,
+ "bulk": 1,
  "roll": false,
  "lob": false,
  "anims": {
@@ -39,7 +40,7 @@
    "fps": 12,
    "loop": false,
    "hit": 4,
-   "step": 7
+   "step": 8
   },
   "attack_up": {
    "row": 3,
@@ -55,7 +56,7 @@
    "fps": 12,
    "loop": false,
    "hit": 4,
-   "step": 7
+   "step": 26
   },
   "skill": {
    "row": 5,
@@ -89,7 +90,7 @@
    "fps": 12,
    "loop": false,
    "hit": 4,
-   "step": 9
+   "step": 26
   },
   "turn": {
    "row": 10,
@@ -103,7 +104,7 @@
    "fps": 12,
    "loop": false,
    "hit": 4,
-   "step": 7
+   "step": 12
   },
   "kick": {
    "row": 12,
@@ -113,8 +114,15 @@
    "hit": 4,
    "step": 7
   },
-  "crit_up": {
+  "rush": {
    "row": 13,
+   "frames": 9,
+   "fps": 12,
+   "loop": false,
+   "hit": 3
+  },
+  "crit_up": {
+   "row": 14,
    "frames": 9,
    "fps": 12,
    "loop": false,
@@ -122,18 +130,18 @@
    "step": 7
   },
   "crit_down": {
-   "row": 14,
+   "row": 15,
    "frames": 9,
    "fps": 12,
    "loop": false,
    "hit": 4,
-   "step": 7
+   "step": 26
   }
  },
  "arrow": {},
  "second": {},
  "box64": [
   43,
-  43
+  31
  ]
 }

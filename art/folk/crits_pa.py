@@ -106,7 +106,7 @@ wrap(trappers.Zhelezny, 'weapon', weapon); wrap(folk.Folk, 'offhand', offhand); 
 
 def poses(u): return [dict(k) for k in MOVES[u.id][0](u)]
 def bare(u): return [dict(k, nopet=1) for k in poses(u)]
-def perch(u): return [[round((q[0] - 30) * getattr(u, 'scale', 1)), round((q[1] - 60) * getattr(u, 'scale', 1))] for q in (k.get('petp') for k in poses(u)) if q]      # где питомец на каждом кадре, от точки ног
+def perch(u): return [[round((q[0] - 30) * getattr(u, 'scale', 1)), round((q[1] - 60) * getattr(u, 'scale', 1))] for q in (k.get('petp') for k in (poses(u) if u.id in MOVES else engine.poses(u, 'crit'))) if q]      # где питомец на каждом кадре, от точки ног
 def start(u, a='crit'):
     """откуда вылетает снаряд на кадре удара, от точки ног. Считается по нарисованной кисти, поэтому верно и в прыжке, и на вздыбленном коне"""
     p = engine.poses(u, a)[engine.crits()[u.id][1]]; engine.frame(u, p, False); x, y = u.tip_ if 'tip' in p else u.at_; x -= OX + 30; y -= OY + 60

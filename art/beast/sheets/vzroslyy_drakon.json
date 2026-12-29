@@ -13,7 +13,8 @@
  "attack": "bite",
  "skill_kind": "cast",
  "far": [],
- "scale": 1.48,
+ "scale": 1,
+ "bulk": 1.48,
  "roll": false,
  "lob": false,
  "anims": {
@@ -55,7 +56,7 @@
    "fps": 12,
    "loop": false,
    "hit": 4,
-   "step": 22
+   "step": 24
   },
   "skill": {
    "row": 5,
@@ -74,20 +75,12 @@
    "frames": 8,
    "fps": 11,
    "loop": false
-  },
-  "kick": {
-   "row": 10,
-   "frames": 8,
-   "fps": 12,
-   "loop": false,
-   "hit": 4,
-   "step": 7
   }
  },
  "arrow": {},
  "second": {},
  "box64": [
-  46,
+  44,
   48
  ]
 }

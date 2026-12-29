@@ -14,6 +14,7 @@
  "skill_kind": "cast",
  "far": [],
  "scale": 1,
+ "bulk": 1,
  "roll": false,
  "lob": false,
  "anims": {
@@ -55,7 +56,7 @@
    "fps": 12,
    "loop": false,
    "hit": 4,
-   "step": 16
+   "step": 26
   },
   "skill": {
    "row": 5,
@@ -89,7 +90,7 @@
    "fps": 12,
    "loop": false,
    "hit": 4,
-   "step": 23
+   "step": 26
   },
   "turn": {
    "row": 10,

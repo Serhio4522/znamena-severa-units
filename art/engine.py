@@ -142,13 +142,16 @@ def crits():
     return CRITS
 
 
+# кому тесно в кадре: сдвиги лежат в hero/crit_moves.py, FIT
+WIDE = 'pa_kochevnik vechny_strazh rytsar_smerti op_knyazhiy_znamenosets povelitel_plameni ub_fekhtovalshchik ub_master_klinka ub_tantsuyushchiy kostyanoy_golem kostyanoy_koloss kostyanoy_strazh kostyanoy_titan kr_master_oruzheynik kr_stenolom kr_khuskarl op_master_pik op_verkhovnyy_palach lov_titanov'.split()
 def poses(u, a):
     ks = _poses(u, a)
+    if getattr(u, 'steed', None) or getattr(u, 'steed_', None): import horse; horse.seat(u, ks)
     if getattr(u, 'haft', 0) and a[:4] not in ('atta', 'crit', 'kick', 'deat'):         # двумя руками за одно древко и в стойке, и на ходу
         for k in ks: x, y = d(k['wa']); k['off'] = (k['hand'][0] - x * u.haft, k['hand'][1] - y * u.haft)
     if getattr(u, 'haft', 0) and a[:4] in ('atta', 'crit', 'kick'):                      # замахиваясь, перехватывает древко ближе к лезвию
         for i, k in enumerate(ks): k['slide'] = u.slip * min(1, i / 2, (len(ks) - 1 - i) / 2)
-    if (u.id.startswith('hero_') or u.id in ('ce_svyatoy_voitel', 'ce_magistr_ordena')) and a[:4] in ('atta', 'crit', 'kick'): crits(); import crit_moves; crit_moves.fit(u, a, ks)
+    if (u.id.startswith('hero_') or u.id in ('ce_svyatoy_voitel', 'ce_magistr_ordena', *WIDE)) and a[:4] in ('atta', 'crit', 'kick', 'deat', 'rush'): crits(); import crit_moves; crit_moves.fit(u, a, ks)
     return ks
 def _poses(u, a):
     if hasattr(u, 'motion') and a != 'kick': return u.motion(a)                # у зверей свой скелет
@@ -160,6 +163,8 @@ def _poses(u, a):
     if a == 'crit': ks = crits()[u.id][0](u); [u.wind(k) for k in ks]; return ks
     if a.startswith('crit_'): import crit_moves; ks = crit_moves.aimed(u, a[5:], crits()); [u.wind(k) for k in ks]; return ks
     if a == 'kick': return kicks()[u.id][0](u)
+    if a == 'rush': return u.rush()                       # всадник скачет сквозь строй: hero/riders.py
+    if a in ('hay', 'rake'): import hay; return hay.ACTS[u.id][a][0](u)      # крестьянин и стог сена: folk/hay.py
     if a == 'kick2': return kicks()[u.id + '+'][0](u)      # третий обычный удар у мастеров меча
     if a == 'stab': return kicks()[u.id + '='][0](u)      # метатель копья бьёт им в упор, а не бросает
     if a == 'idle': return u.still() if hasattr(u, 'still') else bows.idle(u)      # still: своя стойка, до 10 кадров (Ястребник)
@@ -180,7 +185,7 @@ def elbow(s, h, h0=None, stretch=0, L=9):
     w = max(0, min(1, (10 - math.dist(h, h0)) / 7)); return near[0] * w + far[0] * (1 - w), near[1] * w + far[1] * (1 - w)
 
 
-def limb(a, mat, s, e, h, w0, w1, vol=2):
+def limb(a, mat, s, e, h, w0, w1, vol=2, lift=0):
     """рука одним гибким рукавом, без шариков на плече и локте"""
     c = (2 * e[0] - (s[0] + h[0]) / 2, 2 * e[1] - (s[1] + h[1]) / 2); L, R = [], []
     for i in range(9):
@@ -188,7 +193,7 @@ def limb(a, mat, s, e, h, w0, w1, vol=2):
         dx = 2 * (1 - t) * (c[0] - s[0]) + 2 * t * (h[0] - c[0]); dy = 2 * (1 - t) * (c[1] - s[1]) + 2 * t * (h[1] - c[1]); q = math.hypot(dx, dy) or 1; w = (w0 + (w1 - w0) * t) / 2
         if i == 0: x -= dx / q * w * .5; y -= dy / q * w * .5; w *= .8
         L.append((x - dy / q * w, y + dx / q * w)); R.append((x + dy / q * w, y - dx / q * w))
-    a.P(mat, *[v for p in L + R[::-1] for v in p], vol=vol)
+    a.P(mat, *[v for p in L + R[::-1] for v in p], vol=vol, lift=lift)
 
 
 def arm(a, u, s, h, h0, stretch=0, hold=True, away=False):
@@ -198,7 +203,7 @@ def arm(a, u, s, h, h0, stretch=0, hold=True, away=False):
     e = elbow(s, h, h0, stretch); w = u.aw; right = s[0] > 30; sl = getattr(u, 'sleeve_r', u.sleeve) if right else u.sleeve; same = sl == u.glove; top = a.img; up = a.layers['armR' if right else 'armL']
     if away: a.img = up                                         # рука поднята: идёт за головой, кисть и лук перед ней
     if u.arm == 'bone':
-        a.L(sl, w * .5, *s, *e, vol=1); a.L(sl, w * .46, *e, *h, vol=1); a.E(sl, *e, w * .33, w * .33, vol=1); a.E(sl, *s, w * .42, w * .42, vol=1)
+        a.img = up; a.L(sl, w * .5, *s, *e, vol=1); a.E(sl, *s, w * .42, w * .42, vol=1); a.img = up if away else top; a.L(sl, w * .46, *e, *h, vol=1); a.E(sl, *e, w * .33, w * .33, vol=1)      # плечо уходит под наплечник
     elif u.arm == 'mitt':                                      # один кружок и варежка
         a.img = up; q = math.dist(s, h) or 1; t = max(.35, 1 - 5 / q); a.L(sl, w, *s, s[0] + (h[0] - s[0]) * t, s[1] + (h[1] - s[1]) * t, vol=2)
     elif hold: a.img = up; a.L(sl, w, *s, *e, vol=2); a.img = up if away else top; a.L(sl, w - 1, *e, *h, vol=2)
@@ -229,7 +234,23 @@ def cell(col, row=0):
     return 31 + col * HEX[0], 60 + row * HEX[1]
 
 
+def moody(sat, val, *names):
+    """те же материалы, но глуше и темнее: краски ночи и старой ткани. Боец с полем mood рисуется ими"""
+    out = {}
+    for n in names:
+        out[n] = [tuple(int(max(0, min(255, (g + (c - g) * sat) * v))) for c in t) for t in M[n] for g, v in ((t[0] * .3 + t[1] * .55 + t[2] * .15, val),)]
+    return out
+
+
 def frame(u, p, arrows=True, view=0):
+    g = getattr(u, 'mood', None)
+    if not g: return _frame(u, p, arrows, view)
+    old = {k: M[k] for k in g}; M.update(g)
+    try: return _frame(u, p, arrows, view)
+    finally: M.update(old)
+
+
+def _frame(u, p, arrows=True, view=0):
     if hasattr(u, 'picture'): return u.picture(p, arrows, view)
     p = NS(**p); p.u = u
     for k, v in DEF.items():
@@ -239,7 +260,7 @@ def frame(u, p, arrows=True, view=0):
     if u.kind == 'bow' and p.hold:
         x, y = d(p.wa); g = u.bd + u.pull * p.draw; p.off = (p.hand[0] - x * g, p.hand[1] - y * g)
     a = (GhostArt if u.hover else Art)(); a.nofolk = getattr(p, 'cast', 0); a.layers.clear(); a.order.clear()
-    for n in ('fxback', 'hfire', 'wback', 'back', 'legs', 'body', 'armL', 'armR', 'wmid', 'head', 'off', 'smear', 'arm', 'weapon', 'hand', 'fx', 'fxfront'): a.use(n)
+    for n in ('fxback', 'hfire', 'wback', 'back', 'legs', 'body', 'armL', 'armR', 'pads', 'wmid', 'head', 'off', 'smear', 'arm', 'weapon', 'hand', 'fx', 'fxfront'): a.use(n)
     c, sc = p.crumb, u.size; hov = 0
     if u.hover: hov = u.hover + (1.6 * math.sin(p.t * math.tau) if p.pose in ('idle', 'walk') else 0) + 5 * p.diss
     st = 1 if u.kind == 'bow' and (p.hold or p.shot) else 0; fall = p.fall
@@ -247,11 +268,11 @@ def frame(u, p, arrows=True, view=0):
     with a.at(-view, 0), a.at(sx, sy, p.spin), a.at(-sx, -sy), a.at(30 + p.dx * .6 + 9 * fall, 60 + p.dy - hov - u.fat * min(1, fall), p.tilt - 88 * fall, sc * getattr(p, 'sq', 1), sc * p.sv), a.at(-30, -60):
         a.pose_ = p; a.use('legs')
         with a.at(30, 60, 0, 1 + .25 * c, 1 - .7 * c), a.at(-30, -60): u.legs(a, p)
-        lean = a.at(30 + p.dx * .4, 47 + p.bob - u.long, p.lean * .8)
+        rs = getattr(u, 'rs', 1); hs = getattr(u, 'hs', 1 if rs == 1 else .92); lean = a.at(30 + p.dx * .4, 47 + p.bob - u.long, p.lean * .8, rs, rs)      # rs: всадник меньше коня
         with lean, a.at(-30, -47):
             with a.at(30, 61 - p.bob, -7 * c, 1 + .22 * c, 1 - .62 * c), a.at(-30, -61 + p.bob):
                 a.use('back'); u.back(a, p); a.use('body'); u.body(a, p)
-            with a.at(31 + p.headx - 10 * c, 33 + p.bob * .25 + 21 * c * c, -p.lean * .35 + (6 if p.hurt and not c else 0) - 62 * c), a.at(-31, -33):
+            with a.at(31 + p.headx - 10 * c, 33 + p.bob * .25 + 21 * c * c, -p.lean * .35 + (6 if p.hurt and not c else 0) - 62 * c, hs, hs), a.at(-31, -33):
                 if c < .9 and p.diss < .3: a.use('hfire'); u.headfire(a, p, 1 - c)          # огонь короны ходит вместе с головой
                 a.use('head'); u.head(a, p)
             a.use('off')

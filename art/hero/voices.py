@@ -137,11 +137,11 @@ druzhina | miss_whoosh@.85+flap*.3@.8 | stab*.8@.8+bone_hit*.5@.85 | -340 bones_
 korol | melee_swing@.65+choirdark*.12@1.3 | bladering*.5@.65+bone_heavy*.6@.8 | -480 choirdark*.6; 0 bite; 60 bone_heavy@.7+gong*.3@.6
 sobiratel | melee_swing*.8+rattle*.35 | bones_fall*.5@1.2+bone_heavy*.6 | -200 rattle; 0 bones_fall+bone_heavy
 drakon | melee_swing@.62+flap*.25@.7 | bone_heavy*.8@.72+roar_hydra*.15@.8 | -640 flap@.6; 0 fire_hit@.6+ghost_undead*.5
-nosyashchiy | melee_swing@.7+rattle*.2 | bone_heavy@.88 | 0 bone_heavy@.75+shield_block*.6
-kurgan | melee_swing@.58+dig*.25 | blunt_hit*.7@.7+dig*.5 | -20 shield_plant@.7+dig; 0 stone_hit@.65+quake*.4
-krepost | melee_swing@.52 | stone_hit*.7@.7+bone_heavy*.7@.65 | -100 shield_plant@.6; 0 bone_heavy@.6+quake*.7
-yozh | miss_whoosh+rattle*.25@1.3 | pierce*.5+bone_hit@1.15 | 0 thorns+bone_hit; 80 bone_hit@1.3
-oskolki | whirlwind*.25@1.4+miss_whoosh | bones_fall*.6@1.5+slice*.35@1.2 | -420 whirlwind+rattle; 0 bones_fall@1.2+pierce; 120 pot_break*.6
+nosyashchiy | miss_whoosh@.9+rattle*.3+step_heavy*.3 | stab@.88+bone_hit*.5 | -260 step_heavy+rattle*.5; 0 stab@.75+bone_heavy
+kurgan | miss_whoosh@.78+rattle*.3@.8 | stab@.76+bone_heavy*.4 | -260 step_heavy@.8+rattle*.6; 0 pierce@.8+stab@.65; 90 bone_heavy*.7@.7
+krepost | miss_whoosh@.7+ice_blizzard*.15@1.3 | stab*.9@.72+bone_heavy*.4 | -420 hunt_horn*.5@.7; 0 stab@.62+armor_break*.6
+yozh | slice*.5@.75+ghost_shot*.2@.7 | slice*.8@.8+flesh_hit*.4 | -340 choirdark*.4@.8; 0 slice@.6+flesh_hit@.8
+oskolki | slice*.5@.62+ghost_shot*.3@.6 | slice*.8@.66+bell_dark*.2 | -420 scream*.3@.5; 0 slice@.52+bell_dark*.6; 90 step_heavy@.7
 knyaz | melee_swing*.9@.86+curse_shot*.2 | bone_hit*.6+curse_hit*.4 | -140 curse_shot; 0 curse_hit+bell_dark*.4
 uzhas | melee_swing*.8@.7+ghost_shot*.3@.6 | slice*.6@.7+ghost_boo*.3@.7 | -460 choirdark*.7@.8; 0 claws@.8+scream*.3@.5
 vopyashchiy | miss_whoosh@.8+screech*.15 | bone_hit*.7+screech*.3@1.2 | -320 hunt_horn*.5@.5+scream; 0 screech

@@ -3,7 +3,7 @@
  "name": "Ненасытный",
  "tier": 4,
  "skill": "",
- "look": "Крылья отросли, зубы тоже. Кубок в руке всегда полон, а ему всё мало.",
+ "look": "Рёбра разошлись, и внутри горит голод. Ест за двоих, а ему всё мало.",
  "parent": null,
  "frame": 160,
  "anchor": [
@@ -14,6 +14,7 @@
  "skill_kind": "cast",
  "far": [],
  "scale": 1,
+ "bulk": 1,
  "roll": false,
  "lob": false,
  "anims": {
@@ -99,7 +100,7 @@
   },
   "crit": {
    "row": 11,
-   "frames": 9,
+   "frames": 10,
    "fps": 12,
    "loop": false,
    "hit": 4,
@@ -115,7 +116,7 @@
   },
   "crit_up": {
    "row": 13,
-   "frames": 9,
+   "frames": 10,
    "fps": 12,
    "loop": false,
    "hit": 4,
@@ -123,7 +124,7 @@
   },
   "crit_down": {
    "row": 14,
-   "frames": 9,
+   "frames": 10,
    "fps": 12,
    "loop": false,
    "hit": 4,
@@ -133,7 +134,7 @@
  "arrow": {},
  "second": {},
  "box64": [
-  43,
-  40
+  46,
+  45
  ]
 }

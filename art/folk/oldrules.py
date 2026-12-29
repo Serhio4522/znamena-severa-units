@@ -6,13 +6,15 @@ O = {
  # Крестьянин
  'Злость': A('pass', icon='rage', anger=[.25, .08, .24]), 'Ярость': A('pass', icon='rage', anger=[.25, .12, .36], frenzy=1),
  'Шаг после убийства': A('pass', icon='wind', killstep=2),
- 'Удар по кругу': A('act', 'around', 1, 'wind', x=.7, strike=1, cd=1), 'Вихрь топора': A('act', 'around', 1, 'tornado', x=1, strike=1, toss=1, cd=1, self=[S('shield', 1, inn=-.2)]),
- 'Метательный топор': A('act', 'shot', 3, 'pierce', x=1.1, strike=1, breach=1, cd=1), 'Подсечка': A('hit', 'blow', 1, 'slow', st=[S('slow', 1, move=-1)]),
+ 'Удар по кругу': A('act', 'around', 1, 'wind', x=1, strike=1, cd=1), 'Вихрь топора': A('act', 'around', 1, 'tornado', x=1, strike=1, toss=1, cd=1, self=[S('shield', 1, inn=-.2)]),
+ 'Метательный топор': A('act', 'shot', 3, 'pierce', x=1.5, strike=1, breach=1, cd=1), 'Подсечка': A('hit', 'blow', 1, 'slow', st=[S('slow', 1, move=-1)]),
  'Пинок': A('act', 'blow', 1, 'knock', x=1, strike=1, push=1, wall=.4, cd=1), 'Богатырский толчок': A('act', 'blow', 1, 'fist', x=1, strike=1, push=2, wall=.4, cd=1),
  'Подточить': A('act', 'touch', 1, 'sword', ally=1, st=[S('up', 2, out=.15)]), 'Ремонт брони': A('act', 'touch', 1, 'shield', ally=1, each=1, st=[S('shield', 0, **{'def': 3})]),
  'Закалка': A('act', 'touch', 1, 'pierce', ally=1, cd=1, st=[S('up', 2, pierce=.5)]), 'Латы': A('act', 'touch', 1, 'shield', ally=1, each=1, st=[S('shield', 0, **{'def': 5}), S('block', 0, block=1)]),
  'Прицел': A('pass', icon='mark', scope=[2, 1]), 'Катапульта': A('act', icon='stone', once=1, summon=[[1, 0, 'katapulta']]),
  'Оглушение': A('hit', 'blow', 1, 'stun', stun=[.35, .2]), 'Пролом': A('hit', 'blow', 1, 'crack', breach=1, stun=[.25, .15]), 'Круговой пролом': A('act', 'around', 1, 'quake', x=1, strike=1, breach=1, cd=1),
+ # стог сена: только стоя рядом с ним. Движения folk/hay.py, вид hero/powers_hay.js и scripts/hay.gd в игре
+ 'Сеном в глаза': A('act', 'shot', 3, 'hay', pw='hay', pose='hay', x=.5, st=[S('down', 1, blind=.25)]),
  # Ополченец
  'Длинное копьё': A('pass', icon='pierce', cav=1.5), 'Крюк алебарды': A('hit', 'blow', 1, 'trap', cav=1.8, unhorse=1), 'Рубящий замах': A('hit', 'blow', 1, 'club', behind=.7),
  'Командир': A('pass', icon='crown', aura=dict(r=2, out=.1, ini=1)), 'Упор пики': A('pass', icon='pierce', brace=.6), 'Стена пик': A('pass', icon='pierce', brace=.7, zone=2),
@@ -30,14 +32,16 @@ O = {
  'Псалом': A('pass', icon='heart', aura=dict(r=2, mag=.1, regen=.05)), 'Хорал': A('pass', icon='heart', aura=dict(r=3, mag=.15, regen=.08)),
  # Пастух
  'Приручение': A('act', 'gaze', 3, 'paw', tame=['small', .5], pets=['volk']), 'Свора': A('act', 'gaze', 3, 'paw', tame=['small', .5], herd=.1, pets=['volk', 'kaban']), 'Вожак стаи': A('act', 'gaze', 3, 'paw', tame=['small', .5], herd=.2, pets=['materyy_volk', 'materyy_volk']), 'Дрессировка': A('act', 'gaze', 3, 'paw', tame=['big', .4], pets=['medved']), 'Повелитель чудовищ': A('act', 'gaze', 3, 'paw', tame=['monster', .3], pets=['molodoy_drakon']),
- 'Стрельба на скаку': A('pass', icon='wind', skirm=1), 'Налёт': A('pass', icon='wind', skirm=1), 'Аркан': A('act', 'gaze', 2, 'mark', pull=1, x=.6, strike=1), 'Длинный аркан': A('act', 'gaze', 3, 'mark', pull=1, x=.8, strike=1), 'Враг на верёвке': A('act', 'gaze', 3, 'mark', pull=1, x=.7, strike=1, more=1, tow=1, cd=1),
- 'Разгон': A('pass', icon='wind', charge=[.08, .4]), 'Удар с разгона': A('hit', 'blow', 1, 'horns', ram=3), 'Топот': A('act', 'shot', 4, 'quake', x=.7, strike=1, line=9, trample=1, cd=1),
+ 'Стрельба на скаку': A('pass', icon='wind', skirm=1), 'Налёт': A('pass', icon='wind', skirm=1), 'Аркан': A('act', 'gaze', 2, 'mark', pull=1, x=1, strike=1), 'Длинный аркан': A('act', 'gaze', 3, 'mark', pull=1, x=1.1, strike=1), 'Враг на верёвке': A('act', 'gaze', 3, 'mark', pull=1, x=1, strike=1, more=1, tow=1, cd=1),
+ 'Разгон': A('pass', icon='wind', charge=[.08, .4]), 'Удар с разгона': A('hit', 'blow', 1, 'horns', ram=3), 'Топот': A('act', 'shot', 4, 'quake', x=.9, strike=1, line=9, trample=1, cd=1),
  'Навесной бросок': A('hit', 'shot', 4, 'stone', pierce=.3), 'Тяжёлый камень': A('hit', 'shot', 4, 'knock', x=1.1, shove=1, stun=[.2, .2]), 'Валун': A('hit', 'shot', 4, 'rolling', x=1.4, shove=2, breach=1),
- 'Град камней': A('act', 'shot', 4, 'rocks', x=.5, area=1, cd=1), 'Каменный ливень': A('act', 'shot', 5, 'rockfall', x=.5, area=2, cd=1, st=[S('slow', 1, move=-1)]), 'Рикошет': A('hit', 'shot', 5, 'stone', rico=[.6]), 'Двойной рикошет': A('hit', 'shot', 5, 'stone', rico=[.7, .5], stun=[.15, .15]),
- 'Огненный горшок': A('act', 'shot', 4, 'fire', x=.6, area=1, burn=2, cd=1, st=[S('fire', 2, burn=1)]), 'Бумеранг': A('hit', 'shot', 3, 'wind', loop=.6, catch=.2), 'Крюк': A('hit', 'shot', 4, 'trap', hook=1), 'Крюк с рывком': A('act', 'shot', 4, 'trap', x=1, strike=1, hook=1, pull=1, cd=1),
- 'Сорвать щит': A('act', 'shot', 4, 'shield', x=.8, strike=1, strip=2, cd=1), 'Вихрь': A('act', 'around', 2, 'tornado', x=.6, strike=1), 'Вихрь лезвий': A('act', 'around', 2, 'tornado', x=1.0, strike=1, push=1, cd=1), 'Огненная кромка': A('act', 'around', 2, 'firering', x=.6, strike=1, st=[S('fire', 2, burn=1)]),
- 'Ястреб': A('act', 'shot', 4, 'wing', x=.5, area=1, push=1, cd=1), 'Стая ястребов': A('act', 'shot', 4, 'wing', x=.5, area=2, push=1, cd=1, st=[S('down', 1, blind=.2)]), 'Боевой бумеранг': A('act', 'shot', 6, 'pierce', x=1.4, strike=1, line=9, cd=1, st=[S('stun', 1, skip=.2)]),
+ 'Град камней': A('act', 'shot', 4, 'rocks', x=1, area=1, cd=1), 'Каменный ливень': A('act', 'shot', 5, 'rockfall', x=.8, area=2, cd=1, st=[S('slow', 1, move=-1)]), 'Рикошет': A('hit', 'shot', 5, 'stone', rico=[.6]), 'Двойной рикошет': A('hit', 'shot', 5, 'stone', rico=[.7, .5], stun=[.15, .15]),
+ 'Огненный горшок': A('act', 'shot', 4, 'fire', x=.8, area=1, burn=2, cd=1, st=[S('fire', 2, burn=1)]), 'Бумеранг': A('hit', 'shot', 3, 'wind', loop=.6, catch=.2), 'Крюк': A('hit', 'shot', 4, 'trap', hook=1), 'Крюк с рывком': A('act', 'shot', 4, 'trap', x=1, strike=1, hook=1, pull=1, cd=1),
+ 'Сорвать щит': A('act', 'shot', 4, 'shield', x=1.1, strike=1, strip=2, cd=1), 'Вихрь': A('act', 'around', 2, 'tornado', x=.8, strike=1), 'Вихрь лезвий': A('act', 'around', 2, 'tornado', x=1.1, strike=1, push=1, cd=1), 'Огненная кромка': A('act', 'around', 2, 'firering', x=.8, strike=1, st=[S('fire', 2, burn=1)]),
+ 'Ястреб': A('act', 'shot', 4, 'wing', x=.8, area=1, push=1, cd=1), 'Стая ястребов': A('act', 'shot', 4, 'wing', x=.8, area=2, push=1, cd=1, st=[S('down', 1, blind=.2)]), 'Боевой бумеранг': A('act', 'shot', 6, 'pierce', x=1.4, strike=1, line=9, cd=1, st=[S('stun', 1, skip=.2)]),
 }
+# Что боец умеет с предметами поля. Потомкам не достаётся и в generator/units_v7.py не записано
+EXTRA = {'kr_krestyanin': [dict(name='Сеном в глаза', src='kr_krestyanin', status='new', text='Стоя у стога сена, подцепляет охапку вилами и кидает во врага: дальность 3, 50% урона, 1 ход враг на 25% чаще промахивается. Одного стога хватает на 3 броска.')]}
 # Вторая способность того же бойца на страницах 8–18: у его id уже занята строка в RULES и skills.S, поэтому берётся по имени (export.py, app.py). Своей картинки у неё нет: летит обычный снаряд бойца
 X = {
  'Ледяная стрела': A('hit', 'shot', 3, 'frost', st=[S('frost', 1, move=-1)]),

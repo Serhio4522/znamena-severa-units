@@ -1,9 +1,9 @@
 {
  "id": "hero_skelet_oskolki",
- "name": "Буря осколков",
+ "name": "Вестник гибели",
  "tier": 4,
  "skill": "",
- "look": "Кости не держатся на нём, а кружат вокруг. Одно движение, и они летят во все стороны.",
+ "look": "Железная корона поверх пустого капюшона. Птицы замолкают раньше, чем слышен стук копыт.",
  "parent": null,
  "frame": 160,
  "anchor": [
@@ -14,6 +14,7 @@
  "skill_kind": "cast",
  "far": [],
  "scale": 1,
+ "bulk": 1,
  "roll": false,
  "lob": false,
  "anims": {
@@ -47,7 +48,7 @@
    "fps": 12,
    "loop": false,
    "hit": 4,
-   "step": 14
+   "step": 7
   },
   "attack_down": {
    "row": 4,
@@ -55,7 +56,7 @@
    "fps": 12,
    "loop": false,
    "hit": 4,
-   "step": 7
+   "step": 26
   },
   "skill": {
    "row": 5,
@@ -81,7 +82,7 @@
    "fps": 12,
    "loop": false,
    "hit": 4,
-   "step": 8
+   "step": 7
   },
   "attack_downl": {
    "row": 9,
@@ -89,7 +90,7 @@
    "fps": 12,
    "loop": false,
    "hit": 4,
-   "step": 16
+   "step": 26
   },
   "turn": {
    "row": 10,
@@ -113,16 +114,23 @@
    "hit": 4,
    "step": 7
   },
-  "crit_up": {
+  "rush": {
    "row": 13,
    "frames": 9,
    "fps": 12,
    "loop": false,
+   "hit": 3
+  },
+  "crit_up": {
+   "row": 14,
+   "frames": 9,
+   "fps": 12,
+   "loop": false,
    "hit": 4,
-   "step": 24
+   "step": 7
   },
   "crit_down": {
-   "row": 14,
+   "row": 15,
    "frames": 9,
    "fps": 12,
    "loop": false,
@@ -133,7 +141,7 @@
  "arrow": {},
  "second": {},
  "box64": [
-  44,
-  37
+  43,
+  30
  ]
 }

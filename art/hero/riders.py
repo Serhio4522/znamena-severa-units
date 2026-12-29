@@ -1,29 +1,28 @@
-"""Рыцари на конях: боевой конь под попоной и в налобнике, удар копьём с галопа, конь бьёт копытами. Ноги коня и дыбы — из folk/crits_pa.py"""
+"""Рыцари на конях: боевой конь под попоной и в налобнике, удар копьём с галопа, конь бьёт копытами."""
 from gearkit import *
-import math, rig
-import crits_pa as pa
+import math, rig, horse
 from crits_pa import ride, calm, mix, done
 from arms import lunge
 
 
-def warhorse(coat, mane, cloth, trim='gold', plate='steel', plume=None, sign=None, spike=False):
-    """coat, mane — масть; cloth — попона с каймой trim; plate — налобник и нагрудник; plume — перо; sign — цвет узора на попоне; spike — рог на налобнике"""
-    def draw(a, p, u):
-        pa.horse(a, p, coat, mane, cloth); S = getattr(p, 'steed', None) or {}; y = 40 + (S.get('bob', 0) if S else p.bob) * .4; s = p.sway; low = S.get('legs') in ('out', 'tuck', 'kick', 'rear')
-        h = 9 if low else 13.4; edge = [(7.6, h - 5), (12, h - 1), (18, h - 3.4), (24, h), (30, h - 3), (36, h), (42, h - 3), (47.6, h - .6), (51, h - 6)]
-        pts = [v for x, z in edge for v in (x - s * .5, y + z)]
-        a.S(cloth, 8, y - 4, 13, y - 8.6, 28, y - 7, 45, y - 9, 50, y - 4, *[v for x, z in reversed(edge) for v in (x - s * .5, y + z)], vol=3); a.l(trim, 3, 2, *[c for i in range(0, len(pts), 2) for c in (pts[i], pts[i + 1] - 1.4)]); a.l(trim, 1, 1, *[c for i in range(0, len(pts), 2) for c in (pts[i], pts[i + 1] - .2)])
-        if sign:
-            for x in (14, 44): a.P(sign, x, y - 4.6, x + 3, y - .4, x, y + 3.8, x - 3, y - .4, vol=0, ink=False, lift=1)
-        a.S(cloth, 42, y - 5, 45, y - 16, 51.6, y - 22, 57, y - 14, 53.6, y - 4, 52, y + 5, 46, y + 5, vol=3); a.l(trim, 3, 1.8, 57, y - 14, 53.8, y - 4, 52, y + 4.4); a.S(mane, 42, y - 6, 45, y - 19, 53, y - 25, 50, y - 17, 46, y - 6, vol=2)
-        a.S(plate, 53.6, y - 22, 58.4, y - 23, 63, y - 17.4, 66.6, y - 13, 64, y - 11.6, 59.4, y - 14, 54.6, y - 17.4, vol=2); a.l('white', 4, 1.1, 56.4, y - 21, 62, y - 15.8); a.E(K, 58.2, y - 16.6, 1.7, 1.5, vol=0, ink=False); a.l(trim, 3, 1.3, 54, y - 18.4, 59, y - 14.6, 64.4, y - 12)
-        a.P(coat, 53, y - 21, 53.4, y - 28, 57.4, y - 22, vol=1)
-        if spike: a.P(trim, 58, y - 21.4, 66, y - 31, 61.4, y - 18.6, vol=1); a.l('white', 4, 1, 60, y - 22, 64.6, y - 29)
-        if plume: a.S(plume, 55, y - 23, 52, y - 31 - s * .4, 44 - s, y - 35, 40 - s, y - 31, 46, y - 29, 50, y - 23, vol=3); a.gem(trim, 55, y - 23, 1.8)
-        a.S(plate, 49, y - 5, 54.6, y - 7, 54, y + 3, 50, y + 7, 46.6, y + 3, vol=2); a.gem(trim, 51, y - .6, 1.6)
-    def f(a, p, u):
-        with a.at(29, 60, 0, 1.2), a.at(-27, -60): draw(a, p, u)
-    return f
+RISE = 10
+
+
+def level(a, p, u):
+    """древко в покое стоит прямо, в таранном ударе лежит вровень с землёй, высокий замах не выходит за кадр"""
+    if p.pose in ('idle', 'walk', 'turn'): p.wa = u.wa - .8 * p.lean - p.tilt
+    elif p.pose in ('attack', 'skill'):
+        if p.th == 96 and 60 < p.wa < 100 and not p.tilt and p.smear: p.wa = p.th = 90 - .8 * p.lean
+        with a.at(30 + p.dx * .4, 47 + p.bob - u.long, p.lean * .8, u.rs, u.rs), a.at(-30, -47):
+            tx, ty = d(p.wa); x, y = p.hand; tip = a.tr(x + tx * (u.wlen + 4), y + ty * (u.wlen + 4))[1]
+            if tip < 4: p.hand = (x, y + (4 - tip) / max(.45, a.mat[3]))
+
+
+def warhorse(coat, mane, cloth, trim='gold', plate='steel', plume=None, sign=None, spike=False, dead=False, **k):
+    """боевой конь: попона, налобник, нагрудник. Сам конь в ../horse.py"""
+    go = horse.steed(coat, mane, cloth, trim, plate, True, plume=plume, sign=sign, spike=spike, dead=dead, **k)
+    def draw(a, p, u): level(a, p, u); go(a, p, u)
+    return draw
 
 
 RUN = {1: 'tuck', 2: 'tuck', 3: 'out', 4: 'out', 5: 'out', 6: 'tuck'}
@@ -33,15 +32,16 @@ def joust(u, way):
     for i, k in enumerate(ks):
         if i in RUN: k['steed'] = dict(legs=RUN[i])
         if 2 < i < 6: k['hand'] = (k['hand'][0] - 11 * fx, k['hand'][1]); k['dy'] -= 4 if i == 3 else 1
+        if way == 'side' and 1 <= i <= 5: k['wa'] = 90 - k['lean'] * .8
         k['dx'] *= .9
     return ks
 
 
 CALM = dict(steed={}, away=False, mouth=0)
-def hoof(u):
-    """второй удар: конь встаёт на дыбы и бьёт передними копытами"""
-    up = dict(hand=(44, 33), wa=24, off=(12, 42)); R = lambda T, g, dx, **k: ride(u, T, **{**up, **dict(dx=dx, lean=-4, steed=dict(legs=g))}, **k)
-    ks = [R(8, 'rear', -2), R(20, 'rear', -5), R(29, 'rear', -7, mouth=1), R(24, 'kick', 2, mouth=1), R(13, 'kick', 14, mouth=1, quiet=1), R(7, 'kick', 14), calm(u, R(4, 'out', 8), .5), ride(u)]
+def stab(u):
+    """второй удар: копьё над плечом, укол сверху вниз"""
+    c = dict(mouth=1); ks = [ride(u, hand=(20, 34), wa=40, lean=-2, dx=-2), ride(u, hand=(17, 24), wa=84, lean=-6, dx=-6, bob=1, away=True), ride(u, hand=(15, 23), wa=90, lean=-9, dx=-8, bob=1, away=True, **c), ride(u, hand=(30, 24), wa=100, lean=4, dx=2, dy=-2, smear='line', **c, steed=dict(legs='tuck')),
+                             ride(u, hand=(52, 33), wa=106, lean=13, dx=9, smear='line', **c, steed=dict(legs='out')), ride(u, hand=(50, 34), wa=106, lean=12, dx=8, **c), calm(u, ride(u, hand=(34, 34), wa=60, lean=4, dx=3), .4), ride(u)]
     return done(u, ks, 4)
 def _run(u, ks, h): return done(u, ks, h)
 def gallop(u):
@@ -57,7 +57,17 @@ def pierce(u):
     ks = [ride(u, hand=(46, 40), wa=40, lean=3, dx=-5, bob=2, steed=dict(legs='tuck')), ride(u, hand=(38, 42), wa=70, lean=9, dx=-13, **c, steed=dict(legs='tuck')), ride(u, hand=(36, 43), wa=74, lean=14, dx=-15, **c, steed=dict(legs='tuck')),
           ride(u, hand=(37, 43), wa=72, lean=20, dx=-9, dy=-6, **c, smear='line', steed=dict(legs='out')), ride(u, hand=(41, 42), wa=70, lean=23, dx=7, dy=-1, **c, smear='line', steed=dict(legs='out')), ride(u, hand=(42, 42), wa=70, lean=23, dx=10, **c, steed=dict(legs='tuck')),
           ride(u, hand=(42, 42), wa=72, lean=18, dx=11, dy=-4, **c, steed=dict(legs='out')), ride(u, hand=(45, 41), wa=50, lean=8, dx=5, steed=dict(legs='tuck')), ride(u)]
+    for i, k in enumerate(ks[3:7]):
+        k['steed'] = dict(stride=i)
+        k['wa'] = 90 - k['lean'] * .8
     return _run(u, ks, 4)
+def rush(u):
+    """сквозь строй: 0–2 конь осаживает и встаёт на дыбы, 3–6 галоп по кругу, пока бежит, 7–8 тормозит всеми четырьмя. Едет по полю игра, здесь он скачет на месте"""
+    c = dict(off=(13, 46), mouth=1, bob=3, hand=(41, 42))
+    ks = [ride(u, hand=(46, 40), wa=30, lean=-2, dx=-3, bob=2, steed=dict(legs='tuck')), ride(u, 14, hand=(46, 36), wa=26, lean=-4, dx=-6, steed=dict(legs='rear')), ride(u, 22, hand=(44, 36), wa=40, lean=-4, dx=-8, mouth=1, steed=dict(legs='rear'))]
+    ks += [ride(u, **c, wa=90 - q * .8, lean=q, dy=y, smear='line' if i == 1 else None, steed=dict(stride=i)) for i, (q, y) in enumerate(((14, -1), (18, -5), (16, -6), (13, -2)))]
+    ks += [ride(u, 11, hand=(46, 40), wa=48, lean=-8, dx=-2, bob=3, steed=dict(legs='out')), ride(u, 4, hand=(48, 41), wa=22, lean=-3, bob=1)]
+    return ks
 def bound(u):
     """конь взвивается над врагом, копьё бьёт сверху вниз вместе с метелью"""
     ks = [ride(u, hand=(46, 40), wa=30, lean=4, dx=-4, bob=3, steed=dict(legs='tuck')), ride(u, 18, hand=(47, 28), wa=30, lean=-4, dx=-8, away=True, steed=dict(legs='rear')), ride(u, 27, hand=(46, 20), wa=44, off=(9, 36), lean=-7, dx=-10, away=True, mouth=1, steed=dict(legs='rear')),
@@ -76,5 +86,6 @@ def salute(u):
           ride(u, 18, hand=(44, 22), wa=52, lean=3, dx=-3, dy=-6, away=True, mouth=1, steed=dict(legs='kick')), ride(u, hand=(42, 39), wa=84, lean=16, dx=8, mouth=1, smear='line', steed=dict(legs='kick')), ride(u, hand=(42, 40), wa=84, lean=17, dx=9, mouth=1, steed=dict(legs='out')),
           ride(u, hand=(43, 40), wa=80, lean=12, dx=7, steed=dict(legs='tuck')), ride(u, hand=(46, 40), wa=46, lean=5, dx=3), ride(u)]
     return _run(u, ks, 4)
-CAV = {'hero_paladin_' + i for i in 'natisk stroy burya poedinshchik nepobezhdyonny'.split()}      # конница по правилам: проходит мимо врагов, но боится пик
-def mounted(steed): return dict(steed_=staticmethod(steed), own=staticmethod(joust), long=21, size=.8, fat=12, cav=True)
+CAV = {'hero_paladin_' + i for i in 'natisk stroy burya poedinshchik nepobezhdyonny'.split()} | {'hero_skelet_' + i for i in 'nosyashchiy kurgan krepost yozh oskolki'.split()}      # конница по правилам: проходит мимо врагов, но боится пик
+SEAT = dict(own=staticmethod(joust), long=21 + RISE, size=.9, rs=.9, fat=12, cav=True, sh=(20, 37), so=(41, 37), hand=(10, 43), off=horse.REIN, off_=None)
+def mounted(steed): return dict(SEAT, steed_=staticmethod(steed), rush=rush, wa=0)

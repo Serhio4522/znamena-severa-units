@@ -3,7 +3,7 @@
  "name": "Непобеждённый",
  "tier": 4,
  "skill": "",
- "look": "Львиная грива на шлеме и лавровый венок. На попоне гербы всех, кто вызвал его первым.",
+ "look": "Золотой шлем и лавровый венок. На попоне гербы всех, кто вызвал его первым.",
  "parent": null,
  "frame": 160,
  "anchor": [
@@ -14,6 +14,7 @@
  "skill_kind": "cast",
  "far": [],
  "scale": 1,
+ "bulk": 1,
  "roll": false,
  "lob": false,
  "anims": {
@@ -55,7 +56,7 @@
    "fps": 12,
    "loop": false,
    "hit": 4,
-   "step": 7
+   "step": 17
   },
   "skill": {
    "row": 5,
@@ -89,7 +90,7 @@
    "fps": 12,
    "loop": false,
    "hit": 4,
-   "step": 9
+   "step": 19
   },
   "turn": {
    "row": 10,
@@ -113,8 +114,15 @@
    "hit": 4,
    "step": 7
   },
-  "crit_up": {
+  "rush": {
    "row": 13,
+   "frames": 9,
+   "fps": 12,
+   "loop": false,
+   "hit": 3
+  },
+  "crit_up": {
+   "row": 14,
    "frames": 9,
    "fps": 12,
    "loop": false,
@@ -122,18 +130,18 @@
    "step": 7
   },
   "crit_down": {
-   "row": 14,
+   "row": 15,
    "frames": 9,
    "fps": 12,
    "loop": false,
    "hit": 4,
-   "step": 7
+   "step": 18
   }
  },
  "arrow": {},
  "second": {},
  "box64": [
-  48,
-  32
+  43,
+  18
  ]
 }

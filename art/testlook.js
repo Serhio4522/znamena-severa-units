@@ -1,6 +1,7 @@
 // Помощник проверки (testlook.py). Время идёт только по команде, поэтому картинки повторяемы.
 // look.row(id,{crit:1|hit:1|skill:N, foe:[x,y], mate:[x,y], turn:1}) — строка; клетки: [2,0] сосед справа, [1,-1] справа вверх, [4,0] через одну.
 // await look.sheet([строки], [мс от попадания], 'имя', {w,h,zoom}) — раскадровка в out/имя.png. await look.sweep('hero_mag_') — прогон всех способностей и критов ветки: ошибки, зависания.
+sound=false;try{ac&&ac.suspend();AudioContext.prototype.resume=()=>Promise.resolve();AudioBufferSourceNode.prototype.start=()=>{}}catch(e){}      // проверки всегда без звука
 window.requestAnimationFrame = () => 0;
 window.look = (() => {
  let T0 = performance.now(); const st = cv.style; st.cssText = 'position:fixed;left:0;top:0;width:1000px;height:760px;z-index:9';

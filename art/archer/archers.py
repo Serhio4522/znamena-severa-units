@@ -973,7 +973,7 @@ def trap(a, x, y, s=1, shut=0, mat='steel'):
 
 
 class Eger(Archer):
-    id, name, tier, skill = 'eger', 'Егерь', 3, 'Чутьё егеря'
+    id, name, tier, skill = 'eger', 'Егерь', 3, 'Чутьё егеря'; pet = 'owl'
     size = .98; sleeve = 'olive'; cuff = 'dfur'; glove = 'leath'; aw = 8; smear = 'aqua'; fl = 'white'; fl2 = 'leath'; ahead = 'lime'; hand = (54, 36); wa = 86; sk = 'cast'; far = ()
     cast = dict(hand=(53, 32), wa=84, lean=-1, bob=-1, off=(9, 24))
     look = 'Старый лесной смотритель: войлочная шляпа с пером, потёртая куртка, волчий воротник. Рог, моток верёвки, снятые капканы на поясе и белая сова на плече.'
@@ -1002,7 +1002,8 @@ class Eger(Archer):
         a.S('olive', 19, 16, 20, 7, 27, 3, 31, 5, 36, 3.4, 41, 8, 42, 15, 30, 13.6, vol=3); a.l('olive', 1, 1.4, 29, 5, 31, 9)      # мятая тулья
         a.P('leath', 18.6, 11.6, 30, 9.6, 42, 11.4, 42.4, 15, 30, 13.6, 18, 16, vol=1); a.P('white', 35, 9, 38, 9.4, 36, 15, vol=0)      # ремешок с клыком
         a.S('olive', 10, 21, 17, 14, 30, 13.6, 44, 13, 51, 17.6, 44, 20, 31, 18, 17, 22.4, vol=2)
-        feather(a, 23, 11, 34, 'dfur', .6, p.sway); owl(a, 10, 22 + p.sway * .5, .95, p, 'white', 'aqua')
+        feather(a, 23, 11, 34, 'dfur', .6, p.sway)
+        if self.pet and not getattr(p, 'nopet', 0): owl(a, 10, 22 + p.sway * .5, .95, p, 'white', 'aqua')
 
     def weapon(self, a, p):
         bow(a, p, 23, 8, 'leath', 4.2, 4, 'dfur', 'fur')

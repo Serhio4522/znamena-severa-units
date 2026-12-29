@@ -99,22 +99,15 @@
    "loop": false,
    "hit": 4
   },
-  "kick": {
-   "row": 12,
-   "frames": 8,
-   "fps": 12,
-   "loop": false,
-   "hit": 4
-  },
   "crit_up": {
-   "row": 13,
+   "row": 12,
    "frames": 9,
    "fps": 12,
    "loop": false,
    "hit": 4
   },
   "crit_down": {
-   "row": 14,
+   "row": 13,
    "frames": 9,
    "fps": 12,
    "loop": false,
@@ -128,7 +121,7 @@
    "angle": 90,
    "start": [
     61,
-    -31
+    -32
    ]
   },
   "up": {
@@ -155,7 +148,7 @@
    "angle": -30,
    "start": [
     -20,
-    -81
+    -79
    ]
   },
   "downl": {
@@ -169,16 +162,8 @@
   }
  },
  "second": {},
- "crit0": [
-  24,
-  -51
- ],
- "kick0": [
-  60,
-  -40
- ],
  "box64": [
   46,
-  50
+  51
  ]
 }

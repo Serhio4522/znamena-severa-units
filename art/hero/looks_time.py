@@ -2,8 +2,8 @@
 import math
 from kit import d, ramp, M, INK
 from heroes import *
-from heroes import Mag, K
-M.update(sand=ramp('5a3a34', '9a6a4a', 'd8ac74', 'f4d8a4', 'fffae0'), copper=ramp('3a1a28', '74382e', 'b8653e', 'e89a62', 'ffd6a4'), chrono=ramp('0d2036', '16405c', '247488', '56b4b4', 'b4f0e0'), plum=ramp('1e1030', '3c1c50', '66306e', '985090', 'd890bc'))
+from heroes import Mag, K, tash
+M.update(sand=ramp('5a3a34', '9a6a4a', 'd8ac74', 'f4d8a4', 'fffae0'), copper=ramp('3a1a28', '74382e', 'b8653e', 'e89a62', 'ffd6a4'), chrono=ramp('0a1a22', '12363e', '1f585c', '3f8680', '9cd0c0'), plum=ramp('180c22', '2e1638', '4c2450', '74406c', 'b07898'))
 
 # ================================================================== Маг: время
 def dial(a, x, y, r, rim='copper', face_='linen', h=0, m=0, hands=K, ink=True, n=12):
@@ -67,12 +67,12 @@ def motes(a, p, mat='sand', n=8, r=25, y=34, back=1, high=26):
 
 class Chrono(Mag):
     """общий для ветки времени: зелёно-синяя мантия, медные механизмы, песочные часы на посохе"""
-    robe_, trim, lap, hair, sleeve, cuff, smear = 'chrono', 'copper', 'navy', 'white', 'chrono', 'copper', 'aqua'; cape_ = 'navy'; q = .5; up = False; beard_ = 2; wlen = 31; turn = 1      # turn: куда бегут стрелки в миг чар, 0 — стоят
-    def back(self, a, p): cape(a, p, self.cape_, 20, 59, trim=self.trim)
+    robe_, trim, lap, hair, sleeve, cuff, smear = 'chrono', 'copper', 'black', 'grey', 'chrono', 'copper', 'aqua'; cape_ = 'black'; q = .5; up = False; beard_ = 2; wlen = 31; turn = 1      # turn: куда бегут стрелки в миг чар, 0 — стоят
+    def back(self, a, p): tatter(a, p, self.cape_, 18, 59, trim=self.trim, n=6)
     def body(self, a, p):
-        s = p.sway; robe(a, p, self.robe_, 11.6, 15, 60, self.trim, 32, 4); a.P(self.lap, 26.6, 34, 35.4, 34, 37 + s, 57, 25 + s, 57, vol=2); a.l(self.trim, 3, 1.2, 26.6, 35, 25.2 + s, 56); a.l(self.trim, 3, 1.2, 35.4, 35, 36.8 + s, 56)
+        s = p.sway; robe(a, p, self.robe_, 10.6, 13.6, 60, self.trim, 32, 4, False); a.P(self.lap, 26.6, 34, 35.4, 34, 37 + s, 57, 25 + s, 57, vol=2); a.l(self.trim, 3, 1.2, 26.6, 35, 25.2 + s, 56); a.l(self.trim, 3, 1.2, 35.4, 35, 36.8 + s, 56)
         for i in range(3): a.l(self.trim, 3, 1, 29.6, 52 + i * 2.2, 32.6, 52 + i * 2.2)
-        belt(a, 47, 11.6, 'leath', self.trim); chain(a, 34, 48, 41, 51, self.trim); dial(a, 41.4, 53, 3.6, self.trim, 'linen', 40, 150, n=4); self.neck(a, p)
+        belt(a, 47, 10.6, 'leath', self.trim); self.neck(a, p)
     def neck(self, a, p): a.S(self.trim, 17, 36, 22, 31.6, 31, 34.4, 40, 31.6, 45, 36, 38, 38.4, 31, 40.4, 24, 38.4, vol=2)
     def whiskers(self, a, p):
         s, h = p.sway, self.hair
@@ -80,18 +80,18 @@ class Chrono(Mag):
             a.S(h, 21, 27, 25, 30, 31, 28.6, 37, 30, 42.4, 26.6, 43, 34, 39 + s, 42, 32 + s * 1.4, 48, 26 + s, 43, 21, 35, vol=4)
             for x in (27, 31, 35.4): a.l(h, 1, 1.1, x, 34, x + s * .8, 41)
         elif self.beard_ == 1: a.S(h, 21, 27, 25, 30, 31, 28.6, 37, 30, 42.4, 26.6, 42, 33, 37, 38, 31.6, 39, 26, 37.6, 22, 33, vol=3)
-        if self.beard_: a.S(h, 23.6, 29.4, 31, 27, 39.6, 29.2, 36, 32, 31, 30.4, 26.6, 32.2, vol=1)
+        if self.beard_: tash(a, h)
     def mane(self, a, p): a.S(self.hair, 17.6, 33, 18, 17, 42, 17, 44.6, 33, 40, 36, 22, 36, vol=2)
     def head(self, a, p): self.mane(a, p); face(a, p, 'skin', self.hair); self.whiskers(a, p); self.hat(a, p)
     def hat(self, a, p):
-        s = p.sway; witchhat(a, self.robe_, self.trim, 23, (13 + s, 5), 20, 15); dial(a, 31.4, 7.6, 7, self.trim, 'linen', -50, 40)
+        s = p.sway; witchhat(a, self.robe_, self.trim, 21, (14 + s, 9), 20, 15)
     def offhand(self, a, p):
         chain(a, 0, 1, 0, 8, self.trim); self.palm(a); dial(a, 0 + p.sway, 11, 5.6, self.trim, 'linen', 120, -20 + p.sway * 40, n=4)
     def weapon(self, a, p):
         rod(a, 23, 18, 'wood', 3.6, (-12, 6), self.trim); a.S(self.trim, -3, -20, 3, -20, 5.4, -25, -5.4, -25, vol=1); hourglass(a, 0, -34, .98, self.q + .12 * p.sway, 0, self.trim, up=self.up)
     def aura(self, a, p):
         z = getattr(p, 'dial', 0)
-        if z and self.id not in ('hero_mag_chasy', 'hero_mag_minuvshee'): bigclock(a, 31, 13, 27 * z, self.id[9:], getattr(p, 'hh', 0), getattr(p, 'mm', 0))      # эти двое носят часы за спиной всегда
+        if z: bigclock(a, 31, 13, 27 * z, self.id[9:], getattr(p, 'hh', 0), getattr(p, 'mm', 0))
     def fx(self, a, p):
         if 3 <= p.f <= 8:
             x, y = p.hand
@@ -101,79 +101,69 @@ class Chrono(Mag):
 
 class Vremya(Chrono):
     id, name, tier = 'hero_mag_vremya', 'Повелитель времени', 2
-    look = 'Шляпа с циферблатом, мантия цвета морской волны, на поясе карманные часы. В навершии посоха пересыпается песок.'
+    look = 'Мятая шляпа и мантия цвета старой меди, в кулаке часы на цепочке. В навершии посоха пересыпается песок.'
 
 
 class Mgnoveniya(Chrono):
     id, name, tier = 'hero_mag_mgnoveniya', 'Дарящий мгновения', 3
-    robe_, lap, sleeve, cape_, trim, cuff, hair = 'white', 'chrono', 'white', 'chrono', 'gold', 'gold', 'white'; smear = 'sand'
-    look = 'Светлая мантия и капюшон с золотой каймой, за плечами крутятся шестерни. На ладони висят маленькие песочные часы: чужой лишний миг.'
-    def back(self, a, p):
-        cog(a, 10, 27, 8, 'gold', p.t * 45); cog(a, 52, 25, 6, 'copper', -p.t * 45 + 12); Chrono.back(self, a, p)
+    robe_, lap, sleeve, cape_, trim, cuff, hair = 'ash', 'chrono', 'ash', 'chrono', 'dgold', 'dgold', 'grey'; smear = 'sand'
+    look = 'Серая ряса, зелёный капюшон с потёртой каймой. На ладони висят маленькие песочные часы: чужой лишний миг.'
     def head(self, a, p):
         a.S('chrono', 13, 36, 12.6, 21, 17, 9, 27, 3, 38, 3.4, 47, 11, 50, 22, 49, 35, 42, 40, 21, 40, vol=4); a.S(K, 18, 31, 19, 18.6, 25, 12.4, 32, 11, 40, 13, 45, 20, 45, 31, 40, 36, 23, 36, vol=0, ink=False)
         with a.at(1, 1): face(a, p, 'skin', self.hair)
         with a.at(1, 1): self.whiskers(a, p)
-        a.L('gold', 2.6, 17.4, 31, 18.4, 18.4, 24.6, 12, 32, 10.4, 40.4, 12.6, 45.8, 20, 46, 30, vol=1); hourglass(a, 32, 7.6, .62, .5, 0, 'gold')
-    def offhand(self, a, p): self.palm(a); hourglass(a, 0, -13 - p.sway * 1.4, .86, .5 + .2 * p.sway, 8 * p.sway, 'gold'); a.star(8, -20 - p.sway, 'sand', 1); a.star(-8, -8 + p.sway, 'sand', 1)
+        a.L('dgold', 2.6, 17.4, 31, 18.4, 18.4, 24.6, 12, 32, 10.4, 40.4, 12.6, 45.8, 20, 46, 30, vol=1)
+    def offhand(self, a, p): self.palm(a); hourglass(a, 0, -13 - p.sway * 1.4, .86, .5 + .2 * p.sway, 8 * p.sway, 'dgold')
     def weapon(self, a, p):
-        rod(a, 24, 18, 'white', 3.6, (-14, -2, 7), 'gold'); ring(a, 0, -33, 9, 9, 'gold', 1, 4.4); ring(a, 0, -33, 9, 9, 'gold', 3, 2.2); hourglass(a, 0, -33, .66, .5, 0, 'gold')
+        rod(a, 24, 18, 'wood', 3.4, (-14, 7), 'dgold'); ring(a, 0, -31, 7.4, 7.4, 'dgold', 1, 4); ring(a, 0, -31, 7.4, 7.4, 'dgold', 3, 1.9); a.L('dgold', 2, -7, -31, 7, -31, vol=0); a.L('dgold', 2, 0, -38, 0, -24, vol=0)
 
 
 class Chasy(Chrono):
     id, name, tier = 'hero_mag_chasy', 'Остановивший часы', 4
-    robe_, lap, sleeve, cape_, trim, cuff, hair = 'navy', 'ice', 'navy', 'black', 'silver', 'silver', 'white'; turn = 0; smear = 'ice'; wlen = 34
-    look = 'За спиной огромные часы, и стрелки на них стоят. Корона из шестерни, иней на бороде. Посох — часовая стрелка, снятая с башни.'
-    def back(self, a, p):
-        dial(a, 31, 15, 29, 'silver', 'navy', getattr(p, 'hh', -52), getattr(p, 'mm', 24), 'ice'); Chrono.back(self, a, p)
-    def neck(self, a, p): furcollar(a, 'white', 14.6, 35, 4)
+    robe_, lap, sleeve, cape_, trim, cuff, hair = 'black', 'chrono', 'black', 'black', 'silver', 'silver', 'grey'; turn = 0; smear = 'ice'; wlen = 34
+    look = 'Железная корона из обломков часового колеса, иней на бороде. На цепочке висят часы, и стрелки на них стоят. Посох — часовая стрелка, снятая с башни.'
+    def neck(self, a, p): furcollar(a, 'grey', 14.6, 35, 4)
     def head(self, a, p):
-        Chrono.mane(self, a, p); face(a, p, 'skin', 'white', glow='ice'); self.whiskers(a, p)
-        a.S('white', 18.6, 20, 21, 13, 31, 10, 41, 13, 44, 20, 37, 17, 31, 18.6, 25, 17, vol=2)
+        Chrono.mane(self, a, p); face(a, p, 'skin', 'grey', glow='ice'); self.whiskers(a, p)
+        a.S('grey', 18.6, 20, 21, 13, 31, 10, 41, 13, 44, 20, 37, 17, 31, 18.6, 25, 17, vol=2)
         for i, h in ((-2, 5), (-1, 7), (0, 10), (1, 7), (2, 5)): x = 31.4 + i * 5.6; a.P('silver', x - 2.6, 10 + abs(i), x + i * .8, 8 - h * 1.1 + abs(i), x + 2.6, 10 + abs(i), vol=1)
         a.S('silver', 17.6, 15, 24, 11.4, 31, 10.4, 39, 11.4, 45, 15, 44.4, 10.4, 31, 6, 18.4, 10.4, vol=2); a.gem('ice', 31.4, 9, 2.8)
-    def offhand(self, a, p): self.palm(a); [a.P('ice', x, -7 - h, x + 2.4, -4 - h * .3, x, -1, x - 2.4, -4 - h * .3, vol=1) for x, h in ((-5, 3), (5, 4), (0, 8))]
+    def offhand(self, a, p): chain(a, 0, 1, 0, 8, 'silver'); self.palm(a); dial(a, 0, 12, 6, 'silver', 'linen', 0, 60, n=4)
     def weapon(self, a, p):
         a.L('silver', 3.4, 0, 17, 0, -26, vol=1); ring(a, 0, -20, 4.6, 4.6, 'silver', 1, 4); ring(a, 0, -20, 4.6, 4.6, 'silver', 3, 2); a.P('silver', 0, -45, 6, -32, 1.6, -33.4, 1.6, -26, -1.6, -26, -1.6, -33.4, -6, -32, vol=2); a.l('ice', 3, 1.6, 0, -40, 0, -30); a.gem('ice', 0, 17, 2)
     def aura(self, a, p):
-        for i in range(6): x, y = d(i * 60 + 20); a.star(31 + x * 29, 30 + y * 27, 'ice', 1)      # пылинки застыли в воздухе
         Chrono.aura(self, a, p)
 
 
 class Vspyat(Chrono):
     id, name, tier = 'hero_mag_vspyat', 'Идущий вспять', 3
     robe_, lap, sleeve, cape_, trim, cuff, hair = 'plum', 'copper', 'plum', 'chrono', 'copper', 'copper', 'hair'; beard_ = 1; turn = -1; up = True; q = .3
-    look = 'Идёт против времени и молодеет: борода снова тёмная. Дорожный плащ, часы без стрелок на груди, песок в посохе сыплется вверх, а следом тянется его вчерашняя тень.'
+    look = 'Идёт против времени и молодеет: борода снова тёмная. Дорожный плащ в дырах, песок в посохе сыплется вверх.'
     def ghost(self, a, p, k, w):
-        x = k - p.sway * 1.4; m = a.img[..., 3] > 0; a.S('aqua', 18 + x, 58, 17 + x, 38, 20 + x, 30, 13 + x, 18, 27 + x, 12, 33 + x, -4, 38 + x, 12, 49 + x, 19, 42 + x, 30, 46 + x, 40, 46 + x, 58, vol=0, ink=False, lift=w); a.img[(a.img[..., 3] > 0) & ~m, 3] = 120 if w else 70
+        x = k - p.sway * 1.4; m = a.img[..., 3] > 0; a.S('chrono', 18 + x, 58, 17 + x, 38, 20 + x, 30, 13 + x, 18, 27 + x, 12, 33 + x, -4, 38 + x, 12, 49 + x, 19, 42 + x, 30, 46 + x, 40, 46 + x, 58, vol=0, ink=False, lift=w); a.img[(a.img[..., 3] > 0) & ~m, 3] = 120 if w else 70
     def aura(self, a, p):
-        self.ghost(a, p, -7, 1); self.ghost(a, p, -13, 0); Chrono.aura(self, a, p)
-    def back(self, a, p): cape(a, p, self.cape_, 20, 59, trim='copper'); a.L('leath', 6, 12, 33, 20, 30, vol=2)
-    def neck(self, a, p): a.S('chrono', 16, 37, 21, 31, 31, 33.4, 41, 31, 46, 37, 39, 41, 31, 42.6, 23, 41, vol=3); dial(a, 31, 41.6, 4.6, 'copper', 'linen', 0, 0, 'linen', n=4)
+        Chrono.aura(self, a, p)
+    def back(self, a, p): tatter(a, p, self.cape_, 18, 59, trim='copper', n=6); a.L('leath', 6, 12, 33, 20, 30, vol=2)
+    def offhand(self, a, p): self.palm(a)
+    def neck(self, a, p): a.S('chrono', 16, 37, 21, 31, 31, 33.4, 41, 31, 46, 37, 39, 41, 31, 42.6, 23, 41, vol=3); None
     def hat(self, a, p):
         s = p.sway; a.S('plum', 20, 14, 22, 1, 28, -6, 24 - s, -13, 15 - s * 2, -14 + s, 20 - s, -8, 22, -2, 21, 6, vol=3); a.S('plum', 20.6, 14, 23, 1, 30, -5, 37, 1, 42, 14, vol=4)
-        a.S('plum', 11, 18, 20, 11.6, 31, 10.4, 42, 11.4, 53, 17, 44, 20.4, 31, 18.4, 19, 21, vol=3); a.S('copper', 20.6, 12.6, 31, 9.8, 42, 12, 41.4, 8, 31, 5.6, 21.4, 8.4, vol=1); cog(a, 38, 9.4, 4.4, 'copper', -s * 14)
+        a.S('plum', 11, 18, 20, 11.6, 31, 10.4, 42, 11.4, 53, 17, 44, 20.4, 31, 18.4, 19, 21, vol=3); a.S('copper', 20.6, 12.6, 31, 9.8, 42, 12, 41.4, 8, 31, 5.6, 21.4, 8.4, vol=1)
 
 
 class Minuvshee(Chrono):
     id, name, tier = 'hero_mag_minuvshee', 'Хозяин минувшего', 4
-    robe_, lap, sleeve, cape_, trim, cuff, hair = 'dusk', 'white', 'dusk', 'plum', 'gold', 'gold', 'white'; beard_ = 0; turn = -1; up = True; q = .2; smear = 'aqua'; wlen = 33
-    look = 'Отмотал собственные годы: лицо молодое, а волосы остались седыми. Вокруг плывёт кольцо часов, стрелки бегут назад. Большие песочные часы в посохе перевёрнуты, песок летит вверх.'
-    def back(self, a, p):
-        ring(a, 31, 19, 26, 26, 'gold', 1, 5); ring(a, 31, 19, 26, 26, 'gold', 3, 2.4)
-        for i in range(12): u, v = d(i * 30 - p.t * 30); a.L('gold', 2.4 if i % 3 else 4, 31 + u * 23, 19 + v * 23, 31 + u * 28, 19 + v * 28, vol=0)
-        for q, L in ((getattr(p, 'mm', -p.t * 360), 21), (getattr(p, 'hh', 40 - p.t * 30), 15)): u, v = d(q); a.L('aqua', 2.4, 31, 19, 31 + u * L * 1.1, 19 + v * L * 1.1, vol=0)
-        Chrono.back(self, a, p)
+    robe_, lap, sleeve, cape_, trim, cuff, hair = 'black', 'plum', 'black', 'plum', 'dgold', 'dgold', 'grey'; beard_ = 0; turn = -1; up = True; q = .2; smear = 'aqua'; wlen = 33
+    look = 'Отмотал собственные годы: лицо молодое, а волосы остались седыми. Большие песочные часы в посохе перевёрнуты, песок летит вверх, а в руке карманные часы, и стрелка бежит назад.'
     def neck(self, a, p):
-        a.S('gold', 15, 37, 14, 29, 20, 32, 31, 35, 42, 32, 48, 29, 47, 37, 39, 40, 31, 42, 23, 40, vol=2); a.gem('aqua', 31, 38, 2.8)
-    def mane(self, a, p): s = p.sway; a.S('white', 15 - s, 44, 16, 26, 17, 13, 24, 6, 33, 4.6, 42, 8, 46.6, 17, 46, 30, 48 - s, 43, 42 - s * .5, 40, 38, 36, 24, 36, 20 - s * .5, 42, vol=4)
+        a.S('dgold', 15, 37, 14, 29, 20, 32, 31, 35, 42, 32, 48, 29, 47, 37, 39, 40, 31, 42, 23, 40, vol=2); a.gem('aqua', 31, 38, 2.8)
+    def mane(self, a, p): s = p.sway; a.S('grey', 15 - s, 44, 16, 26, 17, 13, 24, 6, 33, 4.6, 42, 8, 46.6, 17, 46, 30, 48 - s, 43, 42 - s * .5, 40, 38, 36, 24, 36, 20 - s * .5, 42, vol=4)
     def head(self, a, p): self.mane(a, p); face(a, p, 'skin', 'dusk', glow='aqua'); self.hat(a, p)
     def hat(self, a, p):
-        a.S('white', 18, 23, 19, 12, 26, 6, 35, 5.4, 43, 10, 45, 21, 41, 16.6, 36, 14.6, 30, 19, 25, 16, vol=3); a.L('gold', 2.4, 17.6, 15.4, 24, 11.6, 31.6, 10.6, 39, 11.4, 45, 14.6, vol=1); hourglass(a, 31.6, 5, .6, .3, 0, 'gold', 'aqua')
-    def offhand(self, a, p): self.palm(a); dial(a, 0, -11 - p.sway, 8, 'gold', 'navy', 60 - p.sway * 30, -p.t * 360, 'aqua', n=4)
+        a.S('grey', 18, 23, 19, 12, 26, 6, 35, 5.4, 43, 10, 45, 21, 41, 16.6, 36, 14.6, 30, 19, 25, 16, vol=3); a.L('dgold', 2.4, 17.6, 15.4, 24, 11.6, 31.6, 10.6, 39, 11.4, 45, 14.6, vol=1); a.gem('aqua', 31.4, 9.8, 2.2)
+    def offhand(self, a, p): chain(a, 0, 1, 0, 7, 'dgold'); self.palm(a); dial(a, p.sway, 11, 6, 'dgold', 'linen', 60, -p.t * 360, n=4)
     def weapon(self, a, p):
-        rod(a, 22, 18, 'gold', 3.4, (-10, 4), 'dusk'); a.S('gold', -3, -19, 3, -19, 7, -24, -7, -24, vol=1); hourglass(a, 0, -35, 1.16, self.q, 0, 'gold', 'aqua', up=True); [a.star(k * 9, -38 - p.sway * k * 2, 'aqua', 1) for k in (-1, 1)]
-    def aura(self, a, p): motes(a, p, 'aqua', 9, 27, 32, -1, 44); Chrono.aura(self, a, p)
+        rod(a, 22, 18, 'dgold', 3.4, (-10, 4), 'dusk'); a.S('dgold', -3, -19, 3, -19, 7, -24, -7, -24, vol=1); hourglass(a, 0, -35, 1.04, self.q, 0, 'dgold', 'aqua', up=True)
 
 
 ALL = [Vremya, Mgnoveniya, Chasy, Vspyat, Minuvshee]

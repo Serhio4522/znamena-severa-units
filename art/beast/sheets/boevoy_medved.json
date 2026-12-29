@@ -15,7 +15,8 @@
  "far": [
   1
  ],
- "scale": 1.15,
+ "scale": 1,
+ "bulk": 1.04,
  "roll": false,
  "lob": false,
  "anims": {
@@ -41,7 +42,7 @@
    "fps": 12,
    "loop": false,
    "hit": 4,
-   "step": 9
+   "step": 16
   },
   "attack_up": {
    "row": 3,
@@ -49,7 +50,7 @@
    "fps": 12,
    "loop": false,
    "hit": 4,
-   "step": 18
+   "step": 26
   },
   "attack_down": {
    "row": 4,
@@ -83,7 +84,7 @@
    "fps": 12,
    "loop": false,
    "hit": 4,
-   "step": 11
+   "step": 15
   }
  },
  "arrow": {},
@@ -101,7 +102,7 @@
  "far_dummy": true,
  "second": {},
  "box64": [
-  44,
+  46,
   48
  ]
 }

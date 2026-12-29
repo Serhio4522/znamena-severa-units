@@ -249,7 +249,23 @@ def _(a, i, t): a.S('blood', 7, 0, 3, -4, -2, -3, -13 - i * 2, 0 + i - 1, -2, 3,
 def _(a, i, t):
     """столб зелёного огня, внутри собирается череп"""
     k = (.6, 1.1, 1.5, 1.6, 1.5, 1.1, .6)[i]; flames(a, 0, 4, 2.6 * k, 'emer', i * .19, 5); flames(a, 0, 5, 1.7 * k, 'soul', i * .23 + .3, 4)
+# ---- костяной дракон целиком: 60 кадров в том же порядке, что у каменного голема (props_mag.py): стоит 6, идёт 8, бьёт 8 вбок, вверх и вниз, дышит 10, ранен 4, гибнет 8
+def bonedrake():
+    import sys; sys.path.append(str(Path(__file__).resolve().parents[1] / 'beast')); import branch, beasts
+    class Drake(beasts.Dragon):
+        id, name, tier = 'sum_drakon', 'Костяной дракон', 4; size = 1.13; scale = 1; mat = 'bone'; dark = 'dbone'; mem = 'murk'; pale = 'dbone'; horn = 1.1; wingsz = 1; crest = 6; eyes = 'soul'; spike = 'bone'; lw = (7, 4.4); smear = 'soul'; sk = 'self'; skill = 'Дыхание'
+        def bare(self, a, p, x, y):
+            """шея из позвонков, грудь пустая: между рёбрами темно и тлеет зелёный огонь"""
+            a.S(K, 22, 41, 23, 32, 31, 28, 42, 31, 46, 39, 40, 48, 29, 49, vol=0); a.E('emer', 34, 40, 7, 5, vol=0, ink=False); a.E('soul', 34, 40 + p.sway * .5, 4, 3, vol=0, ink=False, lift=1); a.tone('white', 4, 34, 39)
+            for i in range(4): q = 25.4 + i * 5.6; a.L('bone', 2.4, 33 + (i - 1.5) * 2, 30, q - 1 + (i > 1) * 2, 37, q + (1.5 - i) * 1.6, 47, vol=1)
+            a.L('bone', 3, 26, 47.4, 33, 49, 41, 46.6, vol=1)
+            for i in range(5): t = i / 4; bx, by = 34 + (x - 34) * t, 33 + (y - 33) * t; a.P('bone', bx - 3, by, bx - 8.6, by - 5, bx - 1, by - 3.4, vol=1); a.E('bone', bx, by, 4.6 - t * .6, 3.8 - t * .4, vol=2)
+    u = Drake(); out = []
+    for w, n in (('idle', 6), ('walk', 8), ('attack_side', 8), ('attack_up', 8), ('attack_down', 8), ('attack_side', 10), ('hurt', 4), ('death', 8)):
+        ps = branch.poses('beast', u, w); ps = [q for q in ps if not q.get('blink')] if w == 'idle' else ps; out += [branch.FRAME.get('beast', __import__('engine').frame)(u, ps[min(len(ps) - 1, round(i * len(ps) / n)) if w in ('idle', 'walk') else min(i, len(ps) - 1)]).compose() for i in range(n)]
+    P['ske_drake'] = out; SPEC['ske_drake'] = 9
 if __name__ == '__main__':
+    bonedrake()
     main('ske')
     if len(sys.argv) > 1:      # лист для просмотра глазами
         rows = [(n, l) for n, l in P.items()]; W = Image.new('RGB', (1000, 104 * len(rows)), (74, 96, 70)); from PIL import ImageDraw; g = ImageDraw.Draw(W)

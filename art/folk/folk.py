@@ -732,8 +732,8 @@ def hat(a, p, u):
         a.P(t, 22, 21.4, 41.6, 21.4, 41.6, 23.4, 22, 23.4, vol=1); a.P(t, 30.4, 19, 33.2, 19, 33.2, 35, 31.8, 36.2, 30.4, 35, vol=1); [a.R(K, x, 23.6, 6.4, 3, vol=0, ink=False) for x in (23, 34.2)]
         [a.tone(K, 0, x, y) for x in (25, 28, 35, 38) for y in (29, 32)]
         for i in range(7): x = 19.8 + i * 3.1; y = -(3 - abs(i - 3)) * .5; a.S('red' if i % 2 else 'white', x, 18.6 + y, x + 2.6, 14.8 + y, x + 5, 15.8 + y, x + 2.4, 20 + y, vol=1)
-    elif h == 'order2':                                       # Паладин: тот же топхельм с золотой личиной, жгут толще, с самоцветом, из-под него намёт, по бокам белые крылья
-        mantle(a, s); [plumewing(a, k, 31.8 + k * 9.4, 15.4, .84) for k in (-1, 1)]
+    elif h == 'order2':                                       # Паладин: тот же топхельм с золотой личиной, жгут толще, с самоцветом, из-под него намёт
+        mantle(a, s)
         a.S('grey', 20.6, 30, 42.8, 30, 45, 36.4, 40.4, 41, 31.6, 43, 23, 41, 18.2, 36.4, vol=3); [a.tone('silver', 3, x, y) for y in (36, 38, 40) for x in range(22 + (y // 2) % 2 + (y - 36) // 2, 42 - (y - 36) // 2, 3)]; a.l('gold', 3, 1.4, 19.4, 37, 23.6, 41, 31.6, 42.6, 39.8, 41, 44, 37)
         cross(a, 'gold', 2.6, 31.6, -4.4, 9, 4.2, -.6); a.gem('ruby', 31.6, -.6, 1.6)
         a.S(m, 20.6, 27, 20.2, 16.4, 24.2, 10.4, 31.6, 7.8, 39.2, 10.4, 43.2, 16.4, 42.8, 27, 40, 34, 31.6, 37.6, 23.4, 34, vol=4)
@@ -741,7 +741,7 @@ def hat(a, p, u):
         a.L(t, 1.8, 22.2, 29.6, 24.4, 33.8, 30, 36.6, vol=0); a.L(t, 1.8, 41.4, 29.6, 39.2, 33.8, 33.4, 36.6, vol=0); [a.tone(K, 0, x, y) for x in (25, 27, 36, 38) for y in (29, 31)]
         torse(a, 18.6, 45, 17.2, 8, 5.6); a.gem('aqua', 31.8, 13.6, 2.4)
     elif h == 'order3':                                       # Святой воитель: строгий серый топхельм, белый крест личины, самый толстый жгут, простой крест на темени
-        mantle(a, s); [plumewing(a, k, 31.8 + k * 9.6, 15, 1.06, 'gold') for k in (-1, 1)]
+        mantle(a, s)
         a.S('grey', 20.2, 30, 43.2, 30, 45.4, 36.6, 40.8, 41.4, 31.6, 43.4, 22.6, 41.4, 17.8, 36.6, vol=3); [a.tone('silver', 3, x, y) for y in (36, 38, 40) for x in range(22 + (y // 2) % 2 + (y - 36) // 2, 42 - (y - 36) // 2, 3)]
         redscarf(a, s); cross(a, 'gold', 3, 31.6, -4.6, 9, 4.8, 0); a.gem('ruby', 31.6, 0, 2.2)
         a.S(m, 20.4, 27, 20, 16.2, 24.1, 10.2, 31.6, 7.6, 39.3, 10.2, 43.4, 16.2, 43, 27, 40.2, 34.2, 31.6, 38, 23.2, 34.2, vol=4)
@@ -806,7 +806,10 @@ class Folk(Fighter):
             a.use('fxback'); ghosted(a, .7 * min(1, p.light), lambda: [angel.wing(a, k, min(1, p.light), 34 + p.dy, 18 * p.light) for k in (-1, 1)])
     def legs(self, a, p):
         if getattr(p, 'foot', None): kicked(a, p, self); return
-        if self.steed: horse(a, p, *self.steed)
+        if self.steed:
+            # Включая разворот на скаку, удар копытами и выстрел с дыб.
+            from steppe import horse_rig
+            horse_rig(a, p, self)
         else: legs(a, p, self.leg, self.boot, wide=5.8, w=6.8)
     def back(self, a, p):
         if self.cloak: cape(a, p, self.cloak, 19, 59 if self.tier > 2 else 55, trim='gold' if self.tier > 3 else None)
@@ -861,6 +864,7 @@ class Folk(Fighter):
             return
         if self.wp is banner_: banner(a, self.om, self.ot, 32 + self.tier, .8 + self.tier * .06, p.sway); return
         type(self).wp(a)
+        if getattr(p, 'hay', 0): import hay; hay.bundle(a, p.hay)      # охапка сена на вилах
     def fx(self, a, p):
         if getattr(p, 'song_', 0): voice(a, 33, 32, 90, p.song_, 'ice' if self.song == 'choir' else 'glow', True)
         if self.round == 'sweep' and 2 <= p.f <= 8:               # след топора серпом по пройденным клеткам
@@ -985,7 +989,7 @@ TOLL = dict(act=staticmethod(toll), act_hit=6)
 HERB = dict(kind='throw', own=staticmethod(pitch), hit=4, ammo='shroom', wa=8, alen=8, muzzle=4, offfree=True, start_=[14, -38])
 BOLT = dict(kind='throw', own=staticmethod(levelled), hit=4, wa=20, alen=10, muzzle=10)
 THR = dict(kind='thrust', wa=14, wlen=36, hand=(46, 43))
-H = lambda m, mane, cloth, **k: dict(steed=(m, mane, cloth), long=15, size=.84, fat=12, skin='tan', hair='coal', leg='brown', **k)
+H = lambda m, mane, cloth, **k: dict(steed=(m, mane, cloth), long=30, size=.84, fat=12, skin='tan', hair='coal', leg='brown', **k)
 F = dict(
  peasant=[
   f('Оборванец', -1, None, L(stick, 18), main='rag', trim='rag', sleeve='rag', leg='rag', boot='brown', hair='hair', size=.9),
@@ -1184,6 +1188,9 @@ class Kata(Fighter):
 # для branch.py: все бойцы одной папкой
 NAMES = dict(peasant='Крестьянин', militia='Ополченец', church='Церковь', shepherd='Пастух')
 ALL = [U for l in BR.values() for U in l] + [Kata]
+import horse
+for U in ALL:
+    if getattr(U, 'steed', None): horse.saddle(U, {'bow': (9, 40), 'throw': (11, 42)}.get(U.kind, (11, 41)), {'bow': -72, 'throw': 0}.get(U.kind, -10))
 PARENT = {U.id: next((P.id for P in l if P.name == U.parent), None) for l in BR.values() for U in l}
 
 

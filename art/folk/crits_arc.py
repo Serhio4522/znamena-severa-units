@@ -22,13 +22,20 @@ def free(u):
     for i, (l, b, y, q, o) in enumerate(A): out.append(dict(r, lean=l, bob=b, dy=y * .6, wa=q, hand=(54, 34 - (8 if i in (1, 2, 3) else 0)), off=o, loosed=int(2 <= i < 8), pose='attack', away=i in (2, 3), headx=-1 if i < 4 else 2, shot=0, hold=False, nock=False, mouth=int(3 <= i <= 6), f=i, t=i / 9, th=90, stride=.5 * (4 <= i <= 6)))
     out[4]['shot'] = 0; return out
 free.hit = 4
+def owlsend(u):
+    """Егерь: опускает лук, вскидывает руку, и сова срывается у него с плеча на врага"""
+    import bows; r = dict(bows.attack(u, 'side')[7]); out = []
+    A = ((0, 1, 70, (52, 39), (13, 42)), (-3, 2, 50, (50, 42), (12, 34)), (-6, 1, 40, (49, 44), (13, 22)), (-7, 0, 36, (49, 44), (16, 12)), (6, 2, 34, (48, 44), (40, 24)), (8, 2, 34, (48, 44), (46, 28)), (6, 2, 38, (49, 43), (44, 30)), (3, 1, 54, (51, 41), (28, 38)), (0, 0, 74, (53, 38), (15, 43)))
+    for i, (l, b, q, h, o) in enumerate(A): x = .06 * l; out.append(dict(r, lean=l, bob=b, dy=0, dx=l * .4, wa=q, hand=h, off=o, pose='attack', shot=0, hold=False, nock=False, mouth=int(2 <= i <= 5), f=i, t=i / 9, th=90, stride=.5 * (4 <= i <= 6), petp=(10 + l * .5, 22 + b * .5)))
+    return out
+owlsend.hit = 4
 
 B = dict(
     luchnik=shot(bob=2, lean=-5), arbaletchik=shot(bob=6, lean=2, back=7), tyazhely_arbaletchik=shot(hold=2, bob=4, lean=3, back=13), snayper=shot(hold=3, bob=7, lean=3, back=6),
     osadnyy_strelok=lit(shot(hold=2, bob=5, lean=4, back=17), 74, 45), ballistariy=shot([0, 1, 2, 3, 4, 2, 3, 4, 5, 7], bob=3, lean=3, back=9), master_ballisty=lit(shot(hold=3, bob=7, lean=5, back=22), 80, 45, 'amber', 3.4),
     volny_strelok=shot(hold=1, dy=-12, lean=5, dx=4), lesnoy_strelok=shot(hold=1, dy=-9, dx=8, lean=9), lesnoy_ataman=shot(hold=2, bob=3, lean=-9, back=9), korol_lesa=lit(shot(hold=3, dy=-7, lean=-4), 67, 36, 'lime'),
     yadovity_strelok=lit(shot(hold=2, bob=5, lean=5), 66, 42, 'slime', 1.8), otravitel=lit(shot([0, 1, 2, 3, 4, 2, 3, 4, 5, 7], dx=2, lean=3), 66, 38, 'slime'), gadyuka=free, aspid=lit(shot(hold=3, dy=-5, lean=-7, back=8), 67, 37, 'ruby', 2.6),
-    okhotnik=shot(hold=1, bob=5, lean=6), sledopyt=shot(hold=2, bob=8, lean=8), eger=shot(hold=3, lean=-3, bob=1), lovchiy=shot(hold=2, dx=-4, lean=-6, back=14), master_okhoty=shot(hold=3, bob=3, lean=-10, back=12))
+    okhotnik=shot(hold=1, bob=5, lean=6), sledopyt=shot(hold=2, bob=8, lean=8), eger=owlsend, lovchiy=shot(hold=2, dx=-4, lean=-6, back=14), master_okhoty=shot(hold=3, bob=3, lean=-10, back=12))
 MOVES = {i: (f, f.hit) for i, f in B.items()}
 
 _ = lambda w, *k, **o: dict(w=w, k=[list(z) for z in k], **o)

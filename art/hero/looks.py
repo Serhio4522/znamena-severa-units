@@ -13,3 +13,5 @@ CRIT.update(hero_mag=(_g.whirl, 4), hero_paladin=(_c.crosscut, 4), hero_luchnik=
 def _keep(f): return lambda u, a, p: (setattr(u, 'at_', a.tr(0, 0)), f(u, a, p)) and None
 BASE[2].weapon = _keep(BASE[2].weapon); BASE[2].tether = None      # где кисть: по ней считается вылет критического выстрела (Arc пишет её сам)
 import crit_moves; crit_moves.install(ALL, CRIT)
+import blows; blows.install(ALL, CRIT)
+import anyone; anyone.dress(__import__('looks'), legs=False)      # следы удара вокруг пояса (extra) рисует общая обвязка

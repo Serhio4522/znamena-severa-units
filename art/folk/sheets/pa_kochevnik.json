@@ -14,6 +14,7 @@
  "skill_kind": "cast",
  "far": [],
  "scale": 1,
+ "bulk": 1,
  "roll": false,
  "lob": false,
  "anims": {
@@ -39,7 +40,7 @@
    "fps": 12,
    "loop": false,
    "hit": 4,
-   "step": 13
+   "step": 10
   },
   "attack_up": {
    "row": 3,
@@ -47,7 +48,7 @@
    "fps": 12,
    "loop": false,
    "hit": 4,
-   "step": 14
+   "step": 7
   },
   "attack_down": {
    "row": 4,
@@ -55,7 +56,7 @@
    "fps": 12,
    "loop": false,
    "hit": 4,
-   "step": 23
+   "step": 26
   },
   "skill": {
    "row": 5,
@@ -81,7 +82,7 @@
    "fps": 12,
    "loop": false,
    "hit": 4,
-   "step": 9
+   "step": 7
   },
   "attack_downl": {
    "row": 9,
@@ -103,7 +104,7 @@
    "fps": 12,
    "loop": false,
    "hit": 5,
-   "step": 11
+   "step": 7
   },
   "kick": {
    "row": 12,
@@ -111,7 +112,7 @@
    "fps": 12,
    "loop": false,
    "hit": 4,
-   "step": 10
+   "step": 7
   }
  },
  "arrow": {},

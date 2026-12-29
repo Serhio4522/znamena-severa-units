@@ -150,7 +150,12 @@ def wall3(a): [shield_(a, x, y, k) for x, y, k in ((-4.6, .8, .74), (4.6, .8, .7
 def lift(a):
     """врага подняло над землёй"""
     man(a, 0, -2.6, 'red', 1.15); [a.L('gold', 1.2, *z, vol=0) for z in ((-4, -4.4, 4, .2), (4, -4.4, -4, .2))]; a.E('viol', 0, 6.2, 6.4, 1.6, vol=0); [a.P('white', x - 1.4, 4.4, x, 2.2, x + 1.4, 4.4, vol=0) for x in (-5.4, 5.4)]
-ICONS = dict(pierce=pierce, weak=weak, knock=falling, debris=scrap, h_arrowsteel=through, h_arrowwing=unavoid, h_rain=rain, h_watch=meet, h_palisade=palisade, h_skirm=bowstep, h_pin=pinned, h_scope=scope3, h_spyglass=far, h_fork=chain3, h_fork3=chain5, h_boltdown=strike,
+def haythrow(a):
+    """охапка сена на вилах"""
+    a.L('wood', 1.8, -6.6, 6.8, -.6, .8, vol=1); a.L('steel', 1.3, -3, -1.4, 2.4, 3.6, vol=0); [a.L('steel', 1.3, x, y, x + 3.6, y - 3.6, vol=0) for x, y in ((-3, -1.4), (-.4, 1), (2.4, 3.6))]
+    a.S('gold', -3.4, -3, -1.6, -5.4, 1.6, -5.6, 3, -7.4, 6, -5.8, 6.4, -2.6, 7.4, 0, 4.6, 2, 2, .8, -.6, .4, vol=2, lift=-1)
+    for i in range(16): q = i * 2.4; r = 1.4 + 3.6 * ((i * .618) % 1); x, y = 2 + math.cos(q) * r, -2.6 + math.sin(q) * r; a.l('gold', (1, 3, 2, 4)[i % 4], .8, x, y, x + math.cos(q + .5) * 3, y + math.sin(q + .5) * 3)
+ICONS = dict(hay=haythrow, pierce=pierce, weak=weak, knock=falling, debris=scrap, h_arrowsteel=through, h_arrowwing=unavoid, h_rain=rain, h_watch=meet, h_palisade=palisade, h_skirm=bowstep, h_pin=pinned, h_scope=scope3, h_spyglass=far, h_fork=chain3, h_fork3=chain5, h_boltdown=strike,
              h_rush=rush(0), h_rush2=rush(1), h_rush3=rush(2), h_arc=wide, h_whirl=whirl, h_plate=breakplate, h_falcon=lambda a: bird(a, 'brown', 'bone'), h_eagle=lambda a: bird(a, 'dfur', 'white'), h_phoenix=phoenix, h_phoenix2=phoenixback, h_falconeye=eyes_out, h_wolf=wolf, h_wolves=wolves,
              h_hexup=pillars, h_boulder=boulder, h_hole=hole, h_step=stepback, h_flow=share, h_slow=melt, h_palm=handlight, h_fog=fogs, h_raise=rise_hand, h_reform=again, h_shed=shedbones, h_stand=wall3, h_lift=lift)
 if __name__ == '__main__':

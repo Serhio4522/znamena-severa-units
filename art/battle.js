@@ -23,32 +23,32 @@ const RULES={
  // Лучник
  arbaletchik:{m:'hit',pierce:.5,reload:1},tyazhely_arbaletchik:{m:'act',self:[ST('aim',0,{aim:.4,inn:-.2,stay:1})]},snayper:{m:'hit',pierce:.5,reload:1,vs:1.5},
  osadnyy_strelok:{m:'hit',shove:1},ballistariy:{m:'hit',pierce:.5,reload:1,xs:[1,.7]},master_ballisty:{m:'act',cd:3,x:1,pierce:.5,strike:1},
- volny_strelok:{m:'act',x:.6,strike:1},lesnoy_strelok:{m:'pass',ambush:1},lesnoy_ataman:{m:'hit',xs:[1,.7],loot:10},korol_lesa:{m:'pass',ambushAll:1},
+ volny_strelok:{m:'act',x:.75,strike:1},lesnoy_strelok:{m:'pass',ambush:1},lesnoy_ataman:{m:'hit',xs:[1,.7],loot:10},korol_lesa:{m:'pass',ambushAll:1},
  yadovity_strelok:{m:'hit',st:[POISON(2,{pct:.05})]},otravitel:{m:'act',x:.7,strike:1},gadyuka:{m:'hit',st:[POISON(2,{pct:.1})]},aspid:{m:'hit',st:[ST('curse',2,{pct:.05})]},
  okhotnik:{m:'pass',beast:.2},sledopyt:{m:'pass',on:1,see:3,st:[POISON(2,{flat:4})]},eger:{m:'pass',on:1,see:3,spread:1,st:[POISON(2,{flat:4})]},lovchiy:{m:'act',x:1,strike:1,st:[ST('trap',1,{move:-2})]},master_okhoty:{m:'pass',beast:.3},
  // Скелет
  skelet:{m:'pass',undead:1},skelet_voin:{m:'pass',front:.25},kostyanoy_latnik:{m:'pass',front:.4},kostyanoy_strazh:{m:'pass',cover:1},vechny_strazh:{m:'pass',front:.5,reborn:[1,.3]},
  rytsar_smerti:{m:'pass',dread:[1,.15,1,.25]},povelitel_uzhasa:{m:'pass',dread:[2,.2,2,.3]},
- skelet_luchnik:{m:'hit',st:[POISON(2,{flat:3})]},kostyanoy_strelok:{m:'act',x:.6,strike:1,st:[POISON(2,{flat:3})]},myortvy_strelok:{m:'hit',xs:[1,.7]},prizrachny_strelok:{m:'act',x:.7,strike:1},
+ skelet_luchnik:{m:'hit',st:[POISON(2,{flat:3})]},kostyanoy_strelok:{m:'act',x:.7,strike:1,st:[POISON(2,{flat:3})]},myortvy_strelok:{m:'hit',xs:[1,.7]},prizrachny_strelok:{m:'act',x:1,strike:1},
  chumnoy_strelok:{m:'hit',spread:1,st:[ST('plague',2,{flat:3})]},vestnik_chumy:{m:'pass',on:1,spread:1,st:[ST('plague',2,{flat:3,mor:1})]},
- kostyanaya_gruda:{m:'act',eat:[1,.5,.2]},kostyanoy_golem:{m:'act',eat:[3,.4,.15]},kostyanoy_koloss:{m:'act',x:.8,toss:1},kostyanoy_titan:{m:'act',x:.7,st:[ST('slow',1,{move:-1})]},
+ kostyanaya_gruda:{m:'act',eat:[1,.5,.2]},kostyanoy_golem:{m:'act',eat:[3,.4,.15]},kostyanoy_koloss:{m:'act',x:.8,toss:1},kostyanoy_titan:{m:'act',x:.8,st:[ST('slow',1,{move:-1})]},
  // Дух
  ogonyok:{m:'pass',ether:1},prizrak:{m:'hit',st:[ST('frost',1,{move:-1})]},moroznyy_prizrak:{m:'hit',st:[ST('frost',1,{move:-2,ini:-1})]},ledyanoy_prizrak:{m:'pass',chill:[1,0]},dukh_zimy:{m:'pass',chill:[2,.05]},
  plakalshchitsa:{m:'act',st:[ST('weak',2,{out:-.1}),ST('slow',2,{ini:-1})]},banshi:{m:'act',st:[ST('fear',1,{ini:-2,skip:.25})]},vestnitsa_smerti:{m:'act',st:[ST('fear',1,{ini:-2,skip:.25})],first:[ST('mark',2,{mark:1.5})]},
- poltergeyst:{m:'act',x:.8,push:1},buynyy_dukh:{m:'act',x:.6,toss:1},neupokoennyy:{m:'act',once:1,st:[ST('ghost',1,{own:1})]},oderzhimyy_dukh:{m:'act',once:1,st:[ST('ghost',2,{own:1})]},
- gnevnyy_dukh:{m:'act',cd:1,x:.5,windy:.5},dukh_buri:{m:'act',x:.6,windy:.5},
+ poltergeyst:{m:'act',x:1,push:1},buynyy_dukh:{m:'act',x:.8,toss:1},neupokoennyy:{m:'act',once:1,st:[ST('ghost',1,{own:1})]},oderzhimyy_dukh:{m:'act',once:1,st:[ST('ghost',2,{own:1})]},
+ gnevnyy_dukh:{m:'act',cd:1,x:1.1,windy:.5},dukh_buri:{m:'act',x:.9,windy:.5},
  dukh_khranitel:{m:'pass',guard:[1,.2]},predok:{m:'pass',guard:[2,.2],brave:2},dukh_roda:{m:'act',once:1,raise:1,near:1},velikiy_predok:{m:'act',once:1,raise:2,near:2},
  // Великан
  zhelezny_velikan:{m:'act',flat:100,all:1,windup:1},zhelezny_krushitel:{m:'act',cd:2,flat:100,half:1,all:1,club:1},kostolom:{m:'pass',skin:'zhelezny_krushitel',crack:3},zemlekrushitel:{m:'act',cd:2,flat:120,half:1,all:1,club:1},
  zhelezny_titan:{m:'hit',stun:[.25,.1]},stalnoy_titan:{m:'hit',stun:[.35,.15],shove:1},nesokrushimy:{m:'pass',solid:1,iron:.2},
- ogromny_velikan:{m:'act',cd:3,flat:40,low:20},shipasty_gromila:{m:'pass',thorns:.1},gruda_myshts:{m:'act',cd:3,flat:60,low:20,st:[ST('slow',2,{move:-1,iniHalf:1})]},goliaf:{m:'pass',thorns:.2},
+ ogromny_velikan:{m:'act',cd:3,flat:50,low:20},shipasty_gromila:{m:'pass',thorns:.1},gruda_myshts:{m:'act',cd:3,flat:60,low:20,st:[ST('slow',2,{move:-1,iniHalf:1})]},goliaf:{m:'pass',thorns:.2},
  zadira:{m:'act',cd:2,st:[ST('taunt',1,{taunt:1})]},buyan:{m:'act',cd:2,leap:1,st:[ST('taunt',1,{taunt:1})]},vozhak_velikanov:{m:'act',cd:2,leap:2,st:[ST('taunt',1,{taunt:1})]},
  bouler:{m:'hit',fall:.2,all:1},kamnekat:{m:'hit',fall:.2,all:1,tip:.3},lavina:{m:'act',cd:2,x:1,fall:.2,all:1},
- metatel_valunov:{m:'act',flat:40,all:1,rock:1},skalolom:{m:'pass',skin:'metatel_valunov',block:1},syn_gor:{m:'act',flat:70,all:1,rock:1,first:[ST('stun',1,{stun:1})]},
+ metatel_valunov:{m:'act',flat:55,all:1,rock:1},skalolom:{m:'pass',skin:'metatel_valunov',block:1},syn_gor:{m:'act',flat:70,all:1,rock:1,first:[ST('stun',1,{stun:1})]},
  // Колдун
- charodey:{m:'hit',st:[FIRE(1)]},ogneduv:{m:'act',x:.8,all:1,st:[FIRE(2)]},piromant:{m:'act',x:.6,st:[FIRE(1)]},povelitel_plameni:{m:'act',cd:2,x:.9,all:1,st:[FIRE(2)]},
+ charodey:{m:'hit',st:[FIRE(1)]},ogneduv:{m:'act',x:.8,all:1,st:[FIRE(2)]},piromant:{m:'act',x:.8,st:[FIRE(1)]},povelitel_plameni:{m:'act',cd:2,x:.9,all:1,st:[FIRE(2)]},
  stuzhnik:{m:'act',st:[ST('frost',2,{move:-2,ini:-2})]},vladyka_stuzhi:{m:'act'},
- vedun:{m:'act',st:[ST('weak',2,{out:-.2})]},chernoknizhnik:{m:'act',x:.8,drain:1},proklinatel:{m:'act',st:[ST('curse',3,{out:-.3,def:-3,noheal:1})]},cherny_koldun:{m:'pass',reap:[3,.1,.15,5]},
+ vedun:{m:'act',st:[ST('weak',2,{out:-.2})]},chernoknizhnik:{m:'act',x:1,drain:1},proklinatel:{m:'act',st:[ST('curse',3,{out:-.3,def:-3,noheal:1})]},cherny_koldun:{m:'pass',reap:[3,.1,.15,5]},
  shaman:{m:'act',once:1},zaklinatel_dukhov:{m:'act',once:1,spirits:.2},grobokopatel:{m:'act',grave:1,life:3},nekromant:{m:'act',grave:1},povelitel_mertvykh:{m:'act',grave:2},lich:{m:'pass',reborn:[2,.5,1]},
  // Шут
  s_shut_nasmeshnik:{m:'act',st:[ST('taunt',1,{only:1,def:-2})]},s_shut_skomorokh:{m:'pass',dodge:.15,mock:1},s_shut_provokator:{m:'act',st:[ST('taunt',1,{only:1,def:-3})],self:[ST('shield',1,{inn:-.25})]},s_shut_korolevsky_shut:{m:'act',strip:1},
@@ -65,7 +65,7 @@ const RULES={
  // Убийца
  ub_ten:{m:'pass',sneak:1,prey:1.25},ub_nindzya:{m:'pass',sneak:1,again:1,surprise:1.5,prey:1.4},ub_nochnoy:{m:'hit',when:'back',back:1.3,deep:1,prey:1.7},ub_prizrak:{m:'pass',sneak:1,again:1,surprise:1.5,vanish:2,deep:1,prey:2},ub_lovets:{m:'pass',see:3,prey:1.5},ub_oko:{m:'pass',see:99,bare:.2,deep:1,prey:1.7},
  ub_uskolzayushchiy:{m:'pass',slip:.4,prey:1.3},ub_neulovimyy:{m:'pass',slip:.8,deep:1,prey:1.5},ub_otravitel:{m:'hit',prey:1.25,st:[POISON(2,{atk:.3})]},ub_naemnyy:{m:'hit',when:'hurt',wounded:.2,prey:1.5},ub_assasin:{m:'act',prey:1.7,st:[ST('mark',1,{doom:1.2})]},ub_master_gildii:{m:'act',prey:2,st:[ST('mark',1,{doom:1.2,verdict:1})]},
- ub_alkhimik:{m:'act',prey:1.3,st:[POISON(2,{atk:.3})]},ub_master_yadov:{m:'pass',antidote:[1],prey:1.4},ub_duelyant:{m:'pass',parry:.6,prey:1.2},ub_fekhtovalshchik:{m:'act',x:1.3,strike:1,prey:1.4},ub_master_klinka:{m:'act',x:1.8,strike:1,prey:1.6},ub_tantsuyushchiy:{m:'pass',parry:.8,parryAll:1,prey:1.8},
+ ub_alkhimik:{m:'act',prey:1.3,st:[POISON(2,{atk:.3})]},ub_master_yadov:{m:'pass',antidote:[1],prey:1.4},ub_duelyant:{m:'pass',parry:.6,prey:1.2},ub_fekhtovalshchik:{m:'act',x:1.5,strike:1,prey:1.4},ub_master_klinka:{m:'act',x:1.8,strike:1,prey:1.6},ub_tantsuyushchiy:{m:'pass',parry:.8,parryAll:1,prey:1.8},
  // Ловец. max — сколько ловушек за бой, field — сколько стоит сразу, per — сколько за одно действие, big — во сколько раз сильнее по большим, hid — враг не видит
  lov_zverolov:{m:'act',snared:1.15,trap:{max:1,st:[ST('slow',1,{move:-2})]}},lov_kapkanshchik:{m:'act',snared:1.2,trap:{max:2,hid:1,dmg:15,st:[ST('trap',1,{move:-99})]}},lov_brakoner:{m:'act',snared:1.3,trap:{per:2,field:3,hid:1,dmg:15,st:[ST('trap',1,{move:-99})]}},
  lov_setochnik:{m:'act',snared:1.3,trap:{st:[ST('trap',1,{move:-99,dodge:-.3}),ST('slow',2,{move:-2})]}},lov_zhelezny:{m:'act',snared:1.4,trap:{max:1,hid:1,dmg:30,st:[ST('trap',1,{move:-99}),ST('slow',2,{move:-2})]}},lov_titanov:{m:'act',snared:1.5,trap:{max:1,hid:1,dmg:70,big:2,st:[ST('trap',1,{move:-99}),ST('crack',0,{def:-4})]}}};
@@ -97,8 +97,8 @@ const armorOf=e=>Math.max(0,(seaOf(e)||{df:0}).df+base(e).def+aura(e,'def')+(has
 const hidden=(e,by=me)=>(sum(e,'hide')>0||zones.some(z=>z.kind==='smoke'&&!z.demo&&(!z.bad||!!z.ally===!!e.ally)&&dist(P(e),z.c)<=z.r))&&foeOf(e,by)&&!live().some(a=>!foeOf(a,by)&&!a.ill&&dist(P(a),P(e))<=Math.max(has(a,'see')||0,has(e,'deep')?0:1));
 // освящённое оружие ранит духов в полную силу: вся Церковь, кроме Послушника, и Паладин
 const holy=e=>base(e).branch.id==='church'&&base(e).id!=='ce_poslushnik'||String(base(e).id).startsWith('hero_paladin'),snared=e=>traps.some(z=>z.got===e&&same(z.c,P(e)));
-const big=e=>(base(e).scale||1)>1||HEAVY.includes(base(e).id),isBeast=e=>base(e).branch.id==='beast';
-const light=e=>!(isBeast(e)&&base(e).scale>1.2)&&base(e).branch.id!=='giant'&&!HEAVY.includes(base(e).id)&&!has(e,'solid');
+const big=e=>bulk(base(e))>1||HEAVY.includes(base(e).id),isBeast=e=>base(e).branch.id==='beast';
+const light=e=>!(isBeast(e)&&bulk(base(e))>1.2)&&base(e).branch.id!=='giant'&&!HEAVY.includes(base(e).id)&&!has(e,'solid');
 const inFront=(t,a)=>{const d=P(a)[0]-P(t)[0],f=t===me?face:t.f||1;return!d||Math.sign(d)===f};
 // стоит ли клетка за спиной у бойца. Мишень не оборачивается, к ней любой подойдёт сзади
 const ahead=(q,c)=>Math.sign(c[0]-P(q)[0])===(q===me?face:q.f||1);
@@ -131,7 +131,7 @@ function calc(a,t,o={}){const k=kindOf(a),far=dist(P(a),P(t))>1,shot=k==='arrow'
   if(!past&&bulwark(a,t))n=0}
  n*=Math.max(.1,1+sum(t,'inn')+((seaOf(t)||{}).inn||0));if(has(t,'phantom')&&foes.some(q=>q.ill&&q.by===t.uid))n*=1-has(t,'phantom');if(!o.breach)n*=1-Math.max(0,...near2(t,'guard',false).map(e=>has(e,'guard')[1]));if(a.ill)n=0;
  const pure=o.strike&&!a.ill&&has(a,'gold')?gold*has(a,'gold'):0,lo=n?Math.max(1,Math.round(n*(1-SPREAD))):0,hi=n?Math.max(1,Math.round(n*(1+SPREAD))):0;return[lo+Math.round(pure),hi+Math.round(pure)]}
-const float=(q,s,col='#fff')=>{const c=P(q),k=floats.filter(f=>same(f.c,c)&&clock-f.t<350).length;floats.push({c:[...c],s,col,t:clock+k*170,up:(base(q).scale||1)>1?74:60})},wait=(ms,fn)=>waits.push({t:clock+ms,fn});
+const float=(q,s,col='#fff')=>{const c=P(q),k=floats.filter(f=>same(f.c,c)&&clock-f.t<350).length;floats.push({c:[...c],s,col,t:clock+k*170,up:bulk(base(q))>1?74:60})},wait=(ms,fn)=>waits.push({t:clock+ms,fn});
 const noise=(r,q)=>{if(r&&sound&&ac&&ac.state==='running')play(r,0,(P(q)[0]*HW/2-camX)/500)};
 function hurt(t,n,src,why){n=Math.round(n);if(t.dead)return 0;
  // щиты и клятвы веток главных героев: часть урона берут на себя другие
@@ -240,12 +240,12 @@ function selfDo(A){const R=A.r;if(R.wide!==undefined){for(const e of live())if(!
  if(R.shuffle){const l=foes.filter(q=>!foeOf(q,me)&&dist(q.c,pos)<=3).slice(0,R.shuffle),c=l.map(q=>q.c);l.forEach((q,i)=>{q.do={k:'slide',t:clock,from:q.c};q.c=c[(i+1)%c.length]});foes.forEach(q=>q.st=q.st.filter(e=>!(e.v&&e.v.only)));wayKey=''}
  panel()}
 // почему способность сейчас не применить; '' — можно
-function blocked(A,q){const R=A.r;if(me.dead)return'Боец погиб';if(sum(me,'mute'))return'Немота: не может применять способности';if(turns){if(R.useMove?me.mv<=0||me.act<=0:me.act<=0)return'Этот боец уже сходил';if(me.cd[A.n])return'Перезарядка: ещё '+me.cd[A.n]+(me.cd[A.n]===1?' ход':' хода');if(R.once&&me.used[A.n])return'Раз за бой: уже применил'}
+function blocked(A,q){const R=A.r;if(me.dead)return'Боец погиб';if(sum(me,'mute'))return'Немота: не может применять способности';if(R.pw==='hay'&&hayWhy())return hayWhy();if(turns){if(R.useMove?me.mv<=0||me.act<=0:me.act<=0)return'Этот боец уже сходил';if(me.cd[A.n])return'Перезарядка: ещё '+me.cd[A.n]+(me.cd[A.n]===1?' ход':' хода');if(R.once&&me.used[A.n])return'Раз за бой: уже применил'}
  if(turns&&R.strike&&me.cd.shot)return'Оружие перезаряжается';if(R.cost&&gold<R.cost)return'Нужно '+R.cost+' золота';if(R.eat){if((me.eaten||0)>=R.eat[0])return'Больше не поглотит';if(!foes.some(x=>!foeOf(x,me)&&x.unit&&x.unit.id==='skelet'&&dist(x.c,pos)===1))return'Рядом нет своего Скелета. Перетащите его правой кнопкой'}
  if(R.trap){const T=R.trap;if(turns&&T.max&&(me.used[A.n]||0)>=T.max)return T.max===1?'Раз за бой: уже поставил':'За бой только '+T.max+', все поставлены';if(T.field&&laid(A)>=T.field)return'На поле уже '+T.field}
  if(R.mimic&&!lastFoe[me.ally?0:1])return'Враг ещё не применял умений';if(R.shuffle&&foes.filter(x=>!foeOf(x,me)&&dist(x.c,pos)<=3).length<2)return'Рядом нужно двое своих';
  if(q&&q!==me){const t=me.st.find(e=>e.v&&e.v.only&&e.by&&!e.by.dead);if(t&&!A.k.ally&&foeOf(q,me)&&q!==t.by)return'Его дразнит '+base(t.by).name+': бить можно только его';if(R.bad)return R.bad(q);if(R.mage&&!mage(q))return'Действует только на магов';if(R.each&&q.used&&q.used[A.n])return'Этому уже помог';
-  if(R.tame){if(!isBeast(q)||q.hp>=q.max*R.tame[1])return'Нужен зверь, у которого ОЗ ниже '+R.tame[1]*100+'%';const S=['small','big','monster'],s=/drakon|gidra/.test(base(q).id)?2:(base(q).scale||1)>1.2?1:0;if(s>S.indexOf(R.tame[0]))return'Такого зверя ему не приручить'}}return''}
+  if(R.tame){if(!isBeast(q)||q.hp>=q.max*R.tame[1])return'Нужен зверь, у которого ОЗ ниже '+R.tame[1]*100+'%';const S=['small','big','monster'],s=/drakon|gidra/.test(base(q).id)?2:bulk(base(q))>1.2?1:0;if(s>S.indexOf(R.tame[0]))return'Такого зверя ему не приручить'}}return''}
 // кого можно выбрать целью
 const pool=A=>A.r.grave?fallen.filter(q=>q.unit||1):A.r.raise?fallen.filter(q=>!foeOf(q,me)):foes.filter(q=>!q.gone&&mine(q,A)&&!hidden(q)&&!(A.r.swap&&q===me)&&!(A.r.heal&&q.hp>=q.max)).concat(A.r.miracle&&!me.used.miracle?fallen.filter(q=>!foeOf(q,me)):[]);
 
@@ -302,7 +302,7 @@ function force(q){after=()=>{finishTurn(me);advance()};const stop=()=>{const f=a
  if(can(q)){go(q.c);if(!job)stop();panel();return}me.act=0;const l=Object.values(route()).filter(o=>o.n&&!o.busy).sort((a,b)=>dist(a.c,q.c)-dist(b.c,q.c)||a.n-b.n);if(l.length&&dist(l[0].c,q.c)<dist(pos,q.c))go(l[0].c);else stop();panel()}
 const can=q=>cur.range>1?dist(pos,q.c)<=rngOf(me)&&!me.cd.shot:Object.values(route()).some(o=>!o.busy&&dist(o.c,q.c)===1);
 // Злой прыжок: враги отбили свои удары, теперь прыжок
-function leapNow(e){const r=e.leap.r;e.leap=null;const back=me;if(e!==me)control(e);const A=cur.ab.find(a=>a.r.leap);ab={...A,r:{m:'act',flat:40,low:20},k:{...A.k,r,st:[],area:0}};const q=[],l=foes.filter(x=>foeOf(x,me)&&dist(x.c,pos)<=r),f=l[0]||Object.assign(mk(null,[pos[0]+2*face,pos[1]],!me.ally),{tmp:1});q.push(cast(q,pos,face,f));
+function leapNow(e){const r=e.leap.r;e.leap=null;const back=me;if(e!==me)control(e);const A=cur.ab.find(a=>a.r.leap);ab={...A,r:{m:'act',flat:50,low:20},k:{...A.k,r,st:[],area:0}};const q=[],l=foes.filter(x=>foeOf(x,me)&&dist(x.c,pos)<=r),f=l[0]||Object.assign(mk(null,[pos[0]+2*face,pos[1]],!me.ally),{tmp:1});q.push(cast(q,pos,face,f));
  after=()=>{me.done=1;advance()};const d=me.done;begin(q,null,'',true);say(cur.name+' прыгает')}
 // боец под управлением погиб: показать гибель и передать ход
 function fell(){me.gone=1;after=()=>{me.done=1;if(turns)advance();else{const q=foes.find(x=>!passive(x));if(q)control(q)}panel()};job=null;begin([{a:cur.anims.death?'death':'hurt',f:face}],null,'',true)}
@@ -349,7 +349,13 @@ function hearth(x,y,k){for(const[n,a,b]of[['fire_m',-13,-5],['fire_n',15,-7],['f
 function bubbles(x,y,s,n,wide,high){for(let i=0;i<n;i++){const u=clock/1500+i/n+Math.abs(s*37%100)*.01,j=Math.floor(u),k=u-j,r=Math.abs(Math.sin((j*7+i*131+s)*12.9898)*43758.5453)%1;fxAt('bubble',k*7,x+(r*2-1)*wide+2*Math.sin(k*9+i),y-6-high*k)}}
 function gasAt(x,y,k,near){near?(lick('gas2',k,x,y+12,.72),bubbles(x,y,k,3,23,26)):lick('gas',k,x,y-7,.95)}
 // выдох по клетке: k от 0 до 1, насколько разгорелось
-function blow(x,y,s,k,ice){if(ice){fxAt('ice',k>=1?4:k*4,x,y+4);return}const n=k>.75?'fire_l':k>.4?'fire_m':'fire_s',l=k>.6?'fire_n':'fire_s';lick(n,s-11,x-11,y-4);lick(n,s+13,x+13,y-7);lick(l,s,x+1,y+6)}
+// дыхание дракона: клубы вылетают из пасти один за другим, растут и остывают. Те же формулы в игре: scripts/battle.gd, plume
+const PLUME={ice:['#ffffff','#dff6ff','#a6e0fb','#6db9ec','#4a86cc'],fire:['#fff6c8','#ffd257','#ff8f2b','#dc4226','#74222c']},PLN=84,PLE=430,PLL=380;
+const puff=(x,y,r,c)=>{v.fillStyle=c;const R=Math.round;for(const[a,b]of[[1,.45],[.8,.8],[.45,1]])v.fillRect(R(x-r*a),R(y-r*b),Math.max(1,R(2*r*a)),Math.max(1,R(2*r*b)))};
+function plume(x0,y0,x1,y1,t,ice){const C=PLUME[ice?'ice':'fire'],L=Math.hypot(x1-x0,y1-y0)||1,dx=(x1-x0)/L,dy=(y1-y0)/L;for(let i=0;i<PLN;i++){const u=(t-i/PLN*PLE)/PLL;if(u<=0||u>=1)continue;const g=(i*.618)%1,h=(i*.377)%1,far=L*u*(1.3-.3*u)*(.86+.2*h),side=(g-.5)*(5+L*.34*u),r=(3.4+(6+3*h)*Math.min(1,u*1.5))*(u>.72?(1-u)/.28:1),x=x0+dx*far-dy*side,y=y0+dy*far+dx*side*.8-(ice?0:9*u*u);if(i%6===5){puff(x-dy*r*1.5,y+dx*r*1.5-4,1.2,C[0]);continue}const n=Math.min(4,Math.floor(u*3.6+h*1.5));puff(x,y,r,C[n]);if(n&&r>3.5)puff(x-r*.2,y-r*.28,r*.5,C[n-1])}}
+// иней на земле: белая корка с искрами, без торчащих кристаллов
+function hoar(x,y,s,k){const R=Math.round;for(let i=0;i<15;i++){const a=i*2.4+s,r=(.2+.8*((i*.618)%1))*22*k;v.fillStyle=['#a6e0fb','#dff6ff','#ffffff'][i%3];v.fillRect(R(x+Math.cos(a)*r)-4+i%3,R(y+3+Math.sin(a)*r*.42)-1,8-i%3*2,3-i%2)}for(let i=0;i<4;i++){const u=(clock/900+i*.27)%1,q=R(x+((i*.618)%1-.5)*34),w=R(y-2-16*u);v.fillStyle='#ffffff';if(k*(1-u)>.3){v.fillRect(q-1,w,3,1);v.fillRect(q,w-1,1,3)}}}
+function blow(x,y,s,k,ice){if(ice){hoar(x,y,s,k);return}const n=k>.75?'fire_l':k>.4?'fire_m':'fire_s',l=k>.6?'fire_n':'fire_s';lick(n,s-11,x-11,y-4);lick(n,s+13,x+13,y-7);lick(l,s,x+1,y+6)}
 // кольцо огня Пироманта: side -1 дальняя половина, 1 ближняя
 function wreath(x,y,k,side){for(let j=0;j<14;j++){const z=j/14*6.2832+.2;if(Math.sign(Math.sin(z))===side){const n=k>.5&&j%3===0?'fire_m':k>.3?'fire_n':'fire_s';lick(n,j*5,x+Math.cos(z)*72*k,y+(Math.sin(z)*40-4)*k)}}}
 // горит или отравлен
@@ -367,7 +373,7 @@ function panel(){if(!cur||!$('#stats'))return;const u=base(me),n=(t,x,b)=>'<span
  cur.ab.forEach((A,i)=>{const b=document.querySelector('#abs [data-i="'+i+'"]');if(!b)return;const w=A.r.m==='act'?blocked(A):'';b.classList.toggle('off',!!w);b.querySelector('small').textContent=A.r.m==='act'?w||(A.r.cd?'перезарядка '+A.r.cd:A.r.once?'раз за бой':'можно применить'):MODE[A.r.m]});rail()}
 function rail(){const l=turns?[me,...(me.again?[me]:[]),...order().filter(e=>e!==me&&!passive(e))].filter(e=>!e.dead):[],key=round+'|'+l.map(e=>e.uid+':'+e.ally).join();if(key===railKey)return;railKey=key;const box=$('#rail');box.replaceChildren();if(!turns)return;const t=document.createElement('b');t.textContent='Круг '+round;box.append(t);
  l.forEach((e,i)=>{const u=base(e),c=portrait(u);c.dataset.u=e.uid;c.title=u.name+(i&&e===me?': ещё один ход':'');c.className=(e.ally?'a':'f')+(e===me?i?' twice':' now':'');c.onclick=()=>{if(e!==me&&!job)take(e)};box.append(c)})}
-function portrait(u){const c=document.createElement('canvas');c.width=c.height=48;const g=c.getContext('2d');g.imageSmoothingEnabled=false;const draw=()=>put(g,u,'idle',0,24,u===DUM?54:(u.scale||1)>1?56:52,1,1);const I=u.mi||u.img;if(I.complete&&I.width)draw();else I.addEventListener('load',draw,{once:true});return c}
+function portrait(u){const c=document.createElement('canvas');c.width=c.height=48;const g=c.getContext('2d');g.imageSmoothingEnabled=false;const draw=()=>put(g,u,'idle',0,24,u===DUM?54:bulk(u)>1?56:52,1,1);const I=u.mi||u.img;if(I.complete&&I.width)draw();else I.addEventListener('load',draw,{once:true});return c}
 // Козырь в рукаве: карта врага вылетает из очереди ходов в руку Короля, оттуда в очередь возвращается его собственная
 function stealCard(q){const box=$('#rail'),S=$('#stage').getBoundingClientRect(),old=box.querySelector('[data-u="'+q.uid+'"]'),b=(old||box.lastElementChild||box).getBoundingClientRect(),a=old?b:{left:b.right+6,top:b.top+(b.height||46)-46},H=[(ox+pos[0]*HW/2+18*face)*zoom,(oy+pos[1]*HR-54)*zoom],
   fly=(u,cls,A,Z,ms)=>{const c=portrait(u);c.className='steal '+cls;$('#stage').append(c);const M=[(A[0]+Z[0])/2,Math.min(A[1],Z[1])-40],at=(p,s,r)=>`translate(${p[0]-23}px,${p[1]-23}px) scale(${s}) rotate(${r}deg)`;c.animate([{transform:at(A,1,0),opacity:1},{transform:at(M,1.7,200),opacity:1,offset:.55},{transform:at(Z,1,360),opacity:1}],{duration:ms/speed,fill:'both',easing:'ease-in-out'}).onfinish=()=>c.remove()},A0=[a.left-S.left+23,a.top-S.top+23];
