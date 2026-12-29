@@ -383,7 +383,7 @@ class ChernyKoldun(Around):
             if not (p.blink or p.hurt): a.P('viol', x - 4, 21 + k * 1.6, x + 4, 21 - k * 1.6, x + 1, 26, vol=0, ink=False, lift=1); a.tone('white', 4, x, 22.6)
         if p.mouth: a.S('viol', 27, 31, 32, 29.6, 37, 31, 32, 35, vol=0, ink=False, lift=-1)
     def weapon(self, a, p):
-        rod(a, 23, 18, 'black', 3.4, (-10, 2, 8), 'viol'); a.S('silver', -1, -22, 6, -27, 12, -26, 15, -18, 9, -22, 1, -17, vol=2); a.l('white', 4, 1.2, 5, -25.6, 11, -24.6); smallskull(a, 0, -25, 1.05, 0, 'bone', 'viol'); flames(a, 0, -30, .6, 'viol', p.t, 3)
+        rod(a, 23, 18, 'black', 3.4, (-10, 2, 8), 'viol'); a.S('silver', -2, -21, 6, -29, 16, -30, 24, -23, 26, -13, 20, -20, 12, -23, 2, -16, vol=2); a.l('white', 4, 1.3, 6, -27.4, 15, -28.2, 22, -23); smallskull(a, 0, -25, 1.05, 0, 'bone', 'viol'); flames(a, 0, -30, .6, 'viol', p.t, 3)
     def aura(self, a, p):
         for i in range(3):
             q = i / 3 * 6.283 + p.t * 6.283 / 3; x, y = 31 + 27 * math.cos(q), 40 + 9 * math.sin(q); a.use('fxfront' if math.sin(q) > 0 else 'fxback'); soul(a, x, y, .62, -1 if math.sin(q) > 0 else 1)
