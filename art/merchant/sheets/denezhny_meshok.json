@@ -3,7 +3,7 @@
  "name": "Денежный мешок",
  "tier": 3,
  "skill": "Золотой удар",
- "look": "Силач в кольчуге из монет. Мешок золота размером с человека служит ему кувалдой.",
+ "look": "Ростовщик в бархатном кафтане. Казну никому не доверяет и носит с собой в мешке: держит за горловину, а кто просит в долг, получает этим мешком.",
  "parent": "tolstosum",
  "frame": 160,
  "anchor": [
@@ -16,6 +16,7 @@
   1
  ],
  "scale": 1,
+ "bulk": 1,
  "roll": false,
  "lob": false,
  "anims": {
@@ -49,7 +50,7 @@
    "fps": 12,
    "loop": false,
    "hit": 4,
-   "step": 15
+   "step": 17
   },
   "attack_down": {
    "row": 4,
@@ -57,7 +58,7 @@
    "fps": 12,
    "loop": false,
    "hit": 4,
-   "step": 7
+   "step": 9
   },
   "skill": {
    "row": 5,
@@ -83,7 +84,7 @@
    "fps": 12,
    "loop": false,
    "hit": 4,
-   "step": 9
+   "step": 11
   },
   "attack_downl": {
    "row": 9,
@@ -91,13 +92,21 @@
    "fps": 12,
    "loop": false,
    "hit": 4,
-   "step": 15
+   "step": 17
   },
   "turn": {
    "row": 10,
    "frames": 4,
    "fps": 18,
    "loop": false
+  },
+  "kick": {
+   "row": 11,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4,
+   "step": 7
   }
  },
  "arrow": {},
@@ -119,7 +128,7 @@
  "far_dummy": true,
  "second": {},
  "box64": [
-  51,
-  48
+  46,
+  49
  ]
 }

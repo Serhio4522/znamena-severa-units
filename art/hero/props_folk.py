@@ -2,7 +2,7 @@
 import random
 import props
 from props import pic, d
-props.P.clear(); props.SPEC.clear(); props.M.update(iron=props.ramp('1c2030', '343a50', '565e78', '8088a2', 'b4bcd0'), hay_=props.ramp('3e2a16', '745022', 'a47c36', 'cba655', 'ead28c'))
+props.P.clear(); props.SPEC.clear(); props.M.update(crag=props.ramp('23222f', '474657', '74737f', 'a09fa5', 'd2d0cc'), snow_=props.ramp('4a5a7c', '8fa4c4', 'c2d2e4', 'eaf2f8', 'ffffff'), sandrock=props.ramp('34283a', '6c5454', 'a08a78', 'ccb898', 'f0e2c0'), iron=props.ramp('1c2030', '343a50', '565e78', '8088a2', 'b4bcd0'), hay_=props.ramp('3e2a16', '745022', 'a47c36', 'cba655', 'ead28c'))
 
 
 @pic('bell_s', fps=12, n=3)
@@ -97,4 +97,31 @@ def haystack(a, i, t):
     for n in range(26): x = g.uniform(3, 23); y = max(top(x), 8 - H) + g.uniform(5, 9); a.l('hay_', g.choice((1, 2, 2, 3)), 1.2, x, y, x + g.uniform(-1, 3), y + g.uniform(4, 7))      # зубья ушли в сено
     for n in range(8 + 7 * i): q = n * 2.4; r = 25 + 12 * g.random(); x, y = r * math.cos(q), 3 + 6 * math.sin(q); a.l('hay_', 1 + n % 3, 1.2, x - 3, y, x + 3, y + g.uniform(-2, 2))      # растрёпанная солома вокруг
 
+# что остаётся на клетке после великанов (правило block): гора Сына гор и завал Скалолома
+def _peak(a, x, y, w, h, snow=.42, lean=0, seed=1):
+    """вершина: левый склон на свету, правый в тени, между ними ломаный гребень, сверху снежная шапка зубцами"""
+    g = random.Random(seed); t = x + lean; j = lambda v: g.uniform(-v, v)
+    L = [(x - w, y), (x - w * .72, y - h * .3), (x - w * .5, y - h * .42), (x - w * .27 + lean * .6, y - h * .74), (t, y - h)]; R = [(t, y - h), (x + w * .24 + lean * .6, y - h * .7), (x + w * .5, y - h * .46), (x + w * .7, y - h * .24), (x + w, y)]
+    C = [(t, y - h), (t + 3, y - h * .72), (x - 1, y - h * .5), (x + 5, y - h * .26), (x + 1, y + 2)]; f = lambda l: [v for p in l for v in p]
+    a.P('crag', *f(L), *f(C[1:]), vol=0, lift=1); a.P('crag', *f(C), *f(R[::-1][:-1]), vol=0, lift=-1)
+    for k in range(3): u = .3 + k * .2; a.l('crag', 4, 1.3, x - w * (1 - u) * .8, y - h * u * .72, x - w * (1 - u) * .5, y - h * u * .5, x - w * (1 - u) * .56, y - h * u * .2)      # рёбра на свету
+    for k in range(3): u = .24 + k * .2; a.l('crag', 0, 1.6, x + w * (1 - u) * .72, y - h * u * .8, x + w * (1 - u) * .46, y - h * u * .5, x + w * (1 - u) * .56, y - h * u * .14)
+    if snow:
+        b = y - h * (1 - snow); q = snow
+        a.P('snow_', t, y - h - .6, t - w * q * .62, b - 2, t - w * q * .4, b - 5, t - w * q * .26, b + 4, t - 1, b - 3, t + 3, b + 5, t + 4, y - h * .8, vol=0, lift=1)
+        a.P('snow_', t, y - h - .6, t + 4, y - h * .8, t + 3, b + 5, t + w * q * .3, b - 3, t + w * q * .44, b + 2, t + w * q * .62, b - 3, vol=0, lift=-1)
+def _fir(a, x, y, s):
+    with a.at(x, y, 0, s): a.L('wood', 2.6, 0, 1, 0, -4, vol=0); [a.P('green', -6 + i * 1.5, -3 - i * 4.6, 6 - i * 1.5, -3 - i * 4.6, 0, -11 - i * 4.6, vol=1) for i in range(3)]
+def _boulder(a, x, y, r, m='crag', q=0):
+    with a.at(x, y, q, r / 10): a.P(m, -10, -2, -7.6, -8, -1, -10, 6.6, -8, 10, -1.6, 8, 6, 2, 9, -6, 8, vol=4); a.l(m, 4, 1.6, -6, -6.6, -1.6, -8.2, 4, -7); a.l(m, 0, 1.6, -1, -3, 1, 3, 2, 8)
+@pic('gora', fps=1)
+def gora(a, i, t):
+    """гора во всю клетку: три вершины в снегу, у подножия ели и осыпь"""
+    _peak(a, -16, 0, 14, 36, .36, 0, 3); _peak(a, 17, 1, 13, 31, .34, 0, 5); _peak(a, 0, 5, 26, 58, .38, 1, 1)
+    for x, y, r in ((-23, 3, 5.4), (24, 4, 5), (-13, 7, 4), (11, 8, 4.6), (2, 8, 3)): _boulder(a, x, y, r, q=x * 9)
+    for x, y, s in ((-20, 5, .86), (19, 6, .94), (-9, 9, .62)): _fir(a, x, y, s)
+@pic('zaval', fps=1)
+def zaval(a, i, t):
+    """завал: куча валунов в рост человека, сквозь неё не пройти"""
+    for x, y, r, q in ((-13, -9, 11, 20), (13, -9, 11, -40), (0, -25, 12, 10), (-19, 2, 7, 60), (0, -3, 12, -15), (19, 2, 7.6, 100), (-8, 6, 5, 30), (9, 7, 5.4, -70)): _boulder(a, x, y, r, 'sandrock', q)
 if __name__ == '__main__': props.main('folk')

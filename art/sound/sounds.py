@@ -45,7 +45,7 @@ def u(id, w, skill=(), body='human'): U[id] = dict(w=w, skill=list(skill), body=
 # Купец
 u('kupets', 'wood', [(1.5, 'coin_single'), (4, 'coin_single@1.12')])
 u('torgovets', 'scales', [(1, 'scales'), (4.5, 'coin_single')])
-u('schetovod', 'quill', [(1, 'paper'), (3.6, 'dome*.7')])
+u('schetovod', 'wood', [(1, 'paper'), (3.6, 'dome*.7')])
 u('investor', 'staff', [(1, 'grow'), (4, 'coin_bag*.7'), (6, 'coin_single*.8')], 'human')
 u('glavny_investor', 'gold', [(1, 'scales*.7'), (3, 'shine'), (4, 'coin_bag'), (6, 'coin_bag*.6@1.2')])
 u('lyubitel_stavok', 'dice', [(1, 'miss_whoosh'), (4.6, 'dice'), (6.4, 'coin_single')])
@@ -59,7 +59,7 @@ u('podkupshchik', 'dagger', [(1.2, 'coin_bag@1.15'), (4, 'miss_whoosh'), (7, 'co
 u('tayny_sovetnik', 'snake', [(.6, 'dark_magic'), (3, 'puppet'), (6, 'puppet*.8@.88'), (7.4, 'laugh*.35@.55')])
 u('tolstosum', 'goldfist', [(1, 'coin_rain*.35@1.3'), (4.4, 'miss_whoosh@.7'), (5.1, 'gold_heavy@1.1+blunt_hit*.5'), (5.5, 'coin_rain*.6@1.15')], 'big')
 u('denezhny_meshok', 'sack', [(.8, 'coin_rain*.5@1.15'), (4.3, 'melee_swing@.6'), (5.1, 'gong*.8@.8+gold_heavy@.7'), (5.4, 'coin_rain*1.2')], 'big')
-u('zolotoy_baron', 'goldfist_big', [(.8, 'shine*.8'), (4.3, 'miss_whoosh@.55'), (5.1, 'gong+gold_heavy*.8@.8'), (5.9, 'coin_rain*.7@.95')], 'big')
+u('zolotoy_baron', 'goldhammer', [(.8, 'shine*.8'), (4.3, 'miss_whoosh@.55'), (5.1, 'gong+gold_heavy*.8@.8'), (5.9, 'coin_rain*.7@.95')], 'big')
 # Лучник. Звук умения-выстрела лежит ниже, в SS; здесь умения без выстрела
 u('luchnik', 'bow'); u('arbaletchik', 'xbow', (), 'armor')
 u('tyazhely_arbaletchik', 'xbow_heavy', [(.6, 'crank*.7'), (2.6, 'armor_hit*.4@.8'), (4, 'sense*.6@1.2'), (6.4, 'string*.5@.7')], 'armor')
@@ -109,7 +109,7 @@ g('kostolom', 'maul', [(.8, 'giant'), (4.2, 'melee_swing@.5'), (5.1, 'armor_brea
 g('zhelezny_titan', 'ironfist', [(1, 'giant*.8@.9'), (4.3, 'miss_whoosh@.5'), (5.1, 'gong*.7@1.3+blunt_hit@.7')], 'giantiron'); g('stalnoy_titan', 'ironfist', [(1, 'giant*.8@.85'), (4.3, 'miss_whoosh@.45'), (5.1, 'gong*.9@1.05+armor_hit@.65'), (5.6, 'miss_whoosh*.8@.8')], 'giantiron')
 g('nesokrushimy', 'ironfist', [(1, 'shield_plant@.8'), (4, 'arrow_impact*.5+shield_block'), (5, 'arrow_impact*.5@1.1+shield_block*.8@1.15'), (6, 'dome*.5@.7')], 'giantiron')
 g('ogromny_velikan', 'bigfist', LEAP + [(4, 'belly+quake*.6@1.25')]); g('shipasty_gromila', 'bigfist', [(2, 'melee_swing*.8'), (4, 'thorns'), (4.6, 'flesh_hit*.6')]); g('gruda_myshts', 'bigfist', LEAP + [(4, 'belly@.85+quake@1.05'), (5, 'debris*.7')])
-g('goliaf', 'pike', [(1, 'giant*.7@.7'), (2, 'melee_swing*.8'), (4, 'thorns@.85+shield_block*.6'), (4.6, 'flesh_hit*.7@.9')], 'giantiron')
+g('goliaf', 'maul', [(1, 'giant*.7@.7'), (2, 'melee_swing*.8'), (4, 'thorns@.85+shield_block*.6'), (4.6, 'flesh_hit*.7@.9')], 'giantiron')
 g('zadira', 'bigfist', [(.8, 'giant@1.35'), (2.4, 'laugh*.6@.6'), (4.4, 'belly*.6@1.5'), (5.4, 'belly*.6@1.6')]); g('buyan', 'bigfist', [(.2, 'giant@1.15'), (1.6, 'miss_whoosh@.5+chain*.6'), (4, 'belly@.95+quake*.8@1.15'), (4.8, 'chain')]); g('vozhak_velikanov', 'bigfist', [(.2, 'hunt_horn*.8@.6'), (1.4, 'giant@.75'), (4, 'belly@.75+quake'), (4.8, 'debris+explosion_big*.4')])
 g('velikan_metatel', 'rock'); g('bouler', 'roll'); g('kamnekat', 'roll'); g('lavina', 'roll'); g('metatel_valunov', 'boulder'); g('skalolom', 'boulder'); g('syn_gor', 'boulder')
 # Колдун

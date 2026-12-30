@@ -14,6 +14,7 @@
  "skill_kind": "cast",
  "far": [],
  "scale": 1,
+ "bulk": 1,
  "roll": false,
  "lob": false,
  "anims": {
@@ -96,6 +97,14 @@
    "frames": 4,
    "fps": 18,
    "loop": false
+  },
+  "kick": {
+   "row": 11,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4,
+   "step": 7
   }
  },
  "arrow": {},

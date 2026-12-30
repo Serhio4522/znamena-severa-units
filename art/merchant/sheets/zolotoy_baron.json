@@ -2,20 +2,21 @@
  "id": "zolotoy_baron",
  "name": "Золотой барон",
  "tier": 4,
- "skill": "Золотой кулак",
- "look": "Весь в литом золоте: латы, корона, позолоченная борода. Два кулака-тарана с рубинами.",
+ "skill": "Золотой скипетр",
+ "look": "Купил корону, которой ему никто не давал. В одной руке держава, в другой литой скипетр: им он и правит, и бьёт.",
  "parent": "denezhny_meshok",
  "frame": 160,
  "anchor": [
   76,
   108
  ],
- "attack": "punch",
+ "attack": "swing",
  "skill_kind": "blow",
  "far": [
   1
  ],
  "scale": 1,
+ "bulk": 1,
  "roll": false,
  "lob": false,
  "anims": {
@@ -41,7 +42,7 @@
    "fps": 12,
    "loop": false,
    "hit": 4,
-   "step": 10
+   "step": 7
   },
   "attack_up": {
    "row": 3,
@@ -49,7 +50,7 @@
    "fps": 12,
    "loop": false,
    "hit": 4,
-   "step": 21
+   "step": 15
   },
   "attack_down": {
    "row": 4,
@@ -57,7 +58,7 @@
    "fps": 12,
    "loop": false,
    "hit": 4,
-   "step": 9
+   "step": 8
   },
   "skill": {
    "row": 5,
@@ -98,6 +99,14 @@
    "frames": 4,
    "fps": 18,
    "loop": false
+  },
+  "kick": {
+   "row": 11,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4,
+   "step": 7
   }
  },
  "arrow": {},
@@ -138,7 +147,7 @@
   }
  },
  "box64": [
-  45,
+  46,
   47
  ]
 }

@@ -15,7 +15,8 @@
  "far": [
   1
  ],
- "scale": 1.25,
+ "scale": 1.3,
+ "bulk": 1.3,
  "roll": false,
  "lob": false,
  "anims": {
@@ -57,7 +58,7 @@
    "fps": 12,
    "loop": false,
    "hit": 4,
-   "step": 12
+   "step": 7
   },
   "skill": {
    "row": 5,
@@ -91,13 +92,21 @@
    "fps": 12,
    "loop": false,
    "hit": 4,
-   "step": 22
+   "step": 12
   },
   "turn": {
    "row": 10,
    "frames": 4,
    "fps": 18,
    "loop": false
+  },
+  "kick": {
+   "row": 11,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4,
+   "step": 7
   }
  },
  "arrow": {},
@@ -119,7 +128,7 @@
  "far_dummy": true,
  "second": {},
  "box64": [
-  46,
-  48
+  56,
+  49
  ]
 }

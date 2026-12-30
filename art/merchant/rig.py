@@ -65,6 +65,7 @@ def thrust_keys(u, th, sgn):
 
 def punch_keys(u, th, sgn):
     """двойка: левый кулак, затем правый"""
+    if getattr(u, 'heavy', 0): return heavy_keys(u, th, sgn)      # великаны и Толстосум бьют одной рукой
     r = rest(u); fx, fy = d(th)
     def pose(m, o_, **kw):
         o = dict(r); o.update(hand=(SH[0] - 3 + fx * m, SH[1] + 3 + fy * m), off=(SO[0] + 6 + fx * o_, SO[1] + 4 + fy * o_), wa=th - 90, pose='attack'); o.update(kw); return o
@@ -74,6 +75,20 @@ def punch_keys(u, th, sgn):
     e = pose(-10, -1, lean=-7 * fx, dx=-3 * fx, bob=2, charge=.6)
     f = pose(u.reach + 5, -7, lean=10 * fx, dx=7 * fx, dy=5 * fy, bob=1, smear='line', mouth=1, charge=1)
     g = pose(u.reach + 3, -6, lean=9 * fx, dx=6 * fx, dy=4 * fy, bob=1, mouth=1, charge=.5)
+    return [a, b, c, e, f, g, mix(g, r, .6), r]
+
+
+def heavy_keys(u, th, sgn):
+    """один тяжёлый кулак: рука уходит вверх за голову и падает на врага. Вторая рука остаётся на своём месте, иначе кажется, что он перекладывает вещь из руки в руку"""
+    r = rest(u); fx, fy = d(th); O = u.off
+    def pose(h, **kw): o = dict(r); o.update(hand=h, off=(O[0] + kw.pop('ox', 0), O[1] + kw.pop('oy', 0)), wa=th - 90, pose='attack', fix=True); o.update(kw); return o
+    z = 4 if fx > .5 else -2; X, Y = SH[0] - 3, SH[1] + 3; k = u.reach
+    a = pose((X + 12 + z, Y - 7), lean=-3 * fx, dx=-1 * fx)
+    b = pose((X + 14 + z, Y - 19), lean=-7 * fx, dx=-3 * fx, bob=1, oy=-2)
+    c = pose((X + 13 + z, Y - 24), lean=-9 * fx, dx=-4 * fx, bob=2, oy=-3, charge=.6)
+    e = pose((X + 16 + fx * 4, Y - 14 + fy * 5), lean=3 * fx, dx=3 * fx, dy=2 * fy, charge=.8)
+    f = pose((X + fx * (k + 6), Y + 1 + fy * (k + 5)), lean=12 * fx, dx=8 * fx, dy=5 * fy, bob=2, smear='line', mouth=1, charge=1, ox=-2, oy=1)
+    g = pose((X + fx * (k + 4), Y + 4 + fy * (k + 4)), lean=10 * fx, dx=7 * fx, dy=4 * fy, bob=2, mouth=1, charge=.5, ox=-2, oy=1)
     return [a, b, c, e, f, g, mix(g, r, .6), r]
 
 
@@ -162,7 +177,7 @@ BLOW = (0, 1, 2, 2, 3, 4, 5, 5, 6, 7)                       # кадры уда�
 
 def blow(u, way='side'):
     """умение-удар (sk = 'blow'): боец по-настоящему бьёт врага, эффект вылетает из самого удара"""
-    ks = attack(u, way); out = []
+    ks = u.own(u, way) if getattr(u, 'maul', 0) and u.own else attack(u, way); out = []      # maul: огромный молот в двух руках, свой замах (giants.py)
     for i, j in enumerate(BLOW):
         k = dict(ks[j]); k.update(pose='skill', f=i, t=i / 9, k=1 if 1 <= i <= 6 else .4, charge=min(1, i / 3) if i < 5 else max(0, 1 - (i - 4) / 3), sway=math.sin(i * .9), mouth=int(4 <= i <= 6))
         if i == 3: k['bob'] += .8

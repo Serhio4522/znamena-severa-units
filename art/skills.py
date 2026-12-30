@@ -16,7 +16,7 @@ for i in ('vezunchik', 'schastlivchik'): u(i, 'self', icon='clover')
 u('bogach', 'self', icon='shield', st=[('shield', 0)])
 u('podkupshchik', 'place', 3, 'purse', toss=30, foe='leave'); u('tayny_sovetnik', 'place', 3, 'puppet', [('puppet', 0)], foe='puppet')
 for i in ('tolstosum', 'denezhny_meshok'): u(i, 'blow', 1, 'coin')
-u('zolotoy_baron', 'blow', 1, 'fist')
+u('zolotoy_baron', 'blow', 1, 'crown')
 # Лучник
 u('arbaletchik', 'shot', 4, 'pierce'); u('tyazhely_arbaletchik', 'self', icon='aim', st=[('aim', 0)]); u('snayper', 'shot', 6, 'mark')
 u('osadnyy_strelok', 'shot', 4, 'fist', foe='push'); u('ballistariy', 'shot', 5, 'pierce', line=2); u('master_ballisty', 'shot', 6, 'pierce', line=9, foe='push')

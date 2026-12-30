@@ -13,7 +13,8 @@
  "attack": "throw",
  "skill_kind": "cast",
  "far": [],
- "scale": 1.25,
+ "scale": 1.3,
+ "bulk": 1.3,
  "roll": false,
  "lob": true,
  "anims": {
@@ -91,6 +92,19 @@
    "frames": 4,
    "fps": 18,
    "loop": false
+  },
+  "kick": {
+   "row": 11,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4
+  },
+  "bare": {
+   "row": 12,
+   "frames": 6,
+   "fps": 7,
+   "loop": true
   }
  },
  "arrow": {
@@ -99,8 +113,8 @@
    "cell": 64,
    "angle": 90,
    "start": [
-    12,
-    -95
+    14,
+    -101
    ]
   },
   "up": {
@@ -109,7 +123,7 @@
    "angle": 30,
    "start": [
     9,
-    -95
+    -101
    ]
   },
   "down": {
@@ -118,7 +132,7 @@
    "angle": 150,
    "start": [
     9,
-    -95
+    -101
    ]
   },
   "upl": {
@@ -127,7 +141,7 @@
    "angle": -30,
    "start": [
     -1,
-    -95
+    -101
    ]
   },
   "downl": {
@@ -136,13 +150,17 @@
    "angle": 210,
    "start": [
     -1,
-    -95
+    -101
    ]
   }
  },
  "second": {},
+ "kick0": [
+  27,
+  -76
+ ],
  "box64": [
   46,
-  48
+  50
  ]
 }

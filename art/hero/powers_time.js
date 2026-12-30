@@ -75,6 +75,6 @@ PRE.rewind=C=>{const q=C.foe;if(!DEMO||!q||q===me)return;const S=C.story=rewStor
 PW.rewind=C=>{const Z=DEMO?null:HIST[Math.max(0,HIST.length-2)],S=C.story;let l=DEMO?S?S.l:[]:REW.since(round-(HIST.length>1?1:0)),loop=0;if(!DEMO&&!Z){l=l.slice(-60);loop=1}const D=l.length<2?900:DEMO?1700:Math.round(1500+700*clamp((l[l.length-1].w-l[0].w-3000)/16000));
  C.s.dur=Math.max(C.s.dur,C.T+D+650);clockAt_t([C.o[0],C.o[1]+2],'big',D+200,t=>-t*1.1,{look:'minuvshee',h:t=>-t*.25});ticks_t(16,150,.94);sing('blow_in@.6+gong*.4');
  if(DEMO&&S){const keep=REW.fl,kf=REW.fx;REW.fl=S.fl;REW.fx=[];rewindShow(l,D,{fx:1});REW.fl=keep;REW.fx=kf}else if(l.length>1)rewindShow(l,D,{fx:1,loop,to:Z?q=>{const z=Z.find(z=>z.e===q);return z&&xyOf(z.c)}:null});
- later(D,()=>{sing('gong+shine');flash_t(C.o);if(DEMO||!Z){for(const q of live())float(q,'два хода назад','#ffe28a');if(!DEMO)for(const q of matesIn(pos,99))heal(q,q.max*.2);return}
+ later(D,()=>{sing('gong+shine');flash_t(C.o);if(DEMO||!Z){for(const q of live())0;if(!DEMO)for(const q of matesIn(pos,99))heal(q,q.max*.2);return}
   REW.l=REW.l.filter(e=>e.r<round-(HIST.length>1?1:0));REW.fx=[];REW.fl=[];
   for(const z of Z){const e=z.e;if(e.dead){fallen=fallen.filter(q=>q!==e);if(e!==me&&!foes.includes(e)){e.dead=0;e.gone=0;foes.push(e)}e.dead=0}if(e===me)pos=[...z.c];else if(foes.includes(e)){slide(e,z.c);e.do=null}e.hp=z.hp;e.st=z.st.map(s=>({...s}))}for(const q of matesIn(pos,99))heal(q,q.max*.2);wayKey='';panel()})};

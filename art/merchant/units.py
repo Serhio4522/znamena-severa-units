@@ -358,40 +358,26 @@ class Torgovets(Unit):
 
 class Schetovod(Unit):
     id, name, tier, skill = 'schetovod', 'Счетовод', 2, 'Уход от налогов'
-    size = 0.94; sleeve = 'navy'; cuff = 'white'; glove = 'white'; kind = 'thrust'; wlen = 28; smear = 'ice'
-    hand = (46, 43); wa = 10; off = (14, 41)
-    look = 'Очки, нарукавники, счёты на поясе. Перо размером с копьё и толстая книга.'
+    size = 0.94; sleeve = 'navy'; cuff = 'white'; glove = 'skin'; kind = 'swing'; wlen = 31; swidth = 13; smear = 'gold'
+    hand = (48, 44); wa = 6; off = (13, 42)
+    look = 'Считает чужие деньги на счётах ростом с себя и ими же выбивает долги. За ухом перо, под мышкой долговая книга.'
 
     def legs(self, a, p): legs(a, p, 'black', 'black', wide=5)
 
-    def back(self, a, p):
-        for i, (x, y) in enumerate(((11, 28), (8, 32), (15, 24))):    # свитки в тубусе
-            with a.at(x, y, -24 + i * 6 + p.sway):
-                a.L('paper', 4.4, 0, 0, 0, 14, vol=1); a.l('ruby', 2, 1.6, -2, 4, 2, 4)
-
     def body(self, a, p):
-        torso(a, 'navy', 11)
-        skirt(a, p, 'navy', w=13, hem=57, trim='silver')
-        a.P('white', 27, 31, 36, 31, 34, 44, 30, 46, 28, 44, vol=1)
-        a.P('blue', 31, 32, 33, 32, 34, 40, 32, 43, 30, 40, vol=1)
-        a.l('ice', 3, 1.4, 26, 33, 28, 45); a.l('ice', 3, 1.4, 37, 33, 35, 45)
-        a.R('wood', 18, 45, 22, 7, vol=1)                      # счёты
-        a.flat('linen', 1, 20, 46.5, 38, 46.5, 38, 50.5, 20, 50.5)
-        for i, x in enumerate(range(20, 38, 3)):
-            a.flat(('ruby', 'gold', 'aqua')[i % 3], 2, x, 46 + i % 2, x + 2, 46 + i % 2, x + 2, 48 + i % 2, x, 48 + i % 2)
-            a.tone(('ruby', 'gold', 'aqua')[(i + 1) % 3], 3, x, 49, x + 1, 49)
+        torso(a, 'navy', 11.4, 1); skirt(a, p, 'navy', w=13, hem=57, trim='gold')
+        a.P('black', 27, 32, 36, 32, 35, 46, 28, 46, vol=2); [a.tone('gold', 4, 31, y, 32, y) for y in (36, 39.5, 43)]
+        a.S('white', 23, 32, 31.4, 38, 40, 32, 37, 40, 31.4, 38.6, 26, 40, vol=1)                      # отложной белый воротник
+        belt(a, 46.6, 11.6, 'leath', 'gold', 3.4); a.L('leath', 1.6, 22, 47, 21, 51, vol=0); a.R('coal', 18, 50, 6, 6, vol=1); a.R('gold', 18.6, 49, 4.8, 2, vol=0)      # чернильница
+        a.l('gold', 3, 1.4, 38, 48, 39, 53); a.E('gold', 39.4, 54.6, 2, 2, vol=0); a.l('gold', 3, 1.4, 41, 48, 42.4, 52)      # ключи от сундуков
 
     def head(self, a, p):
-        a.S('hair', 18, 30, 17, 19, 23, 13, 36, 12, 42, 18, 41, 23, 24, 23, 24, 33, vol=2)
-        face(a, p, brow='hair', smile=0); beard(a, 'hair', -2); lip(a, p, 'skin')
-        a.S('hair', 20, 22, 24, 15, 34, 13, 41, 18, 34, 19, 27, 20, 23, 27, vol=1)
-        for x in (28.5, 37.5):                                 # очки
-            ring(a, x, 24.5, 4, 3.8, 'gold', 3, 1.3)
-        a.l('gold', 3, 1, 32, 24, 34, 24); a.l('gold', 2, 1, 20, 24, 24.5, 24)
-        a.tone('white', 4, 26, 23, 27, 22, 35, 23, 36, 22)
-        a.S('ice', 17, 18, 22, 13, 33, 12, 45, 17, 49, 21, 40, 20, 30, 17.5, 20, 21, vol=1)     # козырёк
-        a.l('ice', 4, 1.4, 22, 15, 34, 14)
-        a.S('navy', 18, 17, 20, 9, 29, 6, 38, 9, 41, 15, 30, 13, vol=2)
+        a.S('grey', 18, 31, 17, 20, 22, 15, 39, 15, 43, 21, 40.4, 25, 24, 24, 23.6, 33, vol=2)
+        face(a, p, brow='grey', smile=0); a.S('grey', 28, 31, 33, 29.6, 38.6, 31, 36, 34.6, 33, 41, 30, 35, vol=2); lip(a, p, 'skin')
+        a.S('black', 17.4, 19.4, 18, 11, 25, 6.6, 35, 6.6, 42, 11, 43, 19, 31, 16.4, vol=4); a.L('gold', 2.2, 17.6, 19, 31, 16.2, 43, 18.6, vol=1); a.E('gold', 31, 6.6, 1.8, 1.6, vol=1)      # чёрная шапочка с золотым кантом
+        for x in (28, 37.6): ring(a, x, 24.4, 4.4, 4.2, 'gold', 3, 1.5)
+        a.l('gold', 3, 1.2, 32, 24, 33.6, 24); a.l('gold', 2, 1.2, 19, 23, 23.8, 24); a.tone('white', 4, 25, 22, 26, 21, 34.6, 22, 35.6, 21)
+        with a.at(20, 21, -34 + p.sway): a.S('white', 0, 4, -3.4, -4, -2.4, -13, 2, -18, 3.4, -9, 2, 1, vol=2); a.l('grey', 2, 1, 0, 3, .6, -14)      # перо за ухом
 
     def offhand(self, a, p):
         op = p.pose == 'skill' and p.f > 1
@@ -400,18 +386,19 @@ class Schetovod(Unit):
                 a.P('leath', -11, -8, 0, -5, 11, -8, 11, 7, 0, 10, -11, 7); a.P('paper', -10, -9, 0, -6, 0, 8, -10, 5, vol=1); a.P('paper', 10, -9, 0, -6, 0, 8, 10, 5, vol=1)
                 for y in (-5, -2, 1): a.l('navy', 2, 1, -8, y, -2, y + 1.4); a.l('navy', 2, 1, 2, y + 1.4, 8, y)
             else:
-                a.R('paper', -7, -9, 14, 18, vol=0); a.R('blue', -8, -10, 13, 19, vol=2)
-                a.R('gold', -6, -8, 9, 15, ink=False, vol=0); a.R('blue', -5, -7, 7, 13, ink=False, vol=1); a.gem('gold', -1.5, -.5, 2.4)
+                a.R('paper', -7, -9, 14, 18, vol=0); a.R('wine', -8, -10, 13, 19, vol=3); a.E('gold', -1.5, -.6, 4.2, 4.2, vol=2); a.l('dgold', 0, 1.3, -1.5, -3, -1.5, 2)      # долговая книга с монетой на обложке
                 for u, v in ((-8, -10), (3, -10), (-8, 7), (3, 7)): a.flat('gold', 3, u, v, u + 2, v, u + 2, v + 2, u, v + 2)
         with a.at(3, 5): fistshape(a, self.glove, .85)
 
-    def weapon(self, a, p):                                    # перо-копьё
-        a.L('dgold', 2.6, 0, 16, 0, -12, vol=1)
-        a.S('white', 0, 1, 4, 5, 5, 11, 2, 18, -4, 22, -5, 14, -4, 6, vol=2)
-        a.S('ice', -4, 22, -5, 15, -1, 15, 4, 12, 2, 18, vol=1)
-        a.l('ice', 1, 1, 0, 2, 0, 10, -3, 20)
-        for y in (6, 10): a.l('ice', 1, 1, -4, y + 2, 0, y); a.l('ice', 1, 1, 4, y + 1, 0, y)
-        a.P('gold', -3, -11, 3, -11, 3.4, -17, 0, -27, -3.4, -17, vol=1); a.l(K, 0, 1, 0, -26, 0, -16); a.tone('navy', 2, 0, -28, 0, -29)
+    def weapon(self, a, p):                                    # счёты на рукояти: рама, спицы, костяшки
+        a.L('wood', 3.4, 0, 9, 0, -10, vol=1); a.L('gold', 4.4, 0, -8.6, 0, -10, vol=1)
+        a.R('wood', -10, -33, 20, 23.6, vol=3); a.flat(K, 0, -7.4, -30.4, 7.4, -30.4, 7.4, -12.8, -7.4, -12.8)
+        for i, (m, l, r) in enumerate((('ruby', 3, 1), ('gold', 1, 3), ('aqua', 2, 2), ('ruby', 1, 2))):
+            y = -28 + i * 4.5; a.l('gold', 2, 1, -7.4, y, 7.4, y)
+            for q in range(l): a.E(m, -5.8 + q * 2.9, y, 1.7, 1.9, vol=1, ink=False, lift=0)
+            for q in range(r): a.E(m, 5.8 - q * 2.9, y, 1.7, 1.9, vol=1, ink=False, lift=0)
+        for u in (-10, 10):
+            for v in (-33, -10): a.E('gold', u, v, 2, 2, vol=1)
 
     def fx(self, a, p):
         for i in range(5):                                      # листы кружат, цифры вычёркиваются
@@ -420,7 +407,7 @@ class Schetovod(Unit):
                 x, y = d(i * 72 + t * 260)
                 with a.at(12 + x * 20 * t + 8, 26 + y * 16 * t - 10 * t, t * 300 + i * 50):
                     a.R('paper', -3, -4, 6, 8, vol=0); a.l('ruby', 2, 1, -2, 2, 2, -2)
-        if 4 <= p.f <= 7: ring(a, 30, 54, 26, 6, 'ice', 3, 1.6); a.star(8, 20, 'ice', 3); a.star(54, 14, 'ice', 2)
+        if 4 <= p.f <= 7: ring(a, 30, 54, 26, 6, 'gold', 3, 1.6); a.star(8, 20, 'gold', 3); a.star(54, 14, 'gold', 2)
 
 
 class Investor(Unit):
@@ -515,11 +502,6 @@ class GlavnyInvestor(Unit):
         a.S('white', -2, -23, -8, -27, -11, -34, -4, -30, 0, -26, 4, -30, 11, -34, 8, -27, 2, -23, vol=1)
         a.gem('ice', 0, -26, 4)
         scalepan(a, p, -9, -21, h, .8, 6, 'gold'); scalepan(a, p, 9, -21, h, .8, 6, 'gold')
-
-    def aura(self, a, p):
-        for i in range(5):
-            x, y = d(i * 72 + p.t * 72)
-            a.coin(30 + x * 30, 30 + y * 25, 2.7, math.cos(i + p.t * 6.3))
 
     def fx(self, a, p):
         if p.f >= 2:
@@ -1027,7 +1009,7 @@ def goldblow(a, p, u, n, r=1, wave=False):
 
 class Tolstosum(Unit):
     id, name, tier, skill = 'tolstosum', 'Толстосум', 2, 'Золотая рука'; sk = 'blow'; far = (1,); land = 5
-    size = 0.94; sleeve = 'dgold'; sleeve_r = 'gold'; cuff = 'gold'; glove = 'skin'; kind = 'punch'; aw = 8; wlen = 5; smear = 'gold'; hand = (47, 44); wa = 0; off = (12, 45)
+    size = 0.94; sleeve = 'dgold'; sleeve_r = 'gold'; cuff = 'gold'; glove = 'skin'; kind = 'punch'; heavy = 1; aw = 8; wlen = 5; smear = 'gold'; hand = (47, 44); wa = 0; off = (12, 45)
     look = 'Пузо, сигара, шуба с мехом. Правая рука до плеча из чистого золота.'
     cast = dict(hand=(48, 26), wa=0, off=(12, 40), lean=-3, bob=0)
 
@@ -1073,43 +1055,36 @@ class Tolstosum(Unit):
 
 class DenezhnyMeshok(Unit):
     id, name, tier, skill = 'denezhny_meshok', 'Денежный мешок', 3, 'Золотой удар'; sk = 'blow'; far = (1,); land = 5
-    size = 0.97; sleeve = 'skin'; cuff = 'gold'; glove = 'skin'; aw = 10; wlen = 29; swidth = 18; smear = 'gold'; hand = (47, 44); wa = 16; off = (12, 45)
-    look = 'Силач в кольчуге из монет. Мешок золота размером с человека служит ему кувалдой.'
+    size = 0.97; sleeve = 'wine'; cuff = 'gold'; glove = 'skin'; aw = 8; wlen = 27; swidth = 17; smear = 'gold'; hand = (48, 36); wa = 176; off = (13, 45)
+    look = 'Ростовщик в бархатном кафтане. Казну никому не доверяет и носит с собой в мешке: держит за горловину, а кто просит в долг, получает этим мешком.'
     cast = dict(hand=(44, 25), wa=-8, off=(24, 30), lean=-4, bob=1)
 
-    def legs(self, a, p): legs(a, p, 'wine', 'leath', wide=8, w=10, cuff='gold')
+    def legs(self, a, p): legs(a, p, 'black', 'leath', wide=6.4, w=8, cuff='gold')
 
     def body(self, a, p):
-        torso(a, 'skin', 15, 3, 49)
-        a.S('dgold', 19, 36, 26, 33, 36, 33, 43, 36, 45, 44, 41, 50, 20, 50, 16, 44, vol=3)
-        for j, y in enumerate((37, 40.5, 44, 47.5)):                           # чешуя из монет
-            for i in range(7):
-                x = 20 + i * 4 - (j % 2) * 2
-                if 17.5 < x < 44: a.E('gold', x, y, 2, 2, ink='dgold', vol=1)
-        a.l('leath', 1, 4, 18, 34, 42, 47); a.l('leath', 3, 1.4, 18, 33, 42, 46); 
-        belt(a, 49.5, 15, 'leath', 'gold', 5); a.E('gold', 32, 49.5, 4.4, 4.4, vol=1); a.l('dgold', 1, 1.4, 32, 47.6, 32, 51.4)
-        skirt(a, p, 'wine', w=13, hem=57, top=52, open_=3, trim='gold')
-        pads(a, 'gold', 'dgold', 1.35, 34)
+        torso(a, 'wine', 12.4, 5, 50); skirt(a, p, 'wine', w=14.6, hem=56, trim='gold')
+        a.S('black', 26, 33, 36.6, 33, 38, 42, 36, 51, 27, 51, 25, 42, vol=3); a.l('gold', 3, 1.6, 26, 33, 25, 42, 27, 51); a.l('gold', 3, 1.6, 36.6, 33, 38, 42, 36, 51); [a.E('gold', 31.4, y, 1.4, 1.4, vol=0, ink=False, lift=1) for y in (38, 42, 46)]
+        belt(a, 49.6, 15, 'leath', 'gold', 4.4); a.E('gold', 31.6, 49.8, 3.8, 3.8, vol=2); a.l('dgold', 0, 1.3, 31.6, 48, 31.6, 51.6)
+        furcollar(a, 'dfur', 15.4, 34.4, 4.4); a.L('gold', 2, 22, 36, 26, 42, 31.4, 44, 37, 42, 41, 36, vol=1); a.gem('ruby', 31.4, 44.4, 2.4)
 
     def head(self, a, p):
-        a.S('skin', 19, 28, 18, 18, 24, 11, 33, 9, 41, 13, 43, 22, 40, 30, 25, 32, vol=2)
-        face(a, p, brow='coal', evil=True, smile=0); a.S('skin', 20, 22, 23, 13, 33, 10, 41, 15, 41.5, 19.5, 31, 18.5, 24, 21, vol=2); a.l('coal', 1, 1.8, 26, 20, 31, 21.4); a.l('coal', 1, 1.8, 35, 21.4, 40, 19.6)
-        a.S('coal', 24, 28, 28, 29, 33.5, 27.4, 39, 28.6, 42, 27, 42, 33, 37, 38, 31, 38, 25, 35, vol=2); lip(a, p, 'skin')
-        a.l('skin', 4, 1.6, 26, 13, 31, 11.4); a.S('coal', 28, 11, 26, 5, 30, 1, 36, 3, 35, 7, 33, 11, vol=1); a.R('gold', 28, 8.4, 6, 3, vol=1)
-        a.coin(21.5, 30, 2.2)
+        a.S('coal', 18, 30, 17, 20, 23, 14, 38, 14, 43, 20, 41, 25, 24, 24, 23, 32, vol=2)
+        face(a, p, brow='coal', evil=True, smile=0); a.S('skin', 23, 31, 33, 34, 42, 30, 40, 36.4, 32, 39, 25, 36.6, vol=2)                                    # второй подбородок
+        a.S('coal', 27, 30.4, 33, 28, 39.6, 29.6, 42, 27.4, 40, 31.4, 33.6, 30.8, 28, 32.4, 25, 29.4, vol=1); lip(a, p, 'skin')
+        a.S('dfur', 15.6, 20.4, 16, 14.6, 24, 12, 38, 12, 45, 14.6, 45, 20.4, 31, 17.6, vol=3); a.S('wine', 18, 14, 19, 6, 26, 1.6, 36, 2, 42, 7, 42.6, 14, 31, 11.6, vol=4); a.E('gold', 31, 10.4, 4.2, 4.2, vol=2); a.l('dgold', 0, 1.3, 31, 8.4, 31, 12.4)      # меховая шапка с монетой
 
-    def fist(self, a, p): fistshape(a, 'skin', 1.3)
-    def offhand(self, a, p): fistshape(a, 'skin', 1.35)
+    def fist(self, a, p): fistshape(a, 'skin', 1.08)
+    def offhand(self, a, p): fistshape(a, 'skin', 1.08); a.gem('ruby', 0, -2.6, 1.6)
 
     def weapon(self, a, p):
-        g = p.charge
-        with a.at(0, -4, 0, 1 + .1 * g):
-            a.S('linen', -2.5, 0, 2.5, 0, 4, -6, 10.5, -10, 14.5, -17, 13.5, -25, 7, -29.5, -1, -30.5, -8, -29, -13.5, -25, -14.5, -17, -10.5, -10, -4, -6, vol=4); a.l('linen', 1, 1.2, -9, -26, -11, -20); a.l('linen', 1, 1.2, 8, -13, 11, -18)
-            a.L('gold', 3, -4, -4, 4, -4, vol=1); a.S('linen', -5, 9, -2, 2, 2, 2, 5, 9, 0, 7.4, vol=1)
-            a.l('linen', 1, 1.2, -4, -8, -8, -13); a.l('linen', 1, 1.2, 4, -8, 7, -12); a.l('linen', 1, 1.2, 0, -7, 0, -10)
-            a.E('gold', -1, -18, 6, 6, vol=2); a.E('dgold', -1, -18, 4, 4, ink=False, vol=0, lift=1); a.l('glow', 3, 1.6, -1, -21, -1, -15); a.l('glow', 3, 1.4, -3, -19.4, 1, -19.4); a.l('glow', 3, 1.4, -3, -16.6, 1, -16.6)
-            a.P('red', 6, -26, 11, -24, 10, -19, 5, -21, vol=1); a.l('gold', 3, 1, 6, -24, 9, -23)
-            if g > .5: burst(a, 0, -14, 21, 'glow', 12, p.f * 11, 1.8)
+        """мешок держат за горловину: в стойке он висит до земли, в ударе летит по дуге"""
+        g = p.charge; h = p.sway * 2 if p.pose in ('idle', 'walk') else 0
+        with a.at(0, 0, h, .84 + .08 * g):
+            a.S('linen', -2.5, -2, 2.5, -2, 4, -7, 10.5, -11, 14.5, -18, 13.5, -26, 7, -30.5, -1, -31.5, -8, -30, -13.5, -26, -14.5, -18, -10.5, -11, -4, -7, vol=4); a.l('linen', 1, 1.2, -9, -27, -11, -21); a.l('linen', 1, 1.2, 8, -14, 11, -19)
+            a.L('gold', 3, -4, -6, 4, -6, vol=1); a.S('linen', -5.6, 7, -2, 0, 2, 0, 5.6, 7, 0, 5.4, vol=1)
+            a.l('linen', 1, 1.2, -4, -10, -8, -14); a.l('linen', 1, 1.2, 4, -10, 7, -13)
+            a.E('gold', -1, -20, 6.4, 6.4, vol=2); a.E('dgold', -1, -20, 4.4, 4.4, ink=False, vol=0, lift=1); a.l('glow', 3, 1.8, -1, -23, -1, -17)
+            if g > .5: burst(a, 0, -16, 21, 'glow', 12, p.f * 11, 1.8)
 
     def fx(self, a, p):
         if p.f < 5 and getattr(p, 'cast', 0) != 2:                           # золото из казны само летит в мешок
@@ -1122,10 +1097,10 @@ class DenezhnyMeshok(Unit):
 
 
 class ZolotoyBaron(Unit):
-    id, name, tier, skill = 'zolotoy_baron', 'Золотой барон', 4, 'Золотой кулак'; sk = 'blow'; far = (1,); land = 5
-    size = 1.0; sleeve = 'wine'; cuff = 'gold'; glove = 'gold'; kind = 'punch'; aw = 10; reach = 18; wlen = 8; smear = 'gold'; hand = (49, 45); wa = 0; off = (9, 46)
-    look = 'Весь в литом золоте: латы, корона, позолоченная борода. Два кулака-тарана с рубинами.'
-    cast = dict(hand=(51, 24), wa=0, off=(8, 24), lean=0, bob=1)
+    id, name, tier, skill = 'zolotoy_baron', 'Золотой барон', 4, 'Золотой скипетр'; sk = 'blow'; far = (1,); land = 5
+    size = 1.0; sleeve = 'wine'; cuff = 'gold'; glove = 'gold'; aw = 9.4; wlen = 27; swidth = 18; smear = 'gold'; hand = (49, 44); wa = 8; off = (10, 44)
+    look = 'Купил корону, которой ему никто не давал. В одной руке держава, в другой литой скипетр: им он и правит, и бьёт.'
+    cast = dict(hand=(50, 28), wa=-6, off=(10, 38), lean=0, bob=1)
 
     def legs(self, a, p): legs(a, p, 'dgold', 'gold', wide=8, w=10, cuff='red', trim='ruby')
 
@@ -1152,30 +1127,24 @@ class ZolotoyBaron(Unit):
         a.S('red', 18, 15, 22, 6, 31, 2.6, 39, 6, 43, 14, 30, 13, vol=2)
         crown(a, 30.4, 17, 1.18, 'ruby')
 
-    def _fist(self, a, p, k):
-        s = 1 + .15 * p.charge
-        with a.at(0, 0, 0, s * k, s):
-            a.S('gold', -8, -7, 0, -9, 8, -7, 9.4, 1, 7, 8, -6, 8.6, -9.4, 2, vol=3)
-            for x in (-4, 0, 4): a.l('dgold', 0, 1, x, 2, x, 7)
-            for x in (-6, -2, 2, 6): a.l('gold', 4, 1.6, x - .8, -6.4, x + .8, -6.4)
-            a.gem('ruby', 0, -2, 2.6); a.l('white', 4, 1.4, -6, -5, -3, -6.4)
-        if p.charge > .5 and (k > 0 or p.pose == 'skill'): burst(a, 0, 0, 18, 'glow', 8, p.f * 13, 1.6, 3, .72)
+    def fist(self, a, p): fistshape(a, 'gold', 1.2)
+    def offhand(self, a, p):
+        """держава: золотой шар с поясом и крестом лежит на ладони"""
+        a.E('gold', 0, -7, 7, 7, vol=4); a.L('ruby', 2, -6.8, -7, 0, -5.4, 6.8, -7, vol=1); a.L('dgold', 2, 0, -14, 0, -20, vol=1); a.L('dgold', 2, -2.8, -17.6, 2.8, -17.6, vol=1); a.tone('white', 4, -3, -10); fistshape(a, 'gold', 1.15)
 
-    def fist(self, a, p): self._fist(a, p, 1)
-    def offhand(self, a, p): self._fist(a, p, -1)
-    def weapon(self, a, p): pass
-
-    def aura(self, a, p):
-        for i in range(10):
-            q = i * 36 + p.t * 36; x, y = d(q)
-            r0, r1 = (31, 37) if i % 2 else (32, 41)
-            a.l('glow', 1 if i % 2 else 2, 1.6, 31 + x * r0, 30 + y * r0 * .88, 31 + x * r1, 30 + y * r1 * .88)
+    def weapon(self, a, p):
+        """скипетр: витая рукоять, четыре золотых лапы держат рубин с голову, сверху маленькая корона"""
+        a.L('gold', 3.4, 0, 12, 0, -16, vol=2); [a.l('dgold', 0, 1.2, -1.7, y + 1.2, 1.7, y - 1.2) for y in (9, 5, -5, -9, -12)]; a.E('gold', 0, 12.6, 2.6, 2.6, vol=2)
+        a.S('gold', -3.6, -15, 3.6, -15, 5, -17.4, 0, -19, -5, -17.4, vol=2)
+        a.P('ruby', 0, -17, 4.6, -20.6, 4, -25.4, 0, -28.6, -4, -25.4, -4.6, -20.6, vol=3); a.l('white', 4, 1.3, -2.4, -24, -1, -25.6)
+        for k in (-1, 1): a.S('gold', k * 2, -17, k * 6.6, -19.4, k * 7.2, -24.6, k * 4.6, -28, k * 5.2, -23.6, k * 4, -20, vol=1)
+        a.P('gold', -3.2, -28, -3.8, -32.4, -1.4, -30.6, 0, -34, 1.4, -30.6, 3.8, -32.4, 3.2, -28, vol=1)
 
     def fx(self, a, p):
         if p.f < 5 and getattr(p, 'cast', 0) != 2:
-            ring(a, 30, 57, 32, 7, 'glow', 3, 2.4); x, y = p.hand; burst(a, x, y, 12 + p.f * 2, 'glow', 10, p.f * 12, 1.8)
+            v, w = d(p.wa); x, y = p.hand[0] + v * 22, p.hand[1] + w * 22      # только монеты стекаются к рубину: два вида эффектов на бойца, не больше
             for i in range(8): t = (p.t * 2.2 + i * .125) % 1; u, v = d(i * 45); a.coin(x + u * 26 * (1 - t), y + v * 26 * (1 - t), 2.8, math.cos(t * 9 + i))
-        goldblow(a, p, self, 16, 1.1, wave=True)
+        goldblow(a, p, self, 26, .95)
 
 
 ALL = [Kupets, Torgovets, Schetovod, Investor, GlavnyInvestor, LyubitelStavok, AzartnyIgrok, Vezunchik, Perekupshchik, Schastlivchik, GlavaGildii,

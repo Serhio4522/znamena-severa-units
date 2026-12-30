@@ -24,7 +24,7 @@ R = {
  'Вязкое время': act('shot', 4, 'slow', 'timeslow', cd=2, st=[S('slow', 2, move=-2, ini=-3)]), 'Застывший миг': act('shot', 4, 'stun', 'timestop', area=1, cd=5, st=[STUN]), 'Лишний миг': act(icon='swap', pw='gift', cell='ally', r=3, cd=3),
  'Шаг в прошлое': act(icon='swap', pw='stepback', cd=4), 'Откат времени': act(icon='swap', pw='rewind', once=1),
  'Сила грозы': pas('soul', 'gale', magup=.15, gale=[.25, 3, .6]), 'Удар молнии': act('shot', 4, 'drain', 'strike', x=1.6, cd=2), 'Цепной разряд': pas('soul', 'forks', fork=[2, .4]), 'Цепная гроза': pas('soul', 'forks', fork=[3, .6]),
- 'Грозовая туча': act('shot', 5, 'tornado', 'cloud', x=.8, dmg=.4, area=1, n=3, cd=4), 'Великая буря': act(icon='tornado', pw='tempest', x=.8, dmg=.4, n=3, cd=6),
+ 'Грозовая туча': act('shot', 5, 'tornado', 'cloud', x=.6, dmg=.25, area=1, n=3, cd=4), 'Великая буря': act(icon='tornado', pw='tempest', x=.45, dmg=.2, n=3, cd=6),
  # тьма
  'Кровавая сделка': act('shot', 3, 'blood' if 0 else 'drain', 'deal', x=1.7, cost_hp=10, ret=20, cd=2, strike=0), 'Кровавая сделка@Повелитель воли': act('shot', 3, 'drain', 'deal', x=1.7, cost_hp=10, ret=20, cd=2, st=[NOHEAL(1)]),
  'Собранные души': pas('soul', 'souls', reap=[4, .05, 0, 3]), 'Сытость': pas('soul', 'souls', reap=[4, .05, 0, 5], flat_heal=10), 'Взрыв душ': act('shot', 4, 'soul', 'soulburst', x=.25, area=2, cd=3),

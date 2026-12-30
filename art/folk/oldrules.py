@@ -4,8 +4,8 @@ def S(i, n, **v): return [i, n, v]
 def A(m, aim='self', r=0, icon='sword', **k): return dict(m=m, aim=aim, r=r, icon=icon, **k)
 O = {
  # Крестьянин
- 'Злость': A('pass', icon='rage', anger=[.25, .08, .24]), 'Ярость': A('pass', icon='rage', anger=[.25, .12, .36], frenzy=1),
- 'Шаг после убийства': A('pass', icon='wind', killstep=2),
+ 'Злость': A('pass', icon='rage', anger=[.25, .08, .24]), 'Ярость': A('pass', icon='rage', anger=[.25, .12, .36]),
+ 'Удар за ударом': A('pass', icon='wind', killstep=1), 'Кровавая резня': A('pass', icon='wind', killstep=2),
  'Удар по кругу': A('act', 'around', 1, 'wind', x=1, strike=1, cd=1), 'Вихрь топора': A('act', 'around', 1, 'tornado', x=1, strike=1, toss=1, cd=1, self=[S('shield', 1, inn=-.2)]),
  'Метательный топор': A('act', 'shot', 3, 'pierce', x=1.5, strike=1, breach=1, cd=1), 'Подсечка': A('hit', 'blow', 1, 'slow', st=[S('slow', 1, move=-1)]),
  'Пинок': A('act', 'blow', 1, 'knock', x=1, strike=1, push=1, wall=.4, cd=1), 'Богатырский толчок': A('act', 'blow', 1, 'fist', x=1, strike=1, push=2, wall=.4, cd=1),
@@ -23,7 +23,7 @@ O = {
  'Щит перед собой': A('pass', icon='shield', front=.4), 'Плечом к плечу': A('pass', icon='shield', phalanx=3), 'Щиты для всех': A('act', 'around', 2, 'shield', ally=1, cd=3, cover=1, st=[S('block', 0, block=1)], self=[S('shield', 1, inn=-.5)]),
  'Таран': A('act', 'blow', 1, 'horns', dash=3, x=1.1, strike=1, cd=1), 'Знамя': A('pass', icon='crown', aura={'r': 2, 'def': 1}, brave=2), 'Знамя князя': A('pass', icon='crown', aura={'r': 3, 'def': 1, 'out': .1}, brave=3),
  # Церковь
- 'Благословение': A('pass', icon='heart', aura=dict(r=1, mag=.2)), 'Священный удар': A('hit', 'blow', 1, 'heart', holy=.15), 'Аура веры': A('pass', icon='heart', aura=dict(r=2, mag=.2)),
+ 'Рука помощи': A('act', 'touch', 1, 'heart', ally=1, heal=.15, cd=2), 'Рука света': A('act', 'touch', 1, 'heart', ally=1, heal=.25, clean=1, cd=2), 'Священный удар': A('hit', 'blow', 1, 'heart', holy=.15), 'Аура веры': A('pass', icon='heart', aura=dict(r=2, mag=.2)),
  'Свет': A('hit', 'blow', 1, 'heart', x=1.2, holy=.25, bane=['skeleton', 'spirit'], baneX=1.5), 'Против нечисти': A('pass', icon='sword', bane=['skeleton', 'spirit'], baneX=1.25), 'Знамя ордена': A('pass', icon='crown', aura=dict(r=2, mag=.2, out=.1)),
  'Серебро': A('pass', icon='sword', bane=['skeleton', 'spirit', 'sorcerer'], baneX=1.25), 'Немота': A('act', 'gaze', 3, 'curse', cd=2, mage=1, st=[S('mute', 2, mute=1)]), 'Печать молчания': A('act', 'gaze', 3, 'curse', cd=2, mage=1, area=2, st=[S('mute', 2, mute=1)]),
  'Перевязка': A('act', 'touch', 1, 'heart', ally=1, heal=.2, clean=1), 'Исцеление': A('act', 'gaze', 3, 'heart', ally=1, heal=.25, clean=1), 'Молитва': A('act', 'around', 2, 'heart', ally=1, me=1, cd=2, st=[S('heart', 2, regen=.08)]),
@@ -49,7 +49,7 @@ X = {
 
 # Чем бьёт каждый боец: blunt дробит (кости и лёд), stab колет, blade рубит, arrow стреляет, magic колдует. Раньше тип угадывался по имени звука оружия, теперь звук можно менять свободно
 KIND = {i: k for k, l in dict(
- blunt='kupets torgovets investor glavny_investor lyubitel_stavok azartny_igrok vezunchik schastlivchik glava_gildii bogach tolstosum denezhny_meshok zolotoy_baron skelet vechny_strazh kostyanaya_gruda '
+ blunt='kupets torgovets schetovod investor glavny_investor lyubitel_stavok azartny_igrok vezunchik schastlivchik glava_gildii bogach tolstosum denezhny_meshok zolotoy_baron skelet vechny_strazh kostyanaya_gruda '
   'kostyanoy_golem kostyanoy_koloss kostyanoy_titan velikan zhelezny_velikan zhelezny_krushitel kostolom zemlekrushitel zhelezny_titan stalnoy_titan nesokrushimy ogromny_velikan shipasty_gromila gruda_myshts zadira buyan '
   'vozhak_velikanov velikan_metatel bouler kamnekat lavina metatel_valunov skalolom syn_gor oborvanets s_shut_ulichny_shut s_shut_nasmeshnik s_shut_skomorokh s_shut_korolevsky_shut s_shut_zadira s_shut_zuboskal s_shut_peresmeshnik '
   's_shut_chrevoveshchatel s_shut_kukolnik s_shut_fokusnik s_shut_illyuzionist s_shut_master_mirazhey s_shut_naperstochnik s_shut_shuler s_shut_korol_shulerov s_shut_akrobat s_shut_kanatokhodets s_shut_medvezhatnik kaban sekach boevoy_kaban '
@@ -62,7 +62,7 @@ KIND = {i: k for k, l in dict(
   'vzroslyy_drakon ognennyy_drakon ledyanoy_drakon gidra staraya_gidra yadovitaya_gidra ub_nindzya ub_oko ub_otravitel ub_master_klinka kr_viking kr_berserk kr_yunyy_viking kr_dvuruchnik kr_khuskarl kr_drovosek kr_metatel_toporov '
   'kr_rubaka kr_bogatyr kr_oruzheynik op_opolchenets op_berdyshnik op_sotnik op_strazhnik op_gvardeets op_griden op_knyazhiy_griden op_tyuremshchik op_palach op_verkhovnyy_palach op_shchitnik op_latnik op_bastion op_taranshchik '
   'op_znamenosets op_knyazhiy_znamenosets',
- stab='kr_krestyanin schetovod podkupshchik tayny_sovetnik kostyanoy_strazh goliaf s_shut_provokator s_shut_fantom s_shut_zhonglyor s_shut_zhonglyor_klinkov s_shut_shtorm_klinkov s_shut_karmannik s_shut_plut s_shut_master_vor s_shut_korol_vorov ub_ten ub_nochnoy '
+ stab='kr_krestyanin podkupshchik tayny_sovetnik kostyanoy_strazh goliaf s_shut_provokator s_shut_fantom s_shut_zhonglyor s_shut_zhonglyor_klinkov s_shut_shtorm_klinkov s_shut_karmannik s_shut_plut s_shut_master_vor s_shut_korol_vorov ub_ten ub_nochnoy '
   'ub_lovets ub_uskolzayushchiy ub_neulovimyy ub_naemnyy ub_assasin ub_master_gildii ub_duelyant ub_fekhtovalshchik ub_tantsuyushchiy kr_mekhanik kr_inzhener op_kopeyshchik op_alebardist op_pikinyor op_master_pik lov_setochnik '
   'lov_titanov pa_konnyy_luchnik pa_nalyotchik',
  arrow='luchnik arbaletchik tyazhely_arbaletchik snayper osadnyy_strelok ballistariy master_ballisty volny_strelok lesnoy_strelok lesnoy_ataman korol_lesa yadovity_strelok otravitel gadyuka aspid okhotnik sledopyt eger lovchiy master_okhoty skelet_luchnik kostyanoy_strelok '

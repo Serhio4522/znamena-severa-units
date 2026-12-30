@@ -14,6 +14,7 @@
  "skill_kind": "cast",
  "far": [],
  "scale": 1,
+ "bulk": 1,
  "roll": false,
  "lob": false,
  "anims": {
@@ -120,8 +121,8 @@
    "cell": 64,
    "angle": 90,
    "start": [
-    43,
-    -23
+    42,
+    -24
    ]
   },
   "up": {
@@ -130,7 +131,7 @@
    "angle": 30,
    "start": [
     31,
-    -50
+    -51
    ]
   },
   "down": {
@@ -157,13 +158,13 @@
    "angle": 210,
    "start": [
     -16,
-    3
+    2
    ]
   }
  },
  "second": {},
  "box64": [
   46,
-  50
+  49
  ]
 }

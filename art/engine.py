@@ -74,6 +74,13 @@ def lob(u, way):
     return ks
 
 
+def bare(u):
+    """камень ещё летит: великан опустил пустые руки, дышит и переминается, а не замирает (просьба автора 30.12)"""
+    ks = [dict(k) for k in bows.idle(u)]
+    for i, k in enumerate(ks): q = math.sin(i / len(ks) * math.tau); k.update(gone=True, two=0, blink=False, hand=(u.hand[0] + 1.4 + .6 * q, 47 + 1.2 * q), off=(u.off[0] - .6 * q, u.off[1] + 1.2 * q), wa=0, hang=0, lean=k.get('lean', 0) + 1.4 * q, bob=k.get('bob', 0) + .8 * abs(q))
+    return ks
+
+
 def attack(u, way):
     if u.own: return u.own(u, way)                              # свой замах: праща, кнут, аркан (folk.py)
     if u.kind == 'throw' and u.lob: return lob(u, way)
@@ -163,6 +170,7 @@ def _poses(u, a):
     if a == 'crit': ks = crits()[u.id][0](u); [u.wind(k) for k in ks]; return ks
     if a.startswith('crit_'): import crit_moves; ks = crit_moves.aimed(u, a[5:], crits()); [u.wind(k) for k in ks]; return ks
     if a == 'kick': return kicks()[u.id][0](u)
+    if a == 'bare': return bare(u)
     if a == 'rush': return u.rush()                       # всадник скачет сквозь строй: hero/riders.py
     if a in ('hay', 'rake'): import hay; return hay.ACTS[u.id][a][0](u)      # крестьянин и стог сена: folk/hay.py
     if a == 'kick2': return kicks()[u.id + '+'][0](u)      # третий обычный удар у мастеров меча
@@ -261,7 +269,9 @@ def _frame(u, p, arrows=True, view=0):
         x, y = d(p.wa); g = u.bd + u.pull * p.draw; p.off = (p.hand[0] - x * g, p.hand[1] - y * g)
     a = (GhostArt if u.hover else Art)(); a.nofolk = getattr(p, 'cast', 0); a.layers.clear(); a.order.clear()
     for n in ('fxback', 'hfire', 'wback', 'back', 'legs', 'body', 'armL', 'armR', 'pads', 'wmid', 'head', 'off', 'smear', 'arm', 'weapon', 'hand', 'fx', 'fxfront'): a.use(n)
-    c, sc = p.crumb, u.size; hov = 0
+    c, sc = p.crumb, u.size; hov = 0; tl = getattr(u, 'tall', 0)      # tall: насколько выше обычного само туловище (великаны), голова, плечи и руки поднимаются вместе с ним
+    if tl: p.hand = (p.hand[0], p.hand[1] - tl * .5 * (1 - c)); p.off = (p.off[0], p.off[1] - tl * .5 * (1 - c)); up = lambda q: (q[0] + (1.4 if q[0] > 30 else -1.4), q[1] - tl * .8)
+    else: up = lambda q: q
     if u.hover: hov = u.hover + (1.6 * math.sin(p.t * math.tau) if p.pose in ('idle', 'walk') else 0) + 5 * p.diss
     st = 1 if u.kind == 'bow' and (p.hold or p.shot) else 0; fall = p.fall
     sx, sy = 30 + p.dx * .6, 36 + p.dy
@@ -271,15 +281,16 @@ def _frame(u, p, arrows=True, view=0):
         rs = getattr(u, 'rs', 1); hs = getattr(u, 'hs', 1 if rs == 1 else .92); lean = a.at(30 + p.dx * .4, 47 + p.bob - u.long, p.lean * .8, rs, rs)      # rs: всадник меньше коня
         with lean, a.at(-30, -47):
             with a.at(30, 61 - p.bob, -7 * c, 1 + .22 * c, 1 - .62 * c), a.at(-30, -61 + p.bob):
-                a.use('back'); u.back(a, p); a.use('body'); u.body(a, p)
-            with a.at(31 + p.headx - 10 * c, 33 + p.bob * .25 + 21 * c * c, -p.lean * .35 + (6 if p.hurt and not c else 0) - 62 * c, hs, hs), a.at(-31, -33):
+                
+                with a.at(31, 51, 0, 1 + tl * .012, 1 + tl / 24) if tl else a.at(0, 0), a.at(-31, -51) if tl else a.at(0, 0): a.use('back'); u.back(a, p); a.use('body'); u.body(a, p)
+            with a.at(31 + p.headx - 10 * c, 33 - tl * (1 - c) + p.bob * .25 + 21 * c * c, -p.lean * .35 + (6 if p.hurt and not c else 0) - 62 * c, hs, hs), a.at(-31, -33):
                 if c < .9 and p.diss < .3: a.use('hfire'); u.headfire(a, p, 1 - c)          # огонь короны ходит вместе с головой
                 a.use('head'); u.head(a, p)
             a.use('off')
-            if c < .25: p.fo = arm(a, u, u.so, p.off, u.off, .7 if u.offfree else 0, not u.offfree, p.away)
+            if c < .25: p.fo = arm(a, u, up(u.so), p.off, u.off, .7 if u.offfree else 0, not u.offfree, p.away)
             with a.at(p.off[0] - 5 * c, p.off[1] + (55 - p.off[1]) * c * c, p.oa - 55 * c): u.off_at = a.tr(0, 0); u.offhand(a, p)
             a.use('arm')
-            if c < .25: p.fh = arm(a, u, u.sh, p.hand, u.hand, st, u.kind != 'punch' or not u.hover, p.away)
+            if c < .25: p.fh = arm(a, u, up(u.sh), p.hand, u.hand, st, u.kind != 'punch' or not u.hover, p.away)
             if not (p.drop or p.gone):
                 a.use('wback' if p.behind else 'weapon')
                 with a.at(p.hand[0] + 5 * c, p.hand[1] + (56 - p.hand[1]) * c * c, p.wa + ((92 if u.kind != 'bow' else 176) - p.wa) * c): u.weapon(a, p)

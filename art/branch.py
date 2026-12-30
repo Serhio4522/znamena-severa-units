@@ -23,7 +23,7 @@ def step(u, fr, way):
 
 
 def poses(br, u, a):
-    if br not in FRAME or a[:4] in ('kick', 'crit', 'stab'): return engine.poses(u, a)
+    if br not in FRAME or a[:4] in ('kick', 'crit', 'stab', 'bare'): return engine.poses(u, a)
     m = rig if br == 'merchant' else bows; return m.attack(u, a[7:]) if a.startswith('attack_') else getattr(m, a)(u)
 
 
@@ -78,8 +78,8 @@ def seconds(br, U, mod, frame, HERE):
 def make(job):
     br, i = job; mod = importlib.import_module(MOD[br]); HERE = ART / br; u = mod.ALL[i](); frame = FRAME.get(br, engine.frame); far = getattr(u, 'far', ())
     rows = [r for r in engine.ROWS if r[0] != 'turn' or not hasattr(u, 'motion')]      # звери поворачиваются без отдельных кадров
-    own = engine.crits().get(u.id); boot = engine.kicks().get(u.id); boot2 = engine.kicks().get(u.id + '+') if own else None; jab = engine.kicks().get(u.id + '=') if own else None; pace = getattr(u, 'pace', 12); tail = ([('crit', 12, False)] if own else []) + ([('kick', 12, False)] if boot else []) + ([('kick2', 12, False)] if boot2 else []) + ([('stab', 12, False)] if jab else []) + ([('rush', 12, False)] if hasattr(u, 'rush') else []) + ([(a, f, False) for a, f in importlib.import_module('hay').acts(u.id)] if br == 'folk' else []) + ([('crit_' + w, 12, False) for w in importlib.import_module('crit_moves').ways(u, engine.crits())] if own and br == 'hero' else [])      # свой критический удар, строка crit
-    sheet = Image.new('RGBA', (N * max(10, len(engine.poses(u, 'skill'))), N * (len(rows) + len(tail) + len(engine.more(u))))); cut = 0; shoots = u.kind in ('bow', 'xbow', 'throw', 'magic'); aims = engine.DIRS + engine.more(u)
+    own = engine.crits().get(u.id); boot = engine.kicks().get(u.id); boot2 = engine.kicks().get(u.id + '+') if own else None; jab = engine.kicks().get(u.id + '=') if own else None; pace = getattr(u, 'pace', 12); tail = ([('crit', 12, False)] if own else []) + ([('kick', 12, False)] if boot else []) + ([('kick2', 12, False)] if boot2 else []) + ([('stab', 12, False)] if jab else []) + ([('bare', 7, True)] if getattr(u, 'lob', 0) or getattr(u, 'roll', 0) else []) + ([('rush', 12, False)] if hasattr(u, 'rush') else []) + ([(a, f, False) for a, f in importlib.import_module('hay').acts(u.id)] if br == 'folk' else []) + ([('crit_' + w, 12, False) for w in importlib.import_module('crit_moves').ways(u, engine.crits())] if own and br == 'hero' else [])      # свой критический удар, строка crit
+    sheet = Image.new('RGBA', (N * max(10, len(poses(br, u, 'skill'))), N * (len(rows) + len(tail) + len(engine.more(u))))); cut = 0; shoots = u.kind in ('bow', 'xbow', 'throw', 'magic'); aims = engine.DIRS + engine.more(u)
     meta = dict(id=u.id, name=u.name, tier=u.tier, skill=u.skill, look=u.look, parent=mod.PARENT.get(u.id), frame=N, anchor=[OX + 30, OY + 60], attack=u.kind, skill_kind=getattr(u, 'sk', 'cast'), far=list(far), scale=getattr(u, 'scale', 1), bulk=getattr(u, 'bulk', getattr(u, 'scale', 1)), roll=getattr(u, 'roll', False), lob=getattr(u, 'lob', False), anims={}, arrow={}, **(dict(round=u.round) if getattr(u, 'round', None) else {}), **(dict(fly=u.fly()) if getattr(u, 'fly', None) and u.fly() else {}))
     for r, (a, fps, loop) in enumerate(rows + [('attack_' + w, 12, False) for w in aims[5:]] + tail):
         if a[7:] in getattr(u, 'noway', ()): continue          # звери назад не бьют: сначала разворачиваются

@@ -327,7 +327,7 @@ class BoevoyM(Bear):
 
 
 class Strazh(Bear):
-    id, name, tier, skill = 'medved_strazh', 'Медведь-страж', 4, 'Защитник хозяина'; size = 1; scale = 1.13; mat = 'hbear'; dark = 'bear'; pale = 'gwolf'; nails = 'steel'; eyes = 'aqua'; lw = (13, 10)
+    id, name, tier, skill = 'medved_strazh', 'Медведь-страж', 4, 'Защитник хозяина'; size = 1; scale = 1.13; mat = 'hbear'; dark = 'bear'; pale = 'gwolf'; nails = 'steel'; eyes = 'amber'; lw = (13, 10)
     look = 'Полный стальной доспех с золотой каймой, синяя попона, на плече щит с медвежьей лапой. Встаёт между хозяином и мечом.'
     def foot(self, a, p, i, f, far):
         # Одинаковые узкие манжеты на передних лапах, пальцы открыты.

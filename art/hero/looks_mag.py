@@ -71,8 +71,14 @@ class Wiz(Mag):
     keep = False                                               # обычный удар — молния из шара, сам шар остаётся в руке; летит он вторым ударом
     ball = None                                                # маг без посоха: шар над ладонью. Он же и летит во врага, в руке собирается новый
     def offhand(self, a, p): self.off_(a, p, self) if self.off_ else self.palm(a)
+    over = False                                               # шар рисуется поверх кисти: капля, что кружит, проходит над рукой, а не под ней
+    def fist(self, a, p):
+        super().fist(a, p)
+        if self.over: self.orb_(a, p)
     def weapon(self, a, p):
         if not self.ball: return self.wpn(a, p, self)
+        if not self.over: self.orb_(a, p)
+    def orb_(self, a, p):
         k = 1 if p.pose not in ('attack', 'crit') or p.f < HIT or self.keep and not getattr(p, 'throw', 0) else max(0, (p.f - HIT - 1) / 6)      # выпустил — ладонь пуста, потом шар нарастает снова
         if k > .1:
             with a.at(0, -self.wlen, -p.wa, k): self.ball(a, p, self)
@@ -220,7 +226,7 @@ def swirl(u):
     out = []
     for i in range(10): t = i / 10; w = math.sin(t * math.tau); k = dict(rig.rest(u)); k.update(pose='idle', f=i, t=t, sway=1.2 * w, bob=.6 + .6 * w, hand=(u.hand[0], u.hand[1] + .7 * math.sin(t * math.tau - .7)), off=(u.off[0], u.off[1] + 1.1 * math.sin(t * math.tau - 1)), blink=i == 7); out.append(k)
     return out
-add('okean', 'Хозяин океана', 4, 'Старая корона со дна, борода в морской соли. Посох он бросил: капля и так кружит над его ладонью и летит, куда он скажет.', whirl, **{**va, **NOSTAFF, 'robe_': 'black', 'lap': 'murk', 'trim': 'dgold', 'cape_': 'murk', 'hair': 'frost'}, glow='aqua', neck=npads('dgold', 'murk', 1.1), hat=seacrown, ball=waterball)
+add('okean', 'Хозяин океана', 4, 'Старая корона со дна, борода в морской соли. Посох он бросил: капля и так кружит над его ладонью и летит, куда он скажет.', whirl, **{**va, **NOSTAFF, 'robe_': 'black', 'lap': 'murk', 'trim': 'dgold', 'cape_': 'murk', 'hair': 'frost'}, glow='aqua', neck=npads('dgold', 'murk', 1.1), hat=seacrown, ball=waterball, over=True)
 # ---- молния. Имена облика (zemlya, kamen, zemletryaseniya, golemy, khran_gor) остались от прежней ветки земли: по ним живут старые сохранения
 def zig(x0, y0, x1, y1, n, amp, s=0):
     """ломаная молнии из точки в точку; s меняет её рисунок"""
@@ -238,10 +244,10 @@ def tball(r=5.6):
         f_ = int(p.t * 10) + p.f; a.E('volt', 0, 0, r, r, vol=1); a.E('volt', 0, 0, r * .55, r * .55, vol=0, ink=False, lift=2)
         for i in range(3): c, s = d(i * 120 + f_ * 47); volt(a, zig(c * r * .7, s * r * .7, c * (r + 5), s * (r + 5), 3, 2, f_ + i), .9)
     return f
-def hstorm_(m='copper', w=6, h=20, r=3.6, curl=0):
+def hstorm_(m='copper', w=6, h=20, r=3.6, curl=0, live=1):
     """навершие громовых магов: узкая оковка-бутон, в ней грозовой камень, и по нему всё время бьёт живая молния"""
     def f(a, p, u):
-        t = int(p.t * 10) + p.f; hot = t % 3 != 2
+        t = int(p.t * 10) + p.f; hot = live and t % 3 != 2
         a.L(m, 4.4, 0, -20, 0, -23, vol=1)
         for k in (-1, 1): a.S(m, k * .6, -21, k * w, -26, k * (w + 1), -32, k * (w - 2.4), -22 - h, k * (w - 1.8), -32, k * (w - 3), -27, k * .6, -25, vol=1)
         a.P('volt', 0, -24 - h, r, -34, 0, -25, -r, -34, vol=2, lift=1 if hot else 0); a.l('white', 4, 1.2, -1, -38, -1.4, -33)
@@ -290,7 +296,7 @@ def cloudlet(a, p, u):
     for i, (x, y, r) in enumerate(((-9, 0, 5), (9, 0, 5), (-4, -4, 6.4), (4, -5, 6.8), (0, 1, 7))): puff(a, 'gale', x + math.sin(t + i * 2), y + .7 * math.sin(t + i * 3), r, vol=3)
     puff(a, 'gale', -2 + math.sin(t), -6, 4, vol=1, ink=False, lift=1)
 vo = dict(robe_='gale', lap='black', trim='copper', cape_='black', hair='grey', smear='volt', power=pvolt)
-add('zemlya', 'Маг молнии', 2, 'Обгорелая шляпа, а в посохе заперт осколок грозы. Камень в нём не гаснет, и по навершию всё время бьёт искра.', bolthand, **vo, hat=witch('gale', 'copper', None, 22, (13, 8)), wpn=staff('wood', 'copper', hstorm_('copper', 4.4, 17, 2.8), w=3))
+add('zemlya', 'Маг молнии', 2, 'Обгорелая шляпа, а в посохе заперт осколок грозы. Камень в нём тихо тлеет и ждёт хозяина.', bolthand, **vo, hat=witch('gale', 'copper', None, 22, (13, 8)), wpn=staff('wood', 'copper', hstorm_('copper', 4.4, 17, 2.8, live=0), w=3))
 add('kamen', 'Громовержец', 3, 'Седую гриву треплет его же гроза, рукава прожжены. Посоха нет: он швыряет во врага саму шаровую молнию.', bolthand, **{**vo, **NOSTAFF, 'keep': True, 'robe_': 'black', 'lap': 'gale', 'cape_': 'gale', 'glove': 'copper'}, beard_=1, glow='volt', neck=npads('copper', 'hiron', 1.05), hat=SEQ(stormhair('grey'), circlet('copper')), ball=tball(6))
 add('zemletryaseniya', 'Владыка молний', 4, 'Чёрная мантия в прожжённых дырах, глаз не видно за светом. В одной руке узкий посох-громоотвод, над другой сидит шаровая молния.', bolthand, still=swirl, **{**vo, 'robe_': 'black', 'lap': 'gale', 'trim': 'hiron', 'cape_': 'black'}, beard_=2, glow='volt', neck=npads('hiron', None, 1.15), hat=ironcrown('hiron', 'volt'), wpn=staff('black', 'hiron', hrod, w=3), off_=ofloat(tball(5)))
 add('golemy', 'Зовущий грозу', 3, 'С обвисших полей шляпы вечно капает: дождь ходит за ним следом. На кривом посохе качается грозовой камень.', heave, still=swirl, **{**vo, 'robe_': 'ash', 'lap': 'gale', 'trim': 'leath', 'cape_': 'gale'}, beard_=1, hat=raincap, wpn=staff('wood', 'leath', hcrook_))

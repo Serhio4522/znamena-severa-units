@@ -56,7 +56,7 @@
    "fps": 12,
    "loop": false,
    "hit": 4,
-   "step": 20
+   "step": 21
   },
   "skill": {
    "row": 5,
@@ -142,6 +142,6 @@
  "second": {},
  "box64": [
   43,
-  22
+  21
  ]
 }

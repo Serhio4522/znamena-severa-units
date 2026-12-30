@@ -58,9 +58,20 @@ def rubaka(u):
     return end(u, [mix(K(u), w, .5), dict(w, lean=-6), w, K(u, **Hg(54, 42, 122), off=(9, 36), lean=16, dx=9, bob=4, feet=LUNGE, mouth=1, arcs=[S('steel', -56, 118, 42, 12)]), K(u, **Hg(40, 48, 176), off=(11, 38), lean=9, dx=7, bob=5, feet=WIDE),
                    K(u, **Hg(56, 30, 60), off=(9, 38), lean=11, dx=12, bob=1, feet=LUNGE, mouth=1, arcs=[S('steel', 172, 58, 44, 12, 38, 38)]), K(u, **Hg(54, 20, 30), off=(11, 39), away=True, lean=3, dx=10, feet=WIDE)], 5)
 def metatel_toporov(u):
-    """закрутил топор на верёвке пальцев, подпрыгнул и метнул двумя руками из-за головы"""
+    """подпрыгнул и вогнал топор сверху двумя руками. Топор остаётся в руках: бросает он только умением"""
     w = K(u, hand=(34, 7), wa=-60, off=(27, 9), away=True, behind=True, lean=-16, dx=-4, bob=3, feet=((16, 58, 0), (44, 55, -18)))
-    return end(u, [mix(K(u), w, .5), dict(w, lean=-9), w, K(u, hand=(44, 6), wa=-10, off=(36, 7), away=True, lean=-4, dy=-9, dx=5, feet=TUCK, mouth=1), K(u, hand=(57, 26), wa=70, off=(46, 30), lean=18, dx=10, dy=-4, feet=FLY, mouth=1), K(u, hand=(55, 40), wa=110, off=(41, 42), lean=20, dx=10, bob=3, feet=LUNGE), K(u, hand=(50, 42), wa=60, off=(24, 43), lean=8, dx=6, bob=1, feet=WIDE)], 4)
+    ks = end(u, [mix(K(u), w, .5), dict(w, lean=-9), w, K(u, hand=(44, 6), wa=-10, off=(36, 7), away=True, lean=-4, dy=-9, dx=5, feet=TUCK, mouth=1), K(u, hand=(55, 43), wa=114, off=(45, 41), lean=20, dx=12, bob=5, feet=LUNGE, mouth=1, arcs=[S('steel', -80, 110, 44, 13)]), K(u, hand=(54, 45), wa=118, off=(44, 43), lean=18, dx=12, bob=5, feet=LUNGE), K(u, hand=(50, 42), wa=60, off=(24, 43), lean=8, dx=6, bob=1, feet=WIDE)], 4)
+    return held(ks)
+def held(ks):
+    """у метателя топор в ближнем бою не вылетает из руки"""
+    for k in ks: k.update(shot=0, gone=False, pose='crit')
+    return ks
+def chop(u):
+    """враг вплотную: рубит с плеча, как Рубака"""
+    w = K(u, **Hg(40, 13, -42), away=True, behind=True, off=(10, 38), lean=-9, dx=-3, bob=2, feet=((14, 58, 0), (43, 57, -8)))
+    h = K(u, **Hg(55, 40, 110), off=(10, 38), lean=15, dx=9, bob=3, feet=LUNGE, mouth=1, arcs=[S('steel', -50, 106, 42, 11)])
+    ks = [mix(K(u), w, .55), w, dict(w, lean=-11), K(u, **Hg(50, 20, 24), away=True, off=(10, 38), lean=4, dx=4, bob=1, feet=WIDE), h, dict(h, hand=(54, 43), wa=118, arcs=[]), mix(dict(h, arcs=[]), K(u), .5)]
+    return held(done_(u, ks + [back(u, ks[-1], .6)], 4))
 def vyshibala(u):
     """взял за шиворот, врезал лбом и добавил киянкой снизу"""
     w = K(u, **Hg(38, 46, 150), off=(50, 32), lean=-13, dx=-2, bob=3, feet=((15, 58, 0), (45, 57, -10)), headx=-3)
@@ -147,8 +158,8 @@ def hip(u):
     """выстрел навскидку, от бедра"""
     b = dict(off=(33, 45))
     return P(u, dict(b, **Hg(46, 44, 60), lean=-2), dict(b, **Hg(43, 46, 80), lean=-4, bob=2), dict(b, **Hg(43, 46, 88), lean=-3, bob=3), dict(b, **Hg(44, 46, 90), lean=-2, bob=3), dict(b, **Hg(39, 44, 80), lean=-8, dx=-4, bob=3, mouth=1, shot=1), dict(b, **Hg(41, 45, 84), lean=-6, dx=-3, bob=3), dict(b, **Hg(45, 44, 60), lean=-1, bob=1), {}, th=90)
-KICKS = {}
-for f, ids in ((boot, 'oborvanets rubaka'), (butt, 'krestyanin dvuruchnik khuskarl'), (hook, 'drovosek oruzheynik'), (shove, 'yunyy_viking podmastere bronnik'), (offaxe, 'viking berserk'), (fist, 'vyshibala kuznets'), (side, 'bogatyr molotoboets shchitolom stenolom'), (upper, 'master_oruzheynik'), (armless(under), 'metatel_toporov'), (hip, 'mekhanik inzhener')):
+KICKS = {'kr_metatel_toporov=': (chop, engine.HIT)}      # обычный удар вблизи: броски в его листе нужны только умению
+for f, ids in ((boot, 'oborvanets rubaka'), (butt, 'krestyanin dvuruchnik khuskarl'), (hook, 'drovosek oruzheynik'), (shove, 'yunyy_viking podmastere bronnik'), (offaxe, 'viking berserk'), (fist, 'vyshibala kuznets'), (side, 'bogatyr molotoboets shchitolom stenolom'), (upper, 'master_oruzheynik'), (lambda u: held(under(u)), 'metatel_toporov'), (hip, 'mekhanik inzhener')):
     for i in ids.split(): KICKS['kr_' + i] = (f, engine.HIT)
 
 _ = lambda w, *k, **o: dict(w=w, k=[list(z) for z in k], **o)
@@ -162,7 +173,7 @@ FX = dict(
     kr_dvuruchnik=_(320, ['fx', 0, 'slash_steel', 1, 0, 0, .4], ['fx', 40, 'shards_stone', 1, 0, 14], ['wave', 40, 'wave_dust'], ['quake', 0, 11], ['fling', 0, 'back', 460], ['snd', 0, 'sword_clash@.65+stone_hit*.6']),
     kr_khuskarl=_(400, ['fx', -250, 'slash_gold'], ['fx', 0, 'slash_gold', 1, 0, 0, .4], ['fx', 70, 'shards_gold', 1, 0, 8], ['wave', 40, 'wave_gold'], ['quake', 0, 18], ['fling', 0, 'trip', 580], ['snd', -260, 'whirlwind*.6'], ['snd', 0, 'sword_clash@.55+gold_heavy*.6+stone_hit*.5']),
     kr_rubaka=_(220, ['fx', -170, 'slash_steel', 1, 0, 0, .5], ['fx', 0, 'slash_steel', 1, 0, 4, 2.4], ['fx', 60, 'star_steel'], ['fling', 0, 'nudge', 360], ['snd', -170, 'light_steel@.8'], ['snd', 0, 'sword_clash+flesh_hit*.6'], size=.75),
-    kr_metatel_toporov=_(280, ['fx', 0, 'star_red'], ['fx', 40, 'slash_steel', 1, 0, 0, .4], ['fling', 0, 'back', 520], ['quake', 0, 5], ['snd', 0, 'sword_clash@.8+flesh_hit'], shot=dict(big=1.7, trail='ffd8a0', flat=1), size=.9),
+    kr_metatel_toporov=_(280, ['fx', 0, 'star_red'], ['fx', 40, 'slash_steel', 1, 0, 0, .4], ['fling', 0, 'back', 520], ['quake', 0, 5], ['snd', 0, 'sword_clash@.8+flesh_hit'], size=.9),
     kr_vyshibala=_(300, ['fx', -170, 'star_steel', 1, 0, -16], ['fling', -170, 'shiver', 160], ['fx', 0, 'star_gold', 1, 4, -12], ['fx', 0, 'puff', 1, 0, 26], ['fling', 0, 'hop', 520], ['quake', 0, 6], ['snd', -170, 'bone_hit@.7'], ['snd', 0, 'blunt_hit@.7+wood_hit']),
     kr_bogatyr=_(420, ['fx', 0, 'star_gold'], ['fx', 0, 'shards_stone', 1, 0, 16], ['wave', 0, 'wave_dust'], ['fling', 0, 'lift', 780], ['wave', 760, 'wave_dust'], ['quake', 0, 10], ['quake', 760, 18], ['snd', -420, 'whirlwind*.8@.8'], ['snd', 0, 'blunt_hit@.55+giant*.5'], ['snd', 760, 'stone_hit@.6+quake*.6']),
     kr_kuznets=_(200, ['fx', 0, 'star_steel', 1, -4, 0], ['fx', 170, 'star_steel', 1, 6, -8], ['fx', 340, 'star_fire'], ['fx', 340, 'shards_fire'], ['fling', 340, 'back', 380], ['snd', 0, 'light_steel@.8'], ['snd', 170, 'light_steel@.9'], ['snd', 340, 'armor_hit@.7+fire_hit*.4'], size=.65),

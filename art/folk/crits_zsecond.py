@@ -1,6 +1,6 @@
 """Второй обычный удар тем, у кого своего ещё не было. Файл читается последним: у кого строка kick уже есть, того он не трогает.
 Маги бьют посохом иначе, ближние — наотмашь, метатели — в прыжке или с колена, звонари — двойным ударом, звери — лапами или рогами. Луки вместо этого натягивают тетиву до упора (страница и игра сами)."""
-import engine, beasts, spirits, trappers, skeletons, looks, folk, anyone, arms
+import engine, giants, beasts, spirits, trappers, skeletons, looks, folk, anyone, arms
 from beasts import P0, mixp
 from crits_two import backhand, butt, shove, ram, fist
 from crits_col import palm, spin, sweep, P
@@ -77,8 +77,11 @@ def pick(U, n):
     if k == 'punch': return swipe
     return backhand if how in ('cut', 'smash') and not getattr(u, 'two', 0) else arms.backhand if getattr(u, 'two', 0) else backhand
 n = 0
-for m in (beasts, spirits, trappers, skeletons, looks, folk):
+for m in (giants, beasts, spirits, trappers, skeletons, looks, folk):
     for U in m.ALL:
+        if m is giants:
+            if U.kind == 'throw': KICKS[U.id] = (leap if U.roll else low, engine.HIT)      # катящий камень прыгает с ним, метатель бросает с колена
+            continue
         if U.tier > 2 and U.kind in ('swing', 'thrust') and getattr(engine.KICKS.get(U.id, (0,))[0], '__name__', '') in ('boot', 'shove'): KICKS[U.id] = (arms.backhand if getattr(U, 'two', 0) or m is not folk and U.id == 'rytsar_smerti' else backhand, 4); continue      # с третьего тира бьют оружием: пинок и толчок щитом до врага не доставали
         if U.id.startswith('hero_mag'):                         # у героев-магов один понятный удар; второй только у Громовержца
             engine.KICKS.pop(U.id, 0)

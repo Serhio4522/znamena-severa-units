@@ -2268,7 +2268,7 @@
    "body": "human"
   },
   "schetovod": {
-   "w": "quill",
+   "w": "wood",
    "skill": [
     [
      1,
@@ -2537,7 +2537,7 @@
    "body": "big"
   },
   "zolotoy_baron": {
-   "w": "goldfist_big",
+   "w": "goldhammer",
    "skill": [
     [
      0.8,
@@ -3518,7 +3518,7 @@
    "body": "giant"
   },
   "goliaf": {
-   "w": "pike",
+   "w": "maul",
    "skill": [
     [
      1,

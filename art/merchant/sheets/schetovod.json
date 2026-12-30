@@ -3,17 +3,18 @@
  "name": "Счетовод",
  "tier": 2,
  "skill": "Уход от налогов",
- "look": "Очки, нарукавники, счёты на поясе. Перо размером с копьё и толстая книга.",
+ "look": "Считает чужие деньги на счётах ростом с себя и ими же выбивает долги. За ухом перо, под мышкой долговая книга.",
  "parent": "torgovets",
  "frame": 160,
  "anchor": [
   76,
   108
  ],
- "attack": "thrust",
+ "attack": "swing",
  "skill_kind": "cast",
  "far": [],
  "scale": 1,
+ "bulk": 1,
  "roll": false,
  "lob": false,
  "anims": {
@@ -47,7 +48,7 @@
    "fps": 12,
    "loop": false,
    "hit": 4,
-   "step": 13
+   "step": 15
   },
   "attack_down": {
    "row": 4,
@@ -81,7 +82,7 @@
    "fps": 12,
    "loop": false,
    "hit": 4,
-   "step": 7
+   "step": 9
   },
   "attack_downl": {
    "row": 9,
@@ -89,19 +90,27 @@
    "fps": 12,
    "loop": false,
    "hit": 4,
-   "step": 10
+   "step": 14
   },
   "turn": {
    "row": 10,
    "frames": 4,
    "fps": 18,
    "loop": false
+  },
+  "kick": {
+   "row": 11,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4,
+   "step": 7
   }
  },
  "arrow": {},
  "second": {},
  "box64": [
   46,
-  50
+  48
  ]
 }
