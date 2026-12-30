@@ -1045,7 +1045,7 @@ func services(n: Dictionary, pl: Dictionary, y: float) -> float:
 	if S.map.INCOME_OF(n.kind) and pl.owner != 1:
 		l.append(["Занять", "flagme", func(): capture(place), true, "red"])
 	if n.kind in ["village", "town", "tavern", "castle"]:
-		var p = 0 if pl.owner == 1 else 12
+		var p = 0 if pl.owner == 1 else 12 + ceili(c * 0.5)
 		l.append(["Ночлег: %d" % p if p else "Ночлег", "bed", func(): buy(p, func(): sleep_(1.0); say("Отряд выспался: все здоровы")), true, "blue"])
 	if n.kind in ["church", "castle", "town"]:
 		l.append(["Лечение: %d" % c if hurt else "Все здоровы", "heart", func(): buy(c, func(): S.heal_all(); say("Раны залечены")), hurt, "green"])

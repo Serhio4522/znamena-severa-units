@@ -151,7 +151,17 @@
 "i_it_b_heart": 77,
 "i_it_g_crown": 78,
 "i_it_m_core": 79,
-"i_it_m_hide": 80
+"i_it_m_hide": 80,
+"i_it_leech": 81,
+"i_it_flail": 82,
+"i_it_belt": 83,
+"i_it_flask": 84,
+"i_it_cleats": 85,
+"i_it_quiver": 86,
+"i_it_chalice": 87,
+"i_it_b_honey": 88,
+"i_it_g_censer": 89,
+"i_it_m_tools": 90
 },
 "К": {
 "hex_fill": 1,

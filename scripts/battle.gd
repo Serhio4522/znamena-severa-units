@@ -356,7 +356,7 @@ func howl() -> void:
 			e.born = clk
 			e.done = true
 	noise("howl")
-	say("На шум прибежали волки! Им всё равно, кого грызть")
+	say("На шум прибежали волки")
 	settle()
 
 ## враги приходят с ранами прошлого боя. foes — отряд с карты, h — доли здоровья по порядку
@@ -547,7 +547,7 @@ func soak(q: F, by: F = null) -> void:
 		hurt(q, maxf(8, q.mx * LAVA), by, "лава")
 	else:
 		noise("venom_splash*.8@%s" % ("1.1" if k == "water" else ".7"))
-		float_(q, "в воде!" if k == "water" else "увяз", Color("8fd0ff") if k == "water" else Color("b9c46a"))
+		float_(q, "в воде" if k == "water" else "увяз", Color("8fd0ff") if k == "water" else Color("b9c46a"))
 ## тратит ход, чтобы выбраться на ближайший берег
 func climb(e: F) -> void:
 	var c := closest(e.c, 9)
@@ -704,7 +704,6 @@ func unseen(e: F) -> bool:
 func expose(e: F) -> void:
 	e.st = e.st.filter(func(s): return not s.v.has("hide"))
 	e.out = 1
-	float_(e, "раскрыт!", D.GOLD)
 	noise("sense*.6")
 ## освящённое оружие ранит духов в полную силу
 func holy(e: F) -> bool:
@@ -845,7 +844,6 @@ func step_in(b: F, t: F, a: F) -> void:
 		return
 	var v := (xy(a.c) - xy(t.c)).normalized()
 	noise("light_steel*.6@1.1")
-	float_(b, "закрывает собой!", D.BLUE)
 	if a.c.x != t.c.x:
 		b.f = signi(a.c.x - t.c.x)
 	play(b, "walk", true)
@@ -1017,7 +1015,7 @@ func heal(e: F, n: float) -> void:
 	if sum(e, "noheal"):
 		float_(e, "не лечится", Color("c9a6ff"))
 		return
-	n = Hero.heal(self, e, n)
+	n = Hero.heal(self, e, n * (1.0 + has(e, "medic")))
 	var d = mini(e.mx - e.hp, roundi(n))
 	if d > 0:
 		e.hp += d
@@ -1057,11 +1055,13 @@ func die(t: F, src: F, why := "") -> void:
 			heal(e, e.mx * q[2])
 		if has(e, "oath") and e.ward == t:
 			e.atk_up += has(e, "oath")
-			float_(e, "клятва: +30%", D.GOLD)
+			float_(e, "+30% урона", D.GOLD)
 			add_st(e, [["rage", 0, {up = 1}]])
 	if src and src != t and foe(src, t):
 		gain(src, 3)
 		src.kills += 1
+		if has(src, "drain"):
+			heal(src, src.mx * has(src, "drain"))
 		if has(src, "loot"):
 			gold += int(has(src, "loot"))
 			float_(src, "+%d золота" % has(src, "loot"), D.GOLD)
@@ -1070,7 +1070,8 @@ func die(t: F, src: F, why := "") -> void:
 			add_st(src, [["hide", 0, {hide = 1}]])
 			src.mv = int(has(src, "vanish"))
 			src.extra = true
-		if has(src, "killstep") and src == cur:
+		if src == cur and int(src.h.get("ch", 0)) < int(has(src, "killstep")):  # Викинг бьёт ещё одного, Берсерк ещё двоих
+			src.h.ch = int(src.h.get("ch", 0)) + 1
 			src.chain = true
 		if has(src, "frenzy") and src.h.get("fr", -1) != src.turns:
 			if src.id.begins_with("hero_"):  # не больше раза за ход
@@ -1189,6 +1190,13 @@ func shove(q: F, from: Vector2i, a: F = null, wall := 0.0) -> bool:
 		if o and foe(o, a):
 			hurt(o, attack(a) * wall, a, "столкнулись")
 	return false
+func bounce(q: F) -> void:
+	if q == null or has(q, "solid") or q.u.move == 0:
+		return
+	var l: Array = WAYS.map(func(w): return q.c + w).filter(func(c): return vacant(c))
+	if l.size():
+		slide(q, l.pick_random(), 260.0)
+		q.hop = clk
 func slide(q: F, c: Vector2i, ms := 200.0, by: F = null) -> void:
 	var was := q.c
 	q.from = pos_of(q)
@@ -1237,7 +1245,6 @@ func reply(t: F, a: F, x: float, why := "в ответ") -> void:
 	var r = calc(t, a, {x = x})
 	hurt(a, (r[0] + r[1]) / 2.0, t, why)
 	if "пик" in why:  # видно, что наткнулся он сам: пика вышла навстречу
-		float_(a, "напоролся на пику!", Color("ffb04a"))
 		pop(a.c, "pierce", Color("ffd36a"))
 		noise("trap", 0.7)
 ## какие клетки боец q держит под пикой против e: Мастер пик — 2 клетки вперёд от всех, упор пики — клетка перед ним от конницы
@@ -1246,6 +1253,16 @@ func pikes(q: F, e: F) -> Array:
 	if q.dead or stun(q) or not r and not (has(q, "brace") and e and e.u.cav):
 		return []
 	return ring(q.c, maxi(1, r)).filter(func(c): return inside(c) and not stones.has(c) and (dist(c, q.c) == 2 and ahead(q, c) if r else c != q.c and (c.x == q.c.x or ahead(q, c))))
+
+## Уклонение за круг: увернулся один раз (Танцующий клинок два), и до следующего круга удары по нему проходят.
+## Иначе ловкого бойца не достать вообще: он отскакивал от каждого
+func can_evade(t: F) -> bool:
+	return int(t.h.get("ev", 0)) < (2 if has(t, "parryAll") else 1)
+func evaded(t: F) -> void:
+	t.h.ev = int(t.h.get("ev", 0)) + 1
+## вероятность увернуться прямо сейчас, не больше половины
+func luck(t: F) -> float:
+	return clampf(has(t, "dodge") + sum(t, "dodge"), 0.0, 0.5) if can_evade(t) else 0.0
 
 func hit_on(a: F, t: F, o: Dictionary) -> int:
 	if t.dead or not t in men:
@@ -1267,7 +1284,6 @@ func hit_on(a: F, t: F, o: Dictionary) -> int:
 	if flying and not area and not o.get("breach", 0) and not o.get("hook", 0) and a.u.kind != "magic":
 		var w := bulwark(a, t)
 		if w:
-			float_(w, "принял на щит", D.BLUE)
 			pop(w.c, "shield", D.BLUE)
 			noise("shield_block+arrow_impact*.5")
 			Mind.shielded(self, w, t)
@@ -1279,22 +1295,24 @@ func hit_on(a: F, t: F, o: Dictionary) -> int:
 			fx.append({kind = "magic", m = "guarded", c = t.c, o = t.c, one = true, t = clk, ms = Magic.long("guarded"), f = t.f})
 			noise("shield_block")
 		return -1
-	if close and has(t, "slip") and t.u.agi > a.u.agi:
+	if close and has(t, "slip") and t.u.agi > a.u.agi and can_evade(t):
 		var l = ring(t.c, 1).filter(func(c): return vacant(c))
 		l.sort_custom(func(x, y): return dist(x, a.c) > dist(y, a.c))
 		if l.size():
-			float_(t, "отскочил", Color("cfd8dc"))
+			evaded(t)
 			slide(t, l[0])
 			reply(t, a, has(t, "slip"))
 			return -1
-	if close and has(t, "parry"):
+	if close and has(t, "parry") and can_evade(t):
 		var k: int = a.uid if has(t, "parryAll") else 0
 		if not k in t.par:
 			t.par.append(k)
-			float_(t, "отбил удар", Color("cfd8dc"))
+			evaded(t)
+			float_(t, "блок", Color("cfd8dc"))
 			reply(t, a, has(t, "parry"))
 			return -1
-	if not area and not sum(a, "aim") and randf() < maxf(0, has(t, "dodge") + sum(t, "dodge")) + sum(a, "blind"):
+	if not area and not sum(a, "aim") and randf() < luck(t) + sum(a, "blind"):
+		evaded(t)
 		float_(t, "мимо", Color("cfd8dc"))
 		if has(t, "mock"):
 			add_st(a, [["weak", 2, {out = -0.15}]], t)
@@ -1317,7 +1335,6 @@ func hit_on(a: F, t: F, o: Dictionary) -> int:
 		t.fury += 1
 		t.atk_up += arr(t, "rage")[0]
 		add_st(t, [["rage", 0, {up = 1}]])
-		float_(t, "ярость", Color("ffb04a"))
 	if close and has(t, "thorns") and n:
 		hurt(a, maxf(1, n * has(t, "thorns")), t, "шипы")
 	if close and o.get("strike", 0) and not t.dead and has(t, "counter") and not a.dead:
@@ -1467,7 +1484,6 @@ func special(a: F, A: Dictionary, q: F, g: Dictionary, n: int) -> bool:
 	var R: Dictionary = A.R
 	if R.has("leave"):
 		spend(int(R.cost))
-		float_(q, "ушёл с деньгами", D.GOLD)
 		men.erase(q)
 		q.gone = true
 		q.dt = clk
@@ -1479,7 +1495,6 @@ func special(a: F, A: Dictionary, q: F, g: Dictionary, n: int) -> bool:
 		q.third = a.third
 		q.st = []
 		add_st(q, [["puppet", 0, {}]])
-		float_(q, "теперь за нас" if a.ally else "предал!", Color("c9a6ff"))
 		return true
 	if R.has("tame"):
 		q.ally = a.ally
@@ -1487,7 +1502,6 @@ func special(a: F, A: Dictionary, q: F, g: Dictionary, n: int) -> bool:
 		q.st = []
 		q.tamed = true
 		q.done = true
-		float_(q, "приручён", D.GREEN)
 		pop(q.c, "paw", D.GREEN)
 		return true
 	if R.has("grave"):
@@ -1573,7 +1587,6 @@ func special(a: F, A: Dictionary, q: F, g: Dictionary, n: int) -> bool:
 					hit_on(a, x, {x = R.mimic, flat = L.R.flat, area = 1})
 				if not x.dead and L.R.has("st"):
 					add_st(x, L.R.st, a)
-		float_(a, L.n, D.GOLD)
 		return true
 	if R.has("over"):
 		var c = 2 * q.c - a.c
@@ -1646,7 +1659,6 @@ func self_do(e: F, A: Dictionary) -> void:
 			add_st(x, R.st, e)
 	if R.has("leap"):
 		e.leap = {r = int(R.leap), n = round_}
-		float_(e, "ну, бейте!", D.GOLD)
 
 # ================================================================ чем и куда можно
 func route(e: F, free_mv := -1) -> Dictionary:
@@ -2125,7 +2137,6 @@ func perform(e: F, A: Dictionary, q: F, t: Vector2i) -> void:
 	pay(e, A)
 	if use:
 		stats.skills += 1
-		say("%s: %s" % [e.name, A.n])
 		last[e.ally] = {R = R, A = A, n = A.n}
 	if use and R.has("pw"):
 		var pick: Dictionary = e.h.get("pick", {})
@@ -2135,7 +2146,6 @@ func perform(e: F, A: Dictionary, q: F, t: Vector2i) -> void:
 	if R.has("windup") and not e.used.has("_go"):  # замах: удар в начале следующего хода
 		await face(e, signi(t.x - e.c.x))
 		e.windup = {A = A, c = t}
-		float_(e, "замах", D.GOLD)
 		Mind.raised(self, e, q)
 		await wait(400)
 		return
@@ -2432,6 +2442,19 @@ func perform(e: F, A: Dictionary, q: F, t: Vector2i) -> void:
 			var over: float = hit_ms + (620 if roped else 200)
 			e.pause = maxf(0, over - (e.pause_at + 1) * k)
 			end = maxf(end + e.pause, T0 + over)
+		if sp.get("lob", false) or sp.get("roll", false):  # новый камень в руке только тогда, когда прежний долетел: до того руки пусты
+			var n_: int = sp.an[an].size() if sp.an.has(an) else 8
+			var land_: float = hit_ms
+			for z in shots.slice(was_):
+				land_ = maxf(land_, z.t + z.ms - T0)
+			if land_ > (n_ - 1) * k:
+				if sp.an.has("bare"):  # опустил руки, дышит; камень упал — поднимает новый (man)
+					e.h.bare = [(n_ - 1) * k, land_, k, T0]
+					end = maxf(end, T0 + land_ + 2 * k)
+				else:
+					e.pause_at = n_ - 2  # в последнем кадре камень уже в руке
+					e.pause = land_ - (n_ - 1) * k
+					end = maxf(end + e.pause, T0 + land_ + k)
 		if use and S.has("breath") and not fast:  # дыхание стелется по клеткам вслед за сгустком
 			fx.append({kind = "breath", cells = g.cells if g.cells.size() else [t], p = e.c, t = clk, ms = first + 620, ice = S.breath == "ice"})
 			var z: Dictionary = shots.pop_back() if shots.size() > was_ else {}  # вместо летящего сгустка струя из пасти
@@ -2616,8 +2639,10 @@ func perform(e: F, A: Dictionary, q: F, t: Vector2i) -> void:
 		if A.has("wall"):
 			for c in g.cells:
 				walls.append({c = c, n = int(A.wall) + 1, id = e.id, t = clk, key = key})
-		if R.has("rock") and has(e, "block") and vacant(t):
-			walls.append({c = t, n = 2, id = "", t = clk, key = ""})
+		if R.has("rock") and has(e, "block"):  # на клетке встаёт гора, а кто там стоял, отлетает на случайную соседнюю
+			bounce(who(t))
+			if vacant(t):
+				Hero.wall(self, t, "gora" if e.id == "syn_gor" else "zaval", 1)
 		if R.has("dread2"):
 			for x in men:
 				if undead(x) and foe(x, e) and dist(x.c, e.c) <= R.dread2:
@@ -2637,7 +2662,6 @@ func perform(e: F, A: Dictionary, q: F, t: Vector2i) -> void:
 			mul = (g.mul[i] if g.has("mul") else 1.0) * (Crit.X if crit_.size() else 1.0)
 			if crit_.size() and i == 0:
 				stats.crits = stats.get("crits", 0) + 1
-				say("%s: критический удар" % e.name)
 			if looped and i:
 				noise(weapon(e)[2] if weapon(e).size() == 3 else "wood_hit")
 			if use and l[i] == e:
@@ -2831,7 +2855,7 @@ func upkeep(e: F) -> bool:
 		if s.v.has("skip") and randf() < s.v.skip:
 			skip = true
 	if stun(e) or skip:
-		float_(e, "боится" if skip and not stun(e) else "пропускает ход", D.GOLD)
+		float_(e, "пропускает ход", D.GOLD)
 		for s in e.st:
 			if s.v.has("stun") and s.n < 2:
 				s.v = {daze = 1}
@@ -2883,7 +2907,6 @@ func finish_turn(e: F) -> void:
 		e.life -= 1
 		if e.life <= 0 and not e.dead:
 			men.erase(e)
-			float_(e, "исчез", Color("cfd8dc"))
 			pop(e.c, "hide")
 
 func new_round() -> void:
@@ -2902,6 +2925,8 @@ func new_round() -> void:
 	for e in men:
 		e.done = false
 		e.par = []
+		e.h.ev = 0
+		e.h.ch = 0
 	for t in fallen.duplicate():
 		if t.rise:
 			t.rise.n -= 1
@@ -2960,8 +2985,6 @@ func turn(e: F) -> void:
 	avoid = {}
 	chaining = false
 	if Haunt.busy(self, e):  # дух держит чужое тело: своего хода у него сейчас нет
-		say("%s: %s" % [e.name, Haunt.words(e)])
-		float_(e, "держит врага", Color("8ff0dc"))
 		await wait(700)
 		finish_turn(e)
 		return
@@ -2982,8 +3005,6 @@ func turn(e: F) -> void:
 	for a in near(e, "dread", true):
 		var d = arr(a, "dread")
 		if d.size() > 3 and e.u.tier <= d[2] and not brave(e) and randf() < d[3]:
-			say(e.name + " в страхе бежит")
-			float_(e, "страх!", D.GOLD)
 			var w = route(e)
 			var l = w.keys().filter(func(c): return not w[c].busy)
 			l.sort_custom(func(x, y): return dist(x, a.c) > dist(y, a.c))
@@ -3006,10 +3027,9 @@ func turn(e: F) -> void:
 		if tn and not foe(tn, e):
 			e.flip = true
 			e.ally = not e.ally
-			say("%s не разбирает своих" % e.name)
 	if tn and foe(tn, e):
 		if not sum(e, "wild"):
-			say("%s бьёт того, кто дразнит" % e.name)
+			pass
 		await force(e, tn)
 		if not e.dead:
 			finish_turn(e)
@@ -3026,9 +3046,8 @@ func turn(e: F) -> void:
 			chaining = true
 			e.act = 1
 			e.mv = mini(1, moves(e))
-			if prey_near(e).size():
-				float_(e, "ещё удар!", D.GOLD)
-				say("Добил! Кого ударить следующим?" if human(e) else "%s бьёт следующего" % e.name)
+			if human(e) and prey_near(e).size():
+				say("Выберите следующего врага")
 		if chaining and (e.act <= 0 or prey_near(e).is_empty()):  # бить некого: второй раз просто так не ходит
 			chaining = false
 			e.act = 0
@@ -3674,8 +3693,16 @@ func man(e: F) -> void:
 		if t > z:
 			t = maxf(z + 1, t - e.pause)
 	i = int(t * A[0] / 1000.0)
+	if e.h.has("bare") and (e.h.bare[3] != e.t0 or t > e.h.bare[1] + 2 * e.h.bare[2]):
+		e.h.erase("bare")
 	if e.hold and an == "walk":
 		i = i % n
+	elif e.h.has("bare") and t >= e.h.bare[0]:
+		if t < e.h.bare[1]:
+			an = "bare"
+			i = int((t - e.h.bare[0]) * e.u.sp.anims.bare[0] / 1000.0) % int(e.u.sp.an.bare.size())
+		else:  # первые кадры броска задом наперёд: наклонился за камнем и выпрямился с ним
+			i = 1 if t < e.h.bare[1] + e.h.bare[2] else 0
 	elif an == "rush" and e.h.has("rush"):  # встал на дыбы, скачет, тормозит
 		var ru: Vector2 = e.h.rush
 		i = mini(2, int(3 * t / ru.x)) if t < ru.x else 3 + int((t - ru.x) / 75.0) % 4 if t < ru.x + ru.y else 7 + int((t - ru.x - ru.y) / 120.0)

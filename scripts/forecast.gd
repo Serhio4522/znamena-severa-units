@@ -142,15 +142,15 @@ static func _blow(b: Battle, a: Battle.F, h: Array, g: Dictionary) -> Dictionary
 		return {lo = 0, hi = 0, why = "guard", miss = 0.0}
 	if b.flying and not area and not o.get("breach", 0) and not o.get("hook", 0) and a.u.kind != "magic" and b.bulwark(a, t):
 		return {lo = 0, hi = 0, why = "shield", miss = 0.0}
-	if close and b.has(t, "slip") and t.u.agi > a.u.agi and b.ring(t.c, 1).any(func(c): return b.vacant(c)):
+	if close and b.has(t, "slip") and t.u.agi > a.u.agi and b.can_evade(t) and b.ring(t.c, 1).any(func(c): return b.vacant(c)):
 		return {lo = 0, hi = 0, why = "dodge", miss = 0.0}
 	if b.sum(t, "block") and not o.get("breach", 0):  # щит примет первый удар
 		reps -= 1
 		why = "shield"
-	elif close and b.has(t, "parry") and not (a.uid if b.has(t, "parryAll") else 0) in t.par:
+	elif close and b.has(t, "parry") and b.can_evade(t) and not (a.uid if b.has(t, "parryAll") else 0) in t.par:
 		reps -= 1
 		why = "dodge"
 	if reps < 1:
 		return {lo = 0, hi = 0, why = why, miss = 0.0}
 	var r: Array = b.calc(a, t, o)
-	return {lo = r[0] * reps, hi = r[1] * reps, why = "", miss = maxf(0, b.has(t, "dodge") + b.sum(t, "dodge")) + b.sum(a, "blind") if not area else 0.0}
+	return {lo = r[0] * reps, hi = r[1] * reps, why = "", miss = b.luck(t) + b.sum(a, "blind") if not area else 0.0}

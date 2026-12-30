@@ -2363,8 +2363,13 @@ func kind_checks() -> void:
 	var weak: Array = ["op_opolchenets", "luchnik"]
 	var best := 0
 	for i in 600:
-		best = maxi(best, S.Items.rank(S.Items.roll(true, "", ["man"], S.spoils(weak))))
+		best = maxi(best, S.Items.rank(S.Items.roll(false, "", ["man"], S.spoils(weak))))
 	ok("у слабого гарнизона нет чудесных и легендарных вещей: лучшая ступень %d" % best, best <= 2)
+	var seen := {}
+	for i in 3000:
+		seen[S.Items.roll(false, "", ["man", "beast", "spirit", "machine"])] = 1
+	ok("трофеев с боссов в лавках нет, остальное есть: %d из %d" % [seen.size(), S.Items.ITEMS.size()], not seen.keys().any(func(id): return S.Items.ITEMS[id].has("boss")) and seen.size() == S.Items.ITEMS.keys().filter(func(id): return not S.Items.ITEMS[id].has("boss")).size())
+	ok("с босса падают только трофеи", range(200).all(func(_i): return S.Items.ITEMS[S.Items.roll(true, "", S.kinds())].has("boss")))
 	ok("у сильного гарнизона легендарная бывает", S.spoils(["op_bastion", "op_palach", "op_griden", "op_gvardeets", "snayper", "ce_paladin"]) == 4)
 	S.g = keep
 	main.sel = 0

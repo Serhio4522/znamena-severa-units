@@ -21,7 +21,7 @@ const Lord := preload("res://scripts/villain.gd")
 const Mind := preload("res://scripts/mind.gd")
 const TRICK := {castle = 0.8, gate = 0.7, town = 0.6, camp = 0.6, tower = 0.45, village = 0.4, church = 0.3, dungeon = 0.4}  # как часто охрана места умеет приём вдвоём (scripts/mind.gd)
 static var TRICK_ON := true  # проверки выключают
-const GOODS := {town = 3, castle = 3, tavern = 2, church = 2}  # сколько вещей лежит в лавке
+const GOODS := {town = [1, 5], castle = [2, 5], tavern = [1, 4], church = [1, 3]}  # сколько вещей лежит в лавке: у каждого места своё число от и до, mix()
 const ROW := 4  # мест в ряду отряда
 # ---- золото: все числа в одном месте. Содержание каждого бойца лежит в units.json (wage). Проверка: bash tools/run.sh --gold
 const HOME := 10  # родная деревня даёт герою каждый день
@@ -171,10 +171,10 @@ func gold_words() -> void:
 		"Удача": "Шанс 20% нанять бойца, купить зелье или вещь бесплатно.",
 		"Большая удача": "Шанс 35% нанять бойца, купить зелье или вещь бесплатно.",
 		"Ограниченное предложение": "Среди нанимаемых больше нет новобранцев, только тир I.",
-		"Редкий товар": "Среди нанимаемых только тир I, и в каждой лавке на две вещи больше.",
+		"Редкий товар": "Среди нанимаемых только тир I, и в каждой лавке на две вещи больше, но не больше пяти.",
 		"Ставка": "Сам ставит на вас 20% золота, если врагов трое или больше. Победа приносит половину ставки сверху, до 150 золота. Поражение забирает ставку.",
 		"Крупная ставка": "Сам ставит на вас 30% золота, если врагов трое или больше. Победа приносит 70% ставки сверху, до 300 золота. Поражение забирает ставку.",
-		"Воровская гильдия": "В лавках на две вещи больше. После боя отряд находит +15% золота."}
+		"Воровская гильдия": "В лавках на две вещи больше, но не больше пяти. После боя отряд находит +15% золота."}
 	for id in D.units:
 		var own := "Не требует содержания и приносит %d золота в день, пока он в строю. Первый купец не в счёт шести бойцов." % PURSE[clampi(D.units[id].tier, 0, 4)]
 		for A in D.units[id].ab:
@@ -509,19 +509,41 @@ func dismiss(f: Dictionary) -> void:
 ## вещи в лавке: меняются раз в три дня
 func goods(i: int) -> Array:
 	var p: Dictionary = g.places[i]
-	var n: int = GOODS.get(map.nodes[i].kind, 0)
+	var n := mix(i)
 	if n and (not p.has("gday") or g.day - int(p.gday) >= 3):
 		p.gday = g.day
 		p.goods = []
-		n += int(best({glava_gildii = 2, s_shut_korol_vorov = 2}))
+		n = mini(5, n + int(best({glava_gildii = 2, s_shut_korol_vorov = 2})))
+		var more: Array = kinds().filter(func(k): return k != "man")  # вещи для зверей, духов и машин отряда лежат среди остальных
+		more.shuffle()
+		var slots: Array = Items.SLOTS.duplicate()
+		slots.shuffle()
 		while p.goods.size() < n:
-			var id := Items.roll(false, Items.SLOTS[p.goods.size() % 3], ["man"])  # в лавке всегда есть вещи на разные места
+			var other: bool = more.size() > 0 and (p.goods.size() > 0 or randf() < 0.5)
+			var id := Items.roll(false, "", [more.pop_back()]) if other else Items.roll(false, slots[p.goods.size() % 3], ["man"])
 			if not id in p.goods:
 				p.goods.append(id)
-		for k in kinds():  # и по одной для зверей, духов и машин отряда
-			if k != "man":
-				p.goods.append(Items.roll(false, "", [k]))
 	return p.get("goods", [])
+## сколько вещей обычно в этой лавке. Число своё у каждого места и не меняется: берётся самое редкое на карте, поэтому лавки разные
+func mix(i: int) -> int:
+	var q: Array = GOODS.get(map.nodes[i].kind, [])
+	if q.is_empty():
+		return 0
+	var p: Dictionary = g.places[i]
+	if not p.has("mix"):
+		var used := {}
+		for o in g.places:
+			if o.has("mix"):
+				used[int(o.mix)] = used.get(int(o.mix), 0) + 1
+		var l: Array = range(q[0], q[1] + 1)
+		l.shuffle()
+		l.sort_custom(func(a, b): return used.get(a, 0) < used.get(b, 0))
+		p.mix = l[0]
+	return int(p.mix)
+## сколько людей ждёт найма: где много вещей, там мало людей, и наоборот
+func crowd(i: int, l: Array) -> int:
+	var n := mix(i)
+	return [0, 4, 4, 3, 2, 2][n] if n else 4 if l.size() > 2 else l.size() + 1
 ## какой редкости вещь может лежать у побеждённых: легендарная только за сильным гарнизоном, у пары бойцов не лучше редкой
 func spoils(foes: Array) -> int:
 	var k := power(foes)
@@ -986,7 +1008,7 @@ func stock(i: int) -> Array:
 		p.stock = []
 		var l: Array = HIRE.get(k, [])
 		var low = int(best({perekupshchik = 1, schastlivchik = 1, glava_gildii = 1}))
-		for n in (4 if l.size() > 2 else l.size() + 1):
+		for n in crowd(i, l):
 			if l.size():
 				var id: String = l.pick_random()
 				while D.units[id].tier < low or (randf() < 0.2 + g.day * 0.01 and D.units[id].tier == 0):
@@ -1068,7 +1090,7 @@ func heal_cost() -> int:
 	var s := 0.0
 	for f in g.squad:
 		if f.hp > 0:
-			s += (1.0 - float(f.hp) / f.max) * (6 + 5 * maxi(0, D.units[f.id].tier))
+			s += (1.0 - float(f.hp) / f.max) * (12 + 9 * maxi(0, D.units[f.id].tier))
 	return ceili(s)
 func heal_all(k := 1.0) -> void:
 	for f in g.squad:

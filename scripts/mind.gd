@@ -91,7 +91,6 @@ static func flee(b, e, w: Dictionary, best: Dictionary) -> Dictionary:
 				to = c
 		if to != e.c and b.peril.get(to, 0.0) < here - 0.1 and -b.peril.get(to, 0.0) > val:
 			b.stats.dodged = b.stats.get("dodged", 0) + 1
-			b.float_(e, "уходит!", Color("ffe08a"))
 			return {t = "move", c = to}
 	# умирает: за своих, поближе к лекарю. Не больше двух раз за бой, и если не может никого добить
 	if e.hp < e.mx * 0.25 and e.used.get("_run", 0) < 2 and val < 0.9 and not e.ill and not b.undead(e) and not (b.has(e, "frenzy") or b.has(e, "rage") or b.has(e, "leech") or b.has(e, "anger")):
@@ -113,7 +112,6 @@ static func flee(b, e, w: Dictionary, best: Dictionary) -> Dictionary:
 			if to != e.c and b.min_foe(to, e) > close:
 				e.used["_run"] = e.used.get("_run", 0) + 1
 				b.stats.ran = b.stats.get("ran", 0) + 1
-				b.float_(e, "отступает", Color("ffe08a"))
 				return {t = "move", c = to, ran = 1}
 	return {}
 
@@ -128,8 +126,6 @@ const PLAYS := [
 	{id = "cover", k = 0.95, core = [["op_strazhnik", "luchnik"], ["op_gvardeets", "arbaletchik"], ["op_gvardeets", "tyazhely_arbaletchik"], ["op_griden", "snayper"]], fill = ["luchnik", "op_opolchenets", "op_shchitnik", "arbaletchik", "op_latnik"], at = ["castle", "town", "gate", "tower"]},
 	{id = "bell", k = 1.0, core = [["ce_zvonar", "op_opolchenets", "op_opolchenets"], ["ce_nabatchik", "op_kopeyshchik", "op_shchitnik"]], fill = ["op_opolchenets", "kr_krestyanin", "op_kopeyshchik", "op_shchitnik", "luchnik"], at = ["castle", "town", "village", "church", "gate"]},
 	{id = "hammer", k = 0.85, core = [["zhelezny_velikan", "op_tyuremshchik"], ["zhelezny_velikan", "lov_kapkanshchik"]], fill = ["op_opolchenets", "luchnik", "op_shchitnik", "op_latnik"], at = ["gate", "castle"]}]
-const WORDS := {water = ["В воду его!", "Искупаем!"], bog = ["В топь его!", "Пусть увязнет!"], lava = ["В лаву его!", "Пусть горит!"], trap = ["Прямо в капкан!", "Попался!"], gas = ["В облако его!", "Пусть надышится!"], fire = ["В огонь его!", "Поджарим!"],
-	back = ["Оглушён, бей!", "Он не видит!"], cage = ["Держи его в огне!", "Не выйдешь!"], cover = ["За щитом не достать!", "Мой щит крепкий!"], bell = ["Все на одного!", "Навались!"], hammer = ["Держи, я бью!", "Стой смирно!"]}
 const DRAGS := ["water", "snare", "gas"]
 const TRIES := 2  # больше двух раз за бой приём не разыгрывают
 
@@ -415,16 +411,10 @@ static func trap_cell(b, e, l: Array) -> Vector2i:
 			best = c
 	return best
 
-# ---------------------------------------------------------------- связка сработала: короткая подсказка над врагом
+# ---------------------------------------------------------------- связка сработала: только считаем, слов над бойцами нет
 static func cheer(b, e, word: String) -> void:
 	b.stats[word] = b.stats.get(word, 0) + 1
 	b.play_.n += 1
-	if b.fast or b.unseen(e):
-		return
-	var s: String = WORDS[word][(b.play_.n - 1) % 2]
-	b.fx = b.fx.filter(func(g): return g.kind != "shout")
-	b.fx.append({kind = "shout", e = e, s = s, t = b.clk, ms = 1700.0 * maxf(1.0, b.pace() * 0.8)})
-	b.say("%s: %s" % [e.name, s])
 
 static func moved(b, by, q, was: Vector2i) -> void:
 	if by == null or not b.foe(by, q) or not can(b, by) or not b.play_.id in DRAGS:

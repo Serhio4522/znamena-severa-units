@@ -50,10 +50,6 @@ func _ready() -> void:
 	for id in units:
 		var u: Dictionary = units[id]
 		u.tier = int(u.tier)
-		for A in u.ab:  # правило сменилось (battle.gd, chaining), старый текст пришёл из generator/units_v7.py
-			if A.R.has("killstep"):
-				A.n = "Удар за ударом"
-				A.t = "Убил врага: сразу бьёт следующего, до кого достаёт с места или за один шаг."
 		for k in ["hp", "atk", "def", "ini", "agi", "move", "range", "hire", "pay"]:
 			u[k] = int(u[k]) if u[k] != null else 35 + 90 * maxi(0, int(u.tier))
 		if u.parent == null:

@@ -28,7 +28,7 @@ def wares():
     for m in re.finditer(r'^\t(\w+) = \{((?:who|slot) = .*?)\}[,}]*$', s[s.index('const ITEMS'):s.index('const KEYS')], re.M):
         q = m[2]; f = lambda k: (re.search(r'\b' + k + r' = "([^"]*)"', q) or [0, ''])[1]; v = lambda k: int((re.search(r'\b' + k + r' = (-?\d+)', q.split('R = ')[0]) or [0, 0])[1])
         t = f('t'); p = v('price'); plus = [f'{v(k):+d} {w}'.replace('-', '−') for k, w in KEY.items() if v(k) and not (k == 'range' and t)]
-        o[m[1]] = dict(n=f('n'), slot=f('slot'), who=f('who') or 'man', price=p, t=t, plus=', '.join(plus), rank=(0 if p < 100 else 1) if not t else 2 if p < 200 else 3 if p < 250 else 4)
+        o[m[1]] = dict(n=f('n'), slot=f('slot'), who=f('who') or 'man', price=p, t=t, plus=', '.join(plus), rank=v('rank') if v('rank') else (0 if p < 100 else 1) if not t else 2 if p < 200 else 3 if p < 250 else 4)
     return o
 def words(q): return (q['plus'] + ('. ' if q['plus'] and q['t'] else '') + q['t']).strip()
 DRINK = dict(heal='Возвращает бойцу 60% ОЗ', might='+25% атаки бойцу в следующем бою', rise='Поднимает павшего бойца', mana='Так нарисован целебный источник на карте')

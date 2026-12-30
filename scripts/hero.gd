@@ -769,14 +769,12 @@ static func go(b: Battle, e: Battle.F, A: Dictionary, q: Battle.F, t: Vector2i, 
 			await b.wait(560)
 			for w in foes(b, e, e.c, int(R.area)):
 				if boss(w) or b.brave(w):
-					b.float_(w, "не боится", Color("cfd8dc"))
 					continue
 				var c: Array = b.ring(w.c, maxi(1, b.moves(w))).filter(func(c): return b.vacant(c) and not b.pools.has(c))
 				c.sort_custom(func(x, y): return b.dist(x, e.c) > b.dist(y, e.c))
 				b.add_st(w, R.st, e)
 				if c.size() and b.dist(c[0], e.c) > b.dist(w.c, e.c):
 					b.slide(w, c[0], 520.0, e)
-				b.float_(w, "бежит", Color("c9a6ff"))
 		"charge":
 			if an == "rush":
 				b.noise("step_heavy+step_heavy@1.2+flap*.4")
@@ -1114,7 +1112,6 @@ static func unhell(b: Battle, e: Battle.F) -> void:
 	e.h.erase("killheal")
 	prop(b, "puff", b.xy(e.c))
 	b.play(e, "idle")
-	b.float_(e, "снова человек", D.GOLD)
 ## демон сам идёт к ближайшему, свой он или чужой
 static func rage(b: Battle, e: Battle.F) -> Battle.F:
 	var l := b.men.filter(func(q): return q != e and not q.dead and not q.gone and not q.ill and not (b.foe(q, e) and b.hidden(q, e)))
@@ -1274,7 +1271,6 @@ static func rewind(b: Battle, e: Battle.F) -> void:
 	for q in b.men:
 		if not b.foe(q, e):
 			b.add_st(q, [["up", 2, {out = 0.2}]], e)
-	b.float_(e, "два хода назад", D.GOLD)
 	await b.wait(500)
 
 # ================================================================ что меняют правила героев в расчёте боя
@@ -1363,7 +1359,6 @@ static func soak(b: Battle, t: Battle.F, n: int, src: Battle.F, why: String) -> 
 		t.used.last = 1
 		t.h.safe = b.round_
 		n = t.hp - 1
-		b.float_(t, "последний рубеж", D.GOLD)
 		play(b, "Последний рубеж", t, Vector2.ZERO, b.clk - 400)
 	if src:
 		t.h.bit = [b.round_, src.uid]
@@ -1423,13 +1418,12 @@ static func died(b: Battle, t: Battle.F, src: Battle.F) -> void:
 		if b.has(src, "traceless"):
 			src.out = 0
 			b.add_st(src, [["hide", 2, {hide = 1}]], src)
-			b.float_(src, "без следа", Color("c9a6ff"))
 		var g := b.arr(src, "glory")
 		if g.size() and src.h.get("wins", 0) < g[2] and t.h.get("vs") == src:
 			src.h.wins = src.h.get("wins", 0) + 1
 			src.atk_up += g[0]
 			src.h.bones = src.h.get("bones", 0) + int(g[1])
-			b.float_(src, "победа: +10% атаки, +2 брони", D.GOLD)
+			b.float_(src, "+10% атаки, +2 брони", D.GOLD)
 		if b.has(src, "onemore") and src == b.cur and src.h.get("more", -1) != b.round_:
 			src.h.more = b.round_
 			src.again = true
@@ -1448,7 +1442,6 @@ static func avenge(b: Battle, e: Battle.F, src: Battle.F, x: float) -> void:
 			return
 		l.sort_custom(func(p, q): return b.dist(p, e.c) < b.dist(q, e.c))
 		b.slide(e, l[0], 180.0)
-	b.float_(e, "кровь за кровь", Color("ff8f7a"))
 	prop(b, "slash_red", mid(b, src), {f = e.f, k = 1.2})
 	b.noise("sword_clash@.8+armor_break*.6")
 	b.hit_on(e, src, {x = x, area = 1})
@@ -1565,7 +1558,6 @@ static func passed(b: Battle, e: Battle.F) -> bool:
 		b.hit_on(q, e, {x = w[1], area = 1})
 		b.noise("arrow_impact")
 		if b.has(q, "halt") and not e.dead:
-			b.float_(e, "стой!", D.GOLD)
 			stop = true
 	for z in b.zones:
 		if z.kind == "web" and not b.ours(z, e) and b.dist(z.c, e.c) <= z.r and not e.dead:
@@ -1704,6 +1696,12 @@ static func paint(b: Battle, q: Array) -> void:
 			b.draw_set_transform(Vector2.ZERO)
 static func block(b: Battle, w: Dictionary) -> void:
 	var p := b.xy(w.c)
+	if w.look in ["gora", "zaval"]:  # растёт из земли на своём месте
+		var g := clampf((b.clk - w.t) / 300.0, 0.05, 1)
+		b.draw_set_transform(p + Vector2(0, 10), 0, Vector2(0.75 + 0.25 * g, 1.0 - pow(1.0 - g, 3) + 0.12 * sin(g * PI)))
+		b.fx_at(b, w.look, 0, Vector2.ZERO)
+		b.draw_set_transform(Vector2.ZERO)
+		return
 	var up: float = 60.0 * (1.0 - smoothstep(0.0, 1.0, (b.clk - w.t) / 260.0))
 	b.fx_at(b, w.look, 0, p + Vector2(0, 10 + up * 0.3), Color(1, 1, 1, 1.0 - up / 60.0))
 ## звери рядом с хозяином, пока они только нарисованы, и поднятый в воздух боец
