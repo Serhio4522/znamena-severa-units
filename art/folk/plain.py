@@ -32,7 +32,7 @@ def hue(q):
     return 'steel'
 def kinds():
     out = {}
-    for m in ('looks', 'folk', 'assassins', 'sorcerers', 'skeletons', 'spirits', 'trappers', 'archers', 'beasts'):
+    for m in ('looks', 'folk', 'assassins', 'sorcerers', 'skeletons', 'spirits', 'trappers', 'archers', 'beasts', 'units', 'giants', 'bosses', 'elders', 'mammoths'):
         for U in importlib.import_module(m).ALL: u = U(); out.setdefault(U.id, (u.kind, u.tier, m, getattr(getattr(u, 'wpn', None), 'how', ''), getattr(u, 'smear', 'steel')))
     return out
 SMEAR = dict(volt='ice', aqua='aqua', viol='viol', lime='green', ecto='soul', soul='soul', ice='ice', glow='gold', dawnc='gold', sand='gold', amber='gold', ruby='red', flame='fire')
@@ -54,7 +54,8 @@ def calm(T):
             if tier < 2: n['calm'] = 1
             if 0 < q.get('push', 1) <= 2 and 'push' in q: n['push'] = q['push']
             if far: n['shot'] = dict({z: v for z, v in q.get('shot', {}).items() if z in ('trail', 'fast')}, big=1.1 + .06 * tier, **({'flat': 1} if kind != 'throw' else {})); n['shot'].setdefault('trail', 'fff0b0')
-            if kind in ('bow', 'xbow'): n['way'] = 1      # стреляет тем же движением, что и всегда: лук сразу смотрит на цель, стрела никуда не заворачивает
+            if q.get('rock'): n['shot']['big'] = 1.3 + .03 * tier      # великан бросает камень побольше
+            if kind in ('bow', 'xbow') or q.get('way'): n['way'] = 1      # стреляет тем же движением, что и всегда: лук сразу смотрит на цель, стрела никуда не заворачивает
             q = n
         q['k'] = [z for z in q['k'] if z[0] != 'quake'] + ([['quake', 0, QUAKE[i]]] if i in QUAKE else [])
         out[i] = q

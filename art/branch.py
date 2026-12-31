@@ -5,10 +5,10 @@ from pathlib import Path
 from concurrent.futures import ProcessPoolExecutor
 from PIL import Image, ImageChops, ImageOps
 ART = Path(__file__).resolve().parent
-sys.path[:0] = [str(ART), str(ART / 'skeleton'), str(ART / 'spirit'), str(ART / 'sorcerer'), str(ART / 'giant'), str(ART / 'beast'), str(ART / 'assassin'), str(ART / 'trapper'), str(ART / 'hero'), str(ART / 'folk'), str(ART / 'jester2')]
+sys.path[:0] = [str(ART), str(ART / 'skeleton'), str(ART / 'spirit'), str(ART / 'sorcerer'), str(ART / 'giant'), str(ART / 'boss'), str(ART / 'elder'), str(ART / 'mammoth'), str(ART / 'beast'), str(ART / 'assassin'), str(ART / 'trapper'), str(ART / 'hero'), str(ART / 'folk'), str(ART / 'jester2')]
 import engine, bows, rig, skills
 from kit import Art, N, OX, OY
-MOD = dict(merchant='units', archer='archers', skeleton='skeletons', spirit='spirits', sorcerer='sorcerers', giant='giants', beast='beasts', assassin='assassins', trapper='trappers', hero='looks', folk='folk', jester2='jesters2')      # папка ветки -> файл бойцов
+MOD = dict(merchant='units', archer='archers', skeleton='skeletons', spirit='spirits', sorcerer='sorcerers', giant='giants', boss='bosses', elder='elders', mammoth='mammoths', beast='beasts', assassin='assassins', trapper='trappers', hero='looks', folk='folk', jester2='jesters2')      # папка ветки -> файл бойцов
 FRAME = dict(merchant=rig.frame, archer=bows.frame)                                         # остальные рисует engine
 GROUPS = dict(body=('hfire', 'wback', 'back', 'legs', 'body', 'head'), off_arm=('armL', 'off'), arm=('armR', 'arm'), weapon=('weapon',), hand=('hand',))
 A = 64                                                         # клетка картинки снаряда

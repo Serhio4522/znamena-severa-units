@@ -39,7 +39,7 @@ def rise(u):
                 h(51, 43, 76, lean=4, dx=9, bob=1, stride=.9, mouth=1, smear=(150, 76)), h(51, 37, 46, lean=-3, dx=8, stride=.7), h(48, 40, 46, dx=3, stride=.3), {})
 
 
-for f, l in ((slam, 'zhelezny_titan nesokrushimy gruda_myshts buyan'), (hook, 'stalnoy_titan tolstosum'), (bump, 'ogromny_velikan shipasty_gromila zadira'), (ram, 'vozhak_velikanov'), (wide, 'velikan kostolom goliaf'), (rise, 'zhelezny_velikan zhelezny_krushitel zemlekrushitel')):
+for f, l in ((slam, 'zhelezny_titan nesokrushimy gruda_myshts buyan'), (hook, 'stalnoy_titan tolstosum'), (bump, 'ogromny_velikan shipasty_gromila zadira'), (ram, 'vozhak_velikanov'), (wide, 'velikan kostolom goliaf skovanny_vozhak'), (rise, 'strazh_vrat zhelezny_velikan zhelezny_krushitel zemlekrushitel')):
     for i in l.split(): KICKS[i] = (f, engine.HIT)
 
 

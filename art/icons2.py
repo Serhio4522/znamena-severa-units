@@ -160,3 +160,21 @@ ICONS = dict(hay=haythrow, pierce=pierce, weak=weak, knock=falling, debris=scrap
              h_hexup=pillars, h_boulder=boulder, h_hole=hole, h_step=stepback, h_flow=share, h_slow=melt, h_palm=handlight, h_fog=fogs, h_raise=rise_hand, h_reform=again, h_shed=shedbones, h_stand=wall3, h_lift=lift)
 if __name__ == '__main__':
     import icons; icons.build()
+
+
+# ---- Долина великанов: шаман и мамонт (31.12)
+def _pebble(a, x=0, y=0, k=1.):
+    with a.at(x, y, 0, k): a.P('iron', -5.4, -2, -2.4, -6.4, 3.4, -5.8, 6, -.6, 4, 5.2, -2.6, 5.8, -6, 2, vol=2); a.l(K, 0, 2.6, -2.2, 3, 0, -3.2, 2.2, 3); a.l('aqua', 3, 1.5, -2.2, 3, 0, -3.2, 2.2, 3)
+def ward(a): _pebble(a, 0, 1, .98); [a.l('aqua', 4, 1, x, y, x * 1.25, y * 1.25) for x, y in ((-5.6, -5.4), (5.8, -5), (0, -7))]
+def herbs(a):
+    for q in (-32, 0, 32):
+        with a.at(0, 5, q): a.l('green', 1, 1.6, 0, 0, 0, -10); [a.S('lime', 0, y, k * 3.4, y - 2.6, k * 3, y + .8, vol=1) for y in (-3, -6.4) for k in (-1, 1)]; a.S('lime', -1.6, -9, 0, -12.4, 1.6, -9, vol=1)
+    a.L('leath', 2.2, -2.6, 4.4, 2.6, 4.4, vol=0)
+def cauldron(a): [a.E('lime', x, y, r, r, vol=1) for x, y, r in ((-2.6, -4.6, 1.7), (1.4, -6.4, 2), (3.6, -3.6, 1.3))]; a.S('iron', -5.8, -1, -6.4, 3, -3.4, 7, 3.4, 7, 6.4, 3, 5.8, -1, vol=3); a.E('lime', 0, -1, 5.2, 1.5, vol=0); a.L('iron', 1.8, -6.2, -1.2, 6.2, -1.2, vol=1)
+def drum(a): a.L('wood', 1.8, 2.6, -2.6, 7, -7, vol=0); a.E('leath', -1, 1, 6.2, 6.2, vol=2); a.E('tan', -1, 1, 4.8, 4.8, vol=2); a.l('red', 2, 1.6, -3.4, 2.8, -1, -1.6, 1.4, 2.8); a.E('red', 2.6, -2.6, 2, 2, vol=1)
+def encore(a): arc(a, K, 0, 3.6, 5.2, 40, 330); arc(a, 'gold', 3, 1.9, 5.2, 40, 330); a.P('gold', 0, -8.4, 5.4, -5.6, 1, -2, vol=1); a.l('red', 3, 2, 0, -2, 0, 1.4); a.E('red', 0, 3.8, 1.1, 1.1, vol=0)
+def _tusk(a, q=0, x=0, y=0, k=1.):
+    with a.at(x, y, q, k): a.S('bone', -6, -1, -5.4, 3, 0, 5.4, 5, 2.6, 7, -5, 3.6, .2, 0, 1.8, -3, .2, -3.4, -2.4, vol=2); a.L('gold', 2, -6, -1.4, -3, -2.6, vol=0)
+def tuskrush(a): _tusk(a, 0, 1.4, -1.4, .96); lines(a, (-7, 4.6, -2.6, 6.2), (-7.4, -5, -3, -5.4), (-5, 7.4, 1, 7.4))
+def tuskflip(a): _tusk(a, -8, -1, 2.4, .9); man(a, 1, -4.6, 'red', .62, 120); arc(a, 'white', 4, 1.1, 6.6, -10, 80, 0, -1)
+ICONS.update(ward=ward, herbs=herbs, cauldron=cauldron, drum=drum, encore=encore, tuskrush=tuskrush, tuskflip=tuskflip)

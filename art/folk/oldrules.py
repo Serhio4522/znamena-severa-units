@@ -45,11 +45,23 @@ EXTRA = {'kr_krestyanin': [dict(name='Сеном в глаза', src='kr_krestya
 # Вторая способность того же бойца на страницах 8–18: у его id уже занята строка в RULES и skills.S, поэтому берётся по имени (export.py, app.py). Своей картинки у неё нет: летит обычный снаряд бойца
 X = {
  'Ледяная стрела': A('hit', 'shot', 3, 'frost', st=[S('frost', 1, move=-1)]),
+ # Великан-шаман. Оберег — рунный камешек над головой (значок ward), бубен — удар сильнее. pw: вид и порядок в hero/powers_vale.js и scripts/hero.gd
+ 'Каменный оберег': A('act', 'gaze', 3, 'ward', ally=1, cd=2, st=[S('ward', 2, **{'def': 6})]), 'Общий оберег': A('act', 'around', 1, 'ward', ally=1, me=1, cd=3, st=[S('ward', 2, **{'def': 5})]), 'Оберег племени': A('act', 'around', 2, 'ward', ally=1, me=1, cd=3, st=[S('ward', 2, **{'def': 6})]),
+ 'Горные травы': A('act', 'gaze', 2, 'herbs', ally=1, heal=.25, cd=2), 'Крепкий отвар': A('act', 'gaze', 2, 'herbs', ally=1, heal=.35, clean=1, cd=2), 'Котёл на всех': A('act', 'around', 2, 'cauldron', ally=1, me=1, heal=.25, clean=1, cd=3),
+ 'Боевой бубен': A('act', 'gaze', 3, 'drum', ally=1, cd=2, st=[S('drum', 0, next=.3)]), 'Гром барабанов': A('act', 'around', 2, 'drum', ally=1, me=1, cd=3, st=[S('drum', 2, out=.2)]), 'Поступь великанов': A('act', 'around', 2, 'drum', ally=1, me=1, cd=3, st=[S('drum', 2, out=.3, move=1)]),
+ 'Ещё раз!': A('act', 'gaze', 2, 'encore', ally=1, pw='encore', cd=4),
+ 'Порыв ветра': A('act', 'blow', 1, 'wind', pw='gust', flat=35, push=2, cd=3),
+ 'Снежная буря': A('act', 'shot', 4, 'blizzard', area=1, pw='snow', n=2, flat=30, cd=4), 'Великая вьюга': A('act', 'shot', 4, 'blizzard', area=2, pw='snow', n=2, flat=35, cd=5), 'Вечная зима': A('act', 'shot', 4, 'blizzard', area=2, pw='snow', n=2, flat=35, ice=1, cd=5),
+ # Мамонт. charge — тот же разбег, что у конных героев, но урон в очках и нужна хотя бы клетка дороги (run)
+ 'Разбег': A('act', 'blow', 1, 'tuskrush', pw='charge', run=1, len=3, x=1, step=0, flat=80, push=2, n=1, cd=3), 'Сквозь строй': A('act', 'blow', 1, 'tuskrush', pw='charge', run=1, len=3, x=1, step=0, flat=75, push=0, aside=1, n=9, cd=3),
+ 'Неудержимый': A('act', 'blow', 1, 'tuskrush', pw='charge', run=1, len=5, x=1, step=0, flat=90, push=0, aside=1, n=9, trip=6, cd=3), 'Ломает всё': A('pass', icon='crack', breaker=.5),
+ 'Поддеть бивнями': A('act', 'blow', 1, 'tuskflip', pw='flip', back=1, flat=60, cd=3, st=[S('stun', 1, stun=1)]), 'Бросить в толпу': A('act', 'blow', 1, 'tuskflip', pw='flip', back=2, flat=80, crowd=40, cd=3, st=[S('stun', 1, stun=1)]),
+ 'Живая стена': A('pass', icon='bonewall', cover=1), 'Толстая шкура': A('pass', icon='shield', iron=.2), 'Широкая спина': A('pass', icon='bonewall', cover=3),
 }
 
 # Чем бьёт каждый боец: blunt дробит (кости и лёд), stab колет, blade рубит, arrow стреляет, magic колдует. Раньше тип угадывался по имени звука оружия, теперь звук можно менять свободно
 KIND = {i: k for k, l in dict(
- blunt='kupets torgovets schetovod investor glavny_investor lyubitel_stavok azartny_igrok vezunchik schastlivchik glava_gildii bogach tolstosum denezhny_meshok zolotoy_baron skelet vechny_strazh kostyanaya_gruda '
+ blunt='mamont mamont_taran sokrushitel_sten pogibel_voysk kosmaty_mamont bronenosny_mamont khodyachaya_krepost krivoy_biven groza_ushchelya zhelezny_biven kupets torgovets schetovod investor glavny_investor lyubitel_stavok azartny_igrok vezunchik schastlivchik glava_gildii bogach tolstosum denezhny_meshok zolotoy_baron skelet vechny_strazh kostyanaya_gruda '
   'kostyanoy_golem kostyanoy_koloss kostyanoy_titan velikan zhelezny_velikan zhelezny_krushitel kostolom zemlekrushitel zhelezny_titan stalnoy_titan nesokrushimy ogromny_velikan shipasty_gromila gruda_myshts zadira buyan '
   'vozhak_velikanov velikan_metatel bouler kamnekat lavina metatel_valunov skalolom syn_gor oborvanets s_shut_ulichny_shut s_shut_nasmeshnik s_shut_skomorokh s_shut_korolevsky_shut s_shut_zadira s_shut_zuboskal s_shut_peresmeshnik '
   's_shut_chrevoveshchatel s_shut_kukolnik s_shut_fokusnik s_shut_illyuzionist s_shut_master_mirazhey s_shut_naperstochnik s_shut_shuler s_shut_korol_shulerov s_shut_akrobat s_shut_kanatokhodets s_shut_medvezhatnik kaban sekach boevoy_kaban '
@@ -67,7 +79,7 @@ KIND = {i: k for k, l in dict(
   'lov_titanov pa_konnyy_luchnik pa_nalyotchik',
  arrow='luchnik arbaletchik tyazhely_arbaletchik snayper osadnyy_strelok ballistariy master_ballisty volny_strelok lesnoy_strelok lesnoy_ataman korol_lesa yadovity_strelok otravitel gadyuka aspid okhotnik sledopyt eger lovchiy master_okhoty skelet_luchnik kostyanoy_strelok '
   'myortvy_strelok prizrachny_strelok chumnoy_strelok vestnik_chumy',
- magic='ogonyok prizrak moroznyy_prizrak ledyanoy_prizrak dukh_zimy plakalshchitsa banshi vestnitsa_smerti poltergeyst buynyy_dukh neupokoennyy oderzhimyy_dukh gnevnyy_dukh dukh_buri dukh_khranitel predok dukh_roda velikiy_predok '
+ magic='velikan_shaman govoryashchiy_s_kamnyami kamenny_shaman khranitel_gor kostoprav lekar_plemeni otets_plemeni bubenshchik barabanshchik_voyny budyashchiy_yarost golos_voyny zovushchiy_veter snezhny_shaman vladyka_meteli zimniy_starets ogonyok prizrak moroznyy_prizrak ledyanoy_prizrak dukh_zimy plakalshchitsa banshi vestnitsa_smerti poltergeyst buynyy_dukh neupokoennyy oderzhimyy_dukh gnevnyy_dukh dukh_buri dukh_khranitel predok dukh_roda velikiy_predok '
   'uchenik_kolduna charodey ogneduv piromant povelitel_plameni stuzhnik vladyka_stuzhi vedun chernoknizhnik proklinatel cherny_koldun shaman zaklinatel_dukhov grobokopatel nekromant povelitel_mertvykh lich s_shut_ogneglotatel '
   's_shut_feyerverker ce_inkvizitor ce_velikiy_inkvizitor ce_tselitel ce_svyashchennik ce_svyatitel ce_travnik',
 ).items() for i in l.split()}

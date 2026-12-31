@@ -100,8 +100,16 @@
    "fps": 18,
    "loop": false
   },
-  "kick": {
+  "crit": {
    "row": 11,
+   "frames": 9,
+   "fps": 12,
+   "loop": false,
+   "hit": 5,
+   "step": 7
+  },
+  "kick": {
+   "row": 12,
    "frames": 8,
    "fps": 12,
    "loop": false,

@@ -3640,6 +3640,450 @@
    "skill": [],
    "body": "giant"
   },
+  "strazh_vrat": {
+   "w": "maul",
+   "skill": [],
+   "body": "giantiron"
+  },
+  "skovanny_vozhak": {
+   "w": "maul",
+   "skill": [],
+   "body": "giant"
+  },
+  "velikan_shaman": {
+   "w": "spark",
+   "skill": [
+    [
+     1,
+     "giant*.4@.8"
+    ],
+    [
+     3,
+     "rolling*.5@1.3"
+    ],
+    [
+     4.4,
+     "stone_hit*.7@1.2+shine*.5"
+    ]
+   ],
+   "body": "giant"
+  },
+  "govoryashchiy_s_kamnyami": {
+   "w": "rock",
+   "skill": [
+    [
+     1,
+     "giant*.4@.8"
+    ],
+    [
+     3,
+     "rolling*.5@1.3"
+    ],
+    [
+     4.4,
+     "stone_hit*.7@1.2+shine*.5"
+    ]
+   ],
+   "body": "giant"
+  },
+  "kamenny_shaman": {
+   "w": "rock",
+   "skill": [
+    [
+     1,
+     "giant*.4@.8"
+    ],
+    [
+     3,
+     "rolling*.5@1.3"
+    ],
+    [
+     4.4,
+     "stone_hit*.7@1.2+shine*.5"
+    ]
+   ],
+   "body": "giant"
+  },
+  "khranitel_gor": {
+   "w": "rock",
+   "skill": [
+    [
+     1,
+     "giant*.4@.8"
+    ],
+    [
+     3,
+     "rolling*.5@1.3"
+    ],
+    [
+     4.4,
+     "stone_hit*.7@1.2+shine*.5"
+    ]
+   ],
+   "body": "giant"
+  },
+  "kostoprav": {
+   "w": "spark",
+   "skill": [
+    [
+     1,
+     "giant*.35@.85"
+    ],
+    [
+     3,
+     "potions*.9@.8"
+    ],
+    [
+     5,
+     "leaves*.8+heal*.8"
+    ]
+   ],
+   "body": "giant"
+  },
+  "lekar_plemeni": {
+   "w": "spark",
+   "skill": [
+    [
+     1,
+     "giant*.35@.85"
+    ],
+    [
+     3,
+     "potions*.9@.8"
+    ],
+    [
+     5,
+     "leaves*.8+heal*.8"
+    ]
+   ],
+   "body": "giant"
+  },
+  "otets_plemeni": {
+   "w": "spark",
+   "skill": [
+    [
+     1,
+     "giant*.35@.85"
+    ],
+    [
+     3,
+     "potions*.9@.8"
+    ],
+    [
+     5,
+     "leaves*.8+heal*.8"
+    ]
+   ],
+   "body": "giant"
+  },
+  "bubenshchik": {
+   "w": "drum",
+   "skill": [
+    [
+     1,
+     "drum@1.1"
+    ],
+    [
+     3,
+     "drum@1.1"
+    ],
+    [
+     4.6,
+     "drum@0.94+giant*.4@.8"
+    ]
+   ],
+   "body": "giant"
+  },
+  "barabanshchik_voyny": {
+   "w": "drumbig",
+   "skill": [
+    [
+     1,
+     "drum@1"
+    ],
+    [
+     3,
+     "drum@1"
+    ],
+    [
+     4.6,
+     "drum@0.85+giant*.4@.8"
+    ]
+   ],
+   "body": "giant"
+  },
+  "budyashchiy_yarost": {
+   "w": "drumbig",
+   "skill": [
+    [
+     1,
+     "drum@0.92"
+    ],
+    [
+     3,
+     "drum@0.92"
+    ],
+    [
+     4.6,
+     "drum@0.78+giant*.4@.8"
+    ]
+   ],
+   "body": "giant"
+  },
+  "golos_voyny": {
+   "w": "drumbig",
+   "skill": [
+    [
+     1,
+     "drum@0.8"
+    ],
+    [
+     3,
+     "drum@0.8"
+    ],
+    [
+     4.6,
+     "drum@0.68+giant*.4@.8"
+    ]
+   ],
+   "body": "giant"
+  },
+  "zovushchiy_veter": {
+   "w": "icebolt",
+   "skill": [
+    [
+     1,
+     "blow_in*.8"
+    ],
+    [
+     4.4,
+     "whirlwind*.9"
+    ]
+   ],
+   "body": "giant"
+  },
+  "snezhny_shaman": {
+   "w": "icebolt",
+   "skill": [
+    [
+     1,
+     "blow_in*.7@.8"
+    ],
+    [
+     4,
+     "ice_blizzard*.9"
+    ]
+   ],
+   "body": "giant"
+  },
+  "vladyka_meteli": {
+   "w": "icebolt",
+   "skill": [
+    [
+     1,
+     "blow_in*.7@.8"
+    ],
+    [
+     4,
+     "ice_blizzard*.9"
+    ]
+   ],
+   "body": "giant"
+  },
+  "zimniy_starets": {
+   "w": "icebolt",
+   "skill": [
+    [
+     1,
+     "blow_in*.7@.8"
+    ],
+    [
+     4,
+     "ice_blizzard*.9"
+    ]
+   ],
+   "body": "giant"
+  },
+  "mamont": {
+   "w": "tusks",
+   "skill": [
+    [
+     0.6,
+     "giant*.7@1.50"
+    ],
+    [
+     4.2,
+     "miss_whoosh@.6"
+    ],
+    [
+     5,
+     "blunt_hit@.8"
+    ]
+   ],
+   "body": "giant"
+  },
+  "mamont_taran": {
+   "w": "tusks",
+   "skill": [
+    [
+     0.6,
+     "giant*.7@1.42"
+    ],
+    [
+     4.2,
+     "miss_whoosh@.6"
+    ],
+    [
+     5,
+     "blunt_hit@.8"
+    ]
+   ],
+   "body": "giant"
+  },
+  "zhelezny_biven": {
+   "w": "tusks",
+   "skill": [
+    [
+     0.6,
+     "giant*.7@1.38"
+    ],
+    [
+     4.2,
+     "miss_whoosh@.6"
+    ],
+    [
+     5,
+     "blunt_hit@.8"
+    ]
+   ],
+   "body": "giant"
+  },
+  "sokrushitel_sten": {
+   "w": "tusks",
+   "skill": [
+    [
+     0.6,
+     "giant*.7@1.29"
+    ],
+    [
+     4.2,
+     "miss_whoosh@.6"
+    ],
+    [
+     5,
+     "blunt_hit@.8"
+    ]
+   ],
+   "body": "giantiron"
+  },
+  "pogibel_voysk": {
+   "w": "tusks",
+   "skill": [
+    [
+     0.6,
+     "giant*.7@1.20"
+    ],
+    [
+     4.2,
+     "miss_whoosh@.6"
+    ],
+    [
+     5,
+     "blunt_hit@.8"
+    ]
+   ],
+   "body": "giantiron"
+  },
+  "krivoy_biven": {
+   "w": "tusks",
+   "skill": [
+    [
+     0.6,
+     "giant*.7@1.42"
+    ],
+    [
+     4.2,
+     "miss_whoosh@.6"
+    ],
+    [
+     5,
+     "blunt_hit@.8"
+    ]
+   ],
+   "body": "giant"
+  },
+  "groza_ushchelya": {
+   "w": "tusks",
+   "skill": [
+    [
+     0.6,
+     "giant*.7@1.32"
+    ],
+    [
+     4.2,
+     "miss_whoosh@.6"
+    ],
+    [
+     5,
+     "blunt_hit@.8"
+    ]
+   ],
+   "body": "giantiron"
+  },
+  "kosmaty_mamont": {
+   "w": "tusks",
+   "skill": [
+    [
+     0.6,
+     "giant*.7@1.42"
+    ],
+    [
+     4.2,
+     "miss_whoosh@.6"
+    ],
+    [
+     5,
+     "blunt_hit@.8"
+    ]
+   ],
+   "body": "giant"
+  },
+  "bronenosny_mamont": {
+   "w": "tusks",
+   "skill": [
+    [
+     0.6,
+     "giant*.7@1.32"
+    ],
+    [
+     4.2,
+     "miss_whoosh@.6"
+    ],
+    [
+     5,
+     "blunt_hit@.8"
+    ]
+   ],
+   "body": "giantiron"
+  },
+  "khodyachaya_krepost": {
+   "w": "tusks",
+   "skill": [
+    [
+     0.6,
+     "giant*.7@1.20"
+    ],
+    [
+     4.2,
+     "miss_whoosh@.6"
+    ],
+    [
+     5,
+     "blunt_hit@.8"
+    ]
+   ],
+   "body": "giantiron"
+  },
   "uchenik_kolduna": {
    "w": "own_uchenik_kolduna",
    "skill": [],

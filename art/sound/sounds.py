@@ -112,6 +112,13 @@ g('ogromny_velikan', 'bigfist', LEAP + [(4, 'belly+quake*.6@1.25')]); g('shipast
 g('goliaf', 'maul', [(1, 'giant*.7@.7'), (2, 'melee_swing*.8'), (4, 'thorns@.85+shield_block*.6'), (4.6, 'flesh_hit*.7@.9')], 'giantiron')
 g('zadira', 'bigfist', [(.8, 'giant@1.35'), (2.4, 'laugh*.6@.6'), (4.4, 'belly*.6@1.5'), (5.4, 'belly*.6@1.6')]); g('buyan', 'bigfist', [(.2, 'giant@1.15'), (1.6, 'miss_whoosh@.5+chain*.6'), (4, 'belly@.95+quake*.8@1.15'), (4.8, 'chain')]); g('vozhak_velikanov', 'bigfist', [(.2, 'hunt_horn*.8@.6'), (1.4, 'giant@.75'), (4, 'belly@.75+quake'), (4.8, 'debris+explosion_big*.4')])
 g('velikan_metatel', 'rock'); g('bouler', 'roll'); g('kamnekat', 'roll'); g('lavina', 'roll'); g('metatel_valunov', 'boulder'); g('skalolom', 'boulder'); g('syn_gor', 'boulder')
+g('strazh_vrat', 'maul', (), 'giantiron'); g('skovanny_vozhak', 'maul')      # боссы Долины великанов
+for _i in 'velikan_shaman govoryashchiy_s_kamnyami kamenny_shaman khranitel_gor'.split(): g(_i, 'rock' if _i != 'velikan_shaman' else 'spark', [(1, 'giant*.4@.8'), (3, 'rolling*.5@1.3'), (4.4, 'stone_hit*.7@1.2+shine*.5')])      # Великан-шаман
+for _i in 'kostoprav lekar_plemeni otets_plemeni'.split(): g(_i, 'spark', [(1, 'giant*.35@.85'), (3, 'potions*.9@.8'), (5, 'leaves*.8+heal*.8')])
+for _i, _r in dict(bubenshchik=1.1, barabanshchik_voyny=1, budyashchiy_yarost=.92, golos_voyny=.8).items(): g(_i, 'drum' if _r > 1 else 'drumbig', [(1, f'drum@{_r}'), (3, f'drum@{_r}'), (4.6, f'drum@{_r * .85:.2f}+giant*.4@.8')])
+g('zovushchiy_veter', 'icebolt', [(1, 'blow_in*.8'), (4.4, 'whirlwind*.9')])
+for _i in 'snezhny_shaman vladyka_meteli zimniy_starets'.split(): g(_i, 'icebolt', [(1, 'blow_in*.7@.8'), (4, 'ice_blizzard*.9')])
+for _i, _r in dict(mamont=1, mamont_taran=.95, zhelezny_biven=.92, sokrushitel_sten=.86, pogibel_voysk=.8, krivoy_biven=.95, groza_ushchelya=.88, kosmaty_mamont=.95, bronenosny_mamont=.88, khodyachaya_krepost=.8).items(): g(_i, 'tusks', [(.6, f'giant*.7@{_r * 1.5:.2f}'), (4.2, 'miss_whoosh@.6'), (5, 'blunt_hit@.8')], 'giantiron' if _r < .9 else 'giant')      # Мамонт
 # Колдун
 u('uchenik_kolduna', 'spark'); u('charodey', 'firebolt'); u('ogneduv', 'firebolt'); u('piromant', 'firebolt', [(1, 'fireball_cast'), (3, 'inferno'), (6, 'fire_hit*.5@.8')]); u('povelitel_plameni', 'firebolt', [(1, 'fireball_cast@.75'), (4, 'inferno*.8@.85'), (4, 'explosion_big*.7'), (5, 'fire_hit@.8'), (6, 'explosion_big*.5@1.2'), (7, 'fire_hit@.9')])
 u('stuzhnik', 'icebolt'); u('vladyka_stuzhi', 'icebolt', [(.8, 'ice_blizzard*.8'), (3, 'frost_crack'), (4.2, 'frost_crack@.8+step_heavy*.6'), (5.6, 'ice_pierce*.6@.7')])

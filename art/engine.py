@@ -98,6 +98,7 @@ def attack(u, way):
 
 
 def death(u):
+    if getattr(u, 'steed', None) or getattr(u, 'steed_', None): import horse; return horse.death(u)
     if u.dies == 'fall': return rig.death(u)
     ks = []
     for i, k in enumerate((0, .1, .3, .6, .86, 1, .95, 1) if u.dies == 'crumble' else (0, .12, .28, .44, .6, .76, .9, 1)):
@@ -167,7 +168,7 @@ def _poses(u, a):
         for i, k in enumerate(ks):                               # длинному оружию не хватает кадра: боец бьёт с чуть большего расстояния, шаг к врагу пересчитает step
             if far and 3 <= i <= 6: v = d(rig.DIRS[a[7:]][0]); z = far * (1 if i < 6 else .5); k['dx'] = k.get('dx', 0) - v[0] * z / .6 * .6; k['dy'] = k.get('dy', 0) - v[1] * z
         return ks
-    if a == 'crit': ks = crits()[u.id][0](u); [u.wind(k) for k in ks]; return ks
+    if a == 'crit': ks = crits()[u.id][0](u); [u.wind(k) for k in ks if hasattr(u, 'wind')]; return ks
     if a.startswith('crit_'): import crit_moves; ks = crit_moves.aimed(u, a[5:], crits()); [u.wind(k) for k in ks]; return ks
     if a == 'kick': return kicks()[u.id][0](u)
     if a == 'bare': return bare(u)
@@ -231,7 +232,7 @@ def loosebone(a, mat='bone', L=8, w=2.4):
 
 
 # ------------------------------------------------------------------ кадр
-DEF = dict(f=0, th=90, k=0, hold=False, nock=False, bolt=False, vib=0, shot=0, pull=False, away=False, crumb=0, diss=0, gone=False, fo=180, fh=180, tilt=0, sv=1, cast=0, two=0, spin=0, sheer=0, orb=None, loose=0, whip=0, ring_=0)
+DEF = dict(f=0, th=90, k=0, hold=False, nock=False, bolt=False, vib=0, shot=0, pull=False, away=False, crumb=0, diss=0, gone=False, fo=180, fh=180, tilt=0, sv=1, cast=0, two=0, spin=0, sheer=0, orb=None, seat=(0, 0), roll=0, lay=0, loose=0, whip=0, ring_=0)
 
 
 HEX = (62, 54)                                              # шаг клетки поля: вправо и между рядами (ряды сдвинуты на полклетки)
@@ -278,7 +279,7 @@ def _frame(u, p, arrows=True, view=0):
     with a.at(-view, 0), a.at(sx, sy, p.spin), a.at(-sx, -sy), a.at(30 + p.dx * .6 + 9 * fall, 60 + p.dy - hov - u.fat * min(1, fall), p.tilt - 88 * fall, sc * getattr(p, 'sq', 1), sc * p.sv), a.at(-30, -60):
         a.pose_ = p; a.use('legs')
         with a.at(30, 60, 0, 1 + .25 * c, 1 - .7 * c), a.at(-30, -60): u.legs(a, p)
-        rs = getattr(u, 'rs', 1); hs = getattr(u, 'hs', 1 if rs == 1 else .92); lean = a.at(30 + p.dx * .4, 47 + p.bob - u.long, p.lean * .8, rs, rs)      # rs: всадник меньше коня
+        rs = getattr(u, 'rs', 1); hs = getattr(u, 'hs', 1 if rs == 1 else .92); lean = a.at(30 + p.dx * .4 + p.seat[0], 47 + p.bob - u.long + p.seat[1], p.lean * .8 + p.roll, rs, rs)      # rs: всадник меньше коня
         with lean, a.at(-30, -47):
             with a.at(30, 61 - p.bob, -7 * c, 1 + .22 * c, 1 - .62 * c), a.at(-30, -61 + p.bob):
                 
@@ -323,7 +324,8 @@ def _frame(u, p, arrows=True, view=0):
         q = NS(**p.__dict__); v = lambda h: (h[0] + p.dx, h[1] - u.long + p.bob + p.dy); q.hand = v(p.hand); a.use('fx')
         if hasattr(p, 'aim'): q.aim = (v(p.aim[0]), p.aim[1])
         with a.at(30 - view, 60, 0, sc), a.at(-30, -60): u.fx(a, q)
-    if p.drop and u.dies == 'fall':                                  # оружие выпало из руки и лежит рядом
+    if p.drop and p.lay: import horse; a.use('weapon'); horse.dropped(a, p, u, sc)
+    elif p.drop and u.dies == 'fall':                                  # оружие выпало из руки и лежит рядом
         a.use('weapon'); q = p.drop
         with a.at(44 + 6 * q, 44 + 14 * q - 14 * math.sin(math.pi * min(1, q)), u.wa + (u.lie - u.wa) * q, sc): u.weapon(a, p)
     a.use('fxback')

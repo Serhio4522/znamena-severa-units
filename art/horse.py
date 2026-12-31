@@ -19,7 +19,7 @@ def steed(coat='brown', mane='coal', cloth='red', trim='gold', plate=None, full=
         a.use('legs')
 
     def horse(a, p, u, S):
-        gait, run = S.get('legs'), S.get('stride'); walk = p.pose == 'walk'; moving = walk or gait or run is not None; Y = 54 - u.long + p.bob * .5; sw = p.sway; rear = gait in ('rear', 'kick')
+        gait, run = S.get('legs'), S.get('stride'); walk = p.pose == 'walk'; moving = walk or gait or run is not None; dn = getattr(p, 'down', 0); Y = 54 - u.long + p.bob * .5; Y += (43 - Y) * dn; sw = p.sway; rear = gait in ('rear', 'kick')
         view = (.55, 0, 0, .55)[p.f % 4] if p.pose == 'turn' else 1      # на развороте конь смотрит прямо на игрока
 
         def leg(q, side):
@@ -39,6 +39,7 @@ def steed(coat='brown', mane='coal', cloth='red', trim='gold', plate=None, full=
             else:                                                 # задняя: бедро вперёд до коленной чашки, скакательный сустав углом к хвосту, ниже него нога почти отвесная
                 x -= 1.6 * bend; kx, ky = x0 + (x - x0) * .72 - 3 - 1.4 * bend, hy + (gy - hy) * .56 - 2.6 * bend; sx, sy = x0 + 4.2 + (x - x0) * .3, hy + 4.4 - bend
             w = 1.12 if full else 1
+            if dn: kx, ky, sx, sy = fold(hx, hy, x, y, front)      # гибель: ноги подламываются, колено уходит вперёд
             if front: a.L(coat, 7.4 * w, hx, hy, kx, ky, vol=2, lift=lo)
             else: a.S(coat, hx - 5.4, hy - 2, hx + 4, hy - 3, sx + 1.6, sy, kx + 3, ky - .6, kx - 1.8, ky + 1.4, kx - 2.4, ky - 1.6, hx - 5, hy + 3, vol=3, lift=lo)
             a.L(sock if sock and near else coat, 4.3 * w, kx, ky, x - (.4 if front else 1), y - 3, vol=2, lift=lo); a.E(coat, kx, ky, (2.7 if front else 2.3) * w, (2.7 if front else 2.4) * w, vol=1, ink=False, lift=lo)
@@ -47,15 +48,18 @@ def steed(coat='brown', mane='coal', cloth='red', trim='gold', plate=None, full=
 
         # хвост: тонкий у репицы, книзу шире, концы прядями
         tx, ty = 30 - 23 * view, Y + 4; fl = sw * 1.3 + (7 if moving else 0)
-        a.S(mane, tx + 4, ty, tx + 1, ty - 5, tx - 5, ty - 6, tx - 10 - fl * .4, ty, tx - 11 - fl * .8, ty + 11, tx - 8 - fl, ty + 20, tx - 11 - fl * 1.1, ty + 28, tx - 4 - fl * .9, ty + 25, tx - 1 - fl * .6, ty + 16, tx - 3 - fl * .3, ty + 6, tx + 3, ty + 5, vol=3); a.l(mane, 4, 1.2, tx - 1, ty - 3, tx - 6, ty - 2, tx - 8 - fl * .5, ty + 7, tx - 6 - fl * .8, ty + 17); a.l(mane, 1, 1.2, tx - 2, ty + 1, tx - 5 - fl * .4, ty + 9, tx - 4 - fl * .7, ty + 18)      # высоко посаженный хвост дугой
+        with a.at(tx, ty, 14 * dn, 1, 1 - .5 * dn), a.at(-tx, -ty): a.S(mane, tx + 4, ty, tx + 1, ty - 5, tx - 5, ty - 6, tx - 10 - fl * .4, ty, tx - 11 - fl * .8, ty + 11, tx - 8 - fl, ty + 20, tx - 11 - fl * 1.1, ty + 28, tx - 4 - fl * .9, ty + 25, tx - 1 - fl * .6, ty + 16, tx - 3 - fl * .3, ty + 6, tx + 3, ty + 5, vol=3); a.l(mane, 4, 1.2, tx - 1, ty - 3, tx - 6, ty - 2, tx - 8 - fl * .5, ty + 7, tx - 6 - fl * .8, ty + 17); a.l(mane, 1, 1.2, tx - 2, ty + 1, tx - 5 - fl * .4, ty + 9, tx - 4 - fl * .7, ty + 18)      # высоко посаженный хвост дугой
         for q, side in ((-1, 1), (-1, -1), (1, 1)): leg(q, side)
+        with a.at(0, 61, 0, 1, 1 - .2 * dn), a.at(0, -61): barrel(a, p, u, Y, view, sw)
+        front_(a, p, u, S, leg, Y, view, sw, dn, walk, run, gait, rear, moving)
+
+    def barrel(a, p, u, Y, view, sw):
         # корпус: круп, бок с подтянутым животом
         b = 30 - 24 * view; a.S(coat, b - .6, Y + 7, b + 3.6, Y - 1.6, b + 11, Y - 2.4, 26, Y + 1, 44, Y + 1, 46.6, Y + 12, 36, Y + 19.4, 25, Y + 14.6, b + 10, Y + 15.6, b + 2, Y + 14.6, vol=4)
         a.l(coat, 1, 1.3, b + 12, Y + 9, b + 11, Y + 13, b + 8, Y + 16)
         if dead:                                                  # шкура лопнула, под ней рёбра
             a.S(K, 13, Y + 8, 27, Y + 7, 28, Y + 15.4, 14, Y + 15, vol=0, ink=False)
             for i in range(4): a.l(dead, 3 - i % 2, 1.9, 14 + i * 3.8, Y + 7.6, 16.4 + i * 3.8, Y + 12.4, 14.6 + i * 3.8, Y + 15.4)
-        leg(1, -1)
         h = [b - 1 - sw * .5, Y + (22 if full else 13)]
         if full:
             hem = [b - 1 - sw * .5, Y + 15, b + 5 - sw * .5, Y + 20.6, b + 9, Y + 16.6, b + 14 - sw * .3, Y + 21, b + 18, Y + 16.6, 27, Y + 19.6, 29, Y + 15]
@@ -63,9 +67,14 @@ def steed(coat='brown', mane='coal', cloth='red', trim='gold', plate=None, full=
         else:
             hem = [b + 7, Y + 11, b + 13, Y + 14.4, 27, Y + 12]; a.S(cloth, *hem, 31, Y, b + 9, Y - 1.4, vol=3); a.l(trim, 3, 1.5, *hem) if trim else None
         a.S('leath', 17, Y + 1, 19, Y - 4, 23, Y - 3, 31, Y - 2, 42, Y - 3, 43, Y + 4, 31, Y + 7, 20, Y + 5, vol=2)                      # седло
+
+    def front_(a, p, u, S, leg, Y, view, sw, dn, walk, run, gait, rear, moving):
+        leg(1, -1)
         # грудь, шея, голова: в отдельном слое поверх рук
         a.use('head'); cx = 30 + 9 * view; hx = 30 + 23.4 * view + sw * .2; hy = Y - 18.6 + (.8 * math.sin(p.t * 4 * math.pi) if walk else .3 * sw) + (3 if run is not None or gait == 'out' else 0) - (2 if rear else 0) - (3 if p.pose not in ('idle', 'walk', 'turn', 'death') else 0); hx += 2 if run is not None or gait == 'out' else 0
+        if dn: hx += (47 - hx) * dn; hy += (52 - hy) * dn ** 1.5; Y -= 5 * dn      # голова опускается последней и ложится на землю
         neck = [cx - 11, Y + 12, cx - 8.6, Y + 2, hx - 15.4, hy + 7, hx - 12, hy - 2, hx - 5, hy - 7.4, hx + 2, hy - 5, hx + 5, hy + 3, hx + 1.4, hy + 13, cx + 11.6, Y + 4, cx + 13, Y + 9, cx + 11, Y + 15, cx + 5.4, Y + 20, cx - 1, Y + 21.4, cx - 8.6, Y + 18]      # шея крутой дугой, грудь колесом
+        if dn: neck = [v + (w - v) * dn for v, w in zip(neck, LAID)]
         a.S(coat, *neck, vol=4)
         a.l(coat, 4, 1.3, hx - 13, hy + 9, cx - 7, Y + 2, cx - 8, Y + 8); a.l(coat, 1, 1.3, hx + 1, hy + 13, cx + 6, Y + 3)          # свет по шее и желоб под горлом
         a.l(coat, 1, 1.3, cx + 1, Y + 11, cx, Y + 19); a.l(coat, 3, 1.3, cx - 6, Y + 9, cx - 5, Y + 14)                            # две мышцы груди
@@ -83,8 +92,8 @@ def steed(coat='brown', mane='coal', cloth='red', trim='gold', plate=None, full=
             for i in range(5, 0, -1): (x, y), (X, Z) = at(i / 5), at(i / 5 - .1); low += [x + 5, y + 3, X + 5.4 - fly * .5, Z + 11 + i % 2 * 2.4, X + 3, Z + 3.4]
             a.P(mane, *[v - (3.4 if k % 2 == 0 else 2.6) for k, v in enumerate(top)], *low, vol=3)
             for i in range(1, 6): x, y = at(i / 5 - .06); a.l(mane, (0, 4)[i % 2], 1.1, x - .4, y - .4, x + 1.6, y + 3, x + 3.6 - fly * .4, y + 6)
-        ang = -21 * view - (6 if rear else 0) - (7 if run is not None else 0) - (8 if p.pose in ('attack', 'crit', 'skill') else 0)      # в бою голова вскинута, морда смотрит вперёд, а не в землю
-        rein(a, p, u, hx, hy, ang, cx, Y)
+        ang = -40 * dn - 21 * view - (6 if rear else 0) - (7 if run is not None else 0) - (8 if p.pose in ('attack', 'crit', 'skill') else 0)      # в бою голова вскинута, морда смотрит вперёд, а не в землю
+        if dn < .3: rein(a, p, u, hx, hy, ang, cx, Y)
         with a.at(hx, hy, ang, 1.06, 1): (skull if dead else face)(a, p, u, sw)
 
     def rein(a, p, u, hx, hy, ang, cx, Y):
@@ -136,6 +145,24 @@ def steed(coat='brown', mane='coal', cloth='red', trim='gold', plate=None, full=
         if plate: a.P(plate, -5.6, -4.4, 0, -8.4, 5.6, -4.4, 2.4, -1.4, 0, 5, -2.4, -1.4, vol=3); trim and a.l(trim, 3, 1.2, -4.8, -4.4, 0, -7, 4.8, -4.4); a.gem(eye, 0, -3, 1.5)
         if spike: a.P(plate or m, -2, -5, 1.6, -5, 2.6, -17, vol=1)
     return draw
+
+
+# ------------------------------------------------------------------ гибель
+LAID = [27, 58, 27, 48, 33, 45, 38, 44.4, 43, 46, 47, 49, 50, 54, 48, 60, 45, 61, 42, 61.6, 38, 61.8, 34, 61.8, 30, 61.6, 27.4, 60.4]      # шея лежащего коня
+def fold(hx, hy, x, y, front, L=10.6):
+    """подломленная нога: копыто стоит, бедро опускается, колено выходит вперёд"""
+    vx, vy = x - hx, y - hy; q = math.hypot(vx, vy) or 1; h = math.sqrt(max(0, L * L - q * q / 4)); kx, ky = (hx + x) / 2 + vy / q * h, min(58.6, (hy + y) / 2 - vx / q * h); return kx, ky, (hx + kx) / 2, (hy + ky) / 2 + 2
+def death(u):
+    """у коня подламываются ноги, он оседает на брюхо и роняет голову на землю; седок валится ему на круп. Всё вместе занимает одну клетку (просьба автора 31.12)"""
+    import rig; ks = []; low = 17.4 + u.long - 30
+    for i, (k, r) in enumerate(((0, 0), (.12, .02), (.34, .08), (.62, .26), (.86, .6), (1, 1.05), (1, .97), (1, 1))):
+        q = rig.rest(u); q.update(down=k, hurt=True, blink=i > 1, pose='death', t=i / 7, f=i, tilt=(0, 0, 4, 5, 2, 0, 0, 0)[i], seat=(2 * r, (low + 7) * (.45 * k + .55 * r)), roll=-74 * r, headx=0,
+                              hand=(u.hand[0] + 2 * r, u.hand[1] + 3 * r), off=(REIN[0] + 9 * r, REIN[1] - 2 * r), drop=max(0, min(1, (k - .2) * 1.6)), lay=1); ks.append(q)
+    return ks
+def dropped(a, p, u, sc):
+    """оружие лежит вдоль туловища, а не торчит в соседнюю клетку"""
+    q = p.drop; e = 4 if u.kind == 'bow' else -86; L = 0 if u.kind == 'bow' else min(26, (u.wlen - 14) / 2)
+    with a.at(u.hand[0] + (31 + L - u.hand[0]) * q, 36 + (22 if u.kind == 'bow' else 24.6) * q - 9 * math.sin(math.pi * q), u.wa + (e - u.wa) * q, sc): u.weapon(a, p)
 
 
 # ------------------------------------------------------------------ посадка

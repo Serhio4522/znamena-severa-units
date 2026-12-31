@@ -47,20 +47,16 @@ SCHEMES.update({
  'G5': ('Валун', {(0,1):'A',(4,1):'G',(4,0):'E',(5,1):'E',(3,1):'E',(4,2):'F',(6,1):'E'},
         [((0,1),(4,1),'3 клетки',-26)], 'Валун падает в выбранную клетку: 55 урона всем на ней и вокруг (радиус 1). Дальний враг не задет.'),
  # Долина великанов (предложение): шаман и мамонт
- 'V1': ('Каменная стена', {(1,1):'A',(3,0):'W',(3,1):'W',(3,2):'W',(4,1):'E!',(4,0):'E!',(6,2):'E',(0,2):'F'}, [((3,1),(4,1),'падает сюда',-26)],
-        '3 глыбы в ряд на 2 хода: ни пройти, ни выстрелить. У Сердца горы стена потом падает на тех, кто стоит сразу за ней.'),
  'V2': ('Ещё раз!', {(1,1):'A',(3,1):'F',(5,1):'E'}, [((1,1),(3,1),'ходит снова',-26),((3,1),(5,1),'второй удар',26)],
         'Союзник, который уже ходил в этом круге, получает ещё один ход: может дойти и ударить снова.'),
- 'V3': ('Вьюга', {(0,1):'A',(4,1):'W',(3,1):'W',(5,1):'E',(4,0):'W',(5,0):'W',(4,2):'E',(5,2):'W'}, [((0,1),(4,1),'до 4 клеток',-26)],
+ 'V3': ('Снежная буря', {(0,1):'A',(4,1):'W',(3,1):'W',(5,1):'E',(4,0):'W',(5,0):'W',(4,2):'E',(5,2):'W'}, [((0,1),(4,1),'до 4 клеток',-26)],
         'Снежная буря стоит 2 хода. Враги внутри теряют здоровье в начале хода и проходят на 2 клетки меньше. Своих не трогает.'),
  'V4': ('Разбег мамонта', {(0,1):'A',(2,1):'E',(3,1):'E',(4,1):'X',(2,0):'D',(3,2):'D'}, [((0,1),(4,1),'насквозь',-26)],
         'Бежит по прямой и бьёт каждого на пути. Врагов раскидывает на соседние клетки. Мамонт-таран останавливается у первого врага.'),
- 'V5': ('Зов стада', {(3,2):'A',(0,1):'D',(1,1):'E!',(2,1):'D',(3,1):'E!',(4,1):'D',(5,1):'F',(6,1):'E!'}, [((0,1),(6,1),'через всё поле',-26)],
-        'Раз за бой стадо проносится по выбранному ряду клеток. Достаётся каждому врагу в ряду, своих мамонты обходят.'),
+ 'V5': ('Бросок через себя', {(1,1):'D',(3,1):'A',(4,1):'E!',(1,0):'E'}, [((4,1),(1,1),'через спину',-34)],
+        'Мамонт поддевает соседа бивнями и кидает за спину. Упавший пропускает ход. У Грозы ущелья достаётся и тем, кто стоял рядом с местом падения.'),
  'V6': ('Живая стена', {(3,1):'A',(2,1):'F',(2,0):'F',(2,2):'F',(6,1):'E'}, [((6,1),(3,1),'стрела не проходит',-26)],
-        'Союзник прямо за мамонтом закрыт от стрел, камней и чар. У Ходячей крепости закрыты трое.'),
- 'V7': ('На спину!', {(2,1):'A',(1,1):'F',(6,1):'E'}, [((1,1),(2,1),'залез',-26),((2,1),(6,1),'бьёт на 1 дальше',26)],
-        'Союзник сидит на мамонте и ездит с ним. Весь урон получает мамонт. С башней стрелок достаёт дальше и стреляет поверх камней.'),
+        'Союзник прямо за мамонтом закрыт от стрел. От чар и камней великанов мамонт не спасает. У Ходячей крепости закрыты трое.'),
  # Колдун: сильнейшие чары
  'K1': ('Огненный дождь', {(0,1):'A',(4,1):'E',(3,1):'R',(5,1):'R',(4,0):'R',(5,0):'E',(4,2):'R',(5,2):'R',(3,0):'R',(3,2):'E'},
         [((0,1),(4,1),'до 5 клеток',-26)], 'Огонь падает на выбранную клетку и всё вокруг в радиусе 2: 90% урона каждому врагу, клетки горят 2 хода. Своих не задевает. Перезарядка 2 хода.'),
@@ -169,7 +165,8 @@ def node_html(n, skills, col, up=None, grows=False):
          f'ОЗ <b>{st["hp"]}</b> · Атк <b>{st["atk"]}</b> · Брн <b>{st["def"]}</b> · Иниц <b>{st["ini"]}</b><br>'
          f'Лвк <b>{st["agi"]}</b> · Ход <b>{st["move"]}</b> · Дальн. <b>{rng}</b></div>')
     hire, upkeep, how = V.cost(n['role'], n['tier'], n['over'])
-    h += (f'<div style="font-size:10px;color:#744210;text-align:center;margin:0 0 3px">'
+    if n['over'].get('boss'): h += '<div style="font-size:10px;color:#744210;text-align:center;margin:0 0 3px">Босс: нанять нельзя</div>'
+    else: h += (f'<div style="font-size:10px;color:#744210;text-align:center;margin:0 0 3px">'
           + (f'Найм <b>{hire}</b>' if hire is not None else how.capitalize()) + ' · Содержание '
           + (f'<b>0</b>, в лагере <b>{V.camp(upkeep)}</b>/день<br>Приносит <b>{V.PURSE[max(0, n["tier"])]}</b> золота в день</div>' if n['over'].get('free_upkeep') else f'{f"{up} → " if up else ""}<b>{upkeep}</b>/день</div>'))
     if grows: h += f'<div style="font-size:10px;color:#2C5282;text-align:center;margin:0 0 3px">Опыт до тира {n["tier"] + 1}: <b>{(n["over"].get("bal") or [0] * 5)[4] or NEED[n["tier"]]}</b></div>'
@@ -391,12 +388,12 @@ def tree_page(name, pid, title, sub, nodes, fill, stroke, extra=None, pics=None,
     old = COLW, NODEW, PICS, GAPY, NO_OVERLAP; w = WIDE; NO_OVERLAP = NO_OVERLAP or bool(pics)
     if pics:      # wider cards: text plus picture
         COLW, NODEW, PICS, GAPY = nodew + 25, nodew, pics, 18
-        w = X0 * 2 + (max(n['tier'] for n in nodes) - min(n['tier'] for n in nodes) + 1) * COLW - 25
+        w = max(1000, X0 * 2 + (max(n['tier'] for n in nodes) - min(n['tier'] for n in nodes) + 1) * COLW - 25)      # страница из одной колонки: текст сверху не должен сжиматься
     p = Page(name, pid, w)
     p.title(title, sub)
     y = 84
     if extra: y = extra(p, y)
-    legend_skills(p, 30, y); y += 30
+    if any(n['delta'] for n in nodes): legend_skills(p, 30, y); y += 30      # у боссов навыков нет: объяснять значки незачем
     mint = min(n['tier'] for n in nodes); maxt = max(n['tier'] for n in nodes)
     tier_heads(p, y, mint, maxt)
     used = []
@@ -713,12 +710,14 @@ tree_page('18. Великан', 'v7_giant', 'Ветка Великана', 'Го
 BETAS = False
 def vale_extra(*notes):
     def f(p, y):
-        for t in notes: h = note_h(t); p.box(t, 30, y, p.w - 60, h, fill='#FFFFF0', stroke='#D69E2E', fs=12); y += h + 12
+        for t in notes: h = note_h(t, min(205, int((p.w - 80) / 7))); p.box(t, 30, y, p.w - 60, h, fill='#FFFFF0', stroke='#D69E2E', fs=12); y += h + 12
         return y
     return f
-NO_OVERLAP = True
-tree_page('25. Великан-шаман', 'v10_shaman', 'Ветка Великана-шамана (предложение)', 'Долина великанов: камень и лечение, боевой бубен или вьюга. Моделек ещё нет.', V.SHAMAN, '#F0F4FF', '#434190', vale_extra(V.VALE_NOTE, V.GATE_NOTE))
-tree_page('26. Мамонт', 'v10_mammoth', 'Ветка Мамонта (предложение)', 'Долина великанов: таран, живая стена или башня на спине. Моделек ещё нет.', V.MAMMOTH, '#F7F3EE', '#744210', vale_extra(V.VALE_NOTE))
+NO_OVERLAP = BETAS = True
+tree_page('25. Великан-шаман', 'v10_shaman', 'Ветка Великана-шамана', 'Долина великанов: каменный оберег и лечение, боевой бубен или вьюга.', V.SHAMAN, '#F0F4FF', '#434190', vale_extra(V.VALE_NOTE, V.GATE_NOTE), pics=branch_pics('elder'), nodew=423)
+tree_page('26. Мамонт', 'v10_mammoth', 'Ветка Мамонта', 'Долина великанов: таран, бросок через себя или живая стена.', V.MAMMOTH, '#F7F3EE', '#744210', vale_extra(V.VALE_NOTE), pics=branch_pics('mammoth'), nodew=423)
+tree_page('27. Боссы', 'v11_bosses', 'Боссы долины', 'Страж врат закрывает вход в Долину великанов, Скованный Вожак закрывает дорогу из неё на Олимп.', V.BOSSES, '#FFF5F5', '#9B2C2C', vale_extra(V.BOSS_NOTE, V.BOSS_IDEAS), pics=branch_pics('boss'), nodew=423)
+BETAS = False
 
 # order pages by their number
 # renumber nets/zoc after assassin
@@ -737,7 +736,7 @@ mine_ = {d.get('id'): d for d in ET.parse(mine_).getroot().findall('diagram')} i
 for k_, (ident_, nm_, page_, pid_) in enumerate(BLANKS):
     root.append(mine_[pid_] if pid_ in mine_ else make_blank_page(Path(HERE).parent / 'art' / 'hero', ident_, nm_, page_, pid_)); names.append(page_); order[pid_] = 19 + k_
 items_page('24. Предметы'); names.append('24. Предметы'); order['v9_items'] = len(names) - 1
-for pid_, nm_ in (('v10_shaman', '25. Великан-шаман'), ('v10_mammoth', '26. Мамонт')): order[pid_] = len(names); names.append(nm_)      # Долина великанов, предложение от 30.12
+for pid_, nm_ in (('v10_shaman', '25. Великан-шаман'), ('v10_mammoth', '26. Мамонт'), ('v11_bosses', '27. Боссы')): order[pid_] = len(names); names.append(nm_)      # Долина великанов, предложение от 30.12
 # страницы, которые автор завёл сам («Копия 19. Герои»), остаются как есть, в конце
 for pid_, d_ in mine_.items():
     if pid_ not in order: order[pid_] = len(names); names.append(d_.get('name')); root.append(d_)

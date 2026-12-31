@@ -247,7 +247,7 @@ for _k, _m in dict(styag=dict(crit=-15), znamya=dict(crit=-15), desnitsa=dict(cr
     for _a, _x in _m.items(): _q = FIT.setdefault(_k, {}); _q[_a] = (_x, _q.get(_a, (0, 0))[1])
 FIT['rytsar_smerti']['attack_down'] = (0, -6); FIT['op_knyazhiy_znamenosets'].update(attack_down=(0, -7), attack_downl=(0, -7), attack_upl=(0, 7), kick=(0, 7)); FIT['povelitel_plameni'] = dict(crit=(0, 6)); FIT['kr_khuskarl'] = dict(attack_down=(0, -6), attack_upl=(0, 7)); FIT['op_master_pik'] = dict(attack_upl=(0, 7)); FIT['op_verkhovnyy_palach'] = dict(attack_upl=(-9, 7))
 FIT['lov_titanov'].update(attack_down=(0, -7), attack_downl=(0, -7), attack_upl=(0, 7)); FIT['ub_tantsuyushchiy']['crit'] = (-16, 6); FIT['kostyanoy_titan']['crit'] = (-9, 7); FIT['pa_kochevnik'] = dict(crit=(0, 5))
-FIT['desnitsa']['attack_upl'] = (-5, 0); FIT['poedinshchik']['death'] = (7, 0); FIT['op_knyazhiy_znamenosets']['death'] = (-9, 0); FIT['pa_kamneboy'] = FIT['pa_master_grada'] = dict(kick=(-4, 0))
+FIT['desnitsa']['attack_upl'] = (-5, 0); FIT['op_knyazhiy_znamenosets']['death'] = (-9, 0); FIT['pa_kamneboy'] = FIT['pa_master_grada'] = dict(kick=(-4, 0))
 def fit(u, a, ks):
     m = FIT.get(u.id.split('_', 2)[-1]) if u.id.startswith('hero_') else VOIN if u.id == 'ce_svyatoy_voitel' else MAGISTR if u.id == 'ce_magistr_ordena' else FIT.get(u.id)
     if m and a in m:
