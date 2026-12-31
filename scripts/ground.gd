@@ -7,30 +7,35 @@ const SLOW := 0.62  # по траве медленнее, чем по тропи
 const TINY := ["sign", "reed", "lily", "tuft", "stuft", "flower", "rock", "bush", "fbush", "stump", "log", "mush", "shoal"]  # через это переступают
 
 var w := MapGen.W / C
-var h := MapGen.H / C
+var h := MapGen.NORTH / C
 var cell := PackedByteArray()  # 0 закрыто, 1 земля, 2 тропинка
 var star := AStarGrid2D.new()
 # что мешает смотреть, клетками по V точек: 0 трава, 1 тропинка, 2 деревья, 3 гора
 const V := 15
 const VW := MapGen.W / V
-const VH := MapGen.H / V
+var VH := MapGen.NORTH / V
+var H := MapGen.NORTH
 const THICK := [1.0, 0.72, 2.9, 7.0]      # во столько раз быстрее кончается взгляд. По тропинке видно дальше, сквозь лес хуже, гора закрывает всё за собой
 const THICK_TOP := [1.0, 0.95, 1.35, 2.6]  # то же с вершины башни
 var veil := PackedByteArray()
 
-func _init(m: MapGen) -> void:
+## gate — открыт ли проход к другой половине мира
+func _init(m: MapGen, gate := true) -> void:
+	H = m.H
+	h = H / C
+	VH = H / V
 	veil.resize(VW * VH)
 	cell.resize(w * h)
 	cell.fill(1)
 	for j in h:
 		for i in w:
 			var p = mid(i, j)
-			if p.x < 16 or p.y < 50 or p.x > MapGen.W - 16 or p.y > MapGen.H - 16 or m.at(p, 0) > 92:  # 128 сам берег, 4 деления на точку
+			if p.x < 16 or p.y < 50 or p.x > MapGen.W - 16 or p.y > H - 16 or m.at(p, 0) > 92:  # 128 сам берег, 4 деления на точку
 				cell[j * w + i] = 0
 	for q in m.props:
 		_prop(q[0], Vector2(q[1], q[2]), q[3])
 	for i in m.nodes.size():
-		if m.nodes[i].kind != "cross":
+		if m.nodes[i].kind != "cross" and not m.nodes[i].has("hollow"):
 			_box(m.look(i, 0), m.nodes[i].p + Vector2(0, 18), 1.0, 0.42, 0.62, 8)
 	for q in m.extra:
 		_box(q[0], Vector2(q[1], q[2] + 18), 1.0, 0.42, 0.62, 8)
@@ -43,9 +48,20 @@ func _init(m: MapGen) -> void:
 			_veil(p.x - 12, p.x + 12, p.y - 12, p.y + 12, 1)
 	for p in m.spur:  # заросшая тропка к топи
 		_dot(p, 13)
+	if m.vale:  # стена гор: сквозь неё ведут только врата
+		for j in range(int((H - 140.0) / C), h):
+			for i in w:
+				if absf(mid(i, j).x - m.door[0].x) > 16:
+					cell[j * w + i] = 0
+		_ridge(m)
+		_tunnel(m)
 	for n in m.nodes:
-		_dot(n.p, 26)
+		_dot(n.p, 26 if not m.vale or n.kind != "gates" else 14)
+	if gate:
+		_pass(m)
 	_join(m.nodes[m.start].p)
+	if m.vale:  # пока Вожак жив, прохода за троном нет
+		_ridge(m)
 	star.region = Rect2i(0, 0, w, h)
 	star.cell_size = Vector2(C, C)
 	star.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
@@ -60,6 +76,40 @@ func _init(m: MapGen) -> void:
 			elif v == 1:
 				star.set_point_weight_scale(Vector2i(i, j), 1.0 / SLOW)
 
+## проход открыт: клетки от врат до самого края
+func _pass(m: MapGen) -> void:
+	if m.door.is_empty():
+		return
+	pass_ = true
+	for k in m.door.size() - 1:
+		for u in 9:
+			_dot(m.door[k].lerp(m.door[k + 1], u / 8.0), 12)
+## второй хребет долины: за троном
+func _ridge(m: MapGen) -> void:
+	var t: float = m.nodes[m.boss].p.y
+	for j in range(int((t + m.Vale.RIDGE.x) / C), int((t + m.Vale.RIDGE.y) / C)):
+		for i in w:
+			cell[j * w + i] = 0
+func _tunnel(m: MapGen) -> void:
+	for k in m.door2.size() - 1:
+		for u in 17:
+			_dot(m.door2[k].lerp(m.door2[k + 1], u / 16.0), 12)
+## босс пал: проход открывается на уже готовой карте. На Севере это врата, в долине гора за троном
+func unlock(m: MapGen) -> void:
+	var from := 0
+	var to := 8
+	if m.vale:
+		_tunnel(m)
+		from = int(m.door2[-1].y / C) - 2
+		to = int(m.door2[0].y / C) + 3
+	else:
+		_pass(m)
+	for j in range(from, to):
+		for i in w:
+			var c := Vector2i(i, j)
+			star.set_point_solid(c, cell[j * w + i] == 0)
+			if cell[j * w + i]:
+				star.set_point_weight_scale(c, 1.0 if cell[j * w + i] == 2 else 1.0 / SLOW)
 func mid(i: int, j: int) -> Vector2:
 	return Vector2((i + 0.5) * C, (j + 0.5) * C)
 func _prop(name: String, p: Vector2, k: float) -> void:
@@ -138,11 +188,15 @@ func at(p: Vector2) -> int:
 	var j = floori(p.y / C)
 	return cell[j * w + i] if i >= 0 and j >= 0 and i < w and j < h else 0
 func open(p: Vector2) -> bool:
-	return at(p) > 0
+	return at(p) > 0 or _beyond(p)
 func road(p: Vector2) -> bool:
 	return at(p) == 2
+## за краем карты открыта только дорога сквозь врата
+var pass_ := false
+func _beyond(p: Vector2) -> bool:
+	return pass_ and absf(p.x - MapGen.W / 2.0) < 14 and (p.y < 0 or p.y >= H)
 func pace(p: Vector2) -> float:
-	return 1.0 if at(p) == 2 else SLOW
+	return 1.0 if at(p) == 2 or _beyond(p) else SLOW
 
 ## ближайшее к p место, где можно стоять. INF — рядом такого нет
 func near(p: Vector2, r := 60.0) -> Vector2:

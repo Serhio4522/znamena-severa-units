@@ -62,8 +62,10 @@ void fragment() {
 		if (crack < 0.008 + (grain - 0.5) * 0.010) col *= 0.62;
 	} else col = mix(col, fall, m.a * 0.75);
 	float s = smoothstep(-90.0, 90.0, snow_y - wp.y + (big.a - 0.5) * 340.0 + (mid.g - 0.5) * 90.0);
+	float sill = vale > 0.5 ? smoothstep(-70.0, 60.0, wp.y - world.y + 170.0 + (big.a - 0.5) * 200.0 + (mid.g - 0.5) * 70.0) : 0.0;   // у врат снова снег: за ними Север
+	s = max(s, sill);
 	vec3 ice = pick(vec3(0.35, 0.45, 0.54), vec3(0.55, 0.64, 0.69), vec3(0.76, 0.82, 0.85), clamp(t * 1.15 + (grain - 0.5) * 0.12, 0.0, 1.0));
-	if (vale > 0.5) ice *= vec3(0.80, 0.84, 0.92);
+	if (vale > 0.5) ice *= mix(vec3(0.80, 0.84, 0.92), vec3(1.0), sill);
 	col = mix(col, ice, s * 0.92);
 	col = mix(col, vec3(0.06, 0.12, 0.11) + s * vec3(0.14, 0.18, 0.24), m.b * 0.72);
 	if (grain > 0.94) col *= 1.1;

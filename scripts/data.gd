@@ -1,7 +1,7 @@
 extends Node
 ## Все данные и картинки игры. Готовит их tools/export.py из проекта znamena-severa-units.
 
-const VERSION := "1.9.18"
+const VERSION := "1.9.19"
 const INK := Color("100e20")
 const CREAM := Color("fff0cc")
 const GOLD := Color("ffd464")
@@ -252,11 +252,14 @@ func slim(id: String) -> float:
 
 var cut := 1e9  # ниже этой черты боец не рисуется: он стоит в воде
 ## кадр бойца; p — точка на земле под ним
+var little := 1.0  # в долине великанов все, кроме самих великанов, нарисованы мельче: ставит бой на время своего рисования
 func frame(ci: CanvasItem, id: String, an: String, i: int, p: Vector2, k := 1.0, flip := false, col := Color.WHITE) -> void:
 	var sp: Dictionary = units[id].sp
 	if not sp.an.has(an):
 		an = "idle"
 		i = 0
+	if little < 1 and an != "arrow" and not units[id].branch in GIANTS:
+		k *= little
 	var l: Array = sp.an[an]
 	var f: Array = sp.fr[l[clampi(i, 0, l.size() - 1)]]
 	var x: float = p.x + (-(f[4] + f[2]) if flip else f[4]) * k

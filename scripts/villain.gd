@@ -95,6 +95,7 @@ static func day(v: Dictionary) -> void:
 			v.army[i] = D.kids_of(v.army[i]).pick_random()
 		else:
 			break
+	v.army = [v.army[0]] + S.vary(v.army.slice(1), D.units[v.army[0]].tier)
 
 ## куда идти: к ближайшему месту, которое ещё не его и которое ему по силам. Возвращает соседнее место или -1
 static func aim(v: Dictionary, limit: int) -> int:

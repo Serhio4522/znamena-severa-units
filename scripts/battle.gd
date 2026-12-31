@@ -524,6 +524,9 @@ func iced(c: Vector2i) -> bool:
 func vacant(c: Vector2i) -> bool:
 	return inside(c) and who(c) == null and not iced(c)
 ## что в низинах поля: вода, лава или топь. В воду и лаву самому не войти, но туда можно столкнуть
+## насколько мельче нарисован боец
+func small(e: F) -> float:
+	return 1.0 if e.u.branch in D.GIANTS or not Field.KIND.get(ground_plan.get("kind", ""), {}).has("vale") else LITTLE
 func pit() -> String:
 	var k: String = ground_plan.get("kind", "")
 	return "lava" if k == "lava" else "bog" if k in ["swamp", "mire"] else "water"
@@ -2637,7 +2640,7 @@ func perform(e: F, A: Dictionary, q: F, t: Vector2i) -> void:
 			Mind.poured(self, e, g.foes)
 		if A.has("burn") and g.cells.size():
 			for c in g.cells:
-				if not who(c) or foe(who(c), e):
+				if (not who(c) or foe(who(c), e)) and not Hero.watery(self, c):  # на воде огонь не горит
 					fires.append({c = c, n = int(A.burn), t = clk, ally = e.ally})
 			Mind.poured(self, e, g.foes)
 		if A.has("wall"):
@@ -3415,9 +3418,14 @@ var go: Array = []
 var own: Array = []  # клетки своих, с кем можно поменяться местами
 var red: Array = []
 var sharp := {}  # клетки, где враг держит пики: рисуются оранжевым, и о них говорит строка внизу
+const LITTLE := 0.86  # во сколько раз мельче рисуются бойцы в долине великанов
 func _draw() -> void:
 	if fast:
 		return
+	D.little = LITTLE if Field.KIND.get(ground_plan.get("kind", ""), {}).has("vale") else 1.0
+	_paint()
+	D.little = 1.0
+func _paint() -> void:
 	fx_load()
 	var hexa = func(c: Vector2i, n: String, col: Color) -> void: D.spr(self, n, xy(c).x - 31, xy(c).y - 36 - roundf(rise(c)), 1.0, col)
 	if all.is_empty():
@@ -3690,7 +3698,7 @@ func man(e: F) -> void:
 		p.y += deep
 	else:
 		draw_set_transform(p, 0, Vector2(1, 0.42))
-		draw_circle(Vector2(0, 0), 19 * k, Color(0.03, 0.05, 0.08, 0.38 * e.vis))
+		draw_circle(Vector2(0, 0), 19 * k * small(e), Color(0.03, 0.05, 0.08, 0.38 * e.vis))
 		draw_set_transform(Vector2.ZERO)
 	p.y -= roundf(Hero.high(self, e))
 	if e.h.has("away") and clk > e.h.away.x and clk < e.h.away.y:  # его рисует сама способность

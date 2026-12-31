@@ -50,7 +50,9 @@ var log_: Array = []
 # туман войны: открытая земля клетками по 30 точек карты
 const FC := 30
 const FW := MapGen.W / FC
-const FH := MapGen.H / FC
+var FH: int:  # долина длиннее Севера
+	get:
+		return (map.H if map else MapGen.NORTH) / FC
 var fog := PackedByteArray()
 var fog_new := true  # карте пора обновить картинку тумана
 var now := PackedByteArray()  # что видно прямо сейчас
@@ -262,12 +264,21 @@ func load_game() -> bool:
 		g.erase("other")
 		_whole()
 		_unfog()
+	if g.get("valley", 0) != 2:  # долина стала длиннее: герой ждёт у врат, туман и бродячие шайки заново, захваченное остаётся
+		g.valley = 2
+		var l: Dictionary = g if vale() else g.get("other", {})
+		if l.size():
+			l.merge({packs = [], at = [], fog = "", node = 0, seen = [], eyed = []}, true)
 	map = MapGen.new(g.seed, vale(), gated())
 	if not vale() and g.places.size() > map.nodes.size():  # врат на карте больше нет
 		g.places.resize(map.nodes.size())
 		if int(g.node) >= map.nodes.size():
 			stand(map.start)
-	ground = Ground.new(map)
+	_grow()
+	ground = Ground.new(map, door_open())
+	_summit()
+	twin = {}
+	twin_fog = PackedByteArray()
 	if not g.has("at"):
 		_from_old()
 	Lair.mend(self)
@@ -292,6 +303,10 @@ func load_game() -> bool:
 	log_.clear()
 	return true
 
+## в новой версии мест на карте больше: дописать их в старый поход
+func _grow() -> void:
+	for i in range(g.places.size(), map.nodes.size()):
+		g.places.append({owner = 0, guard = guard(map.nodes[i].kind, i) if held(i) else [], stock = [], day = 0, done = false, bless = 0})
 ## числа этой карты после чтения из файла: там они все дробные
 func _whole() -> void:
 	for p in g.places:
@@ -318,9 +333,9 @@ func _unfog() -> void:
 # ---------------------------------------------------------------- Долина великанов: вторая карта того же похода
 ## всё, что у каждой карты своё. Пока герой на одной, другая лежит в g.other и ждёт
 const LAND := ["places", "foes", "packs", "node", "at", "eyed", "chart", "seen", "drake", "hydra", "fog", "clear"]
-## врата и долина пока только в Творчестве
+## врата и долина есть в каждом походе
 func gated() -> bool:
-	return g.get("creative", false)
+	return not g.get("no_gates", false)
 func vale() -> bool:
 	return g.get("vale", false)
 ## где на этой карте стоят врата
@@ -333,9 +348,81 @@ func gates() -> int:
 func clear_boss(i: int) -> void:
 	g.places[i].guard = []
 	g.places[i].done = true
+	if map.nodes[i].kind in ["gates", "throne"]:
+		ground.unlock(map)
+## проход за троном открыт, если Вожак уже побеждён
+func _summit() -> void:
+	if vale() and g.places[map.boss].done:
+		ground.unlock(map)
+## открыт ли проход между Севером и долиной
+func door_open() -> bool:
+	return vale() or gated() and not hostile(gates())
+## вторая половина мира: пока герой на одной карте, край другой виден за вратами. {map, ground}, готовится один раз
+var twin := {}
+var twin_fog := PackedByteArray()  # что герой уже открыл на той карте
+const EDGE := 600  # докуда видно соседнюю карту
+const EH := EDGE / FC
+## соседнюю карту готовит отдельный поток: иначе телефон замирает на несколько секунд при входе в поход
+var twin_job := -1
+var twin_box := {}
+var twin_key := []
+func twin_start() -> void:
+	var key := [g.seed, not vale()]
+	if twin_job >= 0:
+		if twin_key == key:
+			return
+		WorkerThreadPool.wait_for_task_completion(twin_job)  # это от прошлого похода
+	var box := {}
+	twin_box = box
+	twin_key = key
+	twin_job = WorkerThreadPool.add_task(func():
+		var m := MapGen.new(key[0], key[1], true)
+		box.ground = Ground.new(m)
+		box.map = m)
+func twin_ready() -> bool:
+	if not gated():
+		return false
+	if twin.size():
+		return true
+	twin_start()
+	return WorkerThreadPool.is_task_completed(twin_job)
+func _exit_tree() -> void:
+	if twin_job >= 0:
+		WorkerThreadPool.wait_for_task_completion(twin_job)
+func other_map() -> MapGen:
+	if not gated():
+		return null
+	if twin.is_empty():
+		twin_start()
+		WorkerThreadPool.wait_for_task_completion(twin_job)
+		twin_job = -1
+		twin = twin_box
+	if twin_fog.is_empty():
+		twin_fog = Marshalls.base64_to_raw(g.get("other", {}).get("fog", ""))
+		var n: int = FW * (twin.map.H / FC)
+		if twin_fog.size() != n:
+			twin_fog = PackedByteArray()
+			twin_fog.resize(n)
+	return twin.map
+## чем ближе край своей карты, тем дальше виден соседний: туман за краем продолжает здешний
+func edge_fog(own: PackedByteArray, far := PackedByteArray()) -> PackedByteArray:
+	var out := PackedByteArray()
+	out.resize(FW * EH)
+	var row := FH - 1 if vale() else 0
+	for j in EH:
+		var d := float(j if vale() else EH - 1 - j) / EH
+		var from: int = (j if vale() else Vale.H / FC - EH + j) * FW
+		var k := clampf(1.25 - d * 1.2, 0, 1)
+		for i in FW:
+			out[j * FW + i] = maxi(int(own[row * FW + i] * k), far[from + i] if far.size() else 0)
+	return out
 ## пройти через врата: на Севере всё замирает, пока герой в долине, но захваченные места платят и там и тут
-func travel() -> void:
+## at — герой переходит пешком и продолжает путь с этой точки, иначе он стоит у врат
+func travel(at := Vector2.INF) -> void:
 	halt()
+	other_map()
+	var peek := edge_fog(fog, twin_fog)
+	var was := {map = map, ground = ground}
 	track.clear()
 	g.fog = Marshalls.raw_to_base64(fog)
 	var away := 0
@@ -351,8 +438,10 @@ func travel() -> void:
 	g.other = keep
 	g.away = away
 	g.vale = not vale()
-	map = MapGen.new(g.seed, vale(), gated())
-	ground = Ground.new(map)
+	map = twin.map
+	ground = twin.ground if twin.has("ground") else Ground.new(map)
+	twin = was
+	twin_fog = fog.duplicate()
 	chase = Chase.new()
 	fog_reset()
 	g.merge({places = [], foes = [], packs = [], node = map.start, at = [], eyed = [], chart = [], seen = []}, true)
@@ -362,10 +451,19 @@ func travel() -> void:
 	else:
 		g.merge(back, true)
 		_whole()
+		_grow()
 		_unfog()
+	var from := FW * (FH - EH) if vale() else 0  # край, который герой видел с той стороны, уже открыт
+	for i in peek.size():
+		fog[from + i] = maxi(fog[from + i], peek[i])
+	_summit()
 	stand(gates())
+	if at != Vector2.INF:
+		g.at = [at.x, at.y]
+		look_around()
+	else:
+		scout(g.node)
 	g.calm = time() + 0.3
-	scout(g.node)
 	if back.is_empty():
 		add_bands(true)
 	save()
@@ -386,12 +484,14 @@ func _from_old() -> void:
 
 func fresh(hero: String, creative := false, seed := 0) -> void:
 	seed = seed if seed else randi() % 1000000 + 1
-	map = MapGen.new(seed, false, creative)
-	ground = Ground.new(map)
+	map = MapGen.new(seed, false, true)
+	ground = Ground.new(map, false)
+	twin = {}
+	twin_fog = PackedByteArray()
 	halt()
 	track.clear()
 	chase = Chase.new()
-	g = {seed = seed, creative = creative, day = 1, tod = 0.05, gold = 150, squad = [], items = {heal = 1, might = 0, rise = 0}, bag = {}, node = map.start, at = [], eyed = [], packs = [], calm = 0.0, unpaid = 0, names = true, places = [], foes = [], won = false, hero = hero, wins = 0, chart = [], seen = []}
+	g = {seed = seed, creative = creative, day = 1, tod = 0.05, gold = 150, squad = [], items = {heal = 1, might = 0, rise = 0}, bag = {}, node = map.start, at = [], eyed = [], packs = [], valley = 2, calm = 0.0, unpaid = 0, names = true, places = [], foes = [], won = false, hero = hero, wins = 0, chart = [], seen = []}
 	fog_reset()
 	g.squad.append(man(hero, true))
 	g.squad.append(man("kr_krestyanin"))
@@ -535,6 +635,14 @@ func night() -> bool:
 # ---------------------------------------------------------------- вещи
 func bonus(f: Dictionary) -> Dictionary:
 	return Items.bonus(f.get("items", []))
+## атака, с которой боец выйдет в бой: вместе с вещами и зельем силы. pot — как будто зелье уже выпито
+func strike_of(f: Dictionary, pot := false) -> int:
+	return roundi((D.units[f.id].atk + int(bonus(f).get("atk", 0))) * (1.25 if pot or f.get("might", 0) else 1.0))
+## прибавки ко всем числам бойца: вещи и выпитое зелье
+func gains(f: Dictionary) -> Dictionary:
+	var b := bonus(f).duplicate()
+	b.atk = strike_of(f) - int(D.units[f.id].atk)
+	return b
 func stash(id: String, n := 1) -> void:
 	g.bag[id] = int(g.bag.get(id, 0)) + n
 	if g.bag[id] <= 0:
@@ -672,7 +780,7 @@ func potion_does(id: String, f: Dictionary) -> String:
 			return "ОЗ станет %d из %d" % [after_potion(id, f), f.max]
 		"rise":
 			return "Встанет в строй, ОЗ %d из %d" % [after_potion(id, f), f.max]
-	return "+25% атаки в следующем бою"
+	return "Атака станет %d вместо %d, на один бой" % [strike_of(f, true), strike_of(f)]
 func drink(id: String, f: Dictionary) -> bool:
 	if potion_no(id, f) or (g.items[id] <= 0 and not g.creative):
 		return false
@@ -745,20 +853,25 @@ func held(i: int) -> bool:
 	match map.nodes[i].kind:
 		"cross", "hut", "shrine":
 			return false
-		"tavern", "tower" when map.vale:
-			return map.nodes[i].kind == "tower"
+		"tavern", "olymp" when map.vale:
+			return false
+		"field", "mill", "mine", "tower", "village", "graves", "lair", "camp" when map.vale:  # половина мест стоит без охраны: долина не должна кишеть отрядами
+			return absi(hash([g.get("seed", 0), i, "vale"])) % 5 < 3
 		"field":
 			return map.hops(i) > 1
 		"church", "tavern", "camp", "tower":
 			return map.hops(i) > 1 and absi(hash([g.get("seed", 0), i, "held"])) % 3 > 0
 	return i != map.start
 
+const STRONG := {castle = 1.25, dungeon = 1.2, gate = 1.3, graves = 0.8, mine = 0.85, mill = 0.55, town = 1.1, village = 0.8, church = 0.85, tavern = 0.8, tower = 0.75, field = 0.6}
 ## охрана места: чем севернее, тем сильнее
 func guard(kind: String, i: int) -> Array:
+	if map.vale and not kind in ["gates", "throne"]:
+		return Vale.army(self, kind, budget(i) * STRONG.get(kind, 1.0))
 	var l = _guard(kind, i)
 	if l.is_empty() or kind in ["dragon", "hydra", "gates", "throne"]:
 		return l
-	var army := fit_army(l, minf(budget(i) * {castle = 1.25, dungeon = 1.2, gate = 1.3, graves = 0.8, mine = 0.85, mill = 0.55, town = 1.1, village = 0.8, church = 0.85, tavern = 0.8, tower = 0.75, field = 0.6}.get(kind, 1.0), 99999.0 if cap(i) > 2 else budget(i) * 1.1), cap(i))
+	var army := fit_army(l, minf(budget(i) * STRONG.get(kind, 1.0), 99999.0 if cap(i) > 2 else budget(i) * 1.1), cap(i))
 	if TRICK_ON and not map.vale and map.hops(i) >= 2 and randf() < TRICK.get(kind, 0.0):  # не раньше второго перехода от деревни, силы столько же
 		for t in 4:
 			var pair := Mind.squad(kind, army, cap(i), kind == "castle" and absi(hash([g.get("seed", 0), i])) % 5 < 2)
@@ -864,6 +977,23 @@ func cap(i: int) -> int:
 	if map.vale:
 		return 4
 	return [1, 1, 1, 2, 2, 3][map.hops(i)] if map.hops(i) < 6 else 4
+## в строю не больше двух одинаковых: лишних сменяют бойцы той же стороны, близкие по силе
+const KIN := [["militia", "archer", "peasant", "shepherd", "assassin", "church", "trapper", "jester"], ["skeleton", "spirit", "sorcerer"], ["beast"], ["giant", "elder", "mammoth"]]
+func vary(l: Array, top := 4) -> Array:
+	for j in range(1, l.size()):
+		if l.slice(0, j).count(l[j]) < 2:
+			continue
+		var u: Dictionary = D.units[l[j]]
+		var kin: Array = KIN.filter(func(q): return u.branch in q)
+		if kin.is_empty():
+			continue
+		var p := power([l[j]])
+		var c: Array = D.units.keys().filter(func(id): return D.units[id].branch in kin[0] and not D.units[id].tag and D.units[id].tier <= top and l.count(id) < 1)
+		c.sort_custom(func(a, b): return absf(power([a]) - p) < absf(power([b]) - p))
+		c = c.slice(0, 4).filter(func(id): return absf(power([id]) / p - 1.0) < 0.6)
+		if c.size():
+			l[j] = c.pick_random()
+	return l
 ## подгоняет отряд под нужную силу: понижает и убирает лишних или повышает
 func fit_army(l: Array, want: float, top := 4) -> Array:
 	for j in l.size():
@@ -889,14 +1019,14 @@ func fit_army(l: Array, want: float, top := 4) -> Array:
 				l[j] = up.pick_random()
 		else:
 			break
-	return l
+	return vary(l, top)
 
 ## шайки на развилках: появляются заново, поэтому подраться и заработать можно всегда
 const BANDS := [["volk", "volk", "volk"], ["skelet", "skelet", "skelet_luchnik"], ["ub_nayomnik", "op_opolchenets", "luchnik"], ["kaban", "volk", "volk"], ["skelet_voin", "ogonyok"], ["ub_nayomnik", "s_shut_ulichny_shut", "luchnik"], ["volk", "volk", "volk", "volk"]]
 const WEAK := [["kr_krestyanin", "pa_pastukh"], ["ub_nayomnik", "luchnik"], ["skelet", "skelet"], ["op_opolchenets", "luchnik"], ["ogonyok", "ogonyok", "ogonyok"], ["s_shut_ulichny_shut", "ub_nayomnik"], ["volk"], ["kaban"], ["skelet", "skelet_luchnik"], ["pa_pastukh", "volk"]]
 func band(i: int) -> Array:
 	if map.vale:
-		return Vale.BANDS.pick_random().duplicate()
+		return Vale.army(self, "", budget(i) * randf_range(0.6, 0.9))
 	return (WEAK if cap(i) == 1 else BANDS).pick_random().duplicate()
 # ---------------------------------------------------------------- тихие места: после победы там никто не появляется
 func quiet(i: int) -> bool:
@@ -956,10 +1086,11 @@ func add_bands(first := false) -> void:
 		if l.size():
 			idle.erase(l[0])
 			var k: String = map.nodes[l[0]].kind
-			g.places[l[0]].guard = fit_army(band(l[0]) if k == "cross" else _guard(k, l[0]), clampf(mine * 0.6, 24, maxf(30, budget(l[0]))), cap(l[0]))
-	while now.size() + g.packs.size() < (4 if map.vale else 7) and idle.size() and (first or randf() < 0.6):
+			var want := clampf(mine * 0.6, 24, maxf(30, budget(l[0])))
+			g.places[l[0]].guard = Vale.army(self, k, want) if map.vale else fit_army(band(l[0]) if k == "cross" else _guard(k, l[0]), want, cap(l[0]))
+	while now.size() + g.packs.size() < (Vale.MOST if map.vale else 7) and idle.size() and (first or randf() < 0.6):
 		var i: int = idle.pop_back()
-		g.places[i].guard = fit_army(band(i), budget(i) * randf_range(0.7, 0.98), cap(i))
+		g.places[i].guard = band(i) if map.vale else fit_army(band(i), budget(i) * randf_range(0.7, 0.98), cap(i))
 		now.append(i)
 
 ## куда можно дойти, не проходя сквозь чужие заставы (сами заставы на краю входят)
@@ -980,9 +1111,6 @@ func _guard(kind: String, i: int) -> Array:
 		return Vale.GATE.duplicate()
 	if kind == "throne":
 		return Vale.THRONE.duplicate()
-	if map.vale:
-		var q: Array = Vale.GUARDS.get(kind, [["velikan", "velikan"]])
-		return q[i % q.size()].duplicate()
 	# 0 у начала, до 2 на севере
 	var r: int = map.nodes[i].r
 	var h = MapGen.ROWS - 1 - r

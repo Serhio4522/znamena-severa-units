@@ -41,8 +41,9 @@ func room() -> Rect2:
 func land() -> Rect2:
 	var fw: float = Battle.COLS * Battle.HW + Battle.HW / 2
 	var fh: float = Battle.ROWS * Battle.HR + 18
-	var side := 58.0 if a.fld.K.get("edge", "") in ["wall", "swall", "cwall", "hwall"] else 22.0  # у замка видны боковые стены
-	return Rect2(-side / 2, -78, fw + side, fh + 134)
+	var side := 58.0 if a.fld.K.get("edge", "") in ["wall", "swall", "cwall", "hwall", "gwall", "iwall"] else 22.0  # у замка видны боковые стены
+	var up := 118.0 if a.fld.K.has("vale") else 78.0  # в долине над полем видны стволы и стены великанов
+	return Rect2(-side / 2, -up, fw + side, fh + 56 + up)
 ## всё поле целиком
 func whole() -> float:
 	var l := land()

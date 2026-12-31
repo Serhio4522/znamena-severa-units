@@ -150,7 +150,12 @@ def floors():
     save('forest', grass(pal('12302c 1a4032 245238 32663c 467c42 60944a'), 71, bloom=130, cols='ffe88a c8e8ff f4f0dc'))
     save('dirt', dirt(pal('4a3428 624634 7a5a40 926f4e a8865f bf9f74'), 81))
     save('rock', dirt(pal('2e3036 40434a 54565c 6a6a6c 807f7c 989488'), 91, 700, 40))
-    save('snow', snow(101)); save('lava', basalt(111)); save('planks', planks(121)); save('hall', tiles(131)); lair_floors()
+    save('snow', snow(101)); save('lava', basalt(111)); save('planks', planks(121)); save('hall', tiles(131)); lair_floors(); vale_floors()
+
+
+def vale_floors():      # долина великанов
+    import giants
+    for n, a in giants.floors(sys.modules[__name__]).items(): Image.fromarray(np.dstack([np.clip(a, 0, 255).astype(np.uint8), np.full((N, N), 255, np.uint8)])).save(OUT / 'art' / f'floor_{n}.png')
 
 
 def lair_floors():  # логова хозяев: лёд и гнилая топь
@@ -518,7 +523,7 @@ def props():
     P['leafl'] = leaf_(0); P['leafr'] = leaf_(1)
     P['torch'] = torch(); P['wheat0'] = wheat(1); P['wheat1'] = wheat(2)
     for i in range(2): P[f'rockwall{i}'] = rockwall(pal('23222c 34343e 484850 5e5e64 777678 929088 b0ac9c'), 170 + i); P[f'srockwall{i}'] = rockwall(pal('2a3442 3e4a58 54626e 6e7c86 8c9aa0 b0bcc0'), 172 + i, SNOWS); P[f'brockwall{i}'] = rockwall(pal('0e0a14 181220 261c28 362a34 4a3a42 64504e'), 174 + i); P[f'crockwall{i}'] = rockwall(DARKS, 176 + i)
-    relief.add(P, fl); palace.add(P); bridge.add(P); bones.add(P); import lairs; lairs.add(P); import siege; siege.add(P, STONE, SNOWS, WOODS); L = {}
+    relief.add(P, fl); palace.add(P); bridge.add(P); bones.add(P); import lairs; lairs.add(P); import siege; siege.add(P, STONE, SNOWS, WOODS); import giants; giants.add(P, fl); L = {}
     s = np.array(Image.open(Path(__file__).resolve().parent / 'statue.png').convert('RGBA')); P['statue'] = s, 30, 72      # статуя сохранена как есть: её рыцарь в играх уже другой
     for k, (a, cx, cy) in P.items():
         a = np.clip(a, 0, 255).astype(np.uint8); ys, xs = np.nonzero(a[..., 3] > 8); y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1; L[k] = (a[y0:y1, x0:x1], int(cx - x0), int(cy - y0))
@@ -536,5 +541,6 @@ if __name__ == '__main__':
     w = sys.argv[1] if len(sys.argv) > 1 else ''
     if w == 'зал': Image.fromarray(np.clip(np.dstack([tiles(131), np.full((N, N), 255)]), 0, 255).astype(np.uint8)).save(OUT / 'art' / 'floor_hall.png'); sys.exit()
     if w == 'логова': lair_floors(); sys.exit()
+    if w == 'долина': vale_floors(); sys.exit()
     if w != 'предметы': floors()
     if w != 'полы': props()

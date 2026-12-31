@@ -208,7 +208,7 @@ static func find(ids: Array) -> Dictionary:
 ## связке нужна вода: у середины поля, в стороне от тропы, появляется пруд
 static func dig(b, foes: Array) -> void:
 	var L: Dictionary = b.ground_plan
-	if b.pools.size() or L.get("kind", "") in ["hall", "crypt", "lava"] or L.h < 8 or not L.has("cover"):
+	if b.pools.size() or L.get("kind", "") in ["hall", "crypt", "lava", "vthrone", "vforge"] or L.h < 8 or not L.has("cover"):
 		return
 	var P := find(foes.map(func(m): return m.id if m is Dictionary else m))
 	if not P.has("wet"):

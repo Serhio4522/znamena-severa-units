@@ -136,13 +136,78 @@ func shot_vale() -> void:
 	pass
 	S.g.clear = true
 	main.follow = false
-	for id in ["gates", "house", "kettle", "j3", "castle", "arena", "cave", "stars", "icecastle", "throne"]:
+	for id in ["gates", "house", "kettle", "pen", "j3", "castle", "cave", "j6", "icecastle", "throne", "olymp"]:
+		if id == "olymp":
+			S.clear_boss(S.map.boss)
+			S.stand(S.map.boss)
+			main.world.refresh()
 		main.world.cam = S.map.nodes[S.Vale.names().find(id)].p - Vector2(0, 60)
 		await snap("vale_" + id, 0.7)
 	main.world.zoom = 0.30
-	for i in 2:
-		main.world.cam = Vector2(750, 560 + 1150 * i)
+	for i in 3:
+		main.world.cam = Vector2(750, 1000 + 1850 * i)
 		await snap("vale_all%d" % i, 0.7)
+	done_.emit()
+
+## врата: страж держит проход, потом герой переходит пешком туда и обратно. --shots папка/ gates
+func shot_gates() -> void:
+	main.trial(false)
+	main.world.zoom = 0.62
+	await until(func(): return main.world.yon != null, 12)
+	await snap("g0_guard", 1.5)
+	main.world.zoom = 0.4
+	await snap("g1_far", 0.7)
+	main.world.zoom = 0.62
+	S.clear_boss(S.gates())
+	main.open_map()
+	S.stand(S.gates())
+	S.look_around()
+	await snap("g2_open", 1.2)
+	main.through()
+	for i in 60:
+		await main.get_tree().process_frame
+		if S.vale():
+			break
+	await snap("g3_step", 0.05)
+	await snap("g4_in", 1.5)
+	await snap("g5_valley", 3.0)
+	main.through()
+	var n := 0
+	while S.vale() and n < 900:
+		n += 1
+		await main.get_tree().process_frame
+	print("назад ", not S.vale(), " ", S.hero_pos())
+	await snap("g6_back", 0.05)
+	await snap("g7_home", 2.5)
+	done_.emit()
+
+## проход за троном: обычный поход, герой идёт сквозь гору к лестнице. --shots папка/ summit
+func shot_summit() -> void:
+	S.fresh("hero_paladin", false, 21)
+	S.clear_boss(S.gates())
+	S.travel()
+	S.g.clear = true
+	for p in S.g.places:
+		p.guard = []
+	S.g.packs = []
+	S.clear_boss(S.map.boss)
+	S.stand(S.map.boss)
+	main.open_map()
+	main.world.zoom = 0.9
+	await snap("s0", 1.5)
+	main.start_walk(S.Vale.names().find("olymp"))
+	for i in 5:
+		await snap("s%d" % (i + 1), 0.35)
+	var n := 0
+	while S.trail.size() and n < 900:
+		n += 1
+		await main.get_tree().process_frame
+	print("у лестницы ", S.map.nodes[S.g.node].kind, " ", main.scr)
+	await snap("s6", 0.5)
+	main.go("map")
+	main.follow = false
+	main.world.cam = Vector2(750, 2850)
+	await snap("s7", 0.7)
 	done_.emit()
 
 func shot_valeui() -> void:
@@ -577,6 +642,51 @@ func shot_boss() -> void:
 	await snap("boss_after", 0.4)
 	done_.emit()
 
+## зелье силы: карточка до и после, нижняя плашка и карточка в бою
+func shot_might() -> void:
+	S.opt.sound = false
+	S.fresh("hero_paladin", false, 12)
+	S.g.items = {heal = 2, might = 3, rise = 1}
+	main.open_map()
+	main.go("squad")
+	main.sel = 1
+	await snap("mi_before", 0.4)
+	main.give("might", S.g.squad[1])
+	await snap("mi_drunk", 0.4)
+	await snap("mi_after", 1.8)
+	for f in S.g.squad:
+		f.might = 1
+	main.battle(S.alive(), ["volk", "volk"], {field = "vale", seed = 5, title = "Бой", gold = 0}, func(_w, _b): pass)
+	for z in 60:
+		await get_tree().create_timer(0.1).timeout
+		if main.bt.waiting:
+			break
+	await snap("mi_battle", 0.4)
+	done_.emit()
+
+## поля боя долины: --shots папка/ vfields0 [зерно]
+func shot_vfields0() -> void: shot_vfields(0)
+func shot_vfields1() -> void: shot_vfields(1)
+func shot_vfields2() -> void: shot_vfields(2)
+func shot_vfields(part: int) -> void:
+	S.opt.sound = false
+	var ks: Array = Field.KIND.keys().filter(func(k): return Field.KIND[k].has("vale"))
+	var homes := {vcamp = "v_house", varena = "v_arena", vforge = "v_forge", vquarry = "v_quarry", vstones = "v_circle", vbones = "v_fallen", vcave = "v_cave"}
+	for i in ks.size():
+		if i % 3 != part:
+			continue
+		var k: String = ks[i]
+		var sd: int = (int(OS.get_cmdline_user_args()[3]) if OS.get_cmdline_user_args().size() > 3 else 1) * 100 + i
+		main.battle(["hero_paladin", "op_shchitnik", "snayper", "piromant", "ce_tselitel"].map(func(q): return S.man(q)), [["velikan", "ogromny_velikan", "velikan_shaman"], ["mamont", "velikan", "zhelezny_velikan"]][i % 2], {field = k, seed = sd, title = Field.KIND[k].name, house = homes.get(k, ""), gold = 0}, func(_w, _b): pass)
+		for z in 60:
+			await get_tree().create_timer(0.1).timeout
+			if main.bt.waiting:
+				break
+		if OS.get_cmdline_user_args().size() > 4:  # всё поле целиком
+			main.cam.toggle()
+		await snap("v_" + k, 0.9)
+	done_.emit()
+
 func shot_fields0() -> void: shot_fields(0)
 
 func shot_fields1() -> void: shot_fields(1)
@@ -738,7 +848,7 @@ func road_checks(from: int) -> void:
 			var to := -1
 			if t < 10:  # открытая земля и тропинки поровну
 				for q in 200:
-					var p = main.spot(Vector2(randf() * MapGen.W, randf() * MapGen.H))
+					var p = main.spot(Vector2(randf() * MapGen.W, randf() * MapGen.NORTH))
 					if p != Vector2.INF and p.distance_to(S.hero_pos()) > 60 and S.ground.road(p) == (t % 2 == 0):
 						goal = p
 						break
@@ -1529,16 +1639,54 @@ func vale_checks(from: int, to: int) -> void:
 	var bad := 0
 	for sd in range(from, to):
 		var m = MapGen.new(sd + 1, false, true)
-		if MapGen.new(sd + 1).nodes.any(func(n): return n.kind == "gates"):
-			print("ВРАТА В ОБЫЧНОМ ПОХОДЕ ", sd + 1)
+		var g1 := S.Ground.new(m, false)  # пока страж жив, прохода нет нигде
+		var top_ := 0
+		for x in range(0, MapGen.W, 10):
+			top_ += int(g1.open(Vector2(x + 5, 5)))
+		if top_:
+			print("ВРАТА МОЖНО ОБОЙТИ ", sd + 1)
+			bad += 1
+		g1.unlock(m)
+		if g1.path(m.nodes[m.start].p, m.door[2]).size() < 2 or g1.path(m.nodes[m.start].p, m.door[2])[-1].y > 12:
+			print("ЧЕРЕЗ ВРАТА НЕ ПРОЙТИ ", sd + 1)
+			bad += 1
+		var mv = MapGen.new(sd + 1, true, true)
+		var g2 := S.Ground.new(mv)
+		for x in range(0, MapGen.W, 10):
+			for y in [mv.H - 120, mv.H - 65, mv.H - 25]:
+				if absf(x + 5 - 750) > 30 and g2.open(Vector2(x + 5, y)):
+					print("ДЫРА В СТЕНЕ ДОЛИНЫ ", sd + 1, " ", x, " ", y)
+					bad += 1
+		var peak_: Vector2 = mv.nodes[S.Vale.names().find("olymp")].p
+		if g2.path(mv.door[2], peak_).size() > 1 and g2.path(mv.door[2], peak_)[-1].distance_to(peak_) < 40:
+			print("К ОЛИМПУ МОЖНО МИМО ВОЖАКА ", sd + 1)
+			bad += 1
+		g2.unlock(mv)
+		var up_ := g2.path(mv.door[2], peak_)
+		if up_.size() < 2 or up_[-1].distance_to(peak_) > 40:
+			print("ЗА ТРОН НЕ ПРОЙТИ ", sd + 1)
+			bad += 1
+		if g2.path(mv.door[2], mv.nodes[S.Vale.names().find("j1")].p).size() < 2:
+			print("ИЗ ВРАТ НЕ ВЫЙТИ ", sd + 1)
 			bad += 1
 		if not m.nodes.any(func(n): return n.kind == "gates"):
 			print("НЕТ ВРАТ ", sd + 1)
 			bad += 1
-	S.fresh("hero_paladin", true, from + 1)
+	S.fresh("hero_paladin", from % 2 == 0, from + 1)
 	S.g.places[S.map.start].owner = 1
 	var gate: int = S.gates()
 	var foes: int = S.g.foes.size()
+	for i in S.map.nodes.size():
+		for id in S.g.places[i].guard:
+			if S.g.places[i].guard.count(id) > 2 and S.map.nodes[i].kind != "dragon":
+				print("ОДИНАКОВЫЕ ", S.map.nodes[i].name, " ", S.g.places[i].guard)
+				bad += 1
+				break
+	var t_ := Time.get_ticks_msec()
+	MapGen.new(from + 1, true, true)
+	var t1_ := Time.get_ticks_msec()
+	MapGen.new(from + 1, false, true)
+	print("карта долины %d мс, Севера %d мс" % [t1_ - t_, Time.get_ticks_msec() - t1_])
 	print("страж ", S.g.places[gate].guard, " сила ", S.power(S.g.places[gate].guard))
 	S.clear_boss(gate)
 	S.stand(gate)
@@ -1548,6 +1696,8 @@ func vale_checks(from: int, to: int) -> void:
 		bad += 1
 	for i in S.map.nodes.size():
 		var n: Dictionary = S.map.nodes[i]
+		if n.kind == "olymp":
+			continue
 		if n.kind != "cross" and i != S.g.node and S.ground.path(S.map.nodes[S.g.node].p, n.p).is_empty():
 			print("НЕ ДОЙТИ: ", n.name)
 			bad += 1
@@ -1568,7 +1718,7 @@ func vale_checks(from: int, to: int) -> void:
 	if S.g.places[2].owner != 1:
 		print("ДОЛИНА ЗАБЫЛА ЗАХВАТ")
 		bad += 1
-	S.g.creative = false  # поход из пробной сборки, где врата были у всех: герой должен вернуться на Север целым
+	S.g.no_gates = true  # поход из пробной сборки, где врата были у всех: герой должен вернуться на Север целым
 	S.save()
 	if not S.load_game() or S.vale() or S.map.nodes.any(func(n): return n.kind == "gates") or S.g.places.size() != S.map.nodes.size() or S.g.foes.size() != foes or int(S.g.node) >= S.map.nodes.size():
 		print("СТАРЫЙ ПОХОД ИЗ ДОЛИНЫ НЕ ОТКРЫЛСЯ")

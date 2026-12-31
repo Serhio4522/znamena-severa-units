@@ -34,7 +34,7 @@ func run(a: Array) -> void:
 					var w := 0
 					var r := 0.0
 					for i in int(a[2]):
-						var x := fight(q.map(func(id): return S.man(id)), b.duplicate(), "scourt" if b == S.Vale.GATE else "hall", i + 1)
+						var x := fight(q.map(func(id): return S.man(id)), b.duplicate(), S.Lair.field(b[0]), i + 1)
 						w += int(x.get_meta("win"))
 						r += x.round_
 						x.free()
@@ -70,12 +70,33 @@ func run(a: Array) -> void:
 						print(m.map(func(q): return "%s %d/%d/%d" % [q.id, D.units[q.id].hp, D.units[q.id].atk, D.units[q.id].def]), " ", S.power(m), " победа ", x.get_meta("win"), " кругов ", x.round_, " враг ", x.men.filter(func(q): return not q.ally).map(func(q): return [q.id, q.hp, q.mx]), x.stats)
 					x.free()
 				print(md, " побед ", w, " из 24")
+		"water":  # огонь и разлив на одной клетке не бывают
+			for i in 40:
+				var x := Wet.new()
+				add_child(x)
+				x.fast = true
+				var m: Array = ["hero_mag_prilivy", "op_shchitnik", "piromant", "op_latnik"].map(func(id): return S.man(id))
+				x.ground_plan = Field.plan(["vale", "meadow", "swamp", "vyard"][i % 4], i + 1, 4, 5)
+				x.setup(m, ["piromant", "povelitel_plameni", "hero_mag_okean", "op_latnik", "ogneduv"], i + 1)
+				x.start()
+				x.free()
+			print("кругов с огнём ", Wet.lit, ", с разливом ", Wet.sea, ", огонь на воде: ", Wet.bad, " (надо 0)")
 		"squads":
 			squads()
 		"shot":
 			dir = a[2]
 			await shot(a[3])
 	get_parent().clean()
+
+class Wet extends Battle:
+	static var bad := 0
+	static var lit := 0
+	static var sea := 0
+	func new_round() -> void:
+		lit += int(fires.size() > 0)
+		sea += int(zones.any(func(z): return z.kind == "flood"))
+		bad += fires.filter(func(f): return Hero.watery(self, f.c)).size()
+		super()
 
 func fight(a: Array, b: Array, field: String, sd: int, size := []) -> Battle:
 	var x = Battle.new()

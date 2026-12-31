@@ -311,6 +311,8 @@ func open_map() -> void:
 	sel = 0
 	sip = {}
 	world.build(S.map, pixel)
+	world.loose = 0.0
+	beyond = Vector2.INF
 	world.cam = S.hero_pos()
 	world.pick = -1
 	world.route = []
@@ -400,12 +402,43 @@ func spot(w: Vector2) -> Vector2:
 	return Vector2.INF
 ## идти к любой открытой точке карты
 func walk_to(w: Vector2) -> void:
+	if S.gated() and (w.y < 0 and not S.vale() or w.y > S.map.H and S.vale()):
+		through(w)
+		return
 	var q = spot(w)
 	if q == Vector2.INF:
 		say("Туда не пройти" if S.lit(w) else "Там туман: сначала подойдите ближе", true)
 		return
 	Snd.tap()
 	set_out(q, -1)
+## к точке по ту сторону врат: сперва до порога, а за ним дальше
+var beyond := Vector2.INF
+func through(w := Vector2.INF) -> void:
+	if not S.door_open():
+		say("Врата закрыты: сначала одолейте стража", true)
+		return
+	var far: Vector2 = w - world.yon_o if w != Vector2.INF else Vector2.INF
+	set_out(S.map.door[2], -1)
+	if S.trail.size():
+		S.trail.append(Vector2(S.map.door[2].x, S.map.H + 4 if S.vale() else -4))
+		beyond = far
+		if far == Vector2.INF:
+			beyond = Vector2(MapGen.W / 2.0, 66 if S.vale() else S.Vale.H - 420)
+## герой перешагнул край карты: другая половина мира становится этой, а он идёт дальше
+func step_over(b: Vector2) -> void:
+	var o: Vector2 = world.yon_o
+	var to := beyond
+	S.travel(b - o)
+	var cam_: Vector2 = world.cam - o
+	world.build(S.map, pixel)
+	world.cam = cam_
+	world.loose = 1.5
+	beyond = Vector2.INF
+	say("Долина великанов" if S.vale() else "Вы снова на Севере")
+	map_music()
+	if to != Vector2.INF:
+		var q := spot(to)
+		set_out(q if q != Vector2.INF else S.map.nodes[S.gates()].p - Vector2(0, 250 if S.vale() else 0), -1)
 func set_out(q: Vector2, i: int) -> void:
 	steered = false
 	if S.alive().is_empty():
@@ -416,6 +449,7 @@ func set_out(q: Vector2, i: int) -> void:
 		say("Туда не пройти", true)
 		return
 	drop_way()
+	beyond = Vector2.INF
 	S.trail = l.slice(1)
 	S.dest = i
 	world.pick = i
@@ -572,6 +606,9 @@ func walk_map(d: float) -> void:
 		world.walking = false
 		return
 	world.walking = true
+	if S.gated() and S.door_open() and (b.y < 0 or b.y > S.map.H):
+		step_over(b)
+		return
 	S.tread(b)
 	if absf(b.x - a.x) > 0.05:
 		world.face = 1 if b.x > a.x else -1
@@ -712,7 +749,7 @@ func trio(how: String) -> void:
 	if how == "siege":
 		o.field = "ssiege" if S.map.snowy(S.hero_pos()) else "siege"
 	elif how == "wolves":
-		o.field = "snow" if S.map.snowy(S.hero_pos()) else "forest"
+		o.field = "vsnow" if S.map.vale and S.map.snowy(S.hero_pos()) else "vwood" if S.map.vale else "snow" if S.map.snowy(S.hero_pos()) else "forest"
 	o.seed = randi() % 1000000 + 1
 	o.tiny = false
 	o.erase("house")
@@ -999,6 +1036,8 @@ func view(n: Dictionary, pl: Dictionary, y: float, h: float) -> void:
 	for q in [[34, 24, 1], [286, 22, 1], [70, 15, 2], [252, 14, 2], [24, 54, 2], [296, 56, 2]]:
 		D.field_at(ui, tr[q[2]] % (int(q[0]) % 3), q[0], y + g + q[1], 0.85 if h > 130 else 0.7, dusk, 14, 306)
 	var pic: String = S.map.look(place, 1 if pl.done and n.kind in ["dragon", "hydra"] else pl.owner)
+	if n.kind == "throne" and pl.done:
+		pic = "v_throne_"
 	var a: Array = D.land[pic]
 	var k = minf(1.5 if a[3] < 70 else 1.15, (h - 28) / a[5])
 	D.land_at(ui, pic, W / 2, y + g + 48, k)
@@ -1060,12 +1099,6 @@ func s_place() -> void:
 		D.ico(ui, "gold", gx + 13, TOP + 65, 0.9)
 		B(gx + gw - 8, TOP + 58, str(S.g.gold), Color.WHITE, 2)
 
-## через врата на другую карту похода
-func cross_gates() -> void:
-	S.travel()
-	fade = 1.0
-	open_map()
-	say("Долина великанов" if S.vale() else "Вы снова на Севере")
 func leave_place() -> void:
 	if hostile(place):
 		back_off(place)
@@ -1096,8 +1129,10 @@ func services(n: Dictionary, pl: Dictionary, y: float) -> float:
 	if n.kind == "shrine":
 		l.append(["Умыться в источнике" if pl.day != S.g.day else "Отдыхает до завтра", "potion_mana", func(): S.heal_all(0.5); pl.day = S.g.day; say("Отряду легче: +50% ОЗ"), pl.day != S.g.day, "blue"])
 	if n.kind == "gates":
-		l.append(["Вернуться на Север" if S.vale() else "Войти в долину", "move", cross_gates, true, "green"])
+		l.append(["Выйти на Север" if S.vale() else "Пройти в долину", "move", func(): go("map"); through(), true, "green"])
 	if n.kind == "throne":
+		l.append(["Пройти сквозь гору", "move", func(): go("map"); start_walk(S.Vale.names().find("olymp")), true, "green"])
+	if n.kind == "olymp":
 		l.append(["Подняться на Олимп", "move", func(): say("Олимп ещё строится: здесь будет следующая земля"), true, "blue"])
 	if n.kind == "graves" or n.kind == "dungeon" or n.kind == "lair" or n.kind == "dragon" or n.kind == "hydra":
 		T(W / 2, y, "Здесь теперь тихо", D.CREAM, 1, 1)
@@ -1447,7 +1482,10 @@ func fighter(f: Dictionary, y: float, h: float) -> void:
 	if not S.rich() and not f.hero:
 		var pr: int = S.purse(f)
 		T(248, y + 49, "+%d/день" % pr if pr else "%d/день" % S.wage(f), D.GREEN if pr else D.CREAM)
-	stats_row(112, y + 80, u, D.CREAM, true, S.bonus(f))
+	stats_row(112, y + 80, u, D.CREAM, true, S.gains(f))
+	if f.might:  # сколько именно дало зелье
+		var aw: float = 15 + D.width(str(u.hp + int(S.bonus(f).get("hp", 0)))) + 7
+		D.ico(ui, "potion_might", 112 + aw + 3, y + 90, 0.4)
 	# вещи на бойце и слова о том, на что нажали
 	var py = y + 98
 	for i in 3:
@@ -1568,7 +1606,9 @@ func potion_cell(id: String, f: Dictionary, r: Rect2) -> void:
 	if on and id != "might":
 		s = ("×%d, " % n if not S.rich() else "") + "ОЗ %d" % S.after_potion(id, f)
 	elif on:
-		s = ("×%d, " % n if not S.rich() else "") + "+25%"
+		s = "атака %d" % S.strike_of(f, true) if S.rich() else "×%d, атака %d" % [n, S.strike_of(f, true)]
+	elif id == "might" and f.might:
+		s = "атака %d" % S.strike_of(f)
 	T(r.position.x + 33, y + 20, s, (D.GOLD if S.can(pr) else D.RED) if sell else D.CREAM if have else Color("bdb4c8"))
 
 ## сумка: все вещи, которые никто не носит
@@ -1646,7 +1686,7 @@ func sip_paint(f: Dictionary, p: Vector2) -> void:
 			ui.draw_rect(Rect2(q - Vector2(2, 2), Vector2(4, 4)), Color(D.INK, a * (1 - u)))
 			ui.draw_rect(Rect2(q - Vector2(1, 1), Vector2(2, 2)), Color(c, a * (1 - u)))
 	if t < 1.3:
-		label(p.x, p.y - 60 - minf(t, 0.6) * 14, "+25% атаки" if sip.id == "might" else "+%d ОЗ" % (f.hp - sip.from), c)
+		label(p.x, p.y - 60 - minf(t, 0.6) * 14, "+%d атаки" % (S.strike_of(f) - roundi(S.strike_of(f) / 1.25)) if sip.id == "might" else "+%d ОЗ" % (f.hp - sip.from), c)
 
 func speed_info() -> void:
 	var l: Array = S.g.squad.filter(func(f): return f.hp > 0)
@@ -1697,9 +1737,9 @@ func s_goals() -> void:
 	var cs = S.g.places.filter(func(p): return p.owner == 1).size()
 	D.head(ui, W / 2, y, "Хозяева долины" if S.vale() else "Враги Севера")
 	y += 28
-	for q in [["gates", S.Vale.GATE[0], "Держит вход в долину"], ["throne", S.Vale.THRONE[0], "Держит дорогу на Олимп"]] if S.vale() else []:
-		var pl: Dictionary = S.g.places[S.Vale.names().find(q[0])]
-		var live: bool = q[0] == "throne" and not pl.done
+	for q in [["gates", S.Vale.GATE[0], "Держит вход в долину"], ["throne", S.Vale.THRONE[0], "Держит дорогу на Олимп"]] if S.vale() else [["gates", S.Vale.GATE[0], "Держит вход в Долину великанов"]] if S.gated() else []:
+		var pl: Dictionary = S.g.places[S.Vale.names().find(q[0]) if S.vale() else S.gates()]
+		var live: bool = (q[0] == "throne" or not S.vale()) and not pl.done
 		panel(Rect2(8, y, 304, 58))
 		D.nine(ui, "slot_red" if live else "slot_0", Rect2(15, y + 7, 44, 44))
 		D.pic(ui, q[1], Rect2(19, y + 11, 36, 36), Color.WHITE if live else Color(0.4, 0.4, 0.5))
@@ -1871,7 +1911,31 @@ func free_end(win: bool, b: Battle) -> void:
 ## какое поле у какого места; одно и то же место всегда выглядит одинаково
 const FIELDS := {gates = "scourt", throne = "hall", castle = "court", gate = "court", town = "village", village = "village", church = "village", tavern = "village", mill = "farm", field = "farm", camp = "camp", tower = "cliff", shrine = "glade", lair = "cave", graves = "grave", dungeon = "crypt", mine = "mine", hut = "swamp", dragon = "lava", hydra = "mire", cross = "forest"}
 ## road — бой не в самом месте, а там, где стоит герой
+const VALE := {gates = "vgate", throne = "vthrone", castle = "vyard", town = "vcamp", village = "vcamp", tavern = "vcamp", mill = "vcamp", field = "vcamp", camp = "varena", tower = "vale", shrine = "vstones", lair = "vcave", graves = "vstones", dungeon = "vbones", mine = "vquarry", hut = "vsnow", cross = "vale"}
+## поле в долине великанов: у каждого места своё, рядом видна сама постройка
+func opts_vale(i: int, road: bool) -> Dictionary:
+	var n: Dictionary = S.map.nodes[i]
+	var p: Vector2 = S.hero_pos() if road else n.p
+	var k: String = VALE.get(n.kind, "vale")
+	if road or n.kind == "cross":
+		k = "vale" if around(p, "vwood") in ["meadow", "cliff"] else "vwood"
+		if road and S.ground.road(p) and S.map.river.any(func(q): return q.distance_to(p) < 60):
+			k = "vbridge"
+	elif "forge" in n.art:
+		k = "vforge"
+	elif "nest" in n.art:
+		k = "vquarry"
+	if S.lord(i) and not road:
+		k = S.Lair.field(S.lord(i))
+	elif S.map.snowy(p):
+		k = {vyard = "vice", vale = "vsnow", vwood = "vsnow", vcamp = "vsnow", vbridge = "vsnow", vquarry = "vsnow"}.get(k, k)
+	var o = {field = k, seed = absi(hash([S.g.seed, i, road, S.g.day if road else 0])) % 1000000 + 1, tiny = false, gold = 99999 if S.rich() else S.g.gold, title = n.name}
+	if not road and Field.KIND[k].has("back"):
+		o.house = n.art
+	return o
 func opts_for(i: int, road := false) -> Dictionary:
+	if S.map.vale:
+		return opts_vale(i, road)
 	var n: Dictionary = S.map.nodes[i]
 	var p: Vector2 = S.hero_pos() if road else n.p
 	var cold: bool = S.map.snowy(p)

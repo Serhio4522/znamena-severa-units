@@ -712,6 +712,7 @@ static func go(b: Battle, e: Battle.F, A: Dictionary, q: Battle.F, t: Vector2i, 
 			var wet := flood_cells(b, e)
 			var Z := zone(b, e, {kind = "flood", c = e.c, l = wet, r = 0, n = int(R.n) - 1, dmg = R.dmg, st = R.st})
 			lake(b, Z)
+			douse(b, wet)
 			b.quake(e.c, 12, true)
 			b.noise("splash*1.4@.55+whirlwind*.5@.6+quake*.5")
 		"wave":
@@ -1001,6 +1002,13 @@ static func flood_cells(b: Battle, e: Battle.F) -> Array:
 	var o: Vector2i = en[0].c if en.size() else e.c + Vector2i(4 * e.f, 0)
 	return b.ring(o, 1).filter(func(c): return c != e.c and not b.stones.has(c) and not b.pools.has(c))
 
+## вода заливает огонь на клетках: вместо пламени пар
+static func douse(b: Battle, l: Array) -> void:
+	for f in b.fires.duplicate():
+		if f.c in l:
+			b.fires.erase(f)
+			b.spark("smoke", f.c, Vector2(0, -6))
+			b.noise("splash@.7")
 ## слой воды под бойцами: карта путей воды считается один раз, дальше только поднимается уровень
 static func lake(b: Battle, z: Dictionary) -> void:
 	var fld: Node = b.get_parent().get("fld") if b.is_inside_tree() else null

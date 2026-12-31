@@ -898,6 +898,8 @@ func battle_paint() -> void:
 	var sx := 160.0
 	for q in [["atk", roundi(bt.attack(e) * maxf(0.1, 1 + bt.sum(e, "out") + bt.aura(e, "out"))), e.u.atk], ["def", roundi(bt.armor(e)), e.u.def], ["move", e.mv, 99]]:
 		D.ico(ui, q[0], sx + 6, y + 27, 0.75)
+		if q[0] == "atk" and e.man and e.man.get("might", 0):  # выпил зелье силы: число уже с ним
+			D.ico(ui, "potion_might", sx + 11, y + 32, 0.42)
 		sx += 14 + T(sx + 14, y + 22, str(q[1]), D.GREEN if q[1] > q[2] else D.RED if q[1] < q[2] and q[2] < 99 else D.CREAM) + 6
 	var ax := 60.0
 	for A in e.u.ab:
@@ -963,7 +965,10 @@ func fighter_body(e: Battle.F, y: float, t: Array) -> void:
 	var x := 100.0
 	for q in [["atk", roundi(bt.attack(e))], ["def", roundi(bt.armor(e))], ["ini", roundi(bt.ini(e))], ["agi", e.u.agi], ["move", bt.moves(e)], ["range", bt.reach_r(e)]]:
 		D.ico(ui, q[0], x + 6, y + 64, 0.7)
-		x += 14 + T(x + 14, y + 59, str(q[1]), D.BROWN, 1, 0, false) + 5
+		var up_: bool = q[0] == "atk" and q[1] > int(e.u.atk)
+		if up_ and e.man and e.man.get("might", 0):
+			D.ico(ui, "potion_might", x + 11, y + 69, 0.42)
+		x += 14 + T(x + 14, y + 59, str(q[1]), Color("2f7a34") if up_ else D.BROWN, 1, 0, false) + 5
 	page.art(ui, "line", 52, y + 74)
 	y += 90
 	if t.is_empty():

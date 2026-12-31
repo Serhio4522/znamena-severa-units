@@ -6,8 +6,8 @@ const VOLT := [Color("ffffff"), Color("c8f0ff"), Color("7cbcff"), Color("4a78ec"
 const ZAPS := {hero_mag_zemlya = 0.9, hero_mag_kamen = 1.05, hero_mag_zemletryaseniya = 1.3, hero_mag_golemy = 0.9, hero_mag_khran_gor = 1.15}  # чья обычная атака — молния
 const TEARS := {hero_mag_prostranstvo = 1, hero_mag_zemlya_hoz = 1}  # чья обычная атака — ком земли из соседней клетки
 ## где бывает дождь: под открытым небом и не в замке. В горе, в зале, в логовах и на снегу его нет
-const RAINY := ["village", "meadow", "farm", "camp", "forest", "glade", "autumn", "grave", "cliff", "swamp", "bridge"]
-const SOIL := {court = "stone", hall = "stone", scourt = "stone", siege = "stone", ssiege = "stone", crypt = "stone", cave = "stone", mine = "stone", cliff = "stone", grave = "earth", snow = "snow", icelair = "ice", lava = "stone", mire = "mud"}
+const RAINY := ["village", "meadow", "farm", "camp", "forest", "glade", "autumn", "grave", "cliff", "swamp", "bridge", "vale", "vwood", "vcamp", "vquarry"]
+const SOIL := {court = "stone", hall = "stone", scourt = "stone", siege = "stone", ssiege = "stone", crypt = "stone", cave = "stone", mine = "stone", cliff = "stone", grave = "earth", snow = "snow", icelair = "ice", lava = "stone", vyard = "stone", vice = "stone", vthrone = "stone", vforge = "stone", vcave = "stone", vquarry = "stone", varena = "stone", vgate = "snow", vsnow = "snow", mire = "mud"}
 
 static func raining(b: Battle) -> bool:
 	return b.ground_plan.get("rain", false)

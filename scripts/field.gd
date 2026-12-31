@@ -33,7 +33,23 @@ const KIND := {
 	snow = {name = "Снежная тропа", a = "snow", b = "rock", c = "snow", way = "rock", path = 34.0, edge = "open", out = [2, 3], bar = ["slow0", "shedge0", "slow1", "shedge1", "shedge2"], big = ["sfir1", "sfir2", "sdeadtree0", "sfir3", "soak1", "sboulder1", "sfir0"], low = ["bush_snow0", "bush_snow1", "bush_snow2", "bush_snow3", "speb0", "speb1"], rock = ["sboulder0", "sfir1", "sdeadtree0", "crystal", "sboulder1", "sdeadtree1"], hide = ["shedge0", "slow0", "shedge1"], high = ["snow"], air = "snow", mark = ["crystal", "sboulder2"], deco = ["stuft0", "stuft1", "stuft2", "srubble0", "srubble1", "bones"]},
 	lava = {name = "Логово дракона", a = "lava", b = "rock", c = "lava", path = 40.0, way = "rock", blob = 6, edge = "open", out = [2, 2], bar = ["bledge"], big = ["bstalag", "bboulder0", "bboulder1", "bstalag", "bboulder3"], low = ["bpeb0", "bpeb1", "bpeb2"], rock = ["bboulder0", "bstalag", "bboulder1", "bboulder2"], hide = ["ribs"], high = ["lava"], air = "ember", gloom = 0.3, pools = 2, lava = 1, mark = ["bigskull"], deco = ["bones", "bones1", "skull", "skull1", "hot0", "hot1", "brubble0", "brubble1", "sword", "shield"]},
 	icelair = {name = "Логово ледяного дракона", a = "ice", b = "snow", c = "ice", path = 40.0, way = "snow", blob = 5, edge = "open", out = [2, 2], bar = ["iledge"], big = ["ishard0", "sboulder0", "sboulder1", "ishard1", "sboulder2"], low = ["speb0", "speb1", "srubble0"], rock = ["sboulder0", "ishard0", "sboulder1", "ishard1"], hide = ["iribs"], high = ["ice"], air = "snow", gloom = 0.2, pools = 2, murk = 2, mark = ["ibigskull"], deco = ["ibones", "ibones1", "iskull", "iskull", "srubble0", "srubble1", "sword", "shield"]},
-	mire = {name = "Логово гидры", a = "bog", b = "dirt", c = "bog", path = 34.0, way = "dirt", blob = 5, edge = "open", out = [2, 2], bar = ["moat"], big = ["deadtree1", "driftwood0", "deadtree3", "deadtree0", "driftwood1", "deadtree2"], low = ["bush_dead0", "bush_dead2", "tussock0", "fern2", "tussock1", "mpeb0"], rock = ["deadtree1", "driftwood0", "eggs", "deadtree3", "driftwood1"], hide = ["tussock0", "tussock1", "ribs"], high = ["bog"], air = "gas", gloom = 0.16, pools = 3, fog = 1, murk = 1, open = 1, mark = ["bigskull", "eggs"], deco = ["puddle0", "puddle1", "fern2", "mush", "bones", "bones1", "skull", "skull1", "fern0"]}}
+	mire = {name = "Логово гидры", a = "bog", b = "dirt", c = "bog", path = 34.0, way = "dirt", blob = 5, edge = "open", out = [2, 2], bar = ["moat"], big = ["deadtree1", "driftwood0", "deadtree3", "deadtree0", "driftwood1", "deadtree2"], low = ["bush_dead0", "bush_dead2", "tussock0", "fern2", "tussock1", "mpeb0"], rock = ["deadtree1", "driftwood0", "eggs", "deadtree3", "driftwood1"], hide = ["tussock0", "tussock1", "ribs"], high = ["bog"], air = "gas", gloom = 0.16, pools = 3, fog = 1, murk = 1, open = 1, mark = ["bigskull", "eggs"], deco = ["puddle0", "puddle1", "fern2", "mush", "bones", "bones1", "skull", "skull1", "fern0"]},
+	# долина великанов: деревья и камни огромные, свои бойцы нарисованы мельче (vale). Предметы рисует tools/giants.py
+	vale = {name = "Пустошь великанов", vale = 1, a = "vale", b = "dirt", c = "vale", way = "dirt", path = 46.0, edge = "open", out = [2, 3], bar = ["vlog0", "vlog1", "vlog2", "hedge1"], big = ["vfir0", "vfir1", "voak0", "vfir2", "voak1", "vfir3", "voak2", "vboulder2"], low = ["bush_green0", "bush_green1", "bush_green3", "fern0", "fern1", "mpeb0", "mpeb1"], rock = ["vboulder0", "vstump", "vfirs", "vskull", "vfirs", "vsnag"], hide = ["vlog", "hedge0", "vlog"], high = ["moss", "rock"], air = "leaf", gloom = 0.18, open = 1, mark = ["vaxe", "vtotem", "vhead"], deco = ["bones", "bones1", "fern0", "fern1", "tuft0", "tuft2", "crack0", "mush", "skull"]},
+	vwood = {name = "Исполинский лес", vale = 1, a = "forest", b = "vale", c = "vale", way = "dirt", path = 34.0, blob = 9, edge = "open", out = [2, 3], bar = ["vlog0", "hedge0", "vlog1", "hedge1", "vlog2"], big = ["vfir3", "voak1", "vfir1", "vfir0", "voak0", "vfir3", "vdeadtree1"], low = ["bush_green0", "bush_green1", "bush_green3", "fern0", "fern1", "mpeb0", "mpeb1"], rock = ["vstump", "vfirs", "vsnag", "vfirs", "vboulder0"], hide = ["vlog", "vlog", "hedge1"], high = ["moss"], air = "fly", gloom = 0.26, open = 1, mark = ["vtotem", "vhead", "vaxe"], deco = ["bones", "bones1", "fern0", "fern1", "tuft0", "tuft2", "crack0", "mush", "skull"]},
+	vsnow = {name = "Снега великанов", vale = 1, a = "snow", b = "rock", c = "snow", way = "rock", path = 36.0, edge = "open", out = [2, 3], bar = ["vslog0", "shedge0", "vslog1", "shedge1", "vslog2"], big = ["vsfir0", "vsfir1", "vsfir2", "vsfir3", "vsboulder2", "vsdeadtree0"], low = ["bush_snow0", "bush_snow2", "speb0", "speb1", "bush_snow3"], rock = ["vsboulder0", "vsfirs", "vsstump", "vssnag", "vsfirs", "vsskull"], hide = ["vslog", "shedge0", "vslog"], high = ["snow"], air = "snow", gloom = 0.08, mark = ["vsaxe", "vshead"], deco = ["stuft0", "stuft1", "stuft2", "srubble0", "srubble1", "bones"]},
+	vcamp = {name = "Стойбище великанов", vale = 1, a = "vale", b = "dirt", c = "vale", way = "dirt", path = 54.0, blob = 9, edge = "open", out = [3, 4], bar = ["vtusks0", "vtusks1", "vtusks2"], big = ["vfir0", "vfir1", "voak0", "vfir2", "voak1", "vfir3", "voak2", "vboulder2"], low = ["bush_green0", "bush_green1", "bush_green3", "fern0", "fern1", "mpeb0", "mpeb1"], rock = ["vkettle", "vtable", "vstump", "vfirs", "vkettle"], hide = ["vtusks", "vlog", "vtusks"], high = ["wood", "moss"], air = "leaf", gloom = 0.2, open = 1, back = 1, mark = ["vtent", "vtotem"], deco = ["straw0", "straw1", "bones", "bones1", "tuft0", "tuft1", "fern0"]},
+	varena = {name = "Арена великанов", vale = 1, a = "vstone", b = "dirt", c = "vale", way = "dirt", path = 60.0, blob = 12, edge = "open", out = [2, 3], bar = ["vtusks0", "vtusks1", "vtusks2"], big = ["vboulder2", "vtotem", "vfir1", "vtent", "vboulder3", "vfir2"], low = ["bush_green0", "bush_green1", "bush_green3", "fern0", "fern1", "mpeb0", "mpeb1"], rock = ["vskull", "vmenhir0", "brazier", "vmenhir2"], hide = ["vtusks", "vribs"], high = ["court"], air = "dust", gloom = 0.2, open = 1, back = 1, mark = ["vtotem", "vhead"], deco = ["bones", "bones1", "skull", "skull1", "sword", "shield", "crack0", "arrow"]},
+	vyard = {name = "Двор твердыни", vale = 1, a = "vstone", b = "vale", c = "vale", path = 44.0, way = "dirt", blob = 6, edge = "gwall", out = [1, 2], big = ["vfir0", "vfir1", "voak0", "vfir3"], low = ["bush_green0", "bush_green1", "bush_green3", "fern0", "fern1", "mpeb0", "mpeb1"], rock = ["vtable", "vkettle", "vmenhir0", "barrels", "vboulder0", "vanvil"], hide = ["low0", "low1", "vlog"], high = ["court"], air = "leaf", gloom = 0.2, open = 1, deco = ["crack0", "crack1", "straw0", "bones", "rubble0", "tuft0", "tuft1", "shield"]},
+	vice = {name = "Двор ледяного замка", vale = 1, a = "vstone", b = "snow", c = "snow", path = 44.0, way = "snow", blob = 14, edge = "iwall", out = [1, 2], big = ["vsfir0", "vsfir1", "vsfir3"], low = ["bush_snow0", "bush_snow2", "speb0", "speb1", "bush_snow3"], rock = ["vmenhir1", "vsboulder0", "vtable", "barrels", "vssnag"], hide = ["slow0", "slow1", "vslog"], high = ["snow"], air = "snow", gloom = 0.1, deco = ["stuft0", "stuft1", "srubble0", "srubble1", "bones", "crack0"]},
+	vgate = {name = "Врата великанов", vale = 1, a = "snow", b = "vstone", c = "snow", path = 60.0, way = "vstone", blob = 10, edge = "gwall", out = [1, 2], big = ["vsfir0", "vsfir1", "vsfir3"], low = ["bush_snow0", "bush_snow2", "speb0", "speb1", "bush_snow3"], rock = ["vsboulder0", "vsstump", "vmenhir0", "vsskull", "vsboulder1"], hide = ["slow0", "slow1", "vslog"], high = ["snow"], air = "snow", gloom = 0.14, deco = ["stuft0", "stuft1", "srubble0", "bones", "bones1", "skull", "sword"]},
+	vthrone = {name = "Трон Вожака", vale = 1, gate = "vthrone", a = "vstone", b = "snow", c = "snow", path = 60.0, way = "snow", blob = 12, edge = "gwall", out = [2, 2], big = ["vsfir0", "vsfir1", "vsfir3"], low = ["bush_snow0", "bush_snow2", "speb0", "speb1", "bush_snow3"], rock = ["vmenhir1", "vsskull", "vmenhir0", "brazier", "vmenhir2"], hide = ["slow0", "vribs", "slow1"], high = ["snow"], air = "snow", gloom = 0.22, deco = ["stuft0", "srubble0", "bones", "bones1", "skull", "skull1", "sword", "shield"]},
+	vforge = {name = "Кузня титанов", vale = 1, a = "vash", b = "lava", c = "lava", path = 44.0, way = "rock", blob = 10, edge = "open", out = [2, 2], bar = ["bledge"], big = ["bboulder0", "vboulder2", "bstalag", "vdeadtree0", "bboulder1", "vboulder3"], low = ["bpeb0", "bpeb1", "bpeb2"], rock = ["vanvil", "bboulder0", "brazier", "vanvil", "bboulder1"], hide = ["vribs", "low1"], high = ["lava"], air = "ember", gloom = 0.3, lava = 1, back = 1, deco = ["hot0", "hot1", "brubble0", "brubble1", "sword", "shield", "bones"]},
+	vquarry = {name = "Каменоломня великанов", vale = 1, a = "rock", b = "vale", c = "rock", way = "dirt", path = 48.0, blob = 8, edge = "open", out = [2, 3], bar = ["ledge"], big = ["vboulder2", "vfir0", "vboulder3", "vfir2", "vboulder2"], low = ["peb0", "peb1", "peb2", "mpeb0"], rock = ["vboulder0", "vboulder1", "crates", "vboulder0", "vsnag"], hide = ["low0", "vlog", "low1"], high = ["rock"], air = "dust", gloom = 0.2, tall = 2, open = 1, back = 1, mark = ["vtotem", "vhead"], deco = ["rubble0", "rubble1", "crack0", "crack1", "bones", "tuft0"]},
+	vstones = {name = "Круг предков", vale = 1, a = "vale", b = "vstone", c = "vale", way = "dirt", path = 36.0, blob = 8, edge = "open", out = [2, 2], bar = ["vlog0", "rlow0", "vlog1", "rlow1"], big = ["vmenhir2", "vfir1", "vdeadtree0", "vfir3", "vmenhir1", "vdeadtree1", "voak1"], low = ["bush_green0", "bush_green1", "bush_green3", "fern0", "fern1", "mpeb0", "mpeb1"], rock = ["vmenhir0", "vmenhir1", "vmenhir2", "vskull"], hide = ["vribs", "vlog"], high = ["moss", "ruin"], air = "wisp", gloom = 0.32, fog = 1, back = 1, mark = ["vhead", "vtotem"], deco = ["bones", "bones1", "fern0", "fern1", "tuft0", "tuft2", "crack0", "mush", "skull"]},
+	vbones = {name = "Поле павших", vale = 1, a = "vash", b = "vale", c = "vale", way = "dirt", path = 40.0, blob = 9, edge = "open", out = [2, 2], bar = ["vlog0", "vtusks1", "vlog2"], big = ["vdeadtree0", "vhead", "vdeadtree1", "vboulder2", "vaxe"], low = ["bush_dead0", "bush_dead1", "mpeb0", "bush_dead2"], rock = ["vskull", "vsnag", "vboulder0", "vskull", "vmenhir0"], hide = ["vribs", "vribs", "ribs"], high = ["ruin"], air = "wisp", gloom = 0.34, fog = 1, beast = "bat", back = 1, mark = ["bigskull", "vaxe"], deco = ["bones", "bones1", "skull", "skull1", "sword", "shield", "arrow", "crack1"]},
+	vcave = {name = "Берлога людоеда", vale = 1, a = "rock", b = "vash", c = "rock", path = 40.0, way = "dirt", blob = 9, edge = "open", out = [2, 2], bar = ["ledge"], big = ["vboulder2", "stalag", "vhead", "vboulder3", "boulder1"], low = ["peb0", "peb1", "peb2"], rock = ["vboulder0", "vskull", "stalag", "vkettle", "vboulder1"], hide = ["vribs", "ribs", "vlog"], high = ["rock"], air = "dust", gloom = 0.42, beast = "bat", back = 1, mark = ["vhead", "bigskull"], deco = ["bones", "bones1", "skull", "skull1", "puddle0", "rubble0", "crack1"]},
+	vbridge = {name = "Мост через пропасть", vale = 1, a = "vale", b = "dirt", c = "vale", way = "dirt", path = 56.0, edge = "open", out = [2, 3], bar = ["vlog0", "vtusks0", "vlog1"], big = ["vfir0", "vfir1", "voak0", "vfir2", "voak1", "vfir3", "voak2", "vboulder2"], low = ["bush_green0", "bush_green1", "bush_green3", "fern0", "fern1", "mpeb0", "mpeb1"], rock = ["vboulder0", ], hide = ["fence", "hedge0"], high = [], air = "leaf", deck = 1, open = 1, beast = "fly", deco = ["fern0", "flower0", "flower2", "tuft0", "tuft1", "rubble0"]}}
 ## поле длинное: на телефоне оно занимает всё место между лентой ходов и нижней плашкой. У замка сверху ещё видна стена, в зале трон
 const SIZES := [[6, 11], [6, 12], [7, 12], [7, 13], [7, 13], [8, 13], [8, 14]]
 const WALLED := [[6, 10], [6, 11], [7, 12], [7, 13], [7, 12], [8, 13], [8, 14]]
@@ -122,8 +138,9 @@ static func plan(kind: String, seed := 0, mine := 6, foes := 6, tiny := false, s
 						if not joined(L):
 							L.pools.erase(q)
 	if K.rock.size():
+		var giants: Array = K.rock.filter(func(q): return "fir" in q or "snag" in q)
 		for i in clampi(int(area / 30.0) + r.randi_range(-1, 0), 1, 4):
-			put.call(L.stones, K.rock, 2, 2)
+			put.call(L.stones, giants if K.has("vale") and i == 0 and giants.size() else K.rock, 2, 2)
 	if area > 40 and K.high.size():
 		for i in (int(K.get("tall", 1)) if area > 60 or r.randf() < 0.5 else 0):
 			var kind_: String = K.high[r.randi() % K.high.size()]
@@ -238,6 +255,8 @@ static func shape(n: String, k := 1.0, land := false, fat := false) -> Dictionar
 			for i in int(a[2]):
 				if data.is_empty() or data[((int(a[1]) + j) * wide + int(a[0]) + i) * 4 + 3] > 100:
 					var x = floori((i + 0.5 - a[4]) * k / BIT) - x0
+					if x > 61:  # шире не помещается в строку битов
+						continue
 					rows[y] |= 1 << x
 					w = maxi(w, x + 1)
 		s = {x = x0, y = y0, w = w, rows = rows}
@@ -296,10 +315,10 @@ static func stand(L: Dictionary) -> Array:
 				l.append([q[0][c], Vector2(c.x * HW / 2 + 31, c.y * HR + q[1]), c])
 	return l
 
-const CHAIN := ["fence", "hedge", "shedge", "low", "slow", "clow", "stakes"]
+const CHAIN := ["vtusks", "vlog", "vslog", "fence", "hedge", "shedge", "low", "slow", "clow", "stakes"]
 ## у оград по три вида: какие-то целее, какие-то покосились и поломаны
 static func vary(n: String, seed_: int, c: Vector2i) -> String:
-	return str(absi(hash([seed_, c.x, c.y])) % 3) if n in ["fence", "stakes", "logs", "rlogs"] else ""
+	return str(absi(hash([seed_, c.x, c.y])) % 3) if n in ["fence", "stakes", "logs", "rlogs", "vlog", "vslog", "vtusks"] else ""
 ## два звена одной ограды рядом в ряду: так и задумано, это одна длинная стенка
 static func chain(a: Array, b: Array) -> bool:
 	return a[2].y == b[2].y and a[0].rstrip("0123456789") == b[0].rstrip("0123456789") and a[0].rstrip("0123456789") in CHAIN
@@ -456,6 +475,10 @@ func build(plan_: Dictionary, mat: Material, tint := Color.WHITE) -> void:
 			lights.append([Vector2(c.x * HW / 2 + 31, c.y * HR + 24), 190.0, 2])
 		elif L.stones[c] == "campfire":
 			lights.append([Vector2(c.x * HW / 2 + 31, c.y * HR + 50), 210.0, 2])
+		elif L.stones[c] == "vkettle":
+			lights.append([Vector2(c.x * HW / 2 + 31, c.y * HR + 40), 190.0, 0])
+		elif L.stones[c] == "vanvil" or L.stones[c] == "vmenhir1":
+			lights.append([Vector2(c.x * HW / 2 + 31, c.y * HR + 10), 90.0, 0])
 		elif L.stones[c].begins_with("shroom"):
 			lights.append([Vector2(c.x * HW / 2 + 31, c.y * HR + 14), 170.0, 0])
 	beh.sort_custom(func(a, b): return a[0] < b[0])
@@ -470,7 +493,7 @@ func build(plan_: Dictionary, mat: Material, tint := Color.WHITE) -> void:
 	pm.set_shader_parameter("murk", float(K.get("murk", 0)))
 	pm.set_shader_parameter("frost", 1.0 if K.a == "snow" or K.b == "snow" else 0.0)
 	pm.set_shader_parameter("lava", 1.0 if K.has("lava") else 0.0)
-	fm.set_shader_parameter("dirt", Vector3(0.60, 0.68, 0.80) if K.a in ["snow", "ice"] else Vector3(0.36, 0.25, 0.17) if K.a in ["grass", "forest"] else Vector3(0.30, 0.28, 0.33))
+	fm.set_shader_parameter("dirt", Vector3(0.60, 0.68, 0.80) if K.a in ["snow", "ice"] else Vector3(0.36, 0.25, 0.17) if K.a in ["grass", "forest", "vale"] else Vector3(0.30, 0.28, 0.33))
 	fm.set_shader_parameter("quakes", 0)
 	pm.set_shader_parameter("gloom", K.get("gloom", 0.0) + (0.12 if L.rain else 0.0))
 	pm.set_shader_parameter("neat", 1.0 if K.has("neat") else 0.0)
@@ -499,7 +522,7 @@ func build(plan_: Dictionary, mat: Material, tint := Color.WHITE) -> void:
 
 ## темнота за краем поля: у леса зеленоватая, у снега синяя, у лавы бурая
 func gone_() -> Color:
-	return {snow = Color(0.075, 0.105, 0.17), ice = Color(0.035, 0.07, 0.13), bog = Color(0.02, 0.035, 0.03), grass = Color(0.025, 0.05, 0.055), forest = Color(0.018, 0.04, 0.05), lava = Color(0.045, 0.02, 0.03), rock = Color(0.028, 0.028, 0.05), ruin = Color(0.02, 0.035, 0.05), crypt = Color(0.02, 0.022, 0.045)}.get("snow" if K.edge == "swall" else K.a, Color(0.025, 0.04, 0.055))
+	return {snow = Color(0.075, 0.105, 0.17), ice = Color(0.035, 0.07, 0.13), bog = Color(0.02, 0.035, 0.03), grass = Color(0.025, 0.05, 0.055), forest = Color(0.018, 0.04, 0.05), lava = Color(0.045, 0.02, 0.03), rock = Color(0.028, 0.028, 0.05), ruin = Color(0.02, 0.035, 0.05), crypt = Color(0.02, 0.022, 0.045)}.get("snow" if K.edge in ["swall", "iwall"] or L.kind in ["vgate", "vthrone"] else K.a, Color(0.025, 0.04, 0.055))
 
 # ---------------------------------------------------------------- пол печётся в картинку один раз, живут в нём только вода и лава
 func _rebake() -> void:
@@ -839,11 +862,11 @@ func _castle(r: RandomNumberGenerator) -> void:
 	var x2 = FWD + 22
 	var mid = FWD / 2 - (int(FWD / 76.0 / 2) + 0.5) * 76.0
 	_row(y, mid, 1.0, w, [[x1, x2]])
-	beh.append([y + 3, {wall = "gate", swall = "sgate", cwall = "cgate"}[w], top_x(), 1.0, 1.0, 0])
-	var t = {wall = "turretb" if L.seed % 2 else "turretr", swall = "sturret", cwall = "cturret"}[w]
-	for x in [0.27, 0.73].filter(func(u): return absf(FWD * u - top_x()) > 76):
+	beh.append([y + 3, K.get("gate", {wall = "gate", swall = "sgate", cwall = "cgate", gwall = "ggate", iwall = "igate"}[w]), top_x(), 1.0, 1.0, 0])
+	var t = {wall = "turretb" if L.seed % 2 else "turretr", swall = "sturret", cwall = "cturret", gwall = "gturret", iwall = "iturret"}[w]
+	for x in [0.27, 0.73].filter(func(u): return absf(FWD * u - top_x()) > (110 if K.has("vale") else 76)):
 		beh.append([y + 1, "banner_red" if L.seed % 2 else "banner_blue", FWD * x, 1.0, 1.0, 0, -58.0])
-	for x in [0.13, 0.41, 0.59, 0.87].filter(func(u): return absf(FWD * u - top_x()) > 68):
+	for x in [0.13, 0.41, 0.59, 0.87].filter(func(u): return absf(FWD * u - top_x()) > (100 if K.has("vale") else 68)):
 		beh.append([y + 2, "torch", FWD * x, 1.0, 1.0, 0, -40.0])
 		lights.append([Vector2(FWD * x, y - 42), 150.0 if K.gloom < 0.3 else 210.0, 1])
 	# боковые стены: одна сплошная стена, вид сверху, от башни до башни
@@ -863,7 +886,7 @@ func _castle(r: RandomNumberGenerator) -> void:
 		for x in [x1, x2]:
 			if absf(yy - hole) < 60 and (x == x2) == (L.flank > 0):
 				continue
-			beh.append([yy - 40, {wall = "side", swall = "sside", cwall = "cside"}[w], x, 1.0, 0.9, 0, 0.0])
+			beh.append([yy - 40, {wall = "side", swall = "sside", cwall = "cside", gwall = "gside", iwall = "iside"}[w], x, 1.0, 0.9, 0, 0.0])
 		yy += 57
 	for x in [x1, x2]:
 		beh.append([y + 12, t, x, 1.0, 1.0, 0])
@@ -872,7 +895,7 @@ func _castle(r: RandomNumberGenerator) -> void:
 	_row(foot, mid, 0.86, w, [[x1, gate - gap - 8], [gate + gap + 8, x2]], fore)
 	for q in [-1, 1]:
 		fore.append([foot + 3, "leafl" if q < 0 else "leafr", gate + q * (gap + 1), 1.0, 0.9, 0])
-		fore.append([foot + 5, {wall = "post", swall = "spost", cwall = "cpost"}[w], gate + q * (gap + 13), 1.0, 0.95, 0])
+		fore.append([foot + 5, {wall = "post", swall = "spost", cwall = "cpost", gwall = "gpost", iwall = "ipost"}[w], gate + q * (gap + 13), 1.0, 0.95, 0])
 		lights.append([Vector2(gate + q * (gap + 13), foot - 40), 96.0, 0])
 	if K.big.size():  # за стеной редкие деревья, дальше темно
 		_rim(r, -300.0, -76.0)
@@ -921,7 +944,7 @@ func _open(r: RandomNumberGenerator) -> void:
 
 ## цвет вещи за краем: чем дальше, тем темнее
 func _dusk(p: Vector2) -> float:
-	return 1.0 - 0.82 * far_(p.x, p.y)
+	return 1.0 - (0.45 if K.has("vale") else 0.82) * far_(p.x, p.y)  # в долине лес-исполин виден и за краем
 func _art(n: String) -> Array:
 	return D.things[n] if D.things.has(n) else D.land[n]
 ## поставить вещь за краем поля, если она ничего не задевает, не стоит на тропе и не в воде
@@ -950,8 +973,10 @@ func _rim(r: RandomNumberGenerator, y0: float, y1: float) -> void:
 		var x := -150 + r.randf_range(0, 60)
 		while x < FWD + 170:
 			var p := Vector2(x, y - r.randf_range(0, 40))
-			if K.big.size() and r.randf() < (0.62 if near else 0.5):
+			if K.big.size() and r.randf() < ((1.0 if K.has("vale") else 0.62) if near else 0.5):
 				var n: String = K.big[r.randi() % K.big.size()]
+				if near and K.has("vale"):
+					p.y = y1 - r.randf_range(2, 26)
 				if up or p.y - _art(n)[5] > FHT + 30:
 					_set_out(to, n, p.x, p.y)
 			for z in 2:
@@ -974,8 +999,9 @@ func _marks(r: RandomNumberGenerator) -> void:
 				lights.append([Vector2(x, y - 46), 110.0, 0])
 	if K.has("back") and L.get("house", "") and D.land.has(L.house):
 		var x = FWD * (0.2 if L.seed % 2 else 0.8)
-		_clear(L.house, x, -4.0, true)
-		beh.append([-4.0, L.house, x, 1.0, 1.0, 1])
+		var big := 1.5 if K.has("vale") else 1.0  # дома великанов рядом с отрядом огромные
+		_clear(L.house, x, -4.0, true, big)
+		beh.append([-4.0, L.house, x, big, 1.0, 1])
 	if K.has("wheat"):  # хлеб только на хуторе и у мельницы: целая нива по бокам и клин за полем
 		var far_n := 5
 		beh = beh.filter(func(q): return q[0] < 4 or q[0] > FHT + 22 or (q[2] > 0 and q[2] < FWD) or q[2] < -30.0 * far_n or q[2] > FWD + 30.0 * far_n)
@@ -1035,13 +1061,17 @@ func _marks(r: RandomNumberGenerator) -> void:
 
 ## дерево, куст, камень — то, что можно сдвинуть; стены, ворота и факелы стоят на своих местах
 static func loose(n: String) -> bool:
-	for w in ["shard", "driftwood", "tussock", "eggs", "oak", "fir", "maple", "deadtree", "bush", "peb", "boulder", "wheat"]:
+	for w in ["vlog", "vslog", "vtusks", "vhead", "vshead", "vmenhir", "snag", "vtotem", "vtent", "vaxe", "vsaxe", "shard", "driftwood", "tussock", "eggs", "oak", "fir", "maple", "deadtree", "bush", "peb", "boulder", "wheat"]:
 		if n.contains(w):
 			return true
 	return false
 ## убрать деревья и камни, которые стоят на месте большой вещи
-func _clear(n: String, x: float, y: float, land_: bool) -> void:
-	var ms = shape(n, 1.0, land_, true)
+func _clear(n: String, x: float, y: float, land_: bool, k := 1.0) -> void:
+	var a: Array = _art(n)
+	if a[2] * k > 180:  # большая постройка: место расчищается прямоугольником
+		beh = beh.filter(func(q): return q.size() > 7 or not loose(q[1]) and not q[1] in K.big + K.low or absf(q[2] - x) > a[2] * k * 0.5 + _art(q[1])[2] * 0.34 or q[0] > y + 34 or q[0] < y - 170)
+		return
+	var ms = shape(n, k, land_, true)
 	beh = beh.filter(func(q): return q.size() > 7 or not loose(q[1]) and not q[1] in K.big + K.low or not touch(ms, Vector2(x, y), shape(q[1], q[3], q[5] > 0), Vector2(q[2], q[0])))
 
 ## картинка q не задевает ни предметы на клетках, ни картинки из l
@@ -1052,7 +1082,7 @@ func fits(q: Array, l: Array) -> bool:
 		if touch(s, p, shape(a[0]), a[1]):
 			return false
 	for o in l:
-		if absf(o[2] - q[2]) < 110 and absf(o[0] - q[0]) < 130 and touch(s, p, shape(o[1], o[3], o[5] > 0), Vector2(o[2], o[0])):
+		if absf(o[2] - q[2]) < (170 if K.has("vale") else 110) and absf(o[0] - q[0]) < (250 if K.has("vale") else 130) and touch(s, p, shape(o[1], o[3], o[5] > 0), Vector2(o[2], o[0])):
 			return false
 	return true
 ## раздвинуть край: кроны и камни не заходят на клетки и не касаются того, что стоит на поле

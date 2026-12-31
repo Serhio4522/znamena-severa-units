@@ -18,7 +18,7 @@ static func pack(kind: String, ice: bool, few := false) -> Array:
 	return l.slice(0, 4 if few else l.size())
 ## поле боя хозяина
 static func field(id: String) -> String:
-	return {ledyanoy_drakon = "icelair", yadovitaya_gidra = "mire", strazh_vrat = "scourt", skovanny_vozhak = "hall"}.get(id, "lava")
+	return {ledyanoy_drakon = "icelair", yadovitaya_gidra = "mire", strazh_vrat = "vgate", skovanny_vozhak = "vthrone"}.get(id, "lava")
 ## хозяин в бою крепче обычного зверя
 static func crown(bt: Battle, id: String) -> void:
 	for e in bt.men:

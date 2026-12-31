@@ -20,6 +20,9 @@ var puff_t := 0.0
 var veil_at := Vector2.ZERO  # левый верхний угол картинки тумана на карте
 var puff_at := Vector3.ZERO
 var flat := Node2D.new()  # мосты: лежат на земле, под деревьями и отрядами
+var bake2 := SubViewport.new()  # нижняя половина долины: она вдвое с лишним длиннее Севера, а картинка выше 4096 точек есть не у каждого телефона
+var pen2 := Node2D.new()
+const TILE := 2850
 var under := Node2D.new()  # дальняя половина обводки: за домами и деревьями
 var top := Node2D.new()
 var embers := Node2D.new()  # тлеющие угольки: докуда видит охрана
@@ -27,6 +30,16 @@ var ember_l: Array = []  # [середина, радиус]
 var ember_t := 1.0
 var ember_pic: ImageTexture
 var beat := 0.0
+# за вратами видна соседняя карта: её земля, лес и дома, полоса в S.EDGE точек
+var yon: MapGen
+var yon_o := Vector2.ZERO  # где её начало в точках этой карты
+var yon_bed := Node2D.new()
+var yon_pic := Node2D.new()
+var yon_bake := SubViewport.new()
+var yon_pen := Node2D.new()
+var yon_top := Node2D.new()  # её лес и дома
+var ym: ShaderMaterial
+var loose := 0.0  # после перехода камера догоняет плавно
 var dark := Node2D.new()
 var mist := Node2D.new()
 var gm: ShaderMaterial
@@ -58,18 +71,39 @@ func _ready() -> void:
 	bm.shader = load("res://shaders/bed.gdshader")
 	bare.material = bm
 	bare.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	bare.draw.connect(func(): bare.draw_texture(bake.get_texture(), Vector2.ZERO))
+	bare.draw.connect(func():
+		bare.draw_texture(bake.get_texture(), Vector2.ZERO)
+		if map.H > TILE:
+			bare.draw_texture(bake2.get_texture(), Vector2(0, TILE)))
 	bare.visible = false
 	ground.add_child(bare)
-	for q in [[bake, pen, Vector2i(MapGen.W, MapGen.H)], [veil, puff, Vector2i(192, 384)]]:
+	for q in [[bake, pen, Vector2i(MapGen.W, MapGen.NORTH)], [bake2, pen2, Vector2i(2, 2)], [veil, puff, Vector2i(192, 384)]]:
 		q[0].size = q[2]
 		q[0].disable_3d = true
 		q[0].gui_disable_input = true
 		q[0].render_target_clear_mode = SubViewport.CLEAR_MODE_NEVER
 		q[0].render_target_update_mode = SubViewport.UPDATE_DISABLED
 		q[0].add_child(q[1])
-	pen.material = gm
-	pen.draw.connect(_pen)
+	ym = gm.duplicate()
+	yon_bed.material = ym
+	yon_bed.draw.connect(func(): if yon and not yon_pic.visible: yon_bed.draw_rect(_yon_rect(), Color.WHITE))
+	add_child(yon_bed)
+	yon_pic.material = bm
+	yon_pic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	yon_pic.draw.connect(func(): if yon: yon_pic.draw_texture(yon_bake.get_texture(), _yon_rect().position))
+	yon_bed.add_child(yon_pic)
+	yon_bake.size = Vector2i(MapGen.W, S.EDGE)
+	yon_bake.disable_3d = true
+	yon_bake.gui_disable_input = true
+	yon_bake.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	yon_bake.add_child(yon_pen)
+	yon_pen.material = ym
+	yon_pen.draw.connect(func(): if yon: yon_pen.draw_rect(_yon_rect(), Color.WHITE))
+	add_child(yon_bake)
+	pen2.position.y = -TILE
+	for q in [pen, pen2]:
+		q.material = gm
+		q.draw.connect(_pen.bind(q))
 	veil.transparent_bg = true
 	add_child(flat)
 	flat.draw.connect(_decks)
@@ -91,19 +125,20 @@ func _ready() -> void:
 	fm = ShaderMaterial.new()
 	fm.shader = load("res://shaders/fog.gdshader")
 	fm.set_shader_parameter("noise", load("res://art/noise.png"))
-	fm.set_shader_parameter("world", Vector2(MapGen.W, MapGen.H))
+	fm.set_shader_parameter("world", Vector2(MapGen.W, MapGen.NORTH))
 	puff.material = fm
 	puff.draw.connect(func(): puff.draw_rect(Rect2(veil_at, Vector2(veil.size) * 3), Color.WHITE))
 	mist.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	mist.draw.connect(func(): mist.draw_texture_rect(veil.get_texture(), Rect2(veil_at, Vector2(veil.size) * 3), false))
 	add_child(bake)
+	add_child(bake2)
 	add_child(veil)
 	RenderingServer.frame_post_draw.connect(_drawn)
 	for i in 9:
-		birds.append([randf() * MapGen.W, randf() * MapGen.H, randf_range(26, 44), randf() * 9])
+		birds.append([randf() * MapGen.W, randf() * MapGen.NORTH, randf_range(26, 44), randf() * 9])
 
 func _fill(n: Node2D) -> void:
-	n.draw_rect(Rect2(-700, -700, MapGen.W + 1400, MapGen.H + 1400), Color.WHITE)
+	n.draw_rect(Rect2(-700, -700, MapGen.W + 1400, (map.H if map else MapGen.NORTH) + 1400), Color.WHITE)
 
 ## что сейчас на экране, в точках карты
 func _seen(more := 0.0) -> Rect2:
@@ -114,30 +149,88 @@ func _ground() -> void:
 	if not ready_:
 		_fill(ground)
 		return
-	for r in [Rect2(-700, -700, MapGen.W + 1400, 700), Rect2(-700, MapGen.H, MapGen.W + 1400, 700), Rect2(-700, 0, 700, MapGen.H), Rect2(MapGen.W, 0, 700, MapGen.H)]:
+	for r in [Rect2(-700, -700, MapGen.W + 1400, 700), Rect2(-700, map.H, MapGen.W + 1400, 700), Rect2(-700, 0, 700, map.H), Rect2(MapGen.W, 0, 700, map.H)]:
 		ground.draw_rect(r, Color.WHITE)
-func _pen() -> void:
+func _pen(pen_: Node2D) -> void:
 	if bands.size():
-		pen.draw_rect(bands[0], Color.WHITE)
+		pen_.draw_rect(bands[0], Color.WHITE)
 		return
 	var see := _seen(6)
 	for q in pools:
 		var c: Rect2 = q.intersection(see)
 		if c.has_area():
-			pen.draw_rect(c, Color.WHITE)
+			pen_.draw_rect(c, Color.WHITE)
 ## земля печётся полосами, по одной за кадр: карта открывается без рывка
 func _bake() -> void:
 	ready_ = false
 	bare.visible = false
 	ground.queue_redraw()
 	bands.clear()
-	for i in 8:
-		bands.append(Rect2(0, MapGen.H / 8.0 * i, MapGen.W, MapGen.H / 8.0))
+	for i in map.H / 285:
+		bands.append(Rect2(0, 285 * i, MapGen.W, 285))
 	pen.queue_redraw()
+	pen2.queue_redraw()
+## попросить нарисовать землю ещё раз: в долине картинок две
+func _wake(on: bool) -> void:
+	var m := SubViewport.UPDATE_ONCE if on else SubViewport.UPDATE_DISABLED
+	bake.render_target_update_mode = m
+	bake2.render_target_update_mode = m if map and map.H > TILE else SubViewport.UPDATE_DISABLED
+## полоса соседней карты, которая видна отсюда, в её точках
+func _yon_rect() -> Rect2:
+	return Rect2(0, 0 if map.vale else yon.H - S.EDGE, MapGen.W, S.EDGE)
+func _yon_build(mat: Material) -> void:
+	yon_bed.visible = yon != null
+	yon_top.visible = yon != null
+	yon_pic.visible = false
+	yon_bed.queue_redraw()
+	if yon == null:
+		return
+	yon_o = Vector2(0, map.H if map.vale else -yon.H)
+	yon_bed.position = yon_o
+	yon_top.position = yon_o
+	for q in [["mask", yon.mask], ["trail", yon.trail], ["world", Vector2(MapGen.W, yon.H)], ["vale", 1.0 if yon.vale else 0.0], ["snow_y", yon.snow_line], ["shift", _shift(yon)]]:
+		ym.set_shader_parameter(q[0], q[1])
+	yon_pen.position = -_yon_rect().position
+	yon_pen.queue_redraw()
+	yon_bake.render_target_update_mode = SubViewport.UPDATE_ONCE
+	var see := _yon_rect().grow(140)
+	var l: Array = []
+	for p in yon.props:
+		if see.has_point(Vector2(p[1], p[2])):
+			l.append([p[2], p])
+	var pl: Array = S.g.get("other", {}).get("places", [])
+	for i in yon.nodes.size():
+		var n: Dictionary = yon.nodes[i]
+		if n.kind != "cross" and not n.has("hollow") and see.has_point(n.p):
+			l.append([n.p.y + 12, {name = _gate_pic() if n.kind == "gates" else yon.look(i, 1 if yon.ROOM.has(n.kind) or pl.size() <= i else int(pl[i].owner)), x = n.p.x, y = n.p.y + 18}])
+	for q in yon.extra:
+		if see.has_point(Vector2(q[1], q[2])):
+			l.append([q[2] + 12, {name = q[0], x = q[1], y = q[2] + 18}])
+	l.sort_custom(func(a, b): return a[0] < b[0])
+	yon_top.material = mat
+	yon_top.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	for c in yon_top.draw.get_connections():
+		yon_top.draw.disconnect(c.callable)
+	yon_top.draw.connect(_strip.bind(yon_top, _pack(l), yon.vale))
+	yon_top.queue_redraw()
+	if yon_top.get_parent() == null:
+		add_child(yon_top)
+	move_child(yon_top, under.get_index() + 1 if yon.vale else top.get_index() - 1)  # долина дальше всех деревьев Севера, Север ближе
+## рисунок земли по обе стороны врат один: узор не рвётся на границе
+func _shift(m: MapGen) -> Vector2:
+	return Vector2(S.g.seed % 997, S.g.seed % 613 - (m.H if m.vale else 0))
+## врата: пока страж жив, створы закрыты
+func _gate_pic() -> String:
+	return "v_gates_" if S.door_open() and D.land.has("v_gates_") else "v_gates"
 func _drawn() -> void:
+	if yon and not yon_pic.visible and yon_bake.render_target_update_mode != SubViewport.UPDATE_DISABLED and visible:
+		yon_bake.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		yon_pic.visible = true
+		yon_pic.queue_redraw()
+		yon_bed.queue_redraw()
 	if bands.is_empty() or bake.render_target_update_mode == SubViewport.UPDATE_DISABLED or not visible:
 		return
-	bake.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	_wake(false)
 	bands.pop_front()
 	if bands.is_empty():
 		ready_ = true
@@ -146,6 +239,7 @@ func _drawn() -> void:
 		bare.queue_redraw()
 	else:
 		pen.queue_redraw()
+		pen2.queue_redraw()
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_RESUMED and map:  # телефон мог забыть картинку, пока игра была свёрнута
 		_bake()
@@ -170,11 +264,13 @@ func _wet() -> void:
 			if on and from < 0:
 				from = i
 			elif not on and from >= 0:
-				pools.append(Rect2(from * 4, j * 4, (i - from) * 4, 32).intersection(Rect2(0, 0, MapGen.W, MapGen.H)))
+				pools.append(Rect2(from * 4, j * 4, (i - from) * 4, 32).intersection(Rect2(0, 0, MapGen.W, map.H)))
 				from = -1
 
 func build(m: MapGen, mat: Material) -> void:
 	map = m
+	bake.size = Vector2i(MapGen.W, mini(m.H, TILE))
+	bake2.size = Vector2i(MapGen.W, m.H - TILE) if m.H > TILE else Vector2i(2, 2)
 	Field.soft()
 	_wet()
 	hover = -1
@@ -184,7 +280,7 @@ func build(m: MapGen, mat: Material) -> void:
 	strips.clear()
 	gm.set_shader_parameter("mask", m.mask)
 	gm.set_shader_parameter("trail", m.trail)
-	gm.set_shader_parameter("world", Vector2(MapGen.W, MapGen.H))
+	gm.set_shader_parameter("world", Vector2(MapGen.W, m.H))
 	gm.set_shader_parameter("vale", 1.0 if m.vale else 0.0)
 	gm.set_shader_parameter("snow_y", m.snow_line)
 	been.clear()
@@ -192,13 +288,11 @@ func build(m: MapGen, mat: Material) -> void:
 	for q in [top, flat]:
 		q.material = mat
 		q.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	gm.set_shader_parameter("shift", Vector2(S.g.seed % 997, S.g.seed % 613))
+	gm.set_shader_parameter("shift", _shift(m))
 	_bake()
-	fog_tex = ImageTexture.create_from_image(Image.create_from_data(S.FW, S.FH, false, Image.FORMAT_L8, S.fog))
-	fm.set_shader_parameter("fog", fog_tex)
-	var im = Image.create_from_data(S.FW, S.FH, false, Image.FORMAT_L8, S.now)
-	now_tex = [ImageTexture.create_from_image(im), ImageTexture.create_from_image(im)]
-	S.now_new = true
+	yon = S.other_map() if S.twin_ready() else null
+	mat_ = mat
+	_edge()
 	decks.clear()
 	for b in [] if m.vale else m.bridges:
 		var stone = m.snowy(b[0]) or m.nodes.any(func(q): return q.kind in ["castle", "town", "gate", "church"] and q.p.distance_to(b[0]) < 230)
@@ -209,17 +303,17 @@ func build(m: MapGen, mat: Material) -> void:
 		if D.land[p[0]][3] * p[3] > 24:
 			_tall(p[0], Vector2(p[1], p[2]), p[3], p[2], -1)
 	for i in m.nodes.size():
-		if m.nodes[i].kind != "cross":
+		if m.nodes[i].kind != "cross" and not m.nodes[i].has("hollow"):
 			_tall(m.look(i, 1 if m.ROOM.has(m.nodes[i].kind) else 0), m.nodes[i].p + Vector2(0, 18), 1.0, m.nodes[i].p.y + 12, i)
-	var n := 26
-	var hh = MapGen.H / float(n)
+	var n: int = 26 * m.H / MapGen.NORTH
+	var hh = m.H / float(n)
 	var lists: Array = []
 	for i in n:
 		lists.append([])
 	for p in m.props:
 		lists[clampi(int(p[2] / hh), 0, n - 1)].append([p[2], p])
 	for i in m.nodes.size():
-		if m.nodes[i].kind != "cross":
+		if m.nodes[i].kind != "cross" and not m.nodes[i].has("hollow"):
 			lists[clampi(int(m.nodes[i].p.y / hh), 0, n - 1)].append([m.nodes[i].p.y + 12, i])
 	for q in m.extra:
 		_tall(q[0], Vector2(q[1], q[2] + 18), 1.0, q[2] + 12, -1)
@@ -233,8 +327,27 @@ func build(m: MapGen, mat: Material) -> void:
 		s.draw.connect(_strip.bind(s, _pack(l)))
 		strips.append(s)
 		add_child(s)
-		move_child(s, 3 + i)
+		move_child(s, under.get_index() + 1 + i)
+	_yon_build(mat)
 
+var mat_: Material
+## туман и земля соседней карты у края этой. Пока соседняя готовится, за краем просто туман
+func _edge() -> void:
+	var more: int = S.EDGE if yon else 0
+	fm.set_shader_parameter("world", Vector2(MapGen.W, map.H + more))
+	fm.set_shader_parameter("base", Vector2(0, 0 if map.vale else -more))
+	fm.set_shader_parameter("shift", Vector2(0, -map.H if map.vale else 0))
+	fog_tex = ImageTexture.create_from_image(_sheet(S.fog, S.twin_fog))
+	fm.set_shader_parameter("fog", fog_tex)
+	var im = _sheet(S.now)
+	now_tex = [ImageTexture.create_from_image(im), ImageTexture.create_from_image(im)]
+	S.now_new = true
+## картинка тумана вместе с краем соседней карты
+func _sheet(own: PackedByteArray, far := PackedByteArray()) -> Image:
+	if yon == null:
+		return Image.create_from_data(S.FW, S.FH, false, Image.FORMAT_L8, own)
+	var e: PackedByteArray = S.edge_fog(own, far)
+	return Image.create_from_data(S.FW, S.FH + S.EH, false, Image.FORMAT_L8, own + e if map.vale else e + own)
 ## мост точка в точку вдоль тропинки. Старый деревянный или каменный (у городов и в снегах): толщина, опоры в воде, перила, тень на реке
 func deck(c: Vector2, way: Vector2, L: float, snow: bool, stone: bool, no: int) -> Array:
 	const N := 250
@@ -517,8 +630,12 @@ func _pack(l: Array) -> Array:
 
 ## картинка места. Драконья гора и топь пустые: сам дракон и гидра шевелятся и рисуются отдельно
 func art(i: int) -> String:
+	if map.nodes[i].kind == "gates":
+		return _gate_pic()
+	if map.nodes[i].kind == "throne" and S.g.places[i].done:
+		return "v_throne_"
 	return map.look(i, 1 if map.ROOM.has(map.nodes[i].kind) else S.g.places[i].owner)
-func _strip(s: Node2D, l: Array) -> void:
+func _strip(s: Node2D, l: Array, dim: bool = map.vale) -> void:
 	for q in l:
 		if q is int:
 			var p: Vector2 = map.nodes[q].p
@@ -526,14 +643,15 @@ func _strip(s: Node2D, l: Array) -> void:
 		elif q is Dictionary:
 			D.land_at(s, q.name, q.x, q.y, 1.0)
 		else:
-			s.draw_mesh(q, D.t_land, Transform2D(), _dim())
+			s.draw_mesh(q, D.t_land, Transform2D(), _dim(dim))
 ## в долине темнее: лес и горы приглушены, дома светятся сами
-func _dim() -> Color:
-	return Color(0.74, 0.77, 0.88) if map.vale else Color.WHITE
+func _dim(on: bool = map.vale) -> Color:
+	return Color(0.74, 0.77, 0.88) if on else Color.WHITE
 
 func refresh() -> void:
 	for s in strips:
 		s.queue_redraw()
+	yon_top.queue_redraw()
 
 ## точка, от которой рисуется дракон: на горе или на крыше логова
 func drake_at(i: int) -> Vector2:
@@ -600,9 +718,16 @@ func _drake_fly(t: float) -> void:
 func _process(dt: float) -> void:
 	if not visible or map == null:
 		return
+	if yon == null and S.map == map and S.twin_ready():  # соседняя карта готова: врата и край долины появляются
+		yon = S.other_map()
+		_edge()
+		_yon_build(mat_)
 	var v = get_viewport_rect().size
 	cam.x = clampf(cam.x, minf(v.x / 2 / zoom, MapGen.W / 2.0), maxf(MapGen.W - v.x / 2 / zoom, MapGen.W / 2.0))
-	cam.y = clampf(cam.y, v.y / 2 / zoom - 60 / zoom, MapGen.H - v.y / 2 / zoom + 120 / zoom)
+	var past := 420.0 if yon else 0.0  # за врата камера заглядывает к соседям
+	var cy := clampf(cam.y, v.y / 2 / zoom - 60 / zoom - (0.0 if map.vale else past), map.H - v.y / 2 / zoom + 120 / zoom + (past if map.vale else 0.0))
+	loose = maxf(0, loose - dt)
+	cam.y = lerpf(cam.y, cy, minf(1, dt * 4)) if loose > 0 else cy
 	scale = Vector2(zoom, zoom)
 	position = (v / 2 - cam * zoom).round()
 	for b in birds:
@@ -610,7 +735,7 @@ func _process(dt: float) -> void:
 		b[1] += sin(b[3] + b[0] * 0.01) * 9 * dt
 		if b[0] > MapGen.W + 60:
 			b[0] = -60.0
-			b[1] = randf() * MapGen.H
+			b[1] = randf() * map.H
 	_tread(S.hero_pos())
 	var at: Dictionary = map.nodes[S.g.node]
 	aside = aside.lerp(Vector2(50, 16 if not at.has("art") else 34) if not S.out() and at.kind != "cross" and not walking else Vector2.ZERO, minf(1, dt * 7))
@@ -632,13 +757,13 @@ func _process(dt: float) -> void:
 	mist.visible = not S.g.get("clear", false)
 	if S.fog_new:
 		S.fog_new = false
-		fog_tex.update(Image.create_from_data(S.FW, S.FH, false, Image.FORMAT_L8, S.fog))
+		fog_tex.update(_sheet(S.fog, S.twin_fog))
 	now_t = minf(1, now_t + get_process_delta_time() / 0.16)
 	if S.now_new and now_t >= 1:
 		S.now_new = false
 		now_t = 0.0
 		now_tex.reverse()
-		now_tex[1].update(Image.create_from_data(S.FW, S.FH, false, Image.FORMAT_L8, S.now))
+		now_tex[1].update(_sheet(S.now))
 		fm.set_shader_parameter("was", now_tex[0])
 		fm.set_shader_parameter("now", now_tex[1])
 	fm.set_shader_parameter("turn", now_t)
@@ -650,14 +775,15 @@ func _process(dt: float) -> void:
 	eyes.resize(14)
 	fm.set_shader_parameter("eyes", eyes)
 	if bands.size():
-		bake.render_target_update_mode = SubViewport.UPDATE_ONCE
+		_wake(true)
 	else:
 		flow += dt
 		if flow >= 0.1 and ready_:  # вода течёт 10 раз в секунду
 			flow = 0.0
 			gm.set_shader_parameter("clock", fmod(Time.get_ticks_msec() / 1000.0, 3600.0))
 			pen.queue_redraw()
-			bake.render_target_update_mode = SubViewport.UPDATE_ONCE
+			pen2.queue_redraw()
+			_wake(true)
 	# туман: каждый кадр только пока карта едет или открывается новое, иначе 12 раз в секунду
 	puff_t += dt
 	var here := Vector3(position.x, position.y, zoom)
@@ -701,6 +827,8 @@ func rings() -> Array:
 	return l
 ## дом целиком внутри обводки: у Драконьей горы она шире
 func _wide(i: int) -> float:
+	if map.nodes[i].has("hollow"):
+		return 78.0
 	if map.nodes[i].has("art"):
 		return D.land[map.nodes[i].art][2] * 0.5 + 6
 	return {"cross": 36.0, "dragon": 106.0, "hydra": 122.0}.get(map.nodes[i].kind, 62.0)
@@ -811,8 +939,13 @@ func fig(id: String) -> float:
 ## окна, факелы и жаровни долины: каждый огонь дышит сам по себе
 func _lights(i: int, t: float) -> void:
 	var n: Dictionary = map.nodes[i]
+	var o: Vector2 = n.p
+	if n.has("hollow"):  # само здание стоит на соседней карте
+		if yon == null:
+			return
+		o = yon.nodes[yon.start].p + yon_o
 	for q in D.glow[n.art]:
-		_light(n.p + Vector2(q[0], q[1]), q[2], q[3], t)
+		_light(o + Vector2(q[0], q[1]), q[2], q[3], t)
 func _light(p: Vector2, r: float, warm: float, t: float) -> void:
 	var u := 0.5 + 0.3 * sin(t * 5.1 + p.x) + 0.2 * sin(t * 11.7 + p.y * 1.3)
 	var k: float = r * (1.05 + 0.10 * u)
@@ -923,7 +1056,7 @@ func _top() -> void:
 		var n: Dictionary = map.nodes[i]
 		if n.has("art") and S.hostile(i) and S.scouted(i) and see.has_point(n.p):
 			var lord: bool = S.lord(i) != ""
-			var p: Vector2 = n.p + (Vector2(0, 58) if lord else Vector2(D.land[n.art][2] * 0.5 * (1 if i % 2 else -1), 26))
+			var p: Vector2 = n.p + (Vector2(0, 10 if n.has("hollow") else 58) if lord else Vector2(D.land[n.art][2] * 0.5 * (1 if i % 2 else -1), 26))
 			l.append([p, S.g.places[i].guard[0], Color.WHITE, 1 if hp.x > p.x else -1, false, -1, ""])
 	l.append([hp + aside, S.hero().id, Color.WHITE, face, walking, 0])
 	l.sort_custom(func(a, b): return a[0].y < b[0].y)
