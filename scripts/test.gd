@@ -68,6 +68,27 @@ func run(a: Array) -> void:
 	elif a[0] == "--vale":  # врата на картах с..по, переход туда и обратно, сохранение: --vale 0 60
 		vale_checks(int(a[1]), int(a[2]))
 		clean()
+	elif a[0] == "--door":  # обычный поход от начала до долины пешком и с боем: --door 0..3, --door old, --door файл.json
+		await door_trip(a[1])
+		clean()
+	elif a[0] == "--alike":  # больше двух одинаковых в отряде: --alike 0 12
+		Snd.mute = true
+		var n := 0
+		var bad := 0
+		for sd in range(int(a[1]), int(a[2])):
+			seed(sd)
+			S.fresh(main.HERO.values()[sd % 4][1], false, sd + 1)
+			for r in 4:
+				for i in S.map.nodes.size():
+					var l: Array = S.g.places[i].guard if r == 0 else S.guard(S.map.nodes[i].kind, i)
+					if S.map.nodes[i].kind in ["dragon", "hydra"] or l.is_empty():
+						continue
+					n += 1
+					if l.any(func(id): return l.count(id) > 2):
+						bad += 1
+						print(S.map.nodes[i].kind, " ", l)
+		print("отрядов ", n, ", с тремя одинаковыми ", bad)
+		clean()
 	elif a[0] == "--trip":
 		await trip(int(a[1]), a.size() > 2)
 		clean()
@@ -208,6 +229,26 @@ func shot_summit() -> void:
 	main.follow = false
 	main.world.cam = Vector2(750, 2850)
 	await snap("s7", 0.7)
+	done_.emit()
+
+## обычный поход: врата в «Целях» и на карте. --shots папка/ sign
+func shot_sign() -> void:
+	S.fresh("hero_paladin", false, 21)
+	main.open_map()
+	await snap("n0_start", 1.5)
+	main.go("goals")
+	await snap("n1_goals", 0.6)
+	for h in main.hits:
+		if h.fn.is_valid() and h.r.has_point(Vector2(262, main.TOP + 42 + 10 + 28 + 40)):
+			h.fn.call()
+	await until(func(): return main.world.yon != null, 12)
+	await snap("n2_gate", 1.2)
+	S.clear_boss(S.gates())
+	S.stand(S.gates())
+	main.enter(S.gates())
+	await snap("n3_enter", 0.8)
+	main.go("goals")
+	await snap("n4_done", 0.6)
 	done_.emit()
 
 func shot_valeui() -> void:
@@ -1725,6 +1766,105 @@ func vale_checks(from: int, to: int) -> void:
 		bad += 1
 	S.next_day() if S.has_method("next_day") else S.save()
 	print("долина ", from, "..", to, " ошибок ", bad)
+func door_trip(what: String) -> void:
+	Snd.mute = true
+	main.quick = true
+	var bad := []
+	if what.ends_with(".json"):  # чужое сохранение: только копия
+		FileAccess.open(S.SAVE, FileAccess.WRITE).store_string(FileAccess.get_file_as_string(what))
+		if not S.load_game():
+			bad.append("НЕ ОТКРЫЛОСЬ")
+		main.open_map()
+		print("открыто: долина ", S.vale(), ", креатив ", S.g.creative, ", место ", S.map.nodes[S.g.node].name)
+		if S.vale():
+			main.through()
+			await door_walk()
+			if S.vale():
+				bad.append("ИЗ ДОЛИНЫ НЕ ВЫЙТИ")
+			print("на Севере: ", not S.vale(), ", врата взяты ", S.g.places[S.gates()].done)
+	else:
+		var sd := int(what) if what.is_valid_int() else 7
+		seed(sd)
+		S.fresh(main.HERO.values()[sd % 4][1], false, sd + 1)
+		if what == "old":  # поход из версии до 1.9.19: врат на карте не было
+			S.g.places.resize(MapGen.new(S.g.seed, false, false).nodes.size())
+			S.g.erase("valley")
+			S.g.fog = Marshalls.raw_to_base64(S.fog)
+			FileAccess.open(S.SAVE, FileAccess.WRITE).store_string(JSON.stringify(S.g))
+			if not S.load_game():
+				bad.append("НЕ ОТКРЫЛОСЬ")
+		main.open_map()
+	var gate: int = S.gates()
+	if S.map.nodes[gate].kind != "gates":
+		bad.append("НЕТ ВРАТ")
+	elif S.hostile(gate):
+		main.through()
+		if S.trail.size():
+			bad.append("МИМО СТРАЖА")
+		for id in ["zhelezny_velikan", "nesokrushimy", "stalnoy_titan", "vechny_strazh", "kostolom", "zhelezny_krushitel", "govoryashchiy_s_kamnyami"]:
+			if D.units.has(id) and S.g.squad.size() < 9:
+				S.g.squad.append(S.man(id))
+		if not S.known(gate):
+			bad.append("ВРАТА НЕ ОТМЕЧЕНЫ")
+		print("врата разведаны ", S.known(gate), ", день ", S.g.day)
+		for t in 60:
+			if S.g.places[gate].done:
+				break
+			main.go("map")
+			main.start_walk(gate)
+			await door_walk()
+			S.heal_all(1.0)
+			if t > 56:
+				print("  стоит: ", main.scr, " ", S.hero_pos(), " ", main.place, " ", main.modal.get("title", ""), " ", main.modal.keys(), " враги ", S.enemies().map(func(v): return [v.army[0], v.get("alive"), v.get("mode")]), " живых ", S.alive().size(), " путь ", S.trail.size())
+			if main.scr == "place" and main.place != gate:  # остановила чужая охрана: считаем, что её прошли
+				S.g.places[main.place].guard = []
+			if main.scr == "place" and main.place == gate:
+				while S.alive().size() < 9:
+					S.g.squad.append(S.man(["stalnoy_titan", "nesokrushimy", "zhelezny_krushitel", "kostolom"].pick_random()))
+				main.fight_place(gate)
+				print("бой у врат: ", main.modal.get("title", "?"))
+				main.modal.btns[0][1].call()
+				main.modal = {}
+				S.heal_all(1.0)
+				for f in S.g.squad:
+					f.hp = f.max
+		if not S.g.places[gate].done:
+			bad.append("СТРАЖ НЕ ПОБЕЖДЁН")
+	if bad.is_empty():
+		main.go("map")
+		main.start_walk(gate)
+		await door_walk()
+		main.enter(gate)
+		await get_tree().process_frame
+		main.go("map")
+		main.through()
+		await door_walk()
+		if not S.vale():
+			bad.append("ВО ВРАТА НЕ ВОЙТИ")
+		S.save()
+		if not S.load_game() or not S.vale():
+			bad.append("СОХРАНЕНИЕ В ДОЛИНЕ НЕ ОТКРЫЛОСЬ")
+	print("вход в долину ", what, ": в долине ", S.vale(), ", креатив ", S.g.creative, ", ошибок ", bad.size(), " ", bad)
+## дойти до конца пути; встречных обходим
+func door_walk() -> void:
+	var n := 0
+	while (S.trail.size() or main.modal) and n < 4000 and main.scr == "map":
+		n += 1
+		if main.modal:
+			if main.modal.has("at") and int(main.modal.at) != S.gates():
+				S.g.places[main.modal.at].guard = []
+			elif main.modal.has("at") and S.hostile(S.gates()):
+				main.enter(S.gates())
+				main.modal = {}
+				return
+			main.modal = {}
+			S.g.packs = []
+			for v in S.g.foes:
+				v.alive = false
+		main.walk_map(0.1)
+		if n % 40 == 0:
+			await get_tree().process_frame
+
 func trip(sd: int, creative := false) -> void:
 	Snd.mute = true
 	seed(sd)

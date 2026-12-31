@@ -417,7 +417,7 @@ func through(w := Vector2.INF) -> void:
 	if not S.door_open():
 		say("Врата закрыты: сначала одолейте стража", true)
 		return
-	var far: Vector2 = w - world.yon_o if w != Vector2.INF else Vector2.INF
+	var far: Vector2 = w - Vector2(0, S.map.H if S.vale() else -S.Vale.H) if w != Vector2.INF else Vector2.INF
 	set_out(S.map.door[2], -1)
 	if S.trail.size():
 		S.trail.append(Vector2(S.map.door[2].x, S.map.H + 4 if S.vale() else -4))
@@ -426,7 +426,7 @@ func through(w := Vector2.INF) -> void:
 			beyond = Vector2(MapGen.W / 2.0, 66 if S.vale() else S.Vale.H - 420)
 ## герой перешагнул край карты: другая половина мира становится этой, а он идёт дальше
 func step_over(b: Vector2) -> void:
-	var o: Vector2 = world.yon_o
+	var o := Vector2(0, S.map.H if S.vale() else -S.Vale.H)  # не из картинки: соседняя карта могла ещё не построиться
 	var to := beyond
 	S.travel(b - o)
 	var cam_: Vector2 = world.cam - o
@@ -1038,6 +1038,8 @@ func view(n: Dictionary, pl: Dictionary, y: float, h: float) -> void:
 	var pic: String = S.map.look(place, 1 if pl.done and n.kind in ["dragon", "hydra"] else pl.owner)
 	if n.kind == "throne" and pl.done:
 		pic = "v_throne_"
+	if n.kind == "gates" and (pl.done or S.vale()):
+		pic = "v_gates_"
 	var a: Array = D.land[pic]
 	var k = minf(1.5 if a[3] < 70 else 1.15, (h - 28) / a[5])
 	D.land_at(ui, pic, W / 2, y + g + 48, k)
@@ -1737,7 +1739,7 @@ func s_goals() -> void:
 	var cs = S.g.places.filter(func(p): return p.owner == 1).size()
 	D.head(ui, W / 2, y, "Хозяева долины" if S.vale() else "Враги Севера")
 	y += 28
-	for q in [["gates", S.Vale.GATE[0], "Держит вход в долину"], ["throne", S.Vale.THRONE[0], "Держит дорогу на Олимп"]] if S.vale() else [["gates", S.Vale.GATE[0], "Держит вход в Долину великанов"]] if S.gated() else []:
+	for q in [["gates", S.Vale.GATE[0], "Держит вход в долину"], ["throne", S.Vale.THRONE[0], "Держит дорогу на Олимп"]] if S.vale() else [["gates", S.Vale.GATE[0], "Держит вход в долину"]] if S.gated() else []:
 		var pl: Dictionary = S.g.places[S.Vale.names().find(q[0]) if S.vale() else S.gates()]
 		var live: bool = (q[0] == "throne" or not S.vale()) and not pl.done
 		panel(Rect2(8, y, 304, 58))
@@ -1748,6 +1750,8 @@ func s_goals() -> void:
 		T(68, y + 36, "Повержен" if not live else "Отряд: %d, %s" % [pl.guard.size(), S.threat(pl.guard, S.hurt(pl))[0]], D.GREEN if not live else D.CREAM)
 		if not live:
 			D.ico(ui, "yes", 290, y + 28)
+		if not S.vale():
+			btn(Rect2(222, y + 28, 84, 26) if live else Rect2(192, y + 28, 84, 26), "На карте", func(): go("map"); follow = false; world.pick = S.gates(); world.cam = S.map.nodes[S.gates()].p + Vector2(0, 90), "blue")
 		y += 63
 	for v in S.g.foes:
 		var F0: Dictionary = S.FOES[v.k]

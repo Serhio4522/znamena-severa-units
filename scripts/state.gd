@@ -296,6 +296,7 @@ func load_game() -> bool:
 	track.clear()
 	fog_reset()
 	_unfog()
+	signpost()
 	if out():
 		look_around()
 	else:
@@ -325,6 +326,14 @@ func _whole() -> void:
 		v.home = int(v.home)
 	for k in ["chart", "seen", "eyed"]:
 		g[k] = g.get(k, []).map(func(x): return int(x))
+## врата видны на карте с самого начала похода: иначе о долине можно и не узнать
+func signpost() -> void:
+	var i := gates()
+	if vale() or map.nodes[i].kind != "gates":
+		return
+	reveal(map.nodes[i].p, 150)
+	if not i in g.chart:
+		g.chart.append(i)
 func _unfog() -> void:
 	var old = Marshalls.base64_to_raw(g.get("fog", ""))
 	if old.size() == fog.size():
@@ -511,6 +520,7 @@ func fresh(hero: String, creative := false, seed := 0) -> void:
 			g.places[spots[i]].owner = lords[i] + 2
 	add_bands(true)
 	scout(g.node)
+	signpost()
 	log_.clear()
 	save()
 
@@ -875,6 +885,7 @@ func guard(kind: String, i: int) -> Array:
 	if TRICK_ON and not map.vale and map.hops(i) >= 2 and randf() < TRICK.get(kind, 0.0):  # не раньше второго перехода от деревни, силы столько же
 		for t in 4:
 			var pair := Mind.squad(kind, army, cap(i), kind == "castle" and absi(hash([g.get("seed", 0), i])) % 5 < 2)
+			pair = vary(pair, maxi(1, cap(i)))
 			if pair.size() and power(pair) < power(army) * 1.3:  # чтобы и надпись «сильнее вас» не врала
 				return pair
 	return army
@@ -980,7 +991,7 @@ func cap(i: int) -> int:
 ## в строю не больше двух одинаковых: лишних сменяют бойцы той же стороны, близкие по силе
 const KIN := [["militia", "archer", "peasant", "shepherd", "assassin", "church", "trapper", "jester"], ["skeleton", "spirit", "sorcerer"], ["beast"], ["giant", "elder", "mammoth"]]
 func vary(l: Array, top := 4) -> Array:
-	for j in range(1, l.size()):
+	for j in range(l.size() - 1, 1, -1):  # с конца: лишнего, которому нет замены, можно убрать
 		if l.slice(0, j).count(l[j]) < 2:
 			continue
 		var u: Dictionary = D.units[l[j]]
@@ -988,11 +999,14 @@ func vary(l: Array, top := 4) -> Array:
 		if kin.is_empty():
 			continue
 		var p := power([l[j]])
-		var c: Array = D.units.keys().filter(func(id): return D.units[id].branch in kin[0] and not D.units[id].tag and D.units[id].tier <= top and l.count(id) < 1)
+		var c: Array = D.units.keys().filter(func(id): return D.units[id].branch in kin[0] and not D.units[id].tag and D.units[id].tier <= top and l.count(id) < 2)
 		c.sort_custom(func(a, b): return absf(power([a]) - p) < absf(power([b]) - p))
-		c = c.slice(0, 4).filter(func(id): return absf(power([id]) / p - 1.0) < 0.6)
-		if c.size():
-			l[j] = c.pick_random()
+		var near: Array = c.filter(func(id): return absf(power([id]) / p - 1.0) < 0.6)
+		var new: Array = near.filter(func(id): return not id in l)  # лучше тот, кого в отряде ещё нет
+		if new.size() or near.size():
+			l[j] = (new if new.size() else near).slice(0, 4).pick_random()
+		elif l.size() > 3:
+			l.remove_at(j)
 	return l
 ## подгоняет отряд под нужную силу: понижает и убирает лишних или повышает
 func fit_army(l: Array, want: float, top := 4) -> Array:

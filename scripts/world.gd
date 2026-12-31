@@ -722,6 +722,8 @@ func _process(dt: float) -> void:
 		yon = S.other_map()
 		_edge()
 		_yon_build(mat_)
+		if not map.vale and pick == S.gates() and cam.y < get_viewport_rect().size.y / 2 / zoom + 5:  # герой смотрит на врата: теперь они видны целиком
+			cam.y = map.nodes[pick].p.y + 90
 	var v = get_viewport_rect().size
 	cam.x = clampf(cam.x, minf(v.x / 2 / zoom, MapGen.W / 2.0), maxf(MapGen.W - v.x / 2 / zoom, MapGen.W / 2.0))
 	var past := 420.0 if yon else 0.0  # за врата камера заглядывает к соседям
