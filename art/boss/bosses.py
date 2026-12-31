@@ -91,3 +91,6 @@ class SkovannyVozhak(Mauler):
 
 
 ALL = [StrazhVrat, SkovannyVozhak]
+PARENT = {}
+TITLE, START = 'Боссы', 'strazh_vrat'
+LINES = [('Боссы долины', 'strazh_vrat skovanny_vozhak')]      # без этого на страницу попадал список обычных великанов из giants.py

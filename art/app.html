@@ -144,7 +144,7 @@ function events(s){
   if(s.summon)ev(T,'',{fn:()=>{foes=foes.filter(q=>q.by===undefined||q.by!==me.uid||turns&&!q.demo);for(const[a,b,i]of s.summon){const c=closest([pos[0]+2*a*s.f,pos[1]+b]);if(c&&by[i]){const q=mk(by[i],c,me.ally,s.f);Object.assign(q,{born:clock,by:me.uid,done:1,demo});foes.push(q);wayKey='';if(demo)wait(2600,()=>{foes=foes.filter(x=>x!==q)})}}wayKey=''}});
   if(K.trap&&(!demo||s.foe.tmp))ev(T+(tossed()?TOSS:260),'',{fn:()=>{const l=(K.net?s.cells:[s.foe.c,...(ab.r.trap.per>1&&(demo||laid(ab)+1<(ab.r.trap.field||9))?ring(s.foe.c,1).filter(c=>dist(c,pos)<=K.r&&dist(c,pos)>0&&free(c)&&!trapAt(c)&&!same(c,s.foe.c)).sort((a,b)=>dist(b,pos)-dist(a,pos)).slice(0,ab.r.trap.per-1):[])]);for(const c of l)lay(c,ab,demo);if(demo)wait(2200,()=>{traps=traps.filter(z=>!z.demo)});panel()}});
   if(K.gas&&s.cells)ev(T,'',{fn:()=>{gases=gases.filter(g=>!g.demo&&!s.cells.some(c=>same(c,g.c)&&!!g.ally===!!me.ally));gases.push(...s.cells.map(c=>({c,n:K.gas,ally:me.ally,by:me,st:ab.r.st,demo})));if(demo)wait(2200,()=>{gases=gases.filter(g=>!g.demo)})}});
-  if(K.burn&&s.cells)ev(T,'',{fn:()=>{fires=s.cells.filter(c=>!same(c,pos)&&!foes.some(q=>friend(q)&&same(q.c,c))).map(c=>({c,n:K.burn}));if(demo)wait(2200,()=>{fires=[]})}});
+  if(K.burn&&s.cells)ev(T,'',{fn:()=>{fires=s.cells.filter(c=>!same(c,pos)&&!foes.some(q=>friend(q)&&same(q.c,c))&&!wetAt(c)).map(c=>({c,n:K.burn}));if(demo)wait(2200,()=>{fires=[]})}});
   if(s.ice)ev(T,'',{fn:()=>{walls=s.ice.map(c=>({c,n:K.wall+1,bi:ab.bi}));wayKey='';if(demo)wait(2200,()=>{walls=[];wayKey=''})}});if(K.drain)ev(T+760,'heal*.8',{fn:()=>demoSt(me,[['heart',1]])})}
  return E.sort((x,y)=>x.t-y.t)}
 // ---- путь по клеткам в обход пугал. Дух проходит сквозь бойцов, но на занятой клетке не встаёт

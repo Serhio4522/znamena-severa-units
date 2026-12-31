@@ -39,6 +39,14 @@ def teethline(a, y=40, n=5, mat='bone', r=9):
     for i in range(n): x = 31 + (i - (n - 1) / 2) * r * 2 / (n - 1); v = y + 4 - abs(i - (n - 1) / 2) * 1.4; a.P(mat, x - 1.7, v - 1, x + 1.7, v - 1, x, v + 5, vol=1)
 
 
+def masked(a, p, mask, glow, x, y, gap=5):
+    """прорези каменной личины: стоят целыми точками, как глаза у остальных шаманов, и моргают так же, веком"""
+    u, v = (int(math.floor(c)) for c in a.tr(x, y)); im = a.img
+    for k in (-gap, gap - 2):
+        im[v - 1:v + 3, u + k - 1:u + k + 4] = (M[mask][1] if p.blink or p.hurt else INK) + (255,)
+    eyes(a, p, glow, x, y, gap)
+
+
 def rune(a, p, x, y, s=1, mat='rune'):
     """руна светится ровно"""
     q = [x - 2.4 * s, y + 3 * s, x, y - 3.6 * s, x + 2.4 * s, y + 3 * s]; a.l(K, 0, 2.8, *q); a.l(mat, 3, 1.8, *q); a.l(mat, 4, 1, x, y - 3 * s, x, y + 1 * s)
@@ -113,7 +121,7 @@ class Kamenny(Stone):
     def head(self, a, p):
         with hd(a, .82, 1):
             old(a, p, 'ashen', 'mantle', L=54); a.S('mantle', 15, 22, 15, 9, 22, 2, 32, 0, 42, 2, 47.4, 9, 47, 22, 41, 12, 23, 12, vol=4)
-            a.P('granite', 18.6, 27, 18, 12, 24, 7, 32, 5, 40, 7, 46, 12, 45.4, 27, 40, 30, 36, 24.6, 31, 24.6, 26, 30, vol=4); [a.S(K, x - 3.6, 19, x + 3.4, 19.6, x + 2.8, 23, x - 3, 22.4, vol=0, ink=False) for x in (26, 38.4)]; [p.blink or p.hurt or a.S('rune', x - 1.8, 20, x + 1.8, 20.2, x + 1.4, 22.2, x - 1.4, 22, vol=0, ink=False, lift=1) for x in (26, 38.4)]; rune(a, p, 32, 11.6, .9)
+            a.P('granite', 18.6, 27, 18, 12, 24, 7, 32, 5, 40, 7, 46, 12, 45.4, 27, 40, 30, 36, 24.6, 31, 24.6, 26, 30, vol=4); rune(a, p, 32, 11.6, .9); masked(a, p, 'granite', 'rune', 32, 20.6)
     def weapon(self, a, p):
         tree(a, self, 18, knots=False); a.L('oldiron', 3, -3, -14, 3, -14, vol=1); a.P('granite', -7, -17, -8.4, -26, -4, -34, 3, -35, 8, -28, 7, -18, 2, -14, -3, -14, vol=4); a.l('granite', 4, 1.3, -5, -30, -2, -33, 2, -33); rune(a, p, 0, -24.6, 1.3)
 
@@ -126,11 +134,11 @@ class Khranitel(Stone):
     def body(self, a, p):
         coat(a, p, 'oldiron', 16.6, 57, 'rune'); a.P('granite', 20, 33, 31, 29, 42, 33, 40, 44, 31, 48, 22, 44, vol=4); [rune(a, p, x, y, 1) for x, y in ((26, 38), (36, 38))]; a.gem('rune', 31, 43.6, 2.6); a.L('gold', 3, 15.6, 48.4, 46.4, 48.4, vol=1)
         for k in (-1, 1):
-            with over(a), a.at(31 + k * 18, 28, 0, k, 1): a.P('granite', -9, 7, -9, -1, -4, -8, 0, -17, 4, -9, 8, -12, 12, 0, 11, 8, 2, 10, vol=4); a.P('white', -3, -9, 0, -17, 3, -10, 1, -7, -.6, -9.6, vol=1, ink=False); a.P('white', 5.4, -8.6, 8, -12, 10, -5.4, 7.4, -6.4, vol=1, ink=False); a.l('granite', 1, 1.4, 0, -6, 2, 0, 0, 6)
+            with over(a), a.at(31 + k * 18, 28, 0, k, 1): a.P('granite', -8, 7, -8, 0, -4, -4, -.4, -9, 3, -4.4, 6, -6, 10, 1, 9.6, 7, 2, 9, vol=4); a.P('white', -2.6, -5.6, -.4, -9, 2, -5.4, .4, -3.6, -.8, -5, vol=1, ink=False); a.l('granite', 1, 1.4, 0, -2, 1.6, 2, 0, 6)
     def head(self, a, p):
         with hd(a, .82, 2):
-            old(a, p, 'ashen', 'mantle', eye='rune', L=60, w=13); [a.L('gold', 2.4, 27, y, 36, y, vol=1) for y in (46,)]; a.S('mantle', 15, 22, 15, 10, 22, 5, 41, 5, 47.4, 10, 47, 22, 42, 13, 21, 13, vol=3)
-            a.P('granite', 14.6, 14, 15, 5, 19, -3, 22, 3, 27, -9, 31.6, -14, 36, -8, 41, 3, 44, -3, 48, 5, 48, 14, 31, 10.6, vol=4); a.P('white', 28, -8, 31.6, -14, 35, -8, 32.4, -5, 30, -7, vol=1, ink=False); a.gem('rune', 31.6, 4, 3)
+            old(a, p, 'ashen', 'mantle', eye='rune', L=60, w=13); a.S('mantle', 15, 22, 15, 10, 22, 5, 41, 5, 47.4, 10, 47, 22, 42, 13, 21, 13, vol=3)
+            a.P('granite', 15, 14, 15.6, 7, 20, 2, 23, 5, 27.6, -2, 31.6, -5, 35.6, -2, 40, 5, 43, 2, 47.4, 7, 47.6, 14, 31, 10.6, vol=4); a.P('white', 28.6, -1.6, 31.6, -5, 34.8, -1.6, 32.4, .4, 30, -.8, vol=1, ink=False); a.gem('rune', 31.6, 5.4, 2.6)
     def weapon(self, a, p):
         a.L('granite', 5.4, 0, 20, 0, -10, vol=2); a.P('granite', -6.4, -8, -8.6, -24, -6, -38, 1, -43, 7.4, -37, 9, -22, 6.6, -8, vol=5); a.l('granite', 1, 1.4, -4, -34, -2, -28, -5, -20); a.S('lichen', -7, -34, -3, -40, 2, -42, 0, -37, -4, -32, vol=1, ink=False); a.L('gold', 3, -7, -10, 7, -10, vol=1); rune(a, p, .6, -30, 1.3); rune(a, p, .6, -19, 1.3)
 

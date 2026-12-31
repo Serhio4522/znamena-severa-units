@@ -14,6 +14,7 @@ from skeletons import smallskull
 import giants
 K = INK
 M.update({k: v for k, v in giants.OWN.items() if k in ('rock', 'iron', 'moss', 'bronze')})
+M.update(mane=ramp('120a10', '26151c', '3c2428', '553633', '76503f'), maneg=ramp('12121a', '22222e', '363846', '4e5262', '70768a'), maned=ramp('0a0a12', '15161f', '23252f', '343843', '4e5462'), manew=ramp('5a6078', '9298a8', 'c4c8cc', 'e6e8e4', 'fffef4'))
 M.update(mam=ramp('26141c', '46281f', '74452c', '9c6a40', 'c89a62'), mamd=ramp('1a1018', '32202a', '543634', '7a5242', 'a67c5c'), mamk=ramp('0e0b14', '1f1a24', '37303a', '564c52', '84787a'), mamg=ramp('2c2a38', '4c4a58', '787480', 'a6a2a6', 'd8d4cc'),
          mamf=ramp('4a2c28', '7c5038', 'b07c4e', 'd8ac74', 'f4d8a4'), mamw=ramp('3c3e54', '6c7084', 'a2a6b0', 'd0d2d2', 'f8f6ec'), ivo=ramp('54402e', '96784e', 'd2b67e', 'f0dfae', 'fffbe2'), hideg=ramp('241a20', '40302f', '66504a', '8e7466', 'baa08a'), bludm=ramp('22101c', '4c1624', '7c2028', 'a83a34', 'd8705a'))
 
@@ -36,9 +37,10 @@ def draw(a, p, u):
         x = x0 + p.st[i] * 5.4; y = 59 - (2.4 if far else 0) - p.up[i] * 5; tx, ty = T(x0 + (1 if rear else 0), 38)
         if f: x += (-7 if rear else 9) * f * (1.2 if far else 1); y = 59 - (2 if far else 0)
         kx, ky = (tx + x) / 2 + (-1.4 if rear else 1.6) * (1 + p.up[i] * .8), (ty + y) / 2 + 1
-        a.L(m, w, tx, ty, kx, ky, vol=3, lift=sh); a.L(m, w - 1, kx, ky, x, y - 3, vol=3, lift=sh)
-        a.S(m, x - w * .62, y - 4, x + w * .56, y - 4, x + w * .74, y + .4, x + w * .3, y + 1.4, x - w * .6, y + 1, vol=2, lift=sh)
-        for k in (.1, .36, .6): a.E('ivo', x + w * k, y, 1.2, 1.2, vol=0, ink=False, lift=-1 if far else 0)
+        a.L(m, w, tx, ty, kx, ky, vol=3, lift=sh); r = w * .47                                                                  # голень и ступня — один столб: книзу чуть шире, подошва плоская
+        a.S(m, kx - r, ky - 3, kx, ky - 5, kx + r, ky - 3, x + r * .94, y - 6, x + r * 1.16, y - 2.4, x + r * 1.2, y + .6, x + r * .9, y + 1.2, x - r * .9, y + 1.2, x - r * 1.14, y + .4, x - r * 1.06, y - 3, x - r * .92, y - 6, vol=4, lift=sh)
+        for k, z in ((-.12, 1.7), (.42, 1.8), (.90, 1.5)): a.S('ivo', x + r * k - z, y + 1, x + r * k - z * .8, y - 1.5, x + r * k, y - 2.3, x + r * k + z * .8, y - 1.5, x + r * k + z, y + 1, vol=1, ink=False, lift=-1 if far else 0)
+        for k in (-.7, -.2, .35): a.l(u.mane if not far else m, 1, 1.3, x + r * k, y - 8.6, x + r * k - .5, y - 4.4 - abs(k))      # щётка шерсти над копытцами
         if not far:
             for k in (-.3, .12): a.l(mh, 1, 1.2, kx + w * k, ky - 5, kx + w * k + .5, ky + 1)
             u.boot(a, p, i, x, y, kx, ky)
@@ -46,12 +48,14 @@ def draw(a, p, u):
 
     a.use('back'); leg(0); leg(2); a.use('body')
     q = p.tail * .4 + p.sway * 2
-    with a.at(*T(-3, 29), 14 + q): a.L(m, 2.6, 0, 0, -3, 12, vol=1); a.S(mh, -5.4, 10, -1.4, 10, -1.6, 19, -4, 23, -5.6, 17, vol=1)
+    with a.at(*T(-3, 29), 14 + q): a.L(m, 2.6, 0, 0, -3, 12, vol=1); a.S(u.mane, -5.4, 10, -1.4, 10, -1.6, 19, -4, 23, -5.6, 17, vol=1)
     with a.at(px, 46 + dy, t, 1, 1 - .2 * f), a.at(-px, -46):
         a.S(m, -5, 40, -5, 29, 0, 21, 8, 18, 15, 17, 22, 9, 30, 5, 37, 8, 42, 17, 44, 30, 40, 43, 30, 48, 12, 49, 0, 47, vol=7)
-        a.S(mh, 13, 18, 20, 8.6, 29, 3.4, 37, 7, 40, 13, 34, 16, 28, 13, 22, 17, vol=3)                                      # тёмный горб
         for x, y in ((1, 25), (6, 22), (11, 24), (16, 20), (4, 31), (12, 31), (20, 25), (8, 37), (18, 35), (0, 36)): a.l(m, 1, 1.3, x, y, x - 1.4, y + 4.6)
-        for x, y in ((3, 22), (9, 20.6), (15, 19)): a.l(m, 4, 1.3, x, y, x + 3.4, y - 1)
+        for x, y in ((3, 22), (9, 20.6)): a.l(m, 4, 1.3, x, y, x + 3.4, y - 1)
+        a.S(u.mane, 8, 21, 14, 15.6, 21, 8, 29, 3, 37, 6, 42, 14, 42, 24, 39.4, 20.6, 37, 27, 34.4, 21.4, 31.4, 27.6, 28.6, 21.6, 25, 27, 22.6, 21.2, 18.4, 25.4, 16.4, 20.4, 11.4, 23.4, vol=3)      # грива на загривке: свисает прядями, темнее шкуры
+        for x, y in ((17, 15), (23, 10.6), (29, 8), (35, 10), (31, 15), (25, 16)): a.l(u.mane, 1, 1.3, x, y, x - 1.6, y + 5.4)
+        for x, y in ((19, 11.4), (26, 6.4)): a.l(u.mane, 4, 1.3, x, y, x + 3.4, y - 1.8)
     leg(1); leg(3)
     with a.at(px, 46 + dy, t, 1, 1 - .2 * f), a.at(-px, -46):
         s = p.sway * 1.1 - p.stride; L = u.shag; pts = []; n = 9                                                          # юбка из длинной шерсти закрывает верх ног
@@ -89,7 +93,7 @@ BIG = ((5, 9), (9, 18), (17, 24), (26, 24), (33, 18), (35, 9))
 
 
 class Mammoth(Beast):
-    size = 1.2; bulk = 1.45; scale = 1; mat = 'mam'; hair = 'mamd'; eyes = 'amber'; lw = 11; shag = 3; tk = 6; pts = BIG; tip = (33, 17); reach = 1; smear = 'white'; kind = 'bite'; jawup = 1; pace = 12; walkfps = 9
+    size = 1.2; bulk = 1.45; scale = 1; mat = 'mam'; hair = 'mamd'; mane = 'mane'; eyes = 'amber'; lw = 11; shag = 3; tk = 6; pts = BIG; tip = (33, 17); reach = 1; smear = 'white'; kind = 'bite'; jawup = 1; pace = 12; walkfps = 9
 
     def motion(self, a, way='side'): return self.crush() if a == 'crit' else self.rush() if a == 'rush' else Beast.motion(self, a, way)
     def boot(self, a, p, i, x, y, kx, ky): pass
@@ -100,7 +104,11 @@ class Mammoth(Beast):
     def ware(self, a, p, pts, far): pass
 
     def picture(self, p, arrows=True, view=0):
-        p = NS(**{**REST, **p}); p.u = self; a = Art(); a.nofolk = p.cast; a.layers.clear(); a.order.clear(); z = self.size
+        p = NS(**{**REST, **p}); p.u = self
+        if self.tier == 4 and p.pose in ('attack', 'skill'):      # самый большой: чтобы бивни и рога не упирались в край кадра
+            p.dx -= 12 * min(1, max(0, p.dx) / 8)
+            if p.tilt < -7: p.tilt = -7 + (p.tilt + 7) * .5; p.ha *= .7
+        a = Art(); a.nofolk = p.cast; a.layers.clear(); a.order.clear(); z = self.size
         for n in ('fxback', 'hfire', 'wback', 'back', 'legs', 'body', 'wmid', 'head', 'off', 'smear', 'fx', 'fxfront'): a.use(n)
         with a.at(-view, 0), a.at(30 + p.dx, 60 + p.dy, 0, z * p.sq, z), a.at(-27, -60):
             draw(a, p, self)
@@ -208,7 +216,7 @@ class Taran(Ram):
 
 
 class Biven(Ram):
-    id, name, tier, skill = 'zhelezny_biven', 'Железный бивень', 2, 'Сквозь строй'; size = 1.23; mat = 'mamd'; hair = 'mamk'; tk = 6.4; shag = 2
+    id, name, tier, skill = 'zhelezny_biven', 'Железный бивень', 2, 'Сквозь строй'; size = 1.23; mat = 'mamd'; hair = 'mamk'; mane = 'maned'; tk = 6.4; shag = 2
     look = 'Кузнецы долины одели его бивни в железо, каждый наконечник весит с наковальню. Проходит сквозь строй, как плуг.'
     def ware(self, a, p, pts, far): q = -1 if far else 0; cap(a, pts, 'iron', .5, self.tk, q); bands(a, pts, 'iron', (.2,), self.tk, q)
     def gear(self, a, p):
@@ -217,7 +225,7 @@ class Biven(Ram):
 
 
 class Sokrushitel(Ram):
-    id, name, tier, skill = 'sokrushitel_sten', 'Сокрушитель стен', 3, 'Ломает всё'; size = 1.3; mat = 'mamg'; hair = 'mamk'; tk = 7; shag = 2; eyes = 'flame'; sk = 'blow'; far = (1,); land = 5
+    id, name, tier, skill = 'sokrushitel_sten', 'Сокрушитель стен', 3, 'Ломает всё'; size = 1.3; mat = 'mamg'; hair = 'mamk'; mane = 'maneg'; tk = 7; shag = 2; eyes = 'flame'; sk = 'blow'; far = (1,); land = 5
     look = 'Лоб закован в плиту от крепостных ворот, в ней ещё торчат чужие стрелы. Стены он не обходит.'
     def ware(self, a, p, pts, far): q = -1 if far else 0; cap(a, pts, 'iron', .42, self.tk, q); bands(a, pts, 'bronze', (.14, .3), self.tk, q)
     def gear(self, a, p):
@@ -239,7 +247,7 @@ class Sokrushitel(Ram):
 
 
 class Pogibel(Ram):
-    id, name, tier, skill = 'pogibel_voysk', 'Погибель войск', 4, 'Неудержимый'; size = 1.38; mat = 'mamk'; hair = 'black'; tk = 7.4; shag = 4; eyes = 'ruby'; pts = ((5, 9), (9, 19), (17, 25), (27, 25), (35, 18), (37, 7)); tip = (36, 16)
+    id, name, tier, skill = 'pogibel_voysk', 'Погибель войск', 4, 'Неудержимый'; size = 1.35; mat = 'mamk'; hair = 'black'; mane = 'maned'; tk = 7.4; shag = 4; eyes = 'ruby'; pts = ((5, 9), (9, 19), (17, 25), (27, 25), (35, 18), (37, 7)); tip = (36, 16)
     look = 'Чёрный мамонт из старых песен великанов. На бивнях лезвия, на груди шлемы тех, кто встал у него на дороге. При нём сдаются крепости.'
     def ware(self, a, p, pts, far):
         q = -1 if far else 0; cap(a, pts, 'iron', .55, self.tk, q); bands(a, pts, 'gold', (.14, .34), self.tk, q)
@@ -277,7 +285,7 @@ class Krivoy(Flip):
 
 
 class Groza(Flip):
-    id, name, tier, skill = 'groza_ushchelya', 'Гроза ущелья', 3, 'Бросить в толпу'; size = 1.34; mat = 'mamg'; hair = 'mamw'; tk = 8; shag = 5; eyes = 'aqua'; pts = ((5, 9), (10, 19), (20, 24), (31, 20), (37, 8), (34, -7)); tip = (35, 14)
+    id, name, tier, skill = 'groza_ushchelya', 'Гроза ущелья', 3, 'Бросить в толпу'; size = 1.34; mat = 'mamg'; hair = 'mamw'; mane = 'manew'; tk = 8; shag = 5; eyes = 'aqua'; pts = ((5, 9), (10, 19), (20, 24), (31, 20), (37, 8), (34, -7)); tip = (35, 14)
     look = 'Седой одиночка держит целое ущелье. В шерсти застряли обломки копий, бивни расписаны знаками великанов. Чужие здесь летают.'
     def ware(self, a, p, pts, far):
         bands(a, pts, 'iron', (.12, .24), self.tk, -1 if far else 0)
@@ -332,7 +340,7 @@ class Bronya(Wall):
 
 
 class Krepost(Bronya):
-    id, name, tier, skill = 'khodyachaya_krepost', 'Ходячая крепость', 3, 'Широкая спина'; size = 1.36; mat = 'mamg'; hair = 'mamk'; shag = 5; tk = 7.4; hits = 3; eyes = 'ice'
+    id, name, tier, skill = 'khodyachaya_krepost', 'Ходячая крепость', 3, 'Широкая спина'; size = 1.36; mat = 'mamg'; hair = 'mamk'; mane = 'maneg'; shag = 5; tk = 7.4; hits = 3; eyes = 'ice'
     look = 'Вдоль хребта каменные зубцы, по бокам щиты всего племени. За такой спиной помещается целый отряд.'
     def gear(self, a, p):
         for x, y in ((0, 19), (8, 16.4), (16, 13), (24, 6)): a.P('rock', x - 3.6, y + 6, x - 3.4, y - 6, x + 3.6, y - 7, x + 4, y + 4, vol=3); a.l('rock', 4, 1.2, x - 2, y - 4.4, x + 2.6, y - 5)      # зубцы стены на хребте
