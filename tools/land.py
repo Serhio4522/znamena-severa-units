@@ -184,6 +184,10 @@ def main():
     P['gate'] = gate(P['gate'][0]), 80, 115
     P.update(mount.everything())  # драконья гора, логово и хребты рисует mount.py
     import hydra; P.update(hydra.everything())  # топь с гидрой
+    # Долина великанов: постройки рисует art/vale_kit.py из znamena-severa-units. glow — огни: где, радиус, 1 тёплый или -1 голубой
+    import sys; sys.path.append(str(OUT.parent / 'znamena-severa-units' / 'art')); import vale_kit; G = {}
+    for k, f in vale_kit.PLACES.items(): s, ax, ay = f(); P['v_' + k] = np.array(s.image()), int(ax), int(ay) + 18; G['v_' + k] = [[round(x - ax), round(y - ay), round(q), int(c)] for x, y, q, c in s.glow]
+    (OUT / 'data' / 'vale.json').write_text(json.dumps(G), encoding='utf8')
     L = {}
     for k, (a, cx, cy) in P.items():
         ys, xs = np.nonzero(a[..., 3] > 8); y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1; L[k] = (a[y0:y1, x0:x1], int(cx - x0), int(cy - y0))
@@ -197,7 +201,7 @@ def main():
     # очертания гор и домов по строкам через 4 точки: под ними и на них мелочь не кладём
     hull = {}
     for k, (a, _, _) in L.items():
-        if 'peak' in k or k in ('dragon', 'dragon_', 'idragon', 'idragon_', 'hydra', 'hydra_', 'lair', 'mill', 'shrine', 'tower', 'church', 'tavern', 'camp', 'hut', 'graves', 'dungeon', 'gate') or k[:4] in ('keep', 'mine', 'town') or k[:5] == 'field':
+        if 'peak' in k or k in ('dragon', 'dragon_', 'idragon', 'idragon_', 'hydra', 'hydra_', 'lair', 'mill', 'shrine', 'tower', 'church', 'tavern', 'camp', 'hut', 'graves', 'dungeon', 'gate') or k[:4] in ('keep', 'mine', 'town') or k[:5] == 'field' or k[:2] == 'v_':
             hull[k] = [[int(q[0]), int(q[-1])] if len(q) else [0, -1] for y in range(0, a.shape[0], 4) for q in [np.nonzero((a[y:y + 4, :, 3] > 200).any(0))[0]]]
     (OUT / 'data' / 'hull.json').write_text(json.dumps(hull), encoding='utf8')
     Image.fromarray(S).save(OUT / 'art' / 'land.png'); (OUT / 'data' / 'land.json').write_text(json.dumps(J), encoding='utf8'); print('карта', len(L), S.shape)

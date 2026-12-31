@@ -7,7 +7,7 @@ const INK := Color("120e1c")
 
 # ================================================================ кто насколько умён
 ## как часто боец замечает опасность. Звери, скелеты и великаны глупее людей, с тиром умнеют
-const WIT := {beast = 0.2, skeleton = 0.15, giant = 0.3, spirit = 0.45, peasant = 0.55, machine = 0.0}
+const WIT := {beast = 0.2, skeleton = 0.15, giant = 0.3, elder = 0.55, mammoth = 0.2, spirit = 0.45, peasant = 0.55, machine = 0.0}
 static var deaf: Array = []  # для проверок: чья сторона не думает, true — свои, false — враги
 static var plain := false  # для проверок: отряд тот же, но приём не разыгрывают
 static func wit(e) -> float:

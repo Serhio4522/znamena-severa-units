@@ -368,6 +368,19 @@ var FWD := 0.0
 var FHT := 0.0
 static var texs := {}
 static var spot: GradientTexture2D
+## мягкое круглое пятно света: одно на поле боя и карту
+static func soft() -> void:
+	if spot == null:
+		spot = GradientTexture2D.new()
+		spot.fill = GradientTexture2D.FILL_RADIAL
+		spot.fill_from = Vector2(0.5, 0.5)
+		spot.fill_to = Vector2(1.0, 0.5)
+		spot.width = 64
+		spot.height = 64
+		var g = Gradient.new()
+		g.offsets = PackedFloat32Array([0.0, 0.4, 1.0])
+		g.colors = PackedColorArray([Color(1, 1, 1, 0.55), Color(1, 1, 1, 0.2), Color(1, 1, 1, 0)])
+		spot.gradient = g
 
 func _init() -> void:
 	pm.shader = load("res://shaders/field.gdshader")
@@ -405,17 +418,7 @@ func _init() -> void:
 	var add = CanvasItemMaterial.new()
 	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	glow.material = add
-	if spot == null:
-		spot = GradientTexture2D.new()
-		spot.fill = GradientTexture2D.FILL_RADIAL
-		spot.fill_from = Vector2(0.5, 0.5)
-		spot.fill_to = Vector2(1.0, 0.5)
-		spot.width = 64
-		spot.height = 64
-		var g = Gradient.new()
-		g.offsets = PackedFloat32Array([0.0, 0.4, 1.0])
-		g.colors = PackedColorArray([Color(1, 1, 1, 0.55), Color(1, 1, 1, 0.2), Color(1, 1, 1, 0)])
-		spot.gradient = g
+	soft()
 
 static func floor_(n: String) -> Texture2D:
 	if not texs.has(n):

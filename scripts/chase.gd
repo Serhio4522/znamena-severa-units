@@ -249,7 +249,7 @@ func _back(e: Dictionary, p: Vector2) -> PackedVector2Array:
 		var b := INF
 		for i in S.map.nodes.size():
 			var n: Dictionary = S.map.nodes[i]
-			if n.p.distance_to(p) < b and i != S.map.start and not n.kind in ["dragon", "hydra"] and n.r <= S.patrol_row(e) and not S.quiet(i) and not S.g.foes.any(func(v): return not is_same(v, e) and v.alive and (v.node == i or v.next == i)):
+			if n.p.distance_to(p) < b and i != S.map.start and not n.kind in ["dragon", "hydra", "gates", "throne"] and n.r <= S.patrol_row(e) and not S.quiet(i) and not S.g.foes.any(func(v): return not is_same(v, e) and v.alive and (v.node == i or v.next == i)):
 				b = n.p.distance_to(p)
 				to = i
 	if to < 0:

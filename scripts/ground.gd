@@ -32,6 +32,11 @@ func _init(m: MapGen) -> void:
 	for i in m.nodes.size():
 		if m.nodes[i].kind != "cross":
 			_box(m.look(i, 0), m.nodes[i].p + Vector2(0, 18), 1.0, 0.42, 0.62, 8)
+	for q in m.extra:
+		_box(q[0], Vector2(q[1], q[2] + 18), 1.0, 0.42, 0.62, 8)
+	for k in m.burn:
+		var p := Vector2(k % m.mw + 0.5, k / m.mw + 0.5) * MapGen.Q
+		cell[mini(h - 1, int(p.y / C)) * w + mini(w - 1, int(p.x / C))] = 0
 	for e in m.edges:
 		for p in e.pts:
 			_dot(p, 13)

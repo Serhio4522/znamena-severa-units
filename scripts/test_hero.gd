@@ -22,6 +22,10 @@ func run(a: Array) -> void:
 		await tape(a[2])
 	elif a[1] == "hay":
 		await hay(a)
+	elif a[1] == "giantshots":
+		await shots(a)
+	elif a[1] == "giants":
+		giants()
 	elif a[1] == "grow":
 		await grow(a[2])
 	else:
@@ -180,7 +184,8 @@ func demon() -> void:
 		b.free()
 
 func shots(a: Array) -> void:
-	var L := list().filter(func(z): return z[1].R.m == "act" and (a.size() < 6 or z[1].rk.contains(a[5]) or z[0].contains(a[5])))
+	var big: bool = a[1] == "giantshots"  # шаманы и мамонты: у каждой способности последний, кто ею владеет
+	var L := (tall() if big else list()).filter(func(z): return z[1].R.m == "act" and (a.size() < 6 or z[1].get("rk", "").contains(a[5]) or z[0].contains(a[5])))
 	var part := int(a[3])
 	var parts := int(a[4])
 	Engine.max_fps = 60
@@ -208,10 +213,10 @@ func shots(a: Array) -> void:
 		for q in b.men:
 			q.vis = 1.0
 			q.hp = roundi(q.mx * 0.7)
-		if A.R.pw in ["ghost", "raise", "raiseally"]:
+		if A.R.get("pw", "") in ["ghost", "raise", "raiseally"]:
 			b.die(m[0], null)
 			await get_tree().create_timer(0.5).timeout
-		if A.R.pw == "golem" and A.R.has("merge"):
+		if A.R.get("pw", "") == "golem" and A.R.has("merge"):
 			for k in 2:
 				b.spawn("skelet", Vector2i(3, 7) + o, true, 0, e)
 		e.souls = 3
@@ -224,6 +229,15 @@ func shots(a: Array) -> void:
 			if l.size():
 				l.sort_custom(func(x, y): return Battle.dist(x, e.c) < Battle.dist(y, e.c))
 				e.h.pick = {cell = l[mini(3, l.size() - 1)], cell2 = l[-1]}
+		if big:
+			q = null if A.aim == "around" or A.has("me") else m[0] if A.has("ally") else f[1] if A.R.get("pw", "") in ["snow", "charge"] else f[0]
+			if A.has("dash"):
+				place(b, [[f[0], Vector2i(9, 7) + o]])
+			m[0].done = A.R.get("pw", "") == "encore"
+			if A.R.get("pw", "") == "flip":  # бросок виден только на том, кто пережил удар
+				q = f[1]
+				place(b, [[f[0], Vector2i(3, 5) + o], [f[1], Vector2i(8, 6) + o], [m[0], Vector2i(9, 9) + o]])
+				q.hp = q.mx
 		b.speed = 0.6
 		b.perform(e, A, q, q.c if q else e.c)
 		var t0: float = b.clk
@@ -243,8 +257,8 @@ func shots(a: Array) -> void:
 		var out := Image.create(w * 4, h * 2, false, im[0].get_format())
 		for k in im.size():
 			out.blit_rect(im[k], Rect2i(0, 0, w, h), Vector2i(k % 4 * w, k / 4 * h))
-		out.save_png(a[2] + "%03d_%s.png" % [i, A.R.pw])
-		print("%03d %s" % [i, A.rk])
+		out.save_png(a[2] + "%03d_%s.png" % [i, A.R.get("pw", "") if not big else id])
+		print("%03d %s" % [i, A.n])
 
 ## прокачка героя по случайной ветке, его окно и старое сохранение
 func grow(dir: String) -> void:
@@ -598,3 +612,82 @@ func ride() -> void:
 				b.free()
 			print(z[0].trim_prefix("hero_"), " ", kind, ": ", ", ".join(out))
 	print("встали в воду или топь: ", bad)
+
+## шаманы и мамонты: --hero giants — каждая способность в деле, числа до и после
+func giants() -> void:
+	var bad := 0
+	for id in D.units:
+		if not D.units[id].tree in ["elder", "mammoth"]:
+			continue
+		for A in D.units[id].ab:
+			var Z := board(id)
+			var b = Z[0]
+			var e = Z[1]
+			var m: Array = Z[2]
+			var f: Array = Z[3]
+			b.fallen.clear()
+			for z in b.men:
+				z.hp = roundi(z.mx * 0.5)
+				z.st = []
+			if A.R.m == "pass":
+				var t0 := "%s" % A.n
+				if A.R.has("cover"):
+					place(b, [[e, Vector2i(6, 6)], [m[0], Vector2i(4, 6)], [m[1], Vector2i(5, 7)], [m[2], Vector2i(5, 5)], [f[2], Vector2i(12, 6)]])
+					var got := []
+					for z in m:
+						var h0: int = z.hp
+						b.hit_on(f[2], z, {strike = 1, x = 1.0})
+						got.append("%s %s −%d" % [z.id, "закрыт" if b.bulwark(f[2], z) else "открыт", h0 - z.hp])
+					t0 += " стрела по стоящим сзади: %s" % [got]
+				elif A.R.has("iron"):
+					t0 += " меч %s чары %s" % [b.calc(f[1], e, {strike = 1}), b.calc(f[1], e, {strike = 1, flat = 50})]
+				elif A.R.has("breaker"):
+					t0 += " по щитнику %s" % [b.calc(e, f[1], {strike = 1})]
+				print(id, " | ", t0)
+				b.free()
+				continue
+			var q = f[1]
+			if A.aim == "around" or A.has("me"):
+				q = null
+			elif A.has("ally"):
+				q = m[0]
+				m[0].done = A.R.get("pw", "") == "encore"
+				m[1].st = [{i = "poison", n = 2, v = {flat = 5}, by = f[0], t = 0.0, fresh = false}]
+				m[0].st = m[1].st.duplicate()
+			elif A.R.get("pw", "") == "charge":
+				place(b, [[e, Vector2i(2, 6)], [f[1], Vector2i(6, 6)], [f[2], Vector2i(8, 6)], [m[0], Vector2i(3, 9)], [m[1], Vector2i(5, 9)], [f[0], Vector2i(9, 3)], [f[3], Vector2i(3, 3)]])
+			elif A.R.get("pw", "") in ["flip", "gust"]:
+				place(b, [[f[1], Vector2i(8, 6)], [f[0], Vector2i(7, 5)], [f[2], Vector2i(9, 3)], [f[3], Vector2i(3, 5)], [m[0], Vector2i(4, 10)], [m[1], Vector2i(8, 10)]])
+			var why: String = b.blocked(e, A, q)
+			var at_: Variant = null if q == null else b.spot(e, A, q.c, b.route(e))
+			var fc: Dictionary = load("res://scripts/forecast.gd").of(b, e, A, q, e.c, q.c if q else e.c)
+			var was := {}
+			for z in b.men:
+				was[z] = [z.hp, z.c]
+			b.perform(e, A, q, q.c if q else e.c)
+			var l := []
+			for z in was:
+				if z.hp != was[z][0] or z.c != was[z][1] or z.st.size():
+					l.append("%s%s %+d %s %s%s" % ["" if b.foe(z, e) else "свой ", z.id, z.hp - was[z][0], "" if z.c == was[z][1] else "%s→%s" % [was[z][1], z.c], z.st.map(func(s): return [s.i, s.n, s.v]), " ходит снова" if A.R.get("pw", "") == "encore" and z == q and not z.done else ""])
+			if why != "" or q and at_ == null or l.is_empty() and A.R.get("pw", "") != "snow":
+				bad += 1
+				print("НЕ СРАБОТАЛО ", id, " ", A.n, " ", why, " ", at_)
+			print(id, " | ", A.n, " | ", "; ".join(l), " | обещано ", fc.keys().map(func(z): return "%s %d-%d" % [z.id, fc[z].lo, fc[z].hi]), " cd ", e.cd)
+			if A.R.get("pw", "") == "snow":
+				for k in 3:
+					for z in f:
+						if not z.dead and b.dist(z.c, q.c) <= int(A.area):
+							var h0: int = z.hp
+							var lost: bool = b.upkeep(z)
+							print("   ход ", k + 1, " ", z.id, " −", h0 - z.hp, " осталось ходить ", z.mv, " пропуск ", lost)
+							b.finish_turn(z)
+					b.new_round()
+			b.free()
+	print("великаны, ошибок ", bad)
+func tall() -> Array:
+	var l := {}
+	for id in D.units:
+		if D.units[id].tree in ["elder", "mammoth"]:
+			for A in D.units[id].ab:
+				l[A.n] = [id, A]
+	return l.values()

@@ -9,11 +9,11 @@ sys.path[:0] = [str(HERE), str(REPO / 'generator'), str(ART / 'sound'), str(ART 
 import folk, engine, skills, oldrules, crits_pa
 from folk import Kata
 from trees import trees
-MOD = dict(merchant='units', archer='archers', skeleton='skeletons', spirit='spirits', giant='giants', sorcerer='sorcerers', beast='beasts', jester2='jesters2', assassin='assassins', trapper='trappers', hero='looks')
+MOD = dict(merchant='units', archer='archers', skeleton='skeletons', spirit='spirits', giant='giants', elder='elders', mammoth='mammoths', boss='bosses', sorcerer='sorcerers', beast='beasts', jester2='jesters2', assassin='assassins', trapper='trappers', hero='looks')
 
 sys.path[:0] = [str(ART / b) for b in MOD]
-TREE = dict(merchant='MERCHANT', archer='ARCHER', skeleton='SKELETON', spirit='SPIRIT', giant='GIANT', sorcerer='SORCERER', jester='JESTER_A', beast='BEASTS2', assassin='ASSASSIN')
-TITLE = dict(peasant='Крестьянин', militia='Ополченец', church='Церковь', shepherd='Пастух', merchant='Купец', archer='Лучник', skeleton='Скелет', spirit='Дух', giant='Великан', sorcerer='Колдун', beast='Звери', jester='Шут', assassin='Убийца', trapper='Ловец', hero='Герой')
+TREE = dict(merchant='MERCHANT', archer='ARCHER', skeleton='SKELETON', spirit='SPIRIT', giant='GIANT', elder='SHAMAN', mammoth='MAMMOTH', boss='BOSSES', sorcerer='SORCERER', jester='JESTER_A', beast='BEASTS2', assassin='ASSASSIN')
+TITLE = dict(peasant='Крестьянин', militia='Ополченец', church='Церковь', shepherd='Пастух', merchant='Купец', archer='Лучник', skeleton='Скелет', spirit='Дух', giant='Великан', elder='Великан-шаман', mammoth='Мамонт', boss='Боссы', sorcerer='Колдун', beast='Звери', jester='Шут', assassin='Убийца', trapper='Ловец', hero='Герой')
 N = 160; AX, AY = 76, 108
 
 
@@ -183,6 +183,7 @@ def data(sprites):
                 else:
                     r = dict(R[src]); q = dict(skills.S[src]); a = dict(n=k['name'], t=k['text'], src=src, aim=q.pop('aim'), r=q.pop('r'), icon=q.pop('icon'), R=r); q.pop('st', 0)
                     a.update({('cnt' if z == 'n' else z): v for z, v in q.items()}); sp = sprites.get(i, {}); own_ = src == i; a['c'] = ('' if own_ and '' in sp.get('casts', {}) else src if src in sp.get('casts', {}) else None); a['own'] = int(own_)
+                if a['R'].get('pw'): a['rk'] = k['name']; a['R']['pw'] == 'charge' and a.update(dash=a['R']['len'])
                 a['st'] = k['status']; ab.append(a)
             sn = ST['units'].get(i, {}); w = sn.get('w'); par = by.get(n['parent'])
             KIND = dict(peasant='blade', militia='blade', church='blunt', shepherd='blunt')

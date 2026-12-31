@@ -99,7 +99,7 @@ static func day(v: Dictionary) -> void:
 ## куда идти: к ближайшему месту, которое ещё не его и которое ему по силам. Возвращает соседнее место или -1
 static func aim(v: Dictionary, limit: int) -> int:
 	var busy: Array = S.g.foes.filter(func(o): return not is_same(o, v) and o.alive).map(func(o): return [o.node, o.next])
-	var ok := func(i: int) -> bool: return i != S.map.start and not S.map.nodes[i].kind in ["dragon", "hydra"] and S.map.nodes[i].r <= limit and not S.quiet(i) and not busy.any(func(b): return i in b)
+	var ok := func(i: int) -> bool: return i != S.map.start and not S.map.nodes[i].kind in ["dragon", "hydra", "gates"] and S.map.nodes[i].r <= limit and not S.quiet(i) and not busy.any(func(b): return i in b)
 	var first := {v.node: -1}
 	var q := [v.node]
 	var far := {v.node: 0.0}

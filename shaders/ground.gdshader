@@ -6,6 +6,7 @@ uniform sampler2D trail : filter_linear;     // r близость к серед
 uniform vec2 world = vec2(1500.0, 2200.0);
 uniform vec2 shift = vec2(0.0);
 uniform float snow_y = 420.0;                // выше этой строки снег
+uniform float vale = 0.0;                    // Долина великанов: камень вместо травы, пропасть вместо реки, m.a — лава
 uniform float dark = 0.0;                    // подземелье
 uniform float clock = 0.0;                   // время воды: World меняет его 10 раз в секунду
 varying vec2 wp;
@@ -53,9 +54,16 @@ void fragment() {
 	float t = clamp(big.r * 0.7 + mid.g * 0.5 - 0.1 + (grain - 0.5) * 0.16, 0.0, 1.0);
 	vec3 col = pick(vec3(0.15, 0.23, 0.13), vec3(0.29, 0.36, 0.17), vec3(0.42, 0.47, 0.23), t);
 	vec3 fall = pick(vec3(0.23, 0.22, 0.13), vec3(0.38, 0.34, 0.17), vec3(0.51, 0.43, 0.23), t);
-	col = mix(col, fall, m.a * 0.75);
+	if (vale > 0.5) {
+		vec3 bare_ = pick(vec3(0.125, 0.130, 0.145), vec3(0.205, 0.205, 0.195), vec3(0.310, 0.295, 0.235), t);
+		vec3 moss = pick(vec3(0.105, 0.135, 0.110), vec3(0.165, 0.205, 0.130), vec3(0.245, 0.275, 0.155), t);
+		col = mix(bare_, moss, smoothstep(0.46, 0.58, texture(noise, p / 420.0 + 0.7).g * 0.75 + mid.r * 0.25));
+		float crack = abs(texture(noise, p / 170.0 + 0.55).g - 0.5);      // трещины в камне
+		if (crack < 0.008 + (grain - 0.5) * 0.010) col *= 0.62;
+	} else col = mix(col, fall, m.a * 0.75);
 	float s = smoothstep(-90.0, 90.0, snow_y - wp.y + (big.a - 0.5) * 340.0 + (mid.g - 0.5) * 90.0);
 	vec3 ice = pick(vec3(0.35, 0.45, 0.54), vec3(0.55, 0.64, 0.69), vec3(0.76, 0.82, 0.85), clamp(t * 1.15 + (grain - 0.5) * 0.12, 0.0, 1.0));
+	if (vale > 0.5) ice *= vec3(0.80, 0.84, 0.92);
 	col = mix(col, ice, s * 0.92);
 	col = mix(col, vec3(0.06, 0.12, 0.11) + s * vec3(0.14, 0.18, 0.24), m.b * 0.72);
 	if (grain > 0.94) col *= 1.1;
@@ -65,7 +73,37 @@ void fragment() {
 	if (m.r > 0.02) {
 		vec2 uv = floor(wp) / world;
 		vec2 river = texture(trail, uv).ba;
+		vec3 land = col;
 		col = water_land(noise, col, p, (m.r - 0.5) * 64.0, (texture(mask, uv - vec2(0.0, 6.0) / world).r - 0.5) * 64.0, vec2(step(0.5, river.x), (river.y - 0.5) * 128.0), s, clock, 1.0);
+		if (vale > 0.5 && river.x > 0.5) {                                    // пропасть: край, отвесная стена и ледяная река на дне
+			float rag = (mid.g - 0.5) * 16.0 + (texture(noise, p / 37.0).g - 0.5) * 8.0;
+			float d = (m.r - 0.5) * 64.0 + rag;
+			float top = (texture(mask, uv - vec2(0.0, 30.0) / world).r - 0.5) * 64.0 + rag;
+			float low = (texture(mask, uv + vec2(0.0, 7.0) / world).r - 0.5) * 64.0 + rag;
+			if (d < -7.0) col = land;
+			else if (d < 0.0) col = mix(land, vec3(0.40, 0.39, 0.40), 0.55) * (d < -5.0 ? 0.62 : 1.0);
+			else if (top < 0.0) {
+				float seam = texture(noise, vec2(floor(p.x / 5.0) / 51.0, floor((p.y + (mid.g - 0.5) * 20.0) / 6.0) / 43.0)).b;
+				float down = clamp((top + 30.0) / 30.0, 0.0, 1.0);          // 0 у самого края, 1 у воды
+				col = mix(vec3(0.10, 0.10, 0.135), vec3(0.345, 0.335, 0.355), clamp(seam * 0.9 + 0.35 - down * 0.75, 0.0, 1.0));
+				if (mod(floor(p.y + (mid.g - 0.5) * 20.0), 6.0) < 1.0) col *= 0.70;
+				if (d < 3.0) col = vec3(0.44, 0.43, 0.44);
+			} else {
+				col = col * vec3(0.62, 0.86, 1.18) + vec3(0.0, 0.012, 0.030);
+				if (top < 5.0) col *= 0.55;
+				if (low < 3.0) col = vec3(0.075, 0.080, 0.110);               // ближний край бросает тень
+			}
+		}
+	}
+	if (vale > 0.5 && m.a > 0.02) {                                          // лава течёт под коркой
+		p = floor(p / 2.0) * 2.0;
+		vec2 q = p - vec2(0.0, floor(clock * 3.0) * 2.0);
+		float heat = m.a * 0.80 + (texture(noise, q / 83.0).g - 0.5) * 1.10 + (texture(noise, p / 41.0 + clock * 0.01).g - 0.5) * 0.50;
+		if (heat > 1.02) col = vec3(0.98, 0.70, 0.30);
+		else if (heat > 0.88) col = vec3(0.88, 0.40, 0.12);
+		else if (heat > 0.72) col = vec3(0.60, 0.17, 0.08);
+		else if (heat > 0.40) col = vec3(0.17, 0.10, 0.115) * (grain > 0.6 ? 1.35 : 1.0);
+		else col = mix(col, vec3(0.17, 0.09, 0.07), clamp(m.a * 2.2, 0.0, 0.7));
 	}
 	vec3 cave = pick(vec3(0.10, 0.09, 0.15), vec3(0.19, 0.18, 0.25), vec3(0.30, 0.28, 0.35), t);
 	col = mix(col, cave, dark);

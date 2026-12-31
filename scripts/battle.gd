@@ -28,7 +28,7 @@ const DASH := 95.0
 const LAVA := 0.15  # лава снимает столько ОЗ сразу и каждый ход
 const BLADE := 0.42  # скорость клинков, точек за мс
 const PLAIN := {m = "hit", x = 1.0, strike = 1}
-const GOOD := ["aim", "shield", "leaf", "soul", "howl", "hide", "rage", "cure", "up", "block", "heart"]
+const GOOD := ["aim", "shield", "leaf", "soul", "howl", "hide", "rage", "cure", "up", "block", "heart", "ward", "drum"]
 const HEAVY := ["kostyanoy_golem", "kostyanoy_koloss", "kostyanoy_titan"]
 const AIM := {side = 90.0, up = 30.0, down = 150.0, upl = -30.0, downl = 210.0, up2 = 60.0, down2 = 120.0}
 
@@ -674,7 +674,7 @@ func beast(e: F) -> bool:
 func big(e: F) -> bool:
 	return D.bulk(e.u.sp) > 1 or e.id in HEAVY
 func light(e: F) -> bool:
-	return not (beast(e) and D.bulk(e.u.sp) > 1.2) and e.u.branch != "giant" and not e.id in HEAVY and not has(e, "solid")
+	return not (beast(e) and D.bulk(e.u.sp) > 1.2) and not e.u.branch in D.GIANTS and not e.id in HEAVY and not has(e, "solid")
 func undead(e: F) -> bool:
 	return e.u.branch in ["skeleton", "spirit"]
 func caster(e: F) -> bool:
@@ -830,11 +830,11 @@ func share(b: F) -> float:
 	return arr(b, "body")[1] if arr(b, "body").size() else has(b, "warden")
 ## тяжёлый щит между стрелком и целью: стрелы до неё не долетают. Камни великанов и катапульты летят поверх
 func bulwark(a: F, t: F) -> F:
-	if a.u.branch == "giant" or a.u.sp.get("lob", false) or a.u.sp.get("round", "") == "boulder" or dist(a.c, t.c) < 2:
+	if a.u.branch in D.GIANTS or a.u.sp.get("lob", false) or a.u.sp.get("round", "") == "boulder" or dist(a.c, t.c) < 2:
 		return null
 	var v := xy(a.c) - xy(t.c)
 	for b in men:
-		if b != t and not foe(b, t) and has(b, "cover") and dist(b.c, t.c) == 1 and not stun(b) and not sunk(b) and absf(v.angle_to(xy(b.c) - xy(t.c))) < 0.62:
+		if b != t and not foe(b, t) and has(b, "cover") and dist(b.c, t.c) == 1 and not stun(b) and not sunk(b) and absf(v.angle_to(xy(b.c) - xy(t.c))) < (1.12 if int(has(b, "cover")) > 2 else 0.62):  # широкая спина закрывает всех троих за собой
 			return b
 	return null
 ## защитник выбегает вперёд подопечного, лицом к врагу
@@ -899,12 +899,12 @@ func calc(a: F, t: F, o := {}) -> Array:
 	var shot = k == "arrow" or (a.u.range > 1 and k != "magic")
 	var x: float = o.get("x", 1.0)
 	var strike: bool = o.get("strike", 0)
-	var past: bool = o.get("breach", 0) or o.get("hook", 0) or (strike and has(a, "vs")) or sum(t, "far") > 0
-	var def = armor(t) * (1.0 - clampf(maxf(o.get("pierce", 0), (has(a, "pierce") if strike else 0.0) + sum(a, "pierce")), 0, 1))
+	var past: bool = o.get("breach", 0) or o.get("hook", 0) or (strike and has(a, "vs")) or sum(t, "far") > 0 or has(a, "breaker") > 0
+	var def = armor(t) * (1.0 - clampf(maxf(maxf(o.get("pierce", 0), has(a, "breaker")), (has(a, "pierce") if strike else 0.0) + sum(a, "pierce")), 0, 1))
 	var dread := 0.0
 	for e in near(a, "dread", true):
 		dread = maxf(dread, arr(e, "dread")[1])
-	x *= maxf(0.1, 1.0 + sum(a, "out") + (sum(a, "aim") if strike else 0.0) + aura(a, "out") - dread)
+	x *= maxf(0.1, 1.0 + sum(a, "out") + (sum(a, "aim") + sum(a, "next") if strike else 0.0) + aura(a, "out") - dread)
 	if arr(a, "anger").size():
 		var g = arr(a, "anger")
 		x *= 1.0 + minf(g[2], floorf((1.0 - float(a.hp) / a.mx) / g[0]) * g[1])
@@ -919,7 +919,7 @@ func calc(a: F, t: F, o := {}) -> Array:
 			x *= has(a, "vs")
 		if has(a, "smite") and t.u.branch in ["skeleton", "spirit"]:
 			x *= 1.0 + has(a, "smite")
-		if has(a, "fell") and (big(t) or t.u.branch == "giant"):
+		if has(a, "fell") and (big(t) or t.u.branch in D.GIANTS):
 			x *= 1.0 + has(a, "fell")
 		if has(a, "beast") and beast(t):
 			x *= 1.0 + has(a, "beast")
@@ -1330,6 +1330,8 @@ func hit_on(a: F, t: F, o: Dictionary) -> int:
 	stats.hits += 1
 	if o.get("strike", 0) and sum(a, "aim"):  # прицел с колена тратится одним выстрелом
 		a.st = a.st.filter(func(s): return not s.v.has("aim"))
+	if o.get("strike", 0) and sum(a, "next"):  # бубен: один удар сильнее
+		drop(a, "drum")
 	Hero.after(self, a, t, n, o)
 	if n and not t.dead and arr(t, "rage").size() and t.fury < arr(t, "rage")[1]:
 		t.fury += 1
@@ -1525,7 +1527,7 @@ func special(a: F, A: Dictionary, q: F, g: Dictionary, n: int) -> bool:
 		else:
 			heal(q, q.mx * R.heal)
 			if R.has("clean"):
-				q.st = q.st.filter(func(s): return not (s.v.has("pct") or s.v.has("flat")))
+				q.st = q.st.filter(func(s): return not (s.v.has("pct") or s.v.has("flat") or s.v.has("burn") and a.u.tree == "elder"))
 		return true
 	if R.has("cleanse"):
 		q.st = q.st.filter(func(s): return not (s.v.has("skip") or s.v.has("stun") or s.v.get("move", 0) < 0))
@@ -1827,7 +1829,7 @@ func lane(a: Vector2i, b: Vector2i) -> Variant:
 	return l
 ## с какого расстояния начинается рывок: героям-наездникам и паладинам можно и вплотную, остальным нужен разбег
 func near_(A: Dictionary) -> int:
-	return 1 if A.R.get("pw", "") == "charge" else 2
+	return 1 if A.R.get("pw", "") == "charge" and not A.R.has("run") else 2
 func spot(e: F, A: Dictionary, q: Vector2i, w: Dictionary) -> Variant:
 	var b: Variant = null
 	var bs := 999.0
@@ -1915,6 +1917,8 @@ func pool(e: F, A: Dictionary) -> Array:
 		return fallen.filter(func(q): return q.rise.is_empty())
 	if R.has("raise"):
 		return fallen.filter(func(q): return not foe(q, e))
+	if R.get("pw", "") == "encore":  # свой, который в этом круге уже ходил. Героя не подгонишь
+		return men.filter(func(q): return not foe(q, e) and q != e and q.done and not q.ill and not q.man.get("hero", false))
 	var l = men.filter(func(q): return not hidden(q, e) and foe(q, e) != A.has("ally") and (q != e) and not (R.has("heal") and q.hp >= q.mx))
 	if R.has("heal") and R.has("miracle") and not e.used.has("miracle"):
 		l.append_array(fallen.filter(func(q): return not foe(q, e) and q.rise.is_empty()))
@@ -2666,6 +2670,8 @@ func perform(e: F, A: Dictionary, q: F, t: Vector2i) -> void:
 				noise(weapon(e)[2] if weapon(e).size() == 3 else "wood_hit")
 			if use and l[i] == e:
 				add_st(e, R.get("st", []), e)
+				if R.has("heal"):  # котёл на всех: пьёт и сам
+					special(e, A, e, g, i)
 			else:
 				await land(e, (g.own[i] if g.has("own") else A) if use else ({} if S.is_empty() or not hitS else S), l[i], i, g)
 			mul = 1.0
@@ -3312,6 +3318,11 @@ func decide(e: F) -> Dictionary:
 					s = 0.3 * men.filter(func(q): return not foe(q, e) and q.st.any(func(z): return z.v.has("stun") or z.v.has("skip"))).size()
 				elif R.has("shuffle"):
 					s = 0.02
+				elif R.has("heal"):
+					for q in men:
+						if not foe(q, e) and dist(q.c, e.c) <= A.r:
+							s += minf(R.heal, 1.0 - float(q.hp) / q.mx) * 1.8
+					s = s if s > 0.25 else 0.0
 				elif A.aim == "around":
 					s = 0.13 * men.filter(func(q): return not foe(q, e) and dist(q.c, e.c) <= A.r and not q.st.any(func(z): return z.i == (R.st[0][0] if R.has("st") else ""))).size() if close <= 5 else 0.0
 				else:
@@ -3771,6 +3782,10 @@ func man(e: F) -> void:
 		D.frame(self, look_id(e), an, i, p, k, e.f < 0, col)
 	Haunt.eyes(self, e, an, p, k)
 	D.cut = 1e9
+	for s in e.st:  # рунный камешек великана-шамана висит над головой
+		if s.i == "ward" and not e.dead:
+			var u := clampf((clk - s.t) / 260.0, 0, 1)
+			D.ab_icon(self, "ward", p.x, p.y + minf(-46.0, e.u.sp.fr[e.u.sp.an.idle[0]][5] * k) - 9 - 16 * (1 - u) + 2 * sin(clk / 420.0 + e.uid), 0.95, Color(1, 1, 1, u * a))
 	if deep:
 		p.y -= deep
 		ripple(p, k, 2)

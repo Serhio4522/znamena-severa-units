@@ -28,6 +28,17 @@ func run(a: Array) -> void:
 					r += x.round_
 					x.free()
 				print("%d побед %d%% кругов %.1f сила %d  %s" % [int(a[2]), 100 * w / 48, r / 48, S.power(Array(l.split(","))) if l != "usual" else 0, l])
+		"boss":  # отряд пробы и отряды попроще против стража и вожака
+			for b in [S.Vale.GATE, S.Vale.THRONE]:
+				for q in [main.TRIAL_MEN, ["hero_paladin_stroy", "op_latnik", "ce_rytsar_ordena", "kr_khuskarl", "luchnik", "charodey", "ce_tselitel", "op_kopeyshchik"]]:
+					var w := 0
+					var r := 0.0
+					for i in int(a[2]):
+						var x := fight(q.map(func(id): return S.man(id)), b.duplicate(), "scourt" if b == S.Vale.GATE else "hall", i + 1)
+						w += int(x.get_meta("win"))
+						r += x.round_
+						x.free()
+					print(b[0], " сила ", S.power(b), " против ", S.power(q.map(func(id): return S.man(id))), ": побед ", w, " из ", a[2], ", кругов ", r / int(a[2]))
 		"real":
 			real(int(a[2]), int(a[3]))
 		"early":  # какой ранний состав равен обычной охране: --rules early КАРТ ПЕРЕХОДОВ состав состав ...

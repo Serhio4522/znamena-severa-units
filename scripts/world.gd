@@ -164,7 +164,7 @@ func _wet() -> void:
 				for z in 16:
 					var u := mini(mw - 1, i + z % 4 * 2 + 1)
 					var v := mini(mh - 1, j + z / 4 * 2 + 1)
-					if b[(v * mw + u) * 4] > 34:
+					if b[(v * mw + u) * 4] > 34 or map.vale and b[(v * mw + u) * 4 + 3] > 20:
 						on = true
 						break
 			if on and from < 0:
@@ -175,6 +175,7 @@ func _wet() -> void:
 
 func build(m: MapGen, mat: Material) -> void:
 	map = m
+	Field.soft()
 	_wet()
 	hover = -1
 	for s in strips:
@@ -184,6 +185,10 @@ func build(m: MapGen, mat: Material) -> void:
 	gm.set_shader_parameter("mask", m.mask)
 	gm.set_shader_parameter("trail", m.trail)
 	gm.set_shader_parameter("world", Vector2(MapGen.W, MapGen.H))
+	gm.set_shader_parameter("vale", 1.0 if m.vale else 0.0)
+	gm.set_shader_parameter("snow_y", m.snow_line)
+	been.clear()
+	ember_l = []
 	for q in [top, flat]:
 		q.material = mat
 		q.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
@@ -195,7 +200,7 @@ func build(m: MapGen, mat: Material) -> void:
 	now_tex = [ImageTexture.create_from_image(im), ImageTexture.create_from_image(im)]
 	S.now_new = true
 	decks.clear()
-	for b in m.bridges:
+	for b in [] if m.vale else m.bridges:
 		var stone = m.snowy(b[0]) or m.nodes.any(func(q): return q.kind in ["castle", "town", "gate", "church"] and q.p.distance_to(b[0]) < 230)
 		decks.append(deck(b[0], b[1], b[2], m.snowy(b[0]), stone, int(b[0].x) % 997))
 	flat.queue_redraw()
@@ -216,6 +221,9 @@ func build(m: MapGen, mat: Material) -> void:
 	for i in m.nodes.size():
 		if m.nodes[i].kind != "cross":
 			lists[clampi(int(m.nodes[i].p.y / hh), 0, n - 1)].append([m.nodes[i].p.y + 12, i])
+	for q in m.extra:
+		_tall(q[0], Vector2(q[1], q[2] + 18), 1.0, q[2] + 12, -1)
+		lists[clampi(int(q[2] / hh), 0, n - 1)].append([q[2] + 12, {name = q[0], x = q[1], y = q[2] + 18}])
 	for i in n:
 		var l: Array = lists[i]
 		l.sort_custom(func(a, b): return a[0] < b[0])
@@ -435,6 +443,8 @@ func _log(put: Callable, p: Vector2, w: int, top: int, col: Array, rope: Array, 
 			put.call(p + Vector2(x, y), c)
 
 func _decks() -> void:
+	if map.vale:
+		D.land_at(flat, "v_bridge", roundf(map.bridges[0][0].x), roundf(map.bridges[0][0].y + 18))
 	for b in decks:
 		flat.draw_texture(b[0], b[1])
 
@@ -448,6 +458,8 @@ func _tall(name: String, p: Vector2, k: float, y: float, i: int) -> void:
 ## чужой отряд у дома стоит рядом с ним, а не на крыше
 func stand(p: Vector2) -> Vector2:
 	for n in map.nodes:
+		if n.has("art") and n.p.distance_to(p) < 24:
+			return p + Vector2(-60, 34)
 		if n.kind != "cross" and n.p.distance_to(p) < 24:
 			return p + Vector2(-46, 16)
 	return p
@@ -465,7 +477,7 @@ func _cover(r: Rect2, y: float) -> bool:
 		var o: Rect2 = q[2]
 		var c = o.intersection(r)
 		var k = a[2] / o.size.x
-		top.draw_texture_rect_region(D.t_land, c, Rect2(Vector2(a[0], a[1]) + (c.position - o.position) * k, c.size * k))
+		top.draw_texture_rect_region(D.t_land, c, Rect2(Vector2(a[0], a[1]) + (c.position - o.position) * k, c.size * k), _dim() if q[3] < 0 and not String(q[1]).begins_with("v_") else Color.WHITE)
 	return l.size() > 0
 
 ## деревья и горы между домами склеены в одну сетку: тысячи картинок рисуются за один раз
@@ -476,7 +488,7 @@ func _pack(l: Array) -> Array:
 	var n = PackedInt32Array()
 	var size = Vector2(D.t_land.get_size())
 	for i in l.size() + 1:
-		if i == l.size() or l[i][1] is int:
+		if i == l.size() or l[i][1] is int or l[i][1] is Dictionary:
 			if v.size():
 				var m = ArrayMesh.new()
 				var a: Array = []
@@ -511,8 +523,13 @@ func _strip(s: Node2D, l: Array) -> void:
 		if q is int:
 			var p: Vector2 = map.nodes[q].p
 			D.land_at(s, art(q), p.x, p.y + 18, 1.0)
+		elif q is Dictionary:
+			D.land_at(s, q.name, q.x, q.y, 1.0)
 		else:
-			s.draw_mesh(q, D.t_land)
+			s.draw_mesh(q, D.t_land, Transform2D(), _dim())
+## в долине темнее: лес и горы приглушены, дома светятся сами
+func _dim() -> Color:
+	return Color(0.74, 0.77, 0.88) if map.vale else Color.WHITE
 
 func refresh() -> void:
 	for s in strips:
@@ -596,7 +613,7 @@ func _process(dt: float) -> void:
 			b[1] = randf() * MapGen.H
 	_tread(S.hero_pos())
 	var at: Dictionary = map.nodes[S.g.node]
-	aside = aside.lerp(Vector2(50, 16) if not S.out() and at.kind != "cross" and not walking else Vector2.ZERO, minf(1, dt * 7))
+	aside = aside.lerp(Vector2(50, 16 if not at.has("art") else 34) if not S.out() and at.kind != "cross" and not walking else Vector2.ZERO, minf(1, dt * 7))
 	# фигурки и следы: на ходу каждый кадр, на месте 30 раз в секунду
 	beat += dt
 	if walking or beat > 0.03:
@@ -684,6 +701,8 @@ func rings() -> Array:
 	return l
 ## дом целиком внутри обводки: у Драконьей горы она шире
 func _wide(i: int) -> float:
+	if map.nodes[i].has("art"):
+		return D.land[map.nodes[i].art][2] * 0.5 + 6
 	return {"cross": 36.0, "dragon": 106.0, "hydra": 122.0}.get(map.nodes[i].kind, 62.0)
 func _mid(i: int) -> Vector2:
 	return map.nodes[i].p - Vector2(0, 46 if map.nodes[i].kind == "hydra" else 0)
@@ -785,12 +804,29 @@ func _watchers() -> void:
 		ember_l = l
 		embers.queue_redraw()
 
+## рост фигурки. В долине отряд игрока кажется маленьким рядом с великанами, боссы крупнее всех
+func fig(id: String) -> float:
+	var b: String = D.units[id].branch
+	return FIG * D.slim(id) * (2.1 if b == "boss" else 1.5 if b in D.GIANTS and map.vale else 0.9 if map.vale else 1.0)
+## окна, факелы и жаровни долины: каждый огонь дышит сам по себе
+func _lights(i: int, t: float) -> void:
+	var n: Dictionary = map.nodes[i]
+	for q in D.glow[n.art]:
+		_light(n.p + Vector2(q[0], q[1]), q[2], q[3], t)
+func _light(p: Vector2, r: float, warm: float, t: float) -> void:
+	var u := 0.5 + 0.3 * sin(t * 5.1 + p.x) + 0.2 * sin(t * 11.7 + p.y * 1.3)
+	var k: float = r * (1.05 + 0.10 * u)
+	top.draw_texture_rect(Field.spot, Rect2(p - Vector2(k, k), Vector2(k, k) * 2), false, Color(1.0, 0.56, 0.20, 0.20 + 0.10 * u) if warm > 0 else Color(0.30, 0.85, 1.0, 0.20 + 0.12 * u))
+	if r > 16:  # искры
+		for j in 2:
+			var s := fposmod(t * (0.5 + 0.13 * j) + p.x * 0.17 + j * 0.5, 1.0)
+			top.draw_rect(Rect2((p + Vector2(sin(s * 6 + p.y) * 4, -s * r * 0.9)).round(), Vector2(1, 1) * (2 if s < 0.5 else 1)), Color(1.0, 0.72 - s * 0.3, 0.3, 1 - s) if warm > 0 else Color(0.6, 0.95, 1.0, 1 - s))
 func _man(q: Array, p: Vector2, col: Color, t: float) -> void:
 	if q[4]:
 		var n: int = D.units[q[1]].sp.an.walk.size()
-		D.frame(top, q[1], "walk", int(t * 11) % n, p, FIG * D.slim(q[1]), q[3] < 0, col)
+		D.frame(top, q[1], "walk", int(t * 11) % n, p, fig(q[1]), q[3] < 0, col)
 	else:
-		D.idle(top, q[1], p, FIG * D.slim(q[1]), q[3] < 0, col)
+		D.idle(top, q[1], p, fig(q[1]), q[3] < 0, col)
 ## над ледяной горой позёмка: ветер сдувает снег с вершины
 func _frost(o: Vector2, t: float) -> void:
 	for j in 8:
@@ -831,10 +867,18 @@ func _mire(i: int, t: float) -> void:
 func _top() -> void:
 	var t = Time.get_ticks_msec() / 1000.0
 	var hp = S.hero_pos()
+	var see := _seen(190)
+	for q in map.extra:
+		if see.has_point(Vector2(q[1], q[2])) and S.lit(Vector2(q[1], q[2])):
+			for z in D.glow[q[0]]:
+				_light(Vector2(q[1] + z[0], q[2] + z[1]), z[2], z[3], t)
 	# дым из труб
 	for i in map.nodes.size():
 		var k: String = map.nodes[i].kind
-		if k in ["village", "town", "tavern", "hut", "field"] and S.known(i):
+		if map.nodes[i].has("art"):
+			if S.known(i) and see.has_point(map.nodes[i].p):
+				_lights(i, t)
+		elif k in ["village", "town", "tavern", "hut", "field"] and S.known(i):
 			for j in 4:
 				var u = fposmod(t * 0.22 + j * 0.25 + i * 0.37, 1.0)
 				var q: Vector2 = map.nodes[i].p + Vector2(8 + sin(t + j * 2.0 + i) * 3 + u * 14, -34 - u * 34)
@@ -875,13 +919,19 @@ func _top() -> void:
 	for q in S.walkers():
 		if sees(q[0]):
 			l.append([stand(q[0]), q[1], q[2], q[3], q[4] and walking, q[5], q[6]])
+	for i in map.nodes.size():  # в долине охрану видно: великан стоит у своего дома, босс загородил дорогу
+		var n: Dictionary = map.nodes[i]
+		if n.has("art") and S.hostile(i) and S.scouted(i) and see.has_point(n.p):
+			var lord: bool = S.lord(i) != ""
+			var p: Vector2 = n.p + (Vector2(0, 58) if lord else Vector2(D.land[n.art][2] * 0.5 * (1 if i % 2 else -1), 26))
+			l.append([p, S.g.places[i].guard[0], Color.WHITE, 1 if hp.x > p.x else -1, false, -1, ""])
 	l.append([hp + aside, S.hero().id, Color.WHITE, face, walking, 0])
 	l.sort_custom(func(a, b): return a[0].y < b[0].y)
 	for q in l:
 		var p: Vector2 = q[0]
 		var f: Array = D.units[q[1]].sp.fr[D.units[q[1]].sp.an.idle[0]]
 		top.draw_set_transform(p + Vector2(0, 1), 0, Vector2(1, 0.42))
-		top.draw_circle(Vector2.ZERO, 15, Color(0, 0.01, 0.04, 0.5))
+		top.draw_circle(Vector2.ZERO, 15 * maxf(1.0, fig(q[1]) / FIG / D.slim(q[1])), Color(0, 0.01, 0.04, 0.5))
 		if q[5] == 0:  # своего героя видно сразу
 			top.draw_arc(Vector2.ZERO, 19, 0, TAU, 28, D.INK, 5)
 			top.draw_arc(Vector2.ZERO, 19, 0, TAU, 28, Color("d8b060"), 2.5)
@@ -889,12 +939,12 @@ func _top() -> void:
 		_man(q, p, q[2], t)
 		if _cover(Rect2(p.x - 26, p.y - 54, 52, 55), p.y) and q[5] == 0:
 			_man(q, p, Color(1, 1, 1, 0.4), t)  # герой за деревом чуть просвечивает
-		if q[5]:
+		if q[5] > 0:
 			var n = "s_battle" if q[5] == 1 else "s_flagfoe"
 			var a: Array = D.ui[n]
-			D.spr(top, n, roundf(p.x - a[2] * 0.6), roundf(p.y + f[5] * FIG - a[3] * 1.2 - 3 + sin(t * 3 + p.x) * 1.5), 1.2)
+			D.spr(top, n, roundf(p.x - a[2] * 0.6), roundf(p.y + f[5] * fig(q[1]) - a[3] * 1.2 - 3 + sin(t * 3 + p.x) * 1.5), 1.2)
 			if q[6]:  # «!» — гонится за героем, белый флажок — убегает
-				var c = (p + Vector2(15, f[5] * FIG - 13 - absf(sin(t * 6)) * 3)).round()
+				var c = (p + Vector2(15, f[5] * fig(q[1]) - 13 - absf(sin(t * 6)) * 3)).round()
 				var hunt: bool = q[6] == "hunt"
 				for r in ([[0, 0, 4, 9], [0, 11, 4, 4]] if hunt else [[0, 0, 2, 15], [2, 0, 10, 7]]):
 					top.draw_rect(Rect2(c + Vector2(r[0] - 2, r[1] - 2), Vector2(r[2] + 4, r[3] + 4)), D.INK)

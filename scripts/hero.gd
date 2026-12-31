@@ -4,6 +4,7 @@ extends RefCounted
 ## Правила и тексты приходят из ../znamena-severa-units (art/hero/rules.py), вид записан со страницы «Тест способностей» в data/herofx.bin (tools/herofx.py).
 
 const LINE := ["arrowline", "sunray", "firebird", "spikes", "wave"]
+const VALE := ["flip", "gust", "snow", "encore"]  # способности великанов-шаманов и мамонтов
 const SEE := ["oath", "stand", "rescue", "bond", "timeslow", "timestop", "gift", "stepback", "terror", "halo"]  # у каждого облика свой вид
 const PICK := {blink = "Куда перенестись?", gates = "Где поставить первый портал?", wall = "Где поднять стену?", carry = "Куда поставить врага?", eagle = "Куда его унести?"}
 
@@ -407,7 +408,20 @@ static func hits(b: Battle, e: Battle.F, A: Dictionary, p: Vector2i, q: Battle.F
 		"earthquake":
 			for z in near.call(p, 99):
 				l.append([z, x, o, b.dist(z.c, p) * 60.0])
+		"flip":  # поднять и бросить: великана только ранит, а остальных у места падения считает throw
+			l.append([q, 1.0, {flat = R.flat}, 0.0])
+			var c := toss_to(b, e, p, q, R)
+			if R.has("crowd") and c.x >= 0:
+				for z in near.call(c, 1):
+					if z != q:
+						l.append([z, 1.0, {flat = R.crowd, late = 1}, 0.0])
+		"gust":
+			for z in near.call(p, 1):
+				if z == q or b.dist(z.c, t) <= 1:
+					l.append([z, 1.0, {flat = R.flat}, l.size() * 60.0])
 		"charge":
+			if R.has("flat"):
+				o.flat = R.flat
 			var n := b.dist(p, t)
 			for z in row(b, p, t, int(R.len) + 1):
 				var w := b.who(z[0])
@@ -428,6 +442,17 @@ static func hits(b: Battle, e: Battle.F, A: Dictionary, p: Vector2i, q: Battle.F
 		"eagle":
 			l.append([q, x, o, 1700.0 if small(b, q) else 520.0])
 	return l
+## куда упадёт тот, кого подняли на бивни: за спину, на R.back клеток, или ближе, или наискосок. Великанов и боссов не поднять
+static func toss_to(b: Battle, e: Battle.F, p: Vector2i, q: Battle.F, R: Dictionary) -> Vector2i:
+	if q == null or boss(q) or q.u.branch in D.GIANTS or b.has(q, "solid"):
+		return Vector2i(-1, -1)
+	var d: Vector2 = (b.xy(p) - b.xy(q.c)).normalized()
+	for r in range(int(R.back), 0, -1):
+		var l: Array = b.ring(p, r).filter(func(c): return b.dist(c, p) == r and (b.vacant(c) or c == e.c and p != e.c) and not b.pools.has(c) and (b.xy(c) - b.xy(p)).normalized().dot(d) > 0.4)
+		l.sort_custom(func(x, y): return (b.xy(x) - b.xy(p)).normalized().dot(d) > (b.xy(y) - b.xy(p)).normalized().dot(d))
+		if l.size():
+			return l[0]
+	return Vector2i(-1, -1)
 static func small(b: Battle, q: Battle.F) -> bool:
 	return b.light(q) and not boss(q) and D.bulk(q.u.sp) <= 1.2 and not b.has(q, "solid")
 
@@ -503,12 +528,14 @@ static func go(b: Battle, e: Battle.F, A: Dictionary, q: Battle.F, t: Vector2i, 
 	var an: String = "skill"
 	if pw == "charge" and sp.an.has("rush"):
 		an = "rush"
+	elif pw in VALE and sp.an.has("c_side"):  # великан-шаман и мамонт: движение со своими чарами
+		an = "c_" + b.pick_way(e, b.xy(t), ["side", "up", "down"].filter(func(w): return sp.an.has("c_" + w)))
 	elif R.get("pose", "") == "crit":
 		an = crit_way(b, e, aim)
 	elif e.u.kind == "arrow" and A.aim == "shot":
 		an = "attack_" + b.pick_way(e, b.xy(t), b.AIM.keys().filter(func(w): return sp.an.has("attack_" + w)))
 	var k: float = 1000.0 / b.fps_of(e, an)
-	var hm: float = (sp.anims[an][2] + (1.0 if e.u.kind == "arrow" else 0.3)) * k if an != "skill" else 4 * k
+	var hm: float = (sp.anims[an][2] + (1.0 if e.u.kind == "arrow" else 0.3)) * k if not an in ["skill", "c_side", "c_up", "c_down"] else (5.0 if pw in ["flip", "gust"] else 4.0) * k
 	if an == "rush":
 		hm = 300.0
 		e.h.rush = Vector2(hm, 0)
@@ -532,7 +559,7 @@ static func go(b: Battle, e: Battle.F, A: Dictionary, q: Battle.F, t: Vector2i, 
 		Storm.cast(b, e, R, t, l, T)
 	elif pw == "gravity":
 		Grav.cast(b, e, t, T)
-	elif not pw in ["carry", "eagle", "gates", "charge"]:
+	elif not pw in ["carry", "eagle", "gates", "charge"] and not pw in VALE:
 		play(b, key, e, b.xy(aim) - b.xy(e.c) if aim.x >= 0 and aim != e.c else Vector2.ZERO, T)
 	var goal := e.c
 	var past := finish(b, e, R, t, l) if pw == "charge" else e.c  # где встанет, пробежав насквозь
@@ -543,10 +570,14 @@ static func go(b: Battle, e: Battle.F, A: Dictionary, q: Battle.F, t: Vector2i, 
 		end = T + e.h.rush.y + 240
 		for z in l:
 			z[3] = clampf((b.xy(z[0].c).distance_to(b.xy(e.c)) - 46.0) / 0.42, 0.0, e.h.rush.y)
-	if an != "skill" and A.aim == "blow" and b.dist(e.c, t) == 1 and goal == e.c:
+	if not an in ["skill", "c_side", "c_up", "c_down"] and A.aim == "blow" and b.dist(e.c, t) == 1 and goal == e.c:
 		e.push = (b.xy(t) - b.xy(e.c)).normalized() * 12.0
 		e.pt = e.t0
 		e.pms = hm
+	var drop_ := toss_to(b, e, e.c, q, R) if pw == "flip" else Vector2i(-1, -1)
+	if pw in VALE and not b.fast:
+		for z in (e.u.snd[2] if A.get("own", 0) else D.units[A.src].snd[2]):
+			b._later(z[0] * k, z[1])
 	if pw == "demon" and not b.fast:
 		prop(b, "mag_pent", b.xy(e.c) + Vector2(0, 2), {ms = T - b.clk + 1400, d = -40.0, loop = 1})
 		b.noise("fire_hit+roar_bear@.7")
@@ -615,6 +646,23 @@ static func go(b: Battle, e: Battle.F, A: Dictionary, q: Battle.F, t: Vector2i, 
 				b.add_st(w, R.st, e)
 		"winter":
 			zone(b, e, {kind = "winter", c = t, r = 3, n = R.n, x = R.x, st = R.st})
+		"snow":  # снежная буря великана-шамана: та же метель, но поменьше и урон в очках
+			b.zones = b.zones.filter(func(z): return z.kind != "winter" or z.by != e)
+			zone(b, e, {kind = "winter", c = t, r = int(A.area), n = R.n, x = 1.0, flat = R.flat, ice = R.has("ice"), cold = [], st = []})
+			b.noise("ice_blizzard+blow_in*.6@.7")
+			b.fx.append({kind = "sign", c = t, icon = "blizzard", t = b.clk, ms = 800})
+			await b.wait(500)
+		"encore":
+			b.noise("drum+drum*.6@1.3")
+			b.pop(q.c, "encore", D.GOLD)
+			q.done = false
+			q.started = false
+			q.qi = 50
+			b.float_(q, "ходит ещё раз", D.GOLD)
+			if not b.fast:
+				q.fling = {k = "hop", t = b.clk, ms = 340.0, v = Vector2.ZERO}
+		"gust":
+			b.noise("whirlwind*.8+blow_in")
 		"cloud":
 			zone(b, e, {kind = "cloud", c = t, r = 1, n = R.n, dmg = R.dmg})
 		"tempest":
@@ -787,6 +835,21 @@ static func go(b: Battle, e: Battle.F, A: Dictionary, q: Battle.F, t: Vector2i, 
 				b.quake(t, 9, true)
 	# удары
 	l.sort_custom(func(x, y): return x[3] < y[3])
+	if pw == "flip":  # сначала поднятый, потом те, на кого он упал
+		var late: Array = l.filter(func(z): return z[2].has("late"))
+		l = []
+		strike(b, e, A, [q, 1.0, {flat = R.flat}, 0.0], t)
+		b.quake(t, 6, true)
+		if drop_.x >= 0 and not q.dead and b.vacant(drop_):
+			lift(b, q, drop_, 76.0, 760.0)
+			await b.wait(740)
+			b.quake(drop_, 14, true)
+			b.noise("blunt_hit@.7+step_heavy")
+			prop(b, "wave_dust", b.xy(drop_), {d = -6.0})
+			if not q.dead:
+				b.snare(q)
+		for z in late:
+			strike(b, e, A, z, t)
 	for z in l:
 		await b.until(T + z[3])
 		if e.dead:
@@ -831,7 +894,7 @@ static func crit_way(b: Battle, e: Battle.F, t: Vector2i) -> String:
 	var w := b.pick_way(e, b.xy(t), ["side", "up", "down"])
 	return "crit_" + w if w != "side" and e.u.sp.an.has("crit_" + w) else "crit" if e.u.sp.an.has("crit") else "attack_side"
 
-const SPARK := {tear = "shards_stone", stones = "shards_stone", mountain = "shards_stone", icebolt = "shards_ice", winter = "shards_ice", deal = "mag_bhit", sunray = "pal_hit_dawn", pillar = "pal_hit_gold", flash = "pal_hit_gold", blow = "pal_hit_red", sweep = "pal_hit_red", charge = "pal_hit_steel", arrowline = "arc_hit_steel", volley = "arc_hit_gold", arrowrain = "arc_hit_steel", firebird = "arc_hit_fire", starfall = "arc_starhit", shed = "ske_hit_bone", skulls = "ske_hit_bone", pinshadow = "arc_hit_viol"}
+const SPARK := {flip = "pal_hit_steel", gust = "shards_ice", tear = "shards_stone", stones = "shards_stone", mountain = "shards_stone", icebolt = "shards_ice", winter = "shards_ice", deal = "mag_bhit", sunray = "pal_hit_dawn", pillar = "pal_hit_gold", flash = "pal_hit_gold", blow = "pal_hit_red", sweep = "pal_hit_red", charge = "pal_hit_steel", arrowline = "arc_hit_steel", volley = "arc_hit_gold", arrowrain = "arc_hit_steel", firebird = "arc_hit_fire", starfall = "arc_starhit", shed = "ske_hit_bone", skulls = "ske_hit_bone", pinshadow = "arc_hit_viol"}
 static func strike(b: Battle, e: Battle.F, A: Dictionary, z: Array, t: Vector2i) -> void:
 	var R: Dictionary = A.R
 	var q: Battle.F = z[0]
@@ -871,8 +934,15 @@ static func strike(b: Battle, e: Battle.F, A: Dictionary, z: Array, t: Vector2i)
 		b.add_st(q, [["slow", 1, {move = -2}]] + ([["stun", 1, {stun = 1}]] if b.dist(q.c, e.c) < 3 else []), e)
 	elif R.pw == "winter":
 		b.add_st(q, [["frost", 1, {stun = 1}]] if wet else R.st, e)
-	elif R.has("st"):
+	elif R.has("st") and not z[2].has("late") and not (R.pw == "flip" and toss_to(b, e, e.c, q, R).x < 0):
 		b.add_st(q, R.st, e)
+	if R.has("trip") and q.u.agi < int(R.trip):  # неповоротливых сбивает с ног
+		b.add_st(q, [["stun", 1, {stun = 1}]], e)
+	if R.has("aside") and not b.has(q, "solid") and not q.u.branch in D.GIANTS and q.u.move:  # отлетает в сторону с дороги
+		var side: Array = b.ring(q.c, 1).filter(func(c): return b.vacant(c) and absf((b.xy(c) - b.xy(q.c)).normalized().dot(v)) < 0.75)
+		if side.size():
+			b.slide(q, side.pick_random(), 260.0, e)
+			q.fling = {k = "hop", t = b.clk, ms = 340.0, v = v}
 	if R.has("spreadfire"):
 		for w in foes(b, e, q.c, 1):
 			if w != q:
@@ -1477,12 +1547,18 @@ static func begin(b: Battle, e: Battle.F) -> bool:
 			"winter":
 				if bad:
 					e.mv = maxi(0, e.mv - 2)
-					var r := b.calc(z.by, e, {x = z.x, area = 1})
+					var r := b.calc(z.by, e, {x = z.x, area = 1}.merged({flat = z.flat} if z.has("flat") else {}))
 					var wet: bool = b.sum(e, "wet") > 0
 					b.hurt(e, (r[0] + r[1]) / 2.0, z.by, "метель")
 					e.h.icy = b.clk + 900
 					if wet and not e.dead:
 						b.add_st(e, [["frost", 1, {stun = 1}]], z.by)
+					elif z.get("ice", false) and not e.dead and not e.uid in z.cold:  # простоял здесь прошлый ход: замёрз, но не больше раза за бурю
+						if e.h.get("snowed", -9) == b.round_ - 1:
+							z.cold.append(e.uid)
+							b.add_st(e, [["frost", 1, {stun = 1}]], z.by)
+							b.float_(e, "замёрз", D.BLUE)
+						e.h.snowed = b.round_
 			"cloud":
 				if bad:
 					var r := b.calc(z.by, e, {x = z.dmg, area = 1})
@@ -1744,10 +1820,16 @@ static func plan(b: Battle, e: Battle.F, A: Dictionary, w: Dictionary) -> Dictio
 					if b.zones.any(func(z): return z.kind == "cloud" and z.by == e):
 						continue
 					s += 0.12 * foes(b, e, q.c, 1).size()
-				"timestop", "smoke", "moonweb", "gravity", "winter":
-					s += 0.18 * foes(b, e, q.c, int(R.area)).size()
+				"timestop", "smoke", "moonweb", "gravity", "winter", "snow":
+					if R.pw == "snow" and b.zones.any(func(z): return z.kind == "winter" and z.by == e):
+						continue
+					s += 0.18 * foes(b, e, q.c, int(A.get("area", R.get("area", 3)))).size()
 				"duel":
 					s += 0.15
+				"gust":
+					s += 0.08 * hits(b, e, A, c, q, q.c).size()
+				"encore":
+					s = 0.35 + 0.004 * b.attack(q) if b.min_foe(q.c, q) <= q.u.range + 1 else 0.0
 				"carry", "eagle":
 					var l := cells(b, e, A, q)
 					if l.is_empty():

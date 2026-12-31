@@ -19,6 +19,7 @@ const Names := preload("res://scripts/names.gd")
 const Lair := preload("res://scripts/lair.gd")
 const Lord := preload("res://scripts/villain.gd")
 const Mind := preload("res://scripts/mind.gd")
+const Vale := preload("res://scripts/vale.gd")  # Долина великанов
 const TRICK := {castle = 0.8, gate = 0.7, town = 0.6, camp = 0.6, tower = 0.45, village = 0.4, church = 0.3, dungeon = 0.4}  # как часто охрана места умеет приём вдвоём (scripts/mind.gd)
 static var TRICK_ON := true  # проверки выключают
 const GOODS := {town = [1, 5], castle = [2, 5], tavern = [1, 4], church = [1, 3]}  # сколько вещей лежит в лавке: у каждого места своё число от и до, mix()
@@ -249,23 +250,23 @@ func load_game() -> bool:
 	if not g.get("names", false):  # раньше имена были одни на всех
 		Names.settle(g.squad)
 		g.names = true
-	for p in g.places:
-		p.owner = int(p.owner)
-		p.stock = p.stock.filter(for_hire)  # раньше нанимались великаны и второй тир
-		p.goods = p.get("goods", []).filter(func(id): return Items.ITEMS.has(id))
-		if p.owner == 1:
-			p.guard = []  # в своём месте драться не с кем
-	for v in g.foes:
-		v.node = int(v.node)
-		v.next = int(v.next)
-		v.k = int(v.k)
-		v.at = v.get("at", [])
-	g.packs = g.get("packs", [])
-	for v in g.packs:
-		v.home = int(v.home)
+	_whole()
 	for k in g.items:
 		g.items[k] = int(g.items[k])
-	map = MapGen.new(g.seed)
+	if vale() and not gated():  # поход из пробных сборок: долина теперь только в Творчестве, герой возвращается на Север
+		for k in LAND:
+			g.erase(k)
+		g.merge(g.get("other", {}), true)
+		g.vale = false
+		g.away = 0
+		g.erase("other")
+		_whole()
+		_unfog()
+	map = MapGen.new(g.seed, vale(), gated())
+	if not vale() and g.places.size() > map.nodes.size():  # врат на карте больше нет
+		g.places.resize(map.nodes.size())
+		if int(g.node) >= map.nodes.size():
+			stand(map.start)
 	ground = Ground.new(map)
 	if not g.has("at"):
 		_from_old()
@@ -283,17 +284,91 @@ func load_game() -> bool:
 	halt()
 	track.clear()
 	fog_reset()
-	for k in ["chart", "seen", "eyed"]:
-		g[k] = g.get(k, []).map(func(x): return int(x))
-	var old = Marshalls.base64_to_raw(g.get("fog", ""))
-	if old.size() == fog.size():
-		fog = old
+	_unfog()
 	if out():
 		look_around()
 	else:
 		scout(g.node)
 	log_.clear()
 	return true
+
+## числа этой карты после чтения из файла: там они все дробные
+func _whole() -> void:
+	for p in g.places:
+		p.owner = int(p.owner)
+		p.stock = p.stock.filter(for_hire)  # раньше нанимались великаны и второй тир
+		p.goods = p.get("goods", []).filter(func(id): return Items.ITEMS.has(id))
+		if p.owner == 1:
+			p.guard = []  # в своём месте драться не с кем
+	for v in g.foes:
+		v.node = int(v.node)
+		v.next = int(v.next)
+		v.k = int(v.k)
+		v.at = v.get("at", [])
+	g.packs = g.get("packs", [])
+	for v in g.packs:
+		v.home = int(v.home)
+	for k in ["chart", "seen", "eyed"]:
+		g[k] = g.get(k, []).map(func(x): return int(x))
+func _unfog() -> void:
+	var old = Marshalls.base64_to_raw(g.get("fog", ""))
+	if old.size() == fog.size():
+		fog = old
+
+# ---------------------------------------------------------------- Долина великанов: вторая карта того же похода
+## всё, что у каждой карты своё. Пока герой на одной, другая лежит в g.other и ждёт
+const LAND := ["places", "foes", "packs", "node", "at", "eyed", "chart", "seen", "drake", "hydra", "fog", "clear"]
+## врата и долина пока только в Творчестве
+func gated() -> bool:
+	return g.get("creative", false)
+func vale() -> bool:
+	return g.get("vale", false)
+## где на этой карте стоят врата
+func gates() -> int:
+	for i in map.nodes.size():
+		if map.nodes[i].kind == "gates":
+			return i
+	return map.start
+## место зачищено насовсем
+func clear_boss(i: int) -> void:
+	g.places[i].guard = []
+	g.places[i].done = true
+## пройти через врата: на Севере всё замирает, пока герой в долине, но захваченные места платят и там и тут
+func travel() -> void:
+	halt()
+	track.clear()
+	g.fog = Marshalls.raw_to_base64(fog)
+	var away := 0
+	for i in g.places.size():
+		if g.places[i].owner == 1:
+			away += INCOME.get(map.nodes[i].kind, 0)
+	var keep := {}
+	for k in LAND:
+		if g.has(k):
+			keep[k] = g[k]
+			g.erase(k)
+	var back: Dictionary = g.get("other", {})
+	g.other = keep
+	g.away = away
+	g.vale = not vale()
+	map = MapGen.new(g.seed, vale(), gated())
+	ground = Ground.new(map)
+	chase = Chase.new()
+	fog_reset()
+	g.merge({places = [], foes = [], packs = [], node = map.start, at = [], eyed = [], chart = [], seen = []}, true)
+	if back.is_empty():
+		for i in map.nodes.size():
+			g.places.append({owner = 0, guard = guard(map.nodes[i].kind, i) if held(i) else [], stock = [], day = 0, done = false, bless = 0})
+	else:
+		g.merge(back, true)
+		_whole()
+		_unfog()
+	stand(gates())
+	g.calm = time() + 0.3
+	scout(g.node)
+	if back.is_empty():
+		add_bands(true)
+	save()
 
 ## поход из прежних версий: герой был на тропинке между местами, а города стояли без охраны
 func _from_old() -> void:
@@ -311,7 +386,7 @@ func _from_old() -> void:
 
 func fresh(hero: String, creative := false, seed := 0) -> void:
 	seed = seed if seed else randi() % 1000000 + 1
-	map = MapGen.new(seed)
+	map = MapGen.new(seed, false, creative)
 	ground = Ground.new(map)
 	halt()
 	track.clear()
@@ -649,7 +724,7 @@ func _wages() -> int:
 func wages() -> int:
 	return _wages() + surcharge()
 func income() -> int:
-	var s := HOME
+	var s := HOME + int(g.get("away", 0))
 	for i in g.places.size():
 		if g.places[i].owner == 1:
 			s += INCOME.get(map.nodes[i].kind, 0)
@@ -670,6 +745,8 @@ func held(i: int) -> bool:
 	match map.nodes[i].kind:
 		"cross", "hut", "shrine":
 			return false
+		"tavern", "tower" when map.vale:
+			return map.nodes[i].kind == "tower"
 		"field":
 			return map.hops(i) > 1
 		"church", "tavern", "camp", "tower":
@@ -679,10 +756,10 @@ func held(i: int) -> bool:
 ## охрана места: чем севернее, тем сильнее
 func guard(kind: String, i: int) -> Array:
 	var l = _guard(kind, i)
-	if l.is_empty() or kind in ["dragon", "hydra"]:
+	if l.is_empty() or kind in ["dragon", "hydra", "gates", "throne"]:
 		return l
 	var army := fit_army(l, minf(budget(i) * {castle = 1.25, dungeon = 1.2, gate = 1.3, graves = 0.8, mine = 0.85, mill = 0.55, town = 1.1, village = 0.8, church = 0.85, tavern = 0.8, tower = 0.75, field = 0.6}.get(kind, 1.0), 99999.0 if cap(i) > 2 else budget(i) * 1.1), cap(i))
-	if TRICK_ON and map.hops(i) >= 2 and randf() < TRICK.get(kind, 0.0):  # не раньше второго перехода от деревни, силы столько же
+	if TRICK_ON and not map.vale and map.hops(i) >= 2 and randf() < TRICK.get(kind, 0.0):  # не раньше второго перехода от деревни, силы столько же
 		for t in 4:
 			var pair := Mind.squad(kind, army, cap(i), kind == "castle" and absi(hash([g.get("seed", 0), i])) % 5 < 2)
 			if pair.size() and power(pair) < power(army) * 1.3:  # чтобы и надпись «сильнее вас» не врала
@@ -719,6 +796,8 @@ func watch(i: int) -> Vector2:
 			return Vector2(56, 105)
 		"castle", "gate", "dragon", "hydra":
 			return Vector2(84, 165)
+		"gates", "throne":
+			return Vector2(96, 104)  # босс стоит на месте и ждёт: издалека не бросается
 	return Vector2(72, 135)
 ## заметят ли, если пройти у них на виду
 func risk() -> float:
@@ -772,6 +851,8 @@ func flight(p: Vector2, r: float) -> PackedVector2Array:
 
 ## сколько силы у врагов на этом поясе карты: у начала слабые, на севере настоящие армии
 func budget(i: int) -> float:
+	if map.vale:
+		return Vale.POWER[clampi(int(map.nodes[i].r), 0, 6)]
 	var h = MapGen.ROWS - 1 - int(map.nodes[i].r)
 	var soft: float = [58.0, 66.0, 86.0, 120.0, 175.0, 290.0][map.hops(i)] if map.hops(i) < 6 else INF
 	return minf(soft, _rows(h))
@@ -780,6 +861,8 @@ func _rows(h: int) -> float:
 
 ## самый высокий тир, который можно встретить: рядом с деревней 0 и 1, чуть дальше бывает 2, потом любые
 func cap(i: int) -> int:
+	if map.vale:
+		return 4
 	return [1, 1, 1, 2, 2, 3][map.hops(i)] if map.hops(i) < 6 else 4
 ## подгоняет отряд под нужную силу: понижает и убирает лишних или повышает
 func fit_army(l: Array, want: float, top := 4) -> Array:
@@ -812,6 +895,8 @@ func fit_army(l: Array, want: float, top := 4) -> Array:
 const BANDS := [["volk", "volk", "volk"], ["skelet", "skelet", "skelet_luchnik"], ["ub_nayomnik", "op_opolchenets", "luchnik"], ["kaban", "volk", "volk"], ["skelet_voin", "ogonyok"], ["ub_nayomnik", "s_shut_ulichny_shut", "luchnik"], ["volk", "volk", "volk", "volk"]]
 const WEAK := [["kr_krestyanin", "pa_pastukh"], ["ub_nayomnik", "luchnik"], ["skelet", "skelet"], ["op_opolchenets", "luchnik"], ["ogonyok", "ogonyok", "ogonyok"], ["s_shut_ulichny_shut", "ub_nayomnik"], ["volk"], ["kaban"], ["skelet", "skelet_luchnik"], ["pa_pastukh", "volk"]]
 func band(i: int) -> Array:
+	if map.vale:
+		return Vale.BANDS.pick_random().duplicate()
 	return (WEAK if cap(i) == 1 else BANDS).pick_random().duplicate()
 # ---------------------------------------------------------------- тихие места: после победы там никто не появляется
 func quiet(i: int) -> bool:
@@ -872,7 +957,7 @@ func add_bands(first := false) -> void:
 			idle.erase(l[0])
 			var k: String = map.nodes[l[0]].kind
 			g.places[l[0]].guard = fit_army(band(l[0]) if k == "cross" else _guard(k, l[0]), clampf(mine * 0.6, 24, maxf(30, budget(l[0]))), cap(l[0]))
-	while now.size() + g.packs.size() < 7 and idle.size() and (first or randf() < 0.6):
+	while now.size() + g.packs.size() < (4 if map.vale else 7) and idle.size() and (first or randf() < 0.6):
 		var i: int = idle.pop_back()
 		g.places[i].guard = fit_army(band(i), budget(i) * randf_range(0.7, 0.98), cap(i))
 		now.append(i)
@@ -891,6 +976,13 @@ func reach() -> Array:
 	return seen.keys()
 
 func _guard(kind: String, i: int) -> Array:
+	if kind == "gates":
+		return Vale.GATE.duplicate()
+	if kind == "throne":
+		return Vale.THRONE.duplicate()
+	if map.vale:
+		var q: Array = Vale.GUARDS.get(kind, [["velikan", "velikan"]])
+		return q[i % q.size()].duplicate()
 	# 0 у начала, до 2 на севере
 	var r: int = map.nodes[i].r
 	var h = MapGen.ROWS - 1 - r
@@ -999,25 +1091,29 @@ func mend(dt: float) -> void:
 
 ## кого вообще можно нанять: новобранцы и первый тир, без великанов
 func for_hire(id: String) -> bool:
-	return D.units.has(id) and D.units[id].tier <= 1 and D.units[id].tree != "giant" and D.units[id].branch != "giant"
+	if vale():  # в долине нанимают только её жителей
+		return Vale.HIRE.values().any(func(l): return id in l)
+	return D.units.has(id) and D.units[id].tier <= 1 and not D.units[id].tree in D.GIANTS and not D.units[id].branch in D.GIANTS
+func hires(kind: String) -> Array:
+	return (Vale.HIRE if map.vale else HIRE).get(kind, [])
 func stock(i: int) -> Array:
 	var p: Dictionary = g.places[i]
 	var k: String = map.nodes[i].kind
 	if (p.stock.is_empty() and p.day == 0) or g.day - int(p.day) >= 3:
 		p.day = g.day
 		p.stock = []
-		var l: Array = HIRE.get(k, [])
+		var l: Array = hires(k)
 		var low = int(best({perekupshchik = 1, schastlivchik = 1, glava_gildii = 1}))
 		for n in crowd(i, l):
 			if l.size():
 				var id: String = l.pick_random()
-				while D.units[id].tier < low or (randf() < 0.2 + g.day * 0.01 and D.units[id].tier == 0):
+				while not map.vale and D.units[id].tier < low or not map.vale and (randf() < 0.2 + g.day * 0.01 and D.units[id].tier == 0):
 					var kk: Array = D.kids_of(id).filter(func(q): return not D.units[q].tag and for_hire(q))
 					if kk.is_empty():
 						break
 					id = kk.pick_random()
 				p.stock.append(id)
-		if k == "village" and g.squad.size() < 3:
+		if k == "village" and not map.vale and g.squad.size() < 3:
 			p.stock.append("kr_oborvanets")
 	return p.stock
 
@@ -1124,7 +1220,7 @@ func perched(i: int) -> bool:
 	return not g.places[i].done and (map.nodes[i].kind == "dragon" or int(g.get("drake", {}).get("at", -1)) == i)
 ## хозяин места, если он ещё жив: дракон или гидра. Пусто — обычная охрана
 func lord(i: int) -> String:
-	return g.places[i].guard[0] if not g.places[i].done and g.places[i].guard.size() and (map.nodes[i].kind == "hydra" or perched(i)) and Lair.LORD.has(g.places[i].guard[0]) else ""
+	return g.places[i].guard[0] if not g.places[i].done and g.places[i].guard.size() and (map.nodes[i].kind in ["hydra", "gates", "throne"] or perched(i)) and Lair.LORD.has(g.places[i].guard[0]) else ""
 ## дракона победили: он улетает. С горы — в дальние края и через несколько дней ещё вернётся, из логова — насовсем
 func drake_off(i: int) -> void:
 	g.drake = {from = i, at = -1, back = g.day + 6 + randi() % 4 if map.nodes[i].kind == "dragon" else 0, off = true}

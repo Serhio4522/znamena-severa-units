@@ -65,6 +65,9 @@ func run(a: Array) -> void:
 	elif a[0] == "--held":
 		held_checks(int(a[1]), int(a[2]))
 		clean()
+	elif a[0] == "--vale":  # врата на картах с..по, переход туда и обратно, сохранение: --vale 0 60
+		vale_checks(int(a[1]), int(a[2]))
+		clean()
 	elif a[0] == "--trip":
 		await trip(int(a[1]), a.size() > 2)
 		clean()
@@ -119,6 +122,81 @@ func shot_menu() -> void:
 	await snap("cat")
 	main.unit_info("snayper")
 	await snap("unit")
+	done_.emit()
+
+## Долина великанов: --shots папка/ vale — врата на Севере, вся долина кусками и целиком
+func shot_vale() -> void:
+	pass
+	main.trial(false)
+	S.g.clear = true
+	main.world.cam = S.map.nodes[S.gates()].p
+	main.follow = false
+	await snap("vale_n", 1.5)
+	main.trial(true)
+	pass
+	S.g.clear = true
+	main.follow = false
+	for id in ["gates", "house", "kettle", "j3", "castle", "arena", "cave", "stars", "icecastle", "throne"]:
+		main.world.cam = S.map.nodes[S.Vale.names().find(id)].p - Vector2(0, 60)
+		await snap("vale_" + id, 0.7)
+	main.world.zoom = 0.30
+	for i in 2:
+		main.world.cam = Vector2(750, 560 + 1150 * i)
+		await snap("vale_all%d" % i, 0.7)
+	done_.emit()
+
+func shot_valeui() -> void:
+	main.go("menu")
+	await snap("vm_menu")
+	main.creative = true
+	main.go("hero")
+	await snap("vm_creative")
+	main.creative = false
+	main.go("hero")
+	await snap("vm_plain")
+	pass
+	main.go("menu")
+	await snap("vu_0menu", 0.6)
+	main.trial_ask()
+	await snap("vu_1ask", 1.5)
+	main.trial(true)
+	pass
+	await snap("vu_2map", 1.0)
+	main.go("goals")
+	await snap("vu_3goals")
+	var k := 4
+	for id in ["gates", "market", "kettle", "house", "castle", "throne"]:
+		main.go("map")
+		main.modal = {}
+		main.enter(S.Vale.names().find(id))
+		await snap("vu_%d%s" % [k, id], 0.5)
+		k += 1
+	for id in ["castle", "pen"]:  # свои места: кого там нанимают
+		S.clear_boss(S.Vale.names().find(id))
+		S.g.places[S.Vale.names().find(id)].owner = 1
+		main.go("map")
+		main.enter(S.Vale.names().find(id))
+		await snap("vh_" + id, 0.5)
+	for b in [["elder", "golos_voyny"], ["mammoth", "groza_ushchelya"]]:
+		main.catalog("Кого взять?", "setup", func(_i): pass)
+		main.kat.branch = b[0]
+		main.kat.pick = b[1]
+		await snap("vh_cat_" + b[0], 0.6)
+		main.unit_info(b[1])
+		await snap("vh_info_" + b[0], 0.8)
+		main.modal = {}
+	main.go("map")
+	S.clear_boss(S.Vale.names().find("throne"))
+	main.enter(S.Vale.names().find("throne"))
+	await snap("vu_%dopen" % k, 0.5)
+	main.go("map")
+	S.g.places[S.Vale.names().find("throne")].guard = S.Vale.THRONE.duplicate()
+	S.g.places[S.Vale.names().find("throne")].done = false
+	main.fight_place(S.Vale.names().find("throne"))
+	await snap("vu_%dbattle" % (k + 1), 2.5)
+	main.kat.branch = "boss"
+	main.unit_info("skovanny_vozhak")
+	await snap("vu_12info", 0.8)
 	done_.emit()
 
 func shot_map() -> void:
@@ -752,6 +830,8 @@ func own_checks() -> void:
 						break
 					l[b].fn.call()
 					n += 1
+					if S.vale():  # нажали «Войти в долину»: возвращаемся
+						S.travel()
 					if main.scr == "battle" or S.hostile(i) or main.modal.get("btns", []).any(func(q): return "бой" in q[0].to_lower() or "сраз" in q[0].to_lower()):
 						print("БОЙ СО СВОИМИ ", k, " креатив ", rich)
 						return
@@ -1443,6 +1523,58 @@ func strong(l: Array) -> float:
 	return S.power(l) / maxf(1.0, S.power(S.alive()))
 
 ## бот проходит поход сам, без показа
+func vale_checks(from: int, to: int) -> void:
+	Snd.mute = true
+	pass
+	var bad := 0
+	for sd in range(from, to):
+		var m = MapGen.new(sd + 1, false, true)
+		if MapGen.new(sd + 1).nodes.any(func(n): return n.kind == "gates"):
+			print("ВРАТА В ОБЫЧНОМ ПОХОДЕ ", sd + 1)
+			bad += 1
+		if not m.nodes.any(func(n): return n.kind == "gates"):
+			print("НЕТ ВРАТ ", sd + 1)
+			bad += 1
+	S.fresh("hero_paladin", true, from + 1)
+	S.g.places[S.map.start].owner = 1
+	var gate: int = S.gates()
+	var foes: int = S.g.foes.size()
+	print("страж ", S.g.places[gate].guard, " сила ", S.power(S.g.places[gate].guard))
+	S.clear_boss(gate)
+	S.stand(gate)
+	S.travel()
+	if not S.vale() or S.map.nodes[S.g.node].kind != "gates" or S.g.places.size() != S.map.nodes.size():
+		print("ДОЛИНА НЕ ОТКРЫЛАСЬ")
+		bad += 1
+	for i in S.map.nodes.size():
+		var n: Dictionary = S.map.nodes[i]
+		if n.kind != "cross" and i != S.g.node and S.ground.path(S.map.nodes[S.g.node].p, n.p).is_empty():
+			print("НЕ ДОЙТИ: ", n.name)
+			bad += 1
+		if from == 0 and S.held(i):
+			print(n.r, " ", n.name, " ", S.power(S.g.places[i].guard), " ", S.g.places[i].guard)
+	S.g.places[2].owner = 1
+	var inc: int = S.income()
+	S.save()
+	S.load_game()
+	if not S.vale() or S.g.places[2].owner != 1 or S.income() != inc or S.map.nodes[S.g.node].kind != "gates":
+		print("СОХРАНЕНИЕ В ДОЛИНЕ СЛОМАНО")
+		bad += 1
+	S.travel()
+	if S.vale() or S.g.node != gate or S.g.foes.size() != foes or S.income() != inc or not S.g.places[gate].done:
+		print("НАЗАД ВЕРНУЛОСЬ НЕ ТО ", S.g.node, " ", gate, " ", S.income(), " ", inc)
+		bad += 1
+	S.travel()
+	if S.g.places[2].owner != 1:
+		print("ДОЛИНА ЗАБЫЛА ЗАХВАТ")
+		bad += 1
+	S.g.creative = false  # поход из пробной сборки, где врата были у всех: герой должен вернуться на Север целым
+	S.save()
+	if not S.load_game() or S.vale() or S.map.nodes.any(func(n): return n.kind == "gates") or S.g.places.size() != S.map.nodes.size() or S.g.foes.size() != foes or int(S.g.node) >= S.map.nodes.size():
+		print("СТАРЫЙ ПОХОД ИЗ ДОЛИНЫ НЕ ОТКРЫЛСЯ")
+		bad += 1
+	S.next_day() if S.has_method("next_day") else S.save()
+	print("долина ", from, "..", to, " ошибок ", bad)
 func trip(sd: int, creative := false) -> void:
 	Snd.mute = true
 	seed(sd)

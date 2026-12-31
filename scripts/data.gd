@@ -1,7 +1,7 @@
 extends Node
 ## Все данные и картинки игры. Готовит их tools/export.py из проекта znamena-severa-units.
 
-const VERSION := "1.9.17"
+const VERSION := "1.9.18"
 const INK := Color("100e20")
 const CREAM := Color("fff0cc")
 const GOLD := Color("ffd464")
@@ -20,6 +20,7 @@ var titles := {}
 var sound := {}
 var ui := {}
 var land := {}
+var glow := {}  # огни построек долины: где, радиус, тёплый или голубой (tools/land.py)
 var things := {}  # предметы поля боя
 var abi := {}
 var traps := {}
@@ -44,6 +45,7 @@ func _ready() -> void:
 	sound = d.sound
 	ui = js("ui.json")
 	land = js("land.json")
+	glow = js("vale.json")
 	things = js("field.json")
 	abi = js("abicons.json")
 	traps = js("traps.json")
@@ -284,6 +286,7 @@ func slot(ci: CanvasItem, id: String, r: Rect2, col := Color.WHITE, frame_ := ""
 	nine(ci, frame_ if frame_ != "" else "slot_%d" % clampi(units[id].tier, 0, 4), r, col)
 	pic(ci, id, r.grow(-4), col)
 
+const GIANTS := ["giant", "elder", "mammoth", "boss"]  # кого не сдвинуть, не поднять и не закрыть от его камней
 func ab_icon(ci: CanvasItem, name: String, x: float, y: float, k := 1.0, col := Color.WHITE) -> void:
 	var n = int(abi.get(name, 5))
 	ci.draw_texture_rect_region(t_abi, Rect2(roundf(x - 8 * k), roundf(y - 8 * k), 16 * k, 16 * k), Rect2(n % 64 * 32, n / 64 * 32, 32, 32), col)
