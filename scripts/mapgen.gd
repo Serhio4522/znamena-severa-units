@@ -3,7 +3,9 @@ extends RefCounted
 ## Каждый поход рисует новую карту: тропинки с развилками, река с мостами, озёра, леса, горы, снег на севере, осень сбоку.
 ## Одно и то же зерно всегда даёт одну и ту же карту, поэтому в сохранении лежит только оно.
 
-const W := 1500
+const OLD_W := 1500  # такой ширины были карты до 1.9.21, старые походы на них и остались
+const WIDE := 2100
+const TALL := 3420
 const NORTH := 2280  # высота карты Севера. Долина длиннее: Vale.H
 const Q := 4  # во сколько раз маска мельче карты
 const COLS := 4
@@ -25,12 +27,19 @@ const KINDS := {
 	gates = ["Вход в долину", "Створы в рунах выше любой башни. Перед ними стоит каменный страж с ключом в руках. Обойти его нельзя."],
 	throne = ["Дорога на Олимп", ""],
 	olymp = ["Конец долины", ""],
+	nook = ["Потайная лавка", ""],
+	den = ["Разбойничий схрон", ""],
+	cairn = ["Забытая могила", ""],
+	hollow = ["Находка", ""],
+	hermit = ["Отшельник", ""],
+	ring = ["Ведьмин круг", ""],
 	gate = ["Перевал", "Старая застава. Гарнизон никого не пускает."],
 	mill = ["Мельница", "Приносит 8 золота в день. Охраны почти нет."],
 	field = ["Хутор", "Приносит 6 золота в день."],
 	tower = ["Дозорная башня", "С башни видно всю округу, даже ночью."],
 	shrine = ["Святилище", "Вода возвращает силы. Раз в день лечит весь отряд."],
 	cross = ["Развилка", "Просто место, где сходятся тропинки."]}
+const MORE := {graves = ["Старый погост", "Безымянное кладбище"], tavern = ["Таверна «Три весла»", "Постоялый двор у маяка"], camp = ["Лагерь «Рваный парус»"], field = ["Дальний хутор"]}  # на большой карте мест больше
 const NAMES := {
 	castle = ["Железный замок", "Воронья крепость", "Белый кремль", "Замок Трёх Ветров", "Соколиный замок", "Лисья крепость"],
 	town = ["Град Снеговой", "Новая Пристань", "Торжок", "Медовая слобода"],
@@ -40,7 +49,15 @@ const NAMES := {
 	lair = ["Волчий яр", "Медвежий угол"], dragon = ["Драконья гора"], hydra = ["Гнилая топь"], gate = ["Северный перевал"], mill = ["Мельница деда Фомы", "Ветряк"], field = ["Хутор Сытый", "Дальний хутор"], tower = ["Дозорная башня"], shrine = ["Светлый ключ"]}
 
 const Vale := preload("res://scripts/vale.gd")
+const Coast := preload("res://scripts/coast.gd")
+const Nooks := preload("res://scripts/nooks.gd")
+var W := OLD_W
 var H := NORTH
+var form := 0  # 0 — прежняя прямоугольная карта, 1 — у карты своя фигура и потайные места
+var coast: Coast
+var rows: Array = []  # узлы по рядам, только у новой формы
+var lanes: Array = []  # лазы сквозь чащу к потайным местам
+var lane := PackedByteArray()  # 1 — лаз и поляна, 2 — густая чаща вокруг них
 var vale := false
 var gated := false  # это карта Долины великанов
 var extra: Array = []  # дома, которые просто стоят: [картинка, x, y]
@@ -66,7 +83,8 @@ var fall_side := 0
 var seed_ := 0
 
 ## gated — стоят ли на карте врата Долины великанов: пока только в Творчестве
-func _init(seed: int, vale_ := false, gated_ := false) -> void:
+func _init(seed: int, vale_ := false, gated_ := false, form_ := 0) -> void:
+	form = form_
 	seed_ = seed
 	vale = vale_
 	gated = gated_
@@ -75,7 +93,17 @@ func _init(seed: int, vale_ := false, gated_ := false) -> void:
 	n1.frequency = 0.0042
 	n2.seed = seed + 9
 	n2.frequency = 0.0075
-	H = Vale.H if vale else NORTH
+	H = Vale.H if vale else TALL if form else NORTH
+	W = WIDE if form else OLD_W
+	flip = form > 0 and absi(hash([seed, "зеркало"])) % 2 == 1
+	if form:
+		coast = Coast.new(seed, W, H)
+		lane.resize(W / Q * (H / Q))
+		exit = side_of(seed)
+		if not vale:
+			coast.north(seed, exit)
+			var y := H * (0.20 + absi(hash([seed, "пост"])) % 100 * 0.002)
+			post = [Vector2(W / 2.0, 54), Vector2(coast.side(y, 1) - 215, y), Vector2(W * (0.4 + absi(hash([seed, "пост"])) % 100 * 0.002), H - 285), Vector2(coast.side(y, 0) + 215, y)][exit]
 	mw = W / Q
 	mh = H / Q
 	buf.resize(mw * mh * 4)
@@ -91,13 +119,46 @@ func _init(seed: int, vale_ := false, gated_ := false) -> void:
 	_plants()
 	mask = ImageTexture.create_from_image(Image.create_from_data(mw, mh, false, Image.FORMAT_RGBA8, buf))
 
+## герой начинает у одного края карты, врата долины стоят у противоположного. Вверху дорога идёт прямо сквозь врата,
+## у других краёв врата стоят в горе, и проход ведёт под ней
+var exit := 0
+var post := Vector2.ZERO  # где стоят врата
+static func side_of(seed: int) -> int:
+	return absi(hash([seed, "край"])) / 16 % 4
+## точка из vale.gd на этой карте: новая карта шире, и в половине походов долина отражена
+var flip := false
+func _at(x: float, y: float) -> Vector2:
+	return Vector2((OLD_W - x if flip else x) + (W - OLD_W) / 2.0, y)
+func land(p: Vector2) -> float:
+	return coast.land(p) if form else 9999.0
+## докуда стены гор могут подойти к дорогам и домам долины
+func _room() -> Array:
+	var n := int(H / Coast.STEP) + 1
+	var a := PackedFloat32Array()
+	var b := PackedFloat32Array()
+	a.resize(n)
+	a.fill(W * 0.36)
+	b.resize(n)
+	b.fill(W * 0.64)
+	var keep := func(p: Vector2, r: float, up: float) -> void:
+		for i in range(maxi(0, int((p.y - up) / Coast.STEP)), mini(n - 1, int((p.y + up * 0.7) / Coast.STEP)) + 1):
+			a[i] = minf(a[i], p.x - r)
+			b[i] = maxf(b[i], p.x + r)
+	for q in nodes:
+		keep.call(q.p, 190.0 if q.has("art") else 90.0, 230.0)
+	for q in extra:
+		keep.call(Vector2(q[1], q[2]), 120.0, 150.0)
+	for e in edges:
+		for i in range(0, e.pts.size(), 4):
+			keep.call(e.pts[i], 80.0, 90.0)
+	return [a, b]
 ## Долина великанов: места, река и дороги из vale.gd
 func _valley() -> void:
 	snow_line = Vale.SNOW
 	var at_ := {}
 	for id in Vale.SPOTS:
 		var q: Array = Vale.SPOTS[id]
-		var p := Vale.spot(q[0], q[1])
+		var p := _at(q[0], q[1])
 		var n := {p = p, kind = q[2], name = "Развилка", c = clampi(int(p.x / W * COLS), 0, COLS - 1), r = clampi(roundi((p.y - 230) / ((H - 420.0) / (ROWS - 1))), 0, ROWS - 1)}
 		if q.size() > 3:
 			n.merge({art = q[3], name = q[4], label = q[5], text = q[6]}, true)
@@ -107,9 +168,15 @@ func _valley() -> void:
 	start = at_[Vale.FROM]
 	boss = at_.throne
 	for q in Vale.EXTRA:
-		var p := Vale.spot(q[1], q[2])
+		var p := _at(q[1], q[2])
 		extra.append([q[0], p.x, p.y])
-	var l := Vale.curve(Vale.RIFT.map(func(q): return Vale.spot(q[0], q[1])))
+	var rift: Array = Vale.RIFT.map(func(q): return _at(q[0], q[1]))
+	if flip:
+		rift.reverse()
+	if form:
+		rift.push_front(Vector2(-60, rift[0].y + 30))
+		rift.append(Vector2(W + 60, rift[-1].y - 30))
+	var l := Vale.curve(rift)
 	for i in range(-2, W / 14 + 3):
 		var k := 0
 		while k < l.size() - 1 and l[k].x < i * 14.0:
@@ -127,7 +194,7 @@ func _valley() -> void:
 	for w in Vale.WAYS:
 		var a: int = at_[w[0]]
 		var b: int = at_[w[-1]]
-		var pts := Vale.curve(w.map(func(q): return nodes[at_[q]].p if q is String else Vale.spot(q[0], q[1])))
+		var pts := Vale.curve(w.map(func(q): return nodes[at_[q]].p if q is String else _at(q[0], q[1])))
 		var L := 0.0
 		for i in pts.size() - 1:
 			L += pts[i].distance_to(pts[i + 1])
@@ -136,7 +203,9 @@ func _valley() -> void:
 		edges.append({a = a, b = b, pts = pts, len = L})
 		for p in pts:
 			dab(p.x, p.y, 21, 1)
-	var x0 := Vale.spot(750, 3350)
+	if form:
+		coast.valley(seed_, _room())
+	var x0 := _at(750, 3350)
 	bridges.append([Vector2(x0.x, ry_(x0.x)), Vector2(0, -1), 104.0])
 	var th: Vector2 = nodes[boss].p
 	door2 = PackedVector2Array([th, th + Vector2(0, -60), th + Vector2(0, Vale.RIDGE.x - 30)])
@@ -172,7 +241,93 @@ func at(p: Vector2, ch: int) -> int:
 		return 0
 	return buf[(j * mw + i) * 4 + ch]
 
+## новая форма: ряды идут от берега до берега, в узком месте мест меньше
+func _nodes_() -> void:
+	const N := 10
+	var sy := (H - 440.0) / (N - 1)
+	for r in N:
+		var y := 230 + r * sy
+		var a := coast.side(y, 0) + 125
+		var b := coast.side(y, 1) - 125
+		var n := clampi(int((b - a) / 385) + 1, 2, 5)
+		var dx := (b - a) / (n - 1)
+		rows.append([])
+		for c in n:
+			var p := Vector2(a + c * dx + rng.randf_range(-0.2, 0.2) * dx, y + rng.randf_range(-0.24, 0.24) * sy)
+			p.y = clampf(p.y, 205, H - 200)
+			p.x = clampf(p.x, coast.side(p.y, 0) + 112, coast.side(p.y, 1) - 112)
+			if exit and absf(p.y - post.y + 60) < 250:  # место под гору с вратами
+				if exit == 1:
+					p.x = minf(p.x, post.x - 265 - (n - 1 - c) * 60)
+				elif exit == 3:
+					p.x = maxf(p.x, post.x + 265 + c * 60)
+				elif absf(p.x - post.x) < 265:
+					p.x = post.x + (265 if p.x > post.x else -265)
+			rows[r].append(nodes.size())
+			nodes.append({p = p, kind = "cross", name = "", c = mini(COLS - 1, int(p.x / W * COLS)), r = roundi(r * 6.0 / (N - 1)), row = r})
+	match exit:
+		0:
+			start = rows[-1][rows[-1].size() / 2]
+			boss = rows[0][rng.randi() % rows[0].size()]
+		2:
+			start = rows[0][rows[0].size() / 2]
+			boss = rows[-1][rng.randi() % rows[-1].size()]
+		_:
+			start = rows[rng.randi_range(4, 7)][0 if exit == 1 else -1]
+			boss = rows[clampi(roundi((post.y - 230) / sy) + rng.randi_range(-1, 1), 0, N - 1)][-1 if exit == 1 else 0]
+	var a := nodes[start].p as Vector2  # чем дальше от деревни к вратам, тем сильнее враги
+	var way := (post - a).normalized()
+	var far := 1.0
+	for n in nodes:
+		far = maxf(far, (n.p - a).dot(way))
+	for n in nodes:
+		if exit:
+			n.r = 6 - roundi(6 * clampf((n.p - a).dot(way) / far, 0, 1))
+	nodes[start].r = 6
+	nodes[boss].r = 0
+## море за берегом
+func _sea() -> void:
+	for j in mh:
+		var y := (j + 0.5) * Q
+		var spans: Array = [[0, int((coast.side(y, 0) + 60) / Q)], [int((coast.side(y, 1) - 60) / Q), mw]]
+		if y > H - 240 or exit and y < 240:
+			spans = [[0, mw]]
+		var open := y > 150 or exit > 0
+		var a := coast.side(y, 0) - 95 / coast.slope(y, 0) if open else -1.0
+		var b := coast.side(y, 1) + 95 / coast.slope(y, 1) if open else W + 1.0
+		for s in spans:
+			for i in range(maxi(0, s[0]), mini(mw, s[1])):
+				var x := (i + 0.5) * Q
+				if x < a or x > b or y > H - 30:  # открытое море
+					buf[(j * mw + i) * 4] = 255
+				else:
+					shore(i, j, -coast.land(Vector2(x, y)) * 0.9)
+func _links() -> Array:
+	var want: Array = []
+	var add := func(a: int, b: int) -> void:
+		if not [a, b] in want:
+			want.append([a, b])
+	var close := func(i: int, l: Array) -> int:
+		var best: int = l[0]
+		for k in l:
+			if absf(nodes[k].p.x - nodes[i].p.x) < absf(nodes[best].p.x - nodes[i].p.x):
+				best = k
+		return best
+	for r in rows.size():
+		for c in rows[r].size() - 1:
+			add.call(rows[r][c], rows[r][c + 1])
+		if r < rows.size() - 1:
+			for i in rows[r]:
+				add.call(i, close.call(i, rows[r + 1]))
+			for i in rows[r + 1]:
+				add.call(close.call(i, rows[r]), i)
+	if exit:  # сквозь гору с вратами дорог нет
+		want = want.filter(func(e): return Geometry2D.get_closest_point_to_segment(post + Vector2(0, -60), nodes[e[0]].p, nodes[e[1]].p).distance_to(post + Vector2(0, -60)) > 185)
+	return want
 func _nodes() -> void:
+	if form:
+		_nodes_()
+		return
 	var sx = (W - 260.0) / (COLS - 1)
 	var sy = (H - 420.0) / (ROWS - 1)
 	for r in ROWS:
@@ -185,20 +340,23 @@ func _nodes() -> void:
 
 func _water() -> void:
 	# река между двумя рядами: берег не задевает развилки
-	var r = rng.randi_range(2, 4)
+	var r = rng.randi_range(4, 6) if form else rng.randi_range(2, 4)
+	var key := "row" if form else "r"
+	if form:
+		_sea()
 	var y := 0.0
 	var up := 0.0
 	var dn := 99999.0
 	for n in nodes:
-		if n.r == r:
+		if n[key] == r:
 			up = maxf(up, n.p.y)
-		if n.r == r + 1:
+		if n[key] == r + 1:
 			dn = minf(dn, n.p.y)
 	if dn - up < 130:  # слишком тесно: раздвинуть ряды
 		for n in nodes:
-			if n.r == r and n.p.y > up - 70:
+			if n[key] == r and n.p.y > up - 70:
 				n.p.y -= 70
-			if n.r == r + 1 and n.p.y < dn + 70:
+			if n[key] == r + 1 and n.p.y < dn + 70:
 				n.p.y += 70
 		up -= 70
 		dn += 70
@@ -216,6 +374,8 @@ func _water() -> void:
 		var x = (i + 0.5) * Q
 		var c = ry_(x)
 		var lean = 1.0 / sqrt(1.0 + pow((ry_(x + 12) - ry_(x - 12)) / 24.0, 2))
+		if land(Vector2(x, c)) < -60:
+			continue
 		var wide = 30.0 + n.get_noise_1d(x) * 15.0
 		var skew = n.get_noise_1d(x + 5000) * 7.0
 		for j in range(maxi(0, int((c - 90) / Q)), mini(mh, int((c + 90) / Q))):
@@ -230,6 +390,27 @@ func ry_(x: float) -> float:
 	var u = clampf(x / 14 + 2, 0, river.size() - 1.001)
 	return lerpf(river[int(u)].y, river[int(u) + 1].y, u - int(u))
 func _spline(a: Vector2, b: Vector2, straight := false) -> PackedVector2Array:
+	return _ashore(_bend(a, b, straight)) if form and not vale else _bend(a, b, straight)
+## дорога вдоль моря огибает бухты
+func _ashore(l: PackedVector2Array) -> PackedVector2Array:
+	var hit := false
+	for k in 4:
+		for i in range(1, l.size() - 1):
+			var y := l[i].y
+			var x := clampf(l[i].x, coast.side(y, 0) + 52 / coast.slope(y, 0), coast.side(y, 1) - 52 / coast.slope(y, 1))
+			hit = hit or x != l[i].x
+			l[i].x = x
+			if l[i].y > H - 195:
+				l[i].y = H - 195
+				hit = true
+		if not hit:
+			break
+		for z in 3:
+			var was := l.duplicate()
+			for i in range(1, l.size() - 1):
+				l[i] = (was[i - 1] + was[i] * 2 + was[i + 1]) / 4
+	return l
+func _bend(a: Vector2, b: Vector2, straight := false) -> PackedVector2Array:
 	var d = b - a
 	var n = d.orthogonal().normalized()
 	var pts = PackedVector2Array()
@@ -289,8 +470,8 @@ func ry(x: float) -> float:
 	return river[i].y
 
 func _roads() -> void:
-	var want: Array = []
-	for i in nodes.size():
+	var want: Array = _links() if form else []
+	for i in 0 if form else nodes.size():
 		var n: Dictionary = nodes[i]
 		if n.c < COLS - 1:
 			want.append([i, i + 1])
@@ -416,10 +597,14 @@ func _kinds() -> void:
 	put.call("mill", row.call(2, 6))
 	put.call("tower", row.call(1, 5))
 	put.call("shrine", row.call(1, 5))
+	if form:  # карта больше, и мест на ней больше
+		for q in [["field", 3, 5], ["mill", 1, 4], ["tower", 0, 3], ["graves", 1, 4], ["tavern", 0, 2], ["camp", 4, 5]]:
+			if free.size() > 8:
+				put.call(q[0], row.call(q[1], q[2]))
 	var used := {}
 	for n in nodes:
 		if NAMES.has(n.kind):
-			var l: Array = NAMES[n.kind]
+			var l: Array = NAMES[n.kind] + (MORE.get(n.kind, []) if form else [])
 			var k: int = used.get(n.kind, rng.randi() % l.size())
 			n.name = l[k % l.size()]
 			used[n.kind] = k + 1
@@ -490,6 +675,8 @@ func _trail() -> void:
 	b.resize(mw * mh * 4)
 	for i in mw:
 		var c = ry_((i + 0.5) * Q)
+		if not vale and land(Vector2((i + 0.5) * Q, c)) < -40:
+			continue
 		for j in range(maxi(0, int((c - 64) / Q)), mini(mh, int((c + 64) / Q))):
 			b[(j * mw + i) * 4 + 2] = 255
 			b[(j * mw + i) * 4 + 3] = clampi(int(127.5 + ((j + 0.5) * Q - c) * 2), 0, 255)
@@ -570,6 +757,8 @@ func _mire(lakes: Array) -> void:
 	for t in 6000:
 		var tight := clampf((t - 1500) / 3000.0, 0.0, 1.0)  # не нашлось — просим меньше простора
 		var p = Vector2(r.randf_range(134, W - 134), r.randf_range(lerpf(660, 590, tight), H - 330))
+		if form and (land(p) < 190 - 40 * tight or p.distance_to(post) < 360):
+			continue
 		if p.distance_to(nodes[start].p) < 420 - 120 * tight or absf(ry(p.x) - p.y + 40) < 130 - 20 * tight:
 			continue
 		var box: Rect2 = Rect2(ROOM.hydra.position + p, ROOM.hydra.size)
@@ -651,6 +840,185 @@ func _wall(wild: RandomNumberGenerator, rocks: Array) -> void:
 			rocks.append([p, wide])
 			props.append([name, p.x, p.y, k])
 			cover(name, p, k)
+## врата в горе: к ним сворачивает тропка от ближайшей дороги и подходит спереди
+func _mount_gate() -> void:
+	var p := post
+	var l: Array = []
+	for e in edges:
+		for i in range(2, e.pts.size() - 2, 3):
+			l.append([e.pts[i].distance_to(p + Vector2(0, 60)), e.pts[i]])
+	l.sort_custom(func(a, b): return a[0] < b[0])
+	var way := PackedVector2Array()
+	for dry in [40, 255]:
+		for k in range(0, mini(l.size(), 400), 4):
+			var q: Vector2 = l[k][1]
+			var s := 1.0 if q.x > p.x else -1.0
+			var bend: Array = [p, p + Vector2(0, 46), p + Vector2(s * 70, 84), q] if q.y > p.y + 60 else [p, p + Vector2(0, 46), p + Vector2(s * 90, 88), p + Vector2(s * 215, 50), q]
+			var w := Vale.curve(bend)
+			if not (w as Array).any(func(c): return at(c, 0) > dry or land(c) < 26 or c.y < p.y + 6 and absf(c.x - p.x) < 200):
+				way = w
+				break
+		if way.size():
+			break
+	if way.is_empty():
+		way = Vale.curve([p, p + Vector2(0, 50), l[0][1]])
+	nodes.append({p = p, kind = "gates", name = "Врата великанов", art = "v_gates", c = mini(COLS - 1, int(p.x / W * COLS)), r = 0})
+	adj.append([])
+	_tread(way)
+	for c in way:
+		for j in range(maxi(0, int((c.y - 32) / Q)), mini(mh - 1, int((c.y + 32) / Q)) + 1):
+			for i in range(maxi(0, int((c.x - 32) / Q)), mini(mw - 1, int((c.x + 32) / Q)) + 1):
+				_dry(j * mw + i)
+	_hedge(p + Vector2(0, 50), 105, 44, 1)
+	door = PackedVector2Array([p, p + Vector2(0, -12), p + Vector2(0, -24)])
+## закрыла бы гора тропинку или воду. Горы могут заходить друг на друга, на дорогу нельзя
+func _hides(name: String, p: Vector2, k: float, wet := 70) -> bool:
+	var a: Array = D.land[name]
+	var y := 0.0
+	while y <= 1.0:
+		var half: float = a[2] * k * 0.5 * clampf(pow(y / 0.7, 0.7), 0.16, 1.0) + 8
+		var c := Vector2(p.x + (a[2] * 0.5 - a[4]) * k, p.y + (a[3] * y - a[5]) * k)
+		for u in [-1.0, -0.5, 0.0, 0.5, 1.0]:
+			if at(c + Vector2(half * u, 0), 1) > 25 or at(c + Vector2(half * u, 0), 0) > wet:
+				return true
+		y += 0.1
+	return false
+## гора вокруг врат
+func _massif(wild: RandomNumberGenerator, rocks: Array) -> void:
+	for q in [[-214, -128], [-142, -150], [-70, -166], [0, -174], [70, -166], [142, -150], [214, -128], [-178, -84], [-104, -108], [-36, -118], [36, -118], [104, -108], [178, -84], [-226, -40], [-152, -46], [152, -46], [226, -40], [-196, 2], [196, 2]]:
+		var p := post + Vector2(q[0] + wild.randf_range(-8, 8), q[1] + wild.randf_range(-6, 6))
+		var name := ("speak%d" if snowy(p) else "peak%d") % [0, 1, 2, 3, 6, 7][wild.randi_range(0, 5)]
+		var k := wild.randf_range(0.95, 1.2)
+		var wide: float = D.land[name][2] * k
+		if _hides(name, p, k):
+			continue
+		rocks.append([p, wide])
+		props.append([name, p.x, p.y, k])
+		cover(name, p, k)
+## стены долины: всё, что за её краем, занимают горы
+func _cliffs(wild: RandomNumberGenerator, rocks: Array) -> void:
+	var y := 44.0
+	var row := 0
+	while y < H - 150:
+		var x := -20.0 + row % 2 * 40
+		while x < W + 40:
+			var p := Vector2(x + wild.randf_range(-12, 12), y + wild.randf_range(-9, 9))
+			x += 82
+			if land(p) > -12:
+				continue
+			var name := ("speak%d" if snowy(p) else "peak%d") % [0, 1, 2, 3, 6, 7][wild.randi_range(0, 5)]
+			var k := wild.randf_range(0.9, 1.2)
+			var wide: float = D.land[name][2] * k
+			if [-wide * 0.45, 0.0, wide * 0.45].any(func(v): return at(p + Vector2(v, 0), 1) > 20 or at(p + Vector2(v, 0), 3) > 20 or at(p + Vector2(v, 0), 0) > 60 or at(p + Vector2(v, -24), 0) > 90) or _hides(name, p, k, 90):
+				continue
+			rocks.append([p, wide])
+			props.append([name, p.x, p.y, k])
+			cover(name, p, k)
+		y += 54
+		row += 1
+func lane_(p: Vector2) -> int:
+	var i := int(p.x / Q)
+	var j := int(p.y / Q)
+	return lane[j * mw + i] if i >= 0 and j >= 0 and i < mw and j < mh else 0
+func _hedge(c: Vector2, rx: float, ry2: float, v: int) -> void:
+	for j in range(maxi(0, int((c.y - ry2) / Q)), mini(mh - 1, int((c.y + ry2) / Q)) + 1):
+		for i in range(maxi(0, int((c.x - rx) / Q)), mini(mw - 1, int((c.x + rx) / Q)) + 1):
+			var k := j * mw + i
+			if (v == 1 or lane[k] == 0) and Vector2(((i + 0.5) * Q - c.x) / rx, ((j + 0.5) * Q - c.y) / ry2).length_squared() < 1:
+				lane[k] = v
+## потайные места: самые глухие углы карты, подальше от дорог и друг от друга. К каждому ведёт извилистый лаз
+func _secrets() -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = seed_ * 91 + 5
+	var road := PackedVector2Array()
+	for e in edges:
+		for i in range(0, e.pts.size(), 5):
+			road.append(e.pts[i])
+	for i in range(0, spur.size(), 4):
+		road.append(spur[i])
+	var found: Array = []
+	for t in 2600:
+		var p := Vector2(r.randf_range(110, W - 110), r.randf_range(240, H - (300 if vale else 170)))
+		if land(p) < (105 if vale else 92) or not vale and p.distance_to(post) < 330 or vale and absf(p.y - nodes[boss].p.y + 130) < 330:
+			continue
+		var d := 1e9
+		for q: Vector2 in road:
+			d = minf(d, q.distance_squared_to(p))
+			if d < 15000:
+				break
+		if d < 15000 or nodes.any(func(n): return n.p.distance_to(p) < (215 if n.has("art") or n.kind != "cross" else 150)):
+			continue
+		if extra.any(func(q): return Vector2(q[1], q[2]).distance_to(p) < 190):
+			continue
+		var wet := false
+		for a in 12:
+			for k in [0.5, 1.0]:
+				var q: Vector2 = p + Vector2.from_angle(a * TAU / 12) * Vector2(92, 74) * k
+				if at(q, 0) > 30 or at(q, 3) > 20 and vale:
+					wet = true
+		if not wet:
+			found.append([minf(sqrt(d), 230.0) + r.randf() * 50, p])
+	found.sort_custom(func(a, b): return a[0] > b[0])
+	var kinds: Array = Nooks.ALL.keys()
+	_shake(kinds, r)
+	var took: Array = []
+	for far in [560.0, 430.0, 330.0]:
+		for q in found:
+			if kinds.is_empty():
+				return
+			var p: Vector2 = q[1]
+			if took.any(func(z): return z.distance_to(p) < far):
+				continue
+			var way := _creep(p, road, r)
+			if way.is_empty():
+				continue
+			took.append(p)
+			var k: String = kinds.pop_back()
+			var a: Array = Nooks.ALL[k]
+			var s: Array = a[2 if vale else 1]
+			var near := near_road(way[-1])
+			nodes.append({p = p, kind = k, name = s[0], art = s[1], label = a[0], text = s[2], secret = true, by = near.a, mouth = way[-1], c = mini(COLS - 1, int(p.x / W * COLS)), r = nodes[near.a].r})
+			adj.append([])
+			lanes.append(way)
+			_hedge(p + Vector2(0, -26), 180, 140, 2)
+			for w in way:
+				_hedge(w, 74, 62, 2)
+			_hedge(p + Vector2(0, 16), 62, 34, 1)
+			for w in way:
+				_hedge(w, 19, 19, 1)
+func _shake(l: Array, r: RandomNumberGenerator) -> void:
+	for i in range(l.size() - 1, 0, -1):
+		var j := r.randi_range(0, i)
+		var t = l[i]
+		l[i] = l[j]
+		l[j] = t
+## лаз от поляны p к дороге: петляет, в воду и под дома не заходит
+func _creep(p: Vector2, road: PackedVector2Array, r: RandomNumberGenerator) -> PackedVector2Array:
+	var l: Array = []
+	for q in road:
+		var d := q.distance_to(p)
+		if d < 430:
+			l.append([d + (90.0 if q.y < p.y else 0.0) + r.randf() * 70, q])  # вход чаще снизу: его не закрывает сам дом
+	l.sort_custom(func(a, b): return a[0] < b[0])
+	for k in range(0, mini(l.size(), 60), 3):
+		for side in [1.0, -1.0]:
+			var q: Vector2 = l[k][1]
+			var from := p + Vector2(0, 20)
+			var d := from.distance_to(q)
+			var n := maxi(8, int(d / 7))
+			var o: Vector2 = (q - from).orthogonal().normalized() * side
+			var w := PackedVector2Array()
+			var ok := true
+			for i in n + 1:
+				var u := float(i) / n
+				var c := from.lerp(q, u) + o * (sin(u * PI) * d * 0.20 + sin(u * TAU * 1.5) * 13)
+				w.append(c)
+				if at(c, 0) > 40 or vale and at(c, 3) > 20 or land(c) < 34 or i > 3 and i < n - 8 and at(c, 1) > 90 or nodes.any(func(z): return z.kind != "cross" and absf(z.p.x - c.x) < 84 and c.y - z.p.y < 50 and c.y - z.p.y > -110):
+					ok = false
+					break
+			if ok:
+				return w
+	return PackedVector2Array()
 ## от места p до ближайшей дороги: не через воду и не через саму топь
 func _way_to(p: Vector2, far: float, slope := 0.3) -> PackedVector2Array:
 	var best := PackedVector2Array()
@@ -699,7 +1067,9 @@ func _plants() -> void:
 			break
 		var p = Vector2(rng.randf_range(90, W - 90), rng.randf_range(200, H - 120))
 		var R = rng.randf_range(46, 92)
-		var ok = absf(p.y - ry(p.x)) > R + 70
+		var ok = absf(p.y - ry(p.x)) > R + 70 and land(p) > R * 1.5 + 70
+		if exit and not vale and absf(p.x - post.x) < 350 + R and p.y > post.y - 290 - R and p.y < post.y + 130 + R:  # там гора с вратами
+			ok = false
 		for l in lakes:
 			if l[0].distance_to(p) < 330:
 				ok = false
@@ -718,11 +1088,11 @@ func _plants() -> void:
 				rng.randf_range(0.42, 0.62)
 			_lake(p, R, lakes.size())
 	if vale:
-		var q := Vale.spot(Vale.LAKE[0], Vale.LAKE[1])
+		var q := _at(Vale.LAKE[0], Vale.LAKE[1])
 		lakes.append([q, float(Vale.LAKE[2])])
 		_lake(q, Vale.LAKE[2], 1)
 		for l in Vale.LAVA:
-			for w in Vale.curve(l.map(func(z): return Vale.spot(z[0], z[1]))):
+			for w in Vale.curve(l.map(func(z): return _at(z[0], z[1]))):
 				dab(w.x, w.y, 19, 3)
 				for z in [Vector2.ZERO, Vector2(-10, 0), Vector2(10, 0), Vector2(0, 8), Vector2(0, -8)]:
 					var k := int((w.y + z.y) / Q) * mw + int((w.x + z.x) / Q)
@@ -730,8 +1100,12 @@ func _plants() -> void:
 						burn[k] = 1
 	else:
 		_mire(lakes)
-		if gated:
+		if gated and exit:
+			_mount_gate()
+		elif gated:
 			_gates()
+	if form:
+		_secrets()
 	var halls: Array = nodes.filter(func(n): return n.has("art") and not n.has("hollow")).map(func(n): return plot(n.art, n.p)) + extra.map(func(q): return plot(q[0], Vector2(q[1], q[2])))
 	for y in 0 if vale else mh:  # осень
 		for x in mw:
@@ -756,6 +1130,8 @@ func _plants() -> void:
 		elif n.kind == "hydra":
 			rot = n.p
 	var clear = func(p: Vector2, r: float, house: float) -> bool:
+		if form and lane_(p) == 1:
+			return false
 		for o in [Vector2.ZERO, Vector2(r, 0), Vector2(-r, 0), Vector2(0, r * 0.7), Vector2(0, -r * 0.5)]:
 			if at(p + o, 1) > 60 or at(p + o, 0) > 70 or vale and at(p + o, 3) > 20:
 				return false
@@ -780,7 +1156,7 @@ func _plants() -> void:
 			var x = -half
 			while x <= half:
 				var q = Vector2(r.get_center().x + x, y)
-				if at(q, 1) > 25 or at(q, 0) > 60 or vale and at(q, 3) > 20:
+				if at(q, 1) > 25 or at(q, 0) > 60 or vale and at(q, 3) > 20 or form and lane_(q):
 					return false
 				x += 9
 			y += 9
@@ -803,16 +1179,20 @@ func _plants() -> void:
 		cover(q[0], Vector2(q[1], q[2] + 18), 1.0)
 	# горы: хребты из нескольких массивов, на севере стеной
 	var rocks: Array = []
+	if exit and not vale and gated:
+		_massif(wild, rocks)
 	if vale:
 		_wall(wild, rocks)
-	for t in 9000 if vale else 2600:
+		if form:
+			_cliffs(wild, rocks)
+	for t in 9000 if vale else 4200 if form else 2600:
 		var p = Vector2(wild.randf_range(0, W), wild.randf_range(60, H))
 		var v = n2.get_noise_2d(p.x * 1.2 + 300, p.y * 1.2 + 700)
 		var edge = minf(p.x, W - p.x)
 		if wild.randf() > (0.7 if p.y < 150 else 0.0) + (0.9 if v > (0.06 if vale else 0.26) else 0.0) + (0.5 if edge < 90 and v > 0.05 else 0.0) + (0.4 if p.distance_to(hot) < 330 else 0.0) or at(p, 1) > 25 or at(p, 0) > 60:
 			continue
 		var i = wild.randi_range(0, 7)
-		if t > (2600 if vale else 900) and wild.randf() < 0.6:
+		if t > (2600 if vale else 1500 if form else 900) and wild.randf() < 0.6:
 			i = [4, 0, 3, 4][wild.randi_range(0, 3)]  # сперва большие, в промежутки малые
 		var name = ("speak%d" if snowy(p) else "peak%d") % i
 		var k = wild.randf_range(0.86, 1.08)
@@ -835,12 +1215,15 @@ func _plants() -> void:
 			var name = "rock%d" % wild.randi_range(0, 4)
 			if bare(name, q):
 				props.append([name, q.x, q.y, 1.0])
-	var hills: Array = []
+	var hills := {}  # подножия гор по квадратам 128×128: дереву важны только соседние
 	for q in props:
 		if "peak" in q[0]:
-			hills.append(foot(q))
+			var f := foot(q)
+			for gy in range(int(f.position.y) >> 7, (int(f.end.y) >> 7) + 1):
+				for gx in range(int(f.position.x) >> 7, (int(f.end.x) >> 7) + 1):
+					hills.get_or_add(Vector2i(gx, gy), []).append(f)
 	var rocky = func(p: Vector2, k: float) -> bool:
-		for f in hills:
+		for f in hills.get(Vector2i(int(p.x) >> 7, int(p.y) >> 7), []):
 			if ((p - f.get_center()) / (f.size * 0.5)).length_squared() < k:
 				return true
 		return false
@@ -852,7 +1235,12 @@ func _plants() -> void:
 		while x0 < W + 14:
 			var p = Vector2(x0 + wild.randf_range(-7.5, 7.5), y0 + wild.randf_range(-5.5, 5.5))
 			x0 += 22
+			if form and land(p) < (-40.0 if vale else 16.0):
+				continue
 			var d = dense(p, n3)
+			if form:
+				if lane_(p) == 2:
+					d = 0.5
 			var lone = d < 0
 			if lone and wild.randf() > (0.030 if d > -0.12 else 0.013):
 				continue
@@ -1022,6 +1410,9 @@ func hops(i: int) -> int:
 				if hop[e[0]] > hop[n] + 1:
 					hop[e[0]] = hop[n] + 1
 					q.append(e[0])
+		for k in nodes.size():
+			if nodes[k].has("secret"):
+				hop[k] = hop[nodes[k].by] + 1
 	return hop[i]
 ## ближайшая к w точка на тропинках: {a, b, s, p, d}
 func near_road(w: Vector2) -> Dictionary:

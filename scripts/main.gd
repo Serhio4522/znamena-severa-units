@@ -419,11 +419,24 @@ func through(w := Vector2.INF) -> void:
 		return
 	var far: Vector2 = w - Vector2(0, S.map.H if S.vale() else -S.Vale.H) if w != Vector2.INF else Vector2.INF
 	set_out(S.map.door[2], -1)
-	if S.trail.size():
+	if S.trail.size() and S.tunnel():
+		S.trail.append(Vector2(S.map.door[2].x, S.map.H + 4) if S.vale() else S.map.door[2])
+		beyond = Vector2.ZERO
+	elif S.trail.size():
 		S.trail.append(Vector2(S.map.door[2].x, S.map.H + 4 if S.vale() else -4))
 		beyond = far
 		if far == Vector2.INF:
-			beyond = Vector2(MapGen.W / 2.0, 66 if S.vale() else S.Vale.H - 420)
+			beyond = Vector2(S.map.W / 2.0, 66 if S.vale() else S.Vale.H - 420)
+## врата в горе: герой ушёл в проход и вышел с другой стороны
+func under() -> void:
+	S.travel()
+	beyond = Vector2.INF
+	fade = 1.0
+	world.build(S.map, pixel)
+	world.cam = S.hero_pos()
+	say("Долина великанов" if S.vale() else "Вы снова на Севере")
+	map_music()
+	set_out(S.map.nodes[S.gates()].p + Vector2(0, -230 if S.vale() else 64), -1)
 ## герой перешагнул край карты: другая половина мира становится этой, а он идёт дальше
 func step_over(b: Vector2) -> void:
 	var o := Vector2(0, S.map.H if S.vale() else -S.Vale.H)  # не из картинки: соседняя карта могла ещё не построиться
@@ -606,7 +619,10 @@ func walk_map(d: float) -> void:
 		world.walking = false
 		return
 	world.walking = true
-	if S.gated() and S.door_open() and (b.y < 0 or b.y > S.map.H):
+	if beyond != Vector2.INF and S.tunnel() and S.door_open() and (b.y > S.map.H if S.vale() else b.distance_to(S.map.door[2]) < 6):
+		under()
+		return
+	if S.gated() and S.door_open() and not S.tunnel() and (b.y < 0 or b.y > S.map.H):
 		step_over(b)
 		return
 	S.tread(b)
@@ -810,6 +826,8 @@ func guard_ask(i: int, title: String, text: String) -> void:
 	var a: Array = S.g.places[i].guard
 	var h: Array = S.hurt(S.g.places[i])
 	var th = S.threat(a, h)
+	if not i in S.g.chart:  # потайное место выдала его же охрана
+		S.g.chart.append(i)
 	drop_way()
 	Snd.ui("village_gate", 0.7)
 	modal = {title = title, close = false, ph = 100.0, paint = func(y): band_paint(a, y, th, h), text = text, btns = [["В бой", func(): modal = {}; fight_place(i, true), "red", "battle"], ["Отступить", func(): modal = {}; back_off(i), "stone", "back"]], at = i}
@@ -1136,7 +1154,15 @@ func services(n: Dictionary, pl: Dictionary, y: float) -> float:
 		l.append(["Пройти сквозь гору", "move", func(): go("map"); start_walk(S.Vale.names().find("olymp")), true, "green"])
 	if n.kind == "olymp":
 		l.append(["Подняться на Олимп", "move", func(): say("Олимп ещё строится: здесь будет следующая земля"), true, "blue"])
-	if n.kind == "graves" or n.kind == "dungeon" or n.kind == "lair" or n.kind == "dragon" or n.kind == "hydra":
+	match n.kind:
+		"hollow":
+			l.append(["Забрать находку" if not S.took(place) else "Здесь пусто", "bag", func(): find_(place), not S.took(place), "green"])
+		"hermit":
+			l.append(["Послушать старика" if not S.map.vale else "Поговорить со знахаркой", "xp", func(): lesson(place), not S.took(place), "green"])
+		"ring":
+			var wait: int = int(pl.day) + S.Nooks.REST - S.g.day if pl.day else 0
+			l.append(["Встать в круг" if wait <= 0 else "Круг погас: ждать дней %d" % wait, "potion_might", func(): circle(place), wait <= 0, "green"])
+	if n.kind == "graves" or n.kind == "den" or n.kind == "cairn" or n.kind == "dungeon" or n.kind == "lair" or n.kind == "dragon" or n.kind == "hydra":
 		T(W / 2, y, "Здесь теперь тихо", D.CREAM, 1, 1)
 		y += 18
 	for i in l.size():
@@ -1147,6 +1173,55 @@ func services(n: Dictionary, pl: Dictionary, y: float) -> float:
 		if one or k % 2 or i == l.size() - 1:
 			y += 40
 	return y + 2
+
+## потайные места. Находка: золото, зелье и вещь
+func find_(i: int) -> void:
+	S.g.places[i].took = true
+	prize(i, [], 1, true)
+func lesson(i: int) -> void:
+	S.g.places[i].took = true
+	for f in S.alive():
+		f.xp += ceili(S.need(f.id) * S.Nooks.LESSON)
+	Snd.ui("level_up", 0.6)
+	modal = {title = S.map.nodes[i].name, text = "Каждый боец услышал что-то для себя: отряд стал опытнее.", btns = [["Поблагодарить", func(): modal = {}, "green", "yes"]]}
+	S.save()
+func circle(i: int) -> void:
+	S.g.places[i].day = S.g.day
+	for f in S.alive():
+		f.might = 1
+	Snd.ui("site_enter", 0.7)
+	modal = {title = S.map.nodes[i].name, text = "Руки налились силой: в следующем бою весь отряд бьёт на четверть сильнее.", btns = [["Дальше", func(): modal = {}, "green", "yes"]]}
+	S.save()
+## награда потайного места: золото, зелья и вещь не хуже обычной
+func prize(i: int, L: Array, potions: int, show_ := false) -> void:
+	var kind: String = S.map.nodes[i].kind
+	var pics: Array = []
+	if not S.rich():
+		var n := roundi(S.budget(i) * S.Nooks.GOLD[kind]) + 30
+		S.earn(n)
+		L.append("В тайнике золото: +%d" % n)
+	for k in potions:
+		var it: String = ["heal", "might", "rise"].pick_random()
+		S.g.items[it] += 1
+		pics.append(S.POTIONS[it][3])
+		L.append("Найдено: " + S.POTIONS[it][0])
+	var id := ""
+	for k in 4 if kind == "cairn" else 2:  # в могиле витязя вещь лучше
+		var z: String = S.Items.roll(false, "", ["man"])
+		if id == "" or S.Items.rank(z) > S.Items.rank(id):
+			id = z
+	S.stash(id)
+	pics.append(S.Items.icon(id))
+	L.append("Найдена вещь: " + S.Items.ITEMS[id].n)
+	if show_:
+		Snd.ui("chest_open", 0.7)
+		modal = {title = "Находка", ph = 42, paint = func(y): loot_paint(pics, y), text = "\n".join(L), btns = [["Забрать", func(): modal = {}, "green", "yes"]]}
+		S.save()
+	else:
+		loot.append_array(pics)
+## цена вещи в этой лавке
+func cost(id: String) -> int:
+	return roundi(S.item_price(id) * (S.Nooks.CHEAP if S.map.nodes[place].kind == "nook" else 1.0))
 
 ## лавка в один ряд: зелья и вещи маленькими ячейками с ценой. Нажать — подробности и покупка
 func shop(n: Dictionary, y: float) -> float:
@@ -1159,7 +1234,7 @@ func shop(n: Dictionary, y: float) -> float:
 	var x = roundf(W / 2 - (l.size() * (w + 3) - 3) / 2)
 	for q in l:
 		var r = Rect2(x, y, w, 58)
-		var pr: int = S.potion_price(q[0]) if q[1] else S.item_price(q[0])
+		var pr: int = S.potion_price(q[0]) if q[1] else cost(q[0])
 		var p = hit(r, ware.bind(q[0], q[1]))
 		niche(Rect2(x, y, w, 43), "" if q[1] else q[0], Color(1.18, 1.16, 1.1) if over(r) else Color.WHITE)
 		D.ico(ui, S.POTIONS[q[0]][3] if q[1] else S.Items.icon(q[0]), x + w / 2, y + 21 + int(p), 1.0)
@@ -1182,7 +1257,7 @@ func price_tag(r: Rect2, n: int) -> void:
 ## подробности о товаре и покупка
 func ware(id: String, potion: bool) -> void:
 	var name_: String = S.POTIONS[id][0] if potion else S.Items.ITEMS[id].n
-	var pr: int = S.potion_price(id) if potion else S.item_price(id)
+	var pr: int = S.potion_price(id) if potion else cost(id)
 	var pic: String = S.POTIONS[id][3] if potion else S.Items.icon(id)
 	var have: int = S.g.items[id] if potion else S.g.bag.get(id, 0)
 	var text: String = S.POTIONS[id][1] + ("" if S.rich() else "\nКаждая покупка поднимает его цену на %d." % S.DEARER) if potion else "%s: %s.\nНадеть можно на экране «Отряд»." % [S.Items.title(id), S.Items.words(id)]
@@ -1913,9 +1988,9 @@ func free_end(win: bool, b: Battle) -> void:
 
 # ================================================================ бои похода
 ## какое поле у какого места; одно и то же место всегда выглядит одинаково
-const FIELDS := {gates = "scourt", throne = "hall", castle = "court", gate = "court", town = "village", village = "village", church = "village", tavern = "village", mill = "farm", field = "farm", camp = "camp", tower = "cliff", shrine = "glade", lair = "cave", graves = "grave", dungeon = "crypt", mine = "mine", hut = "swamp", dragon = "lava", hydra = "mire", cross = "forest"}
+const FIELDS := {nook = "glade", den = "camp", cairn = "grave", hollow = "glade", hermit = "glade", ring = "glade", gates = "scourt", throne = "hall", castle = "court", gate = "court", town = "village", village = "village", church = "village", tavern = "village", mill = "farm", field = "farm", camp = "camp", tower = "cliff", shrine = "glade", lair = "cave", graves = "grave", dungeon = "crypt", mine = "mine", hut = "swamp", dragon = "lava", hydra = "mire", cross = "forest"}
 ## road — бой не в самом месте, а там, где стоит герой
-const VALE := {gates = "vgate", throne = "vthrone", castle = "vyard", town = "vcamp", village = "vcamp", tavern = "vcamp", mill = "vcamp", field = "vcamp", camp = "varena", tower = "vale", shrine = "vstones", lair = "vcave", graves = "vstones", dungeon = "vbones", mine = "vquarry", hut = "vsnow", cross = "vale"}
+const VALE := {nook = "vwood", den = "vwood", cairn = "vbones", hollow = "vwood", hermit = "vcave", ring = "vstones", gates = "vgate", throne = "vthrone", castle = "vyard", town = "vcamp", village = "vcamp", tavern = "vcamp", mill = "vcamp", field = "vcamp", camp = "varena", tower = "vale", shrine = "vstones", lair = "vcave", graves = "vstones", dungeon = "vbones", mine = "vquarry", hut = "vsnow", cross = "vale"}
 ## поле в долине великанов: у каждого места своё, рядом видна сама постройка
 func opts_vale(i: int, road: bool) -> Dictionary:
 	var n: Dictionary = S.map.nodes[i]
@@ -2159,6 +2234,9 @@ func place_end(win: bool, b: Battle, i: int) -> void:
 	if win and boss and not fell and not S.rich():
 		S.earn(S.Lair.LORD[boss].gold)
 		L.append("Сокровища логова: +%d" % S.Lair.LORD[boss].gold)
+	if win and S.map.nodes[i].kind in ["den", "cairn"] and not S.took(i) and not fell:
+		S.g.places[i].took = true
+		prize(i, L, 2 if S.map.nodes[i].kind == "den" else 0)
 	if win:
 		clear_place(i, L)
 		S.hush(S.map.nodes[i].p, 120, 3)

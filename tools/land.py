@@ -185,8 +185,8 @@ def main():
     P.update(mount.everything())  # драконья гора, логово и хребты рисует mount.py
     import hydra; P.update(hydra.everything())  # топь с гидрой
     # Долина великанов: постройки рисует art/vale_kit.py из znamena-severa-units. glow — огни: где, радиус, 1 тёплый или -1 голубой
-    import sys; sys.path.append(str(OUT.parent / 'znamena-severa-units' / 'art')); import vale_kit; G = {}
-    for k, f in vale_kit.PLACES.items(): s, ax, ay = f(); P['v_' + k] = np.array(s.image()), int(ax), int(ay) + 18; G['v_' + k] = [[round(x - ax), round(y - ay), round(q), int(c)] for x, y, q, c in s.glow]
+    import sys; sys.path.append(str(OUT.parent / 'znamena-severa-units' / 'art')); import vale_kit, nook_kit; G = {}
+    for k, f in {**vale_kit.PLACES, **nook_kit.PLACES}.items(): s, ax, ay = f(); P['v_' + k] = np.array(s.image()), int(ax), int(ay) + 18; G['v_' + k] = [[round(x - ax), round(y - ay), round(q), int(c)] for x, y, q, c in s.glow]
     (OUT / 'data' / 'vale.json').write_text(json.dumps(G), encoding='utf8')
     L = {}
     for k, (a, cx, cy) in P.items():

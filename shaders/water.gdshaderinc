@@ -68,7 +68,7 @@ vec3 water_land(sampler2D ns, vec3 land, vec2 p, float D, float up, vec2 flow, f
 			if (c < 0.012) w = vec3(0.30, 0.42, 0.52);
 			if (d > edge - 1.8) w = vec3(0.76, 0.84, 0.88);
 		} else if (d < edge + 2.2) w *= 0.55;
-		else if (texture(ns, (p + vec2(floor(t * 2.0) * (0.3 + flow.x * 3.0), 0.0)) / 74.0 + 0.2).g > 0.74 - (0.06 - deep * 0.05)) w = vec3(0.56, 0.66, 0.73);  // льдинки
+		else if (texture(ns, (p + vec2(floor(t * 2.0) * (0.3 + flow.x * 3.0), 0.0)) / 74.0 + 0.2).g > 0.74 - (0.06 - deep * 0.05) + (1.0 - flow.x) * 0.055 * smoothstep(14.0, 31.0, d)) w = vec3(0.56, 0.66, 0.73);  // льдинки
 	}
 	return w * gain;
 }

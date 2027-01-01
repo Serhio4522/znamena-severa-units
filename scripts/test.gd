@@ -43,7 +43,7 @@ func run(a: Array) -> void:
 		lord_checks(int(a[1]))
 		clean()
 	elif a[0] == "--road":
-		road_checks(int(a[1]))
+		road_checks(int(a[1]), int(a[2]) if a.size() > 2 else 12)
 		clean()
 	elif a[0] == "--lords":
 		lords(int(a[1]) if a.size() > 1 else 1, int(a[2]) if a.size() > 2 else 6)
@@ -71,6 +71,12 @@ func run(a: Array) -> void:
 	elif a[0] == "--door":  # обычный поход от начала до долины пешком и с боем: --door 0..3, --door old, --door файл.json
 		await door_trip(a[1])
 		clean()
+	elif a[0] == "--nooks":  # пройти к каждому потайному месту и взять награду: --nooks 3
+		await nook_trip(int(a[1]))
+		clean()
+	elif a[0] == "--maps":  # фигуры карт, потайные места, дороги: --maps 0 20 [папка/ — туда картинки карт целиком]
+		await map_checks(int(a[1]), int(a[2]), a[3] if a.size() > 3 else "")
+		get_tree().quit()
 	elif a[0] == "--alike":  # больше двух одинаковых в отряде: --alike 0 12
 		Snd.mute = true
 		var n := 0
@@ -168,6 +174,63 @@ func shot_vale() -> void:
 	for i in 3:
 		main.world.cam = Vector2(750, 1000 + 1850 * i)
 		await snap("vale_all%d" % i, 0.7)
+	done_.emit()
+
+## старт, берег и врата у всех четырёх краёв. --shots папка/ exits
+func shot_exits() -> void:
+	var was := {}
+	for sd in range(1, 60):
+		var e: int = MapGen.side_of(sd)
+		if was.has(e):
+			continue
+		was[e] = sd
+		S.fresh("hero_paladin", false, sd)
+		main.go("map")
+		main.world.build(S.map, main.pixel)
+		main.follow = false
+		main.world.zoom = 0.6
+		main.world.cam = S.hero_pos()
+		await snap("ex%d_start" % e, 1.0)
+		S.g.clear = true
+		main.world.cam = S.map.nodes[S.gates()].p
+		await snap("ex%d_gate" % e, 1.0)
+		if e == 1:
+			main.world.zoom = 1.0
+			main.world.cam = Vector2(S.map.coast.side(1500, 0), 1500)
+			await snap("ex_coast", 1.0)
+			main.world.cam = Vector2(S.map.coast.side(200, 1), 200)
+			await snap("ex_ice", 1.0)
+	done_.emit()
+
+## потайные места: издалека, вблизи и их экраны. --shots папка/ nooks, в долине — nooksv
+func shot_nooksv() -> void:
+	nooks_(true)
+func shot_nooks() -> void:
+	nooks_(false)
+func nooks_(v: bool) -> void:
+	S.fresh("hero_paladin", false, 9)
+	if v:
+		S.clear_boss(S.gates())
+		S.stand(S.gates())
+		S.travel()
+	main.go("map")
+	main.world.build(S.map, main.pixel)
+	main.follow = false
+	var l: Array = range(S.map.nodes.size()).filter(func(i): return S.map.nodes[i].has("secret"))
+	var i0: int = l[0]
+	S.set_hero(S.map.nodes[i0].mouth) if S.has_method("set_hero") else S.stand(i0)
+	S.g.clear = true
+	main.world.zoom = 0.55
+	for i in l:
+		main.world.cam = (S.map.nodes[i].p + S.map.nodes[i].mouth) / 2
+		await snap("nk%d_%s" % [int(v), S.map.nodes[i].kind], 0.8)
+	for i in l:
+		S.stand(i)
+		if S.STRONG.has(S.map.nodes[i].kind):
+			S.g.places[i].guard = []
+		main.place = i
+		main.go("place")
+		await snap("np%d_%s" % [int(v), S.map.nodes[i].kind], 0.5)
 	done_.emit()
 
 ## врата: страж держит проход, потом герой переходит пешком туда и обратно. --shots папка/ gates
@@ -503,7 +566,7 @@ func decor_checks(n: int) -> void:
 	var bad := {}
 	var all := 0
 	for sd in range(1, n + 1):
-		var m = MapGen.new(sd)
+		var m = MapGen.new(sd, false, true, 1)
 		var big: Array = []
 		for i in m.nodes.size():
 			if m.nodes[i].kind != "cross":
@@ -853,13 +916,13 @@ func clean() -> void:
 	get_tree().quit()
 
 ## остановка в любой точке тропинки, горы не на дороге, сила врагов у начала
-func road_checks(from: int) -> void:
+func road_checks(from: int, count := 12) -> void:
 	Snd.mute = true
 	var tiers := {}
 	var pw := {}
 	var stops := 0
 	var tries := 0
-	for sd in range(from, from + 12):
+	for sd in range(from, from + count):
 		S.fresh("hero_paladin", false, sd * 17 + 3)
 		main.world.build(S.map, main.pixel)
 		main.go("map")
@@ -889,7 +952,7 @@ func road_checks(from: int) -> void:
 			var to := -1
 			if t < 10:  # открытая земля и тропинки поровну
 				for q in 200:
-					var p = main.spot(Vector2(randf() * MapGen.W, randf() * MapGen.NORTH))
+					var p = main.spot(Vector2(randf() * S.map.W, randf() * S.map.H))
 					if p != Vector2.INF and p.distance_to(S.hero_pos()) > 60 and S.ground.road(p) == (t % 2 == 0):
 						goal = p
 						break
@@ -1396,7 +1459,8 @@ func chase_checks(from: int, n: int) -> void:
 			S.g.squad = q[1].map(func(i): return S.man(i))
 			var v: Dictionary = S.g.foes[1]
 			v.army = v.army + v.army  # заведомо сильнее
-			var c: Array = range(S.map.nodes.size()).filter(func(i): return S.map.nodes[i].kind == "cross" and S.map.nodes[i].r <= 3)
+			var c: Array = range(S.map.nodes.size()).filter(func(i): return not S.map.adj[i].is_empty() and S.map.nodes[i].r <= 3)
+			c.sort_custom(func(a, b): return int(S.map.nodes[a].kind == "cross") > int(S.map.nodes[b].kind == "cross"))
 			v.node = c[0]
 			v.wait = 9.0
 			var vp: Vector2 = S.map.nodes[c[0]].p
@@ -1577,7 +1641,7 @@ func held_checks(from: int, n: int) -> void:
 	for sd in range(from, from + n):
 		seed(sd)
 		var t0 = Time.get_ticks_usec()
-		var m = MapGen.new(sd)
+		var m = MapGen.new(sd, false, true, 1)
 		t_map += Time.get_ticks_usec() - t0
 		t0 = Time.get_ticks_usec()
 		var gr = S.Ground.new(m)
@@ -1673,46 +1737,163 @@ func fog_checks() -> void:
 func strong(l: Array) -> float:
 	return S.power(l) / maxf(1.0, S.power(S.alive()))
 
+## новая форма карт: всё ли достижимо, сухо ли под местами, на месте ли потайные места и не видно ли их с дороги
+func map_checks(from: int, to: int, dir: String) -> void:
+	Snd.mute = true
+	var bad := 0
+	var kinds := {}
+	var sides := [0, 0, 0, 0]
+	var few := 0
+	var n_ := 0
+	var ms := [0, 0]
+	var cross_ := [0, 0, 0]
+	for sd in range(from, to):
+		for v in [false, true]:
+			var t := Time.get_ticks_msec()
+			var m = MapGen.new(sd + 1, v, true, 1)
+			ms[int(v)] += Time.get_ticks_msec() - t
+			if not v:
+				cross_[1] += m.nodes.filter(func(q): return q.kind == "cross").size()
+				cross_[2] += m.nodes.size()
+				cross_[0] += MapGen.new(sd + 1, false, true).nodes.filter(func(q): return q.kind == "cross").size()
+			var g := S.Ground.new(m, v)
+			var who := "%s %d (%s, край %d): " % ["долина" if v else "Север", sd + 1, m.coast.kind, m.exit]
+			if not v:
+				kinds[m.coast.kind] = kinds.get(m.coast.kind, 0) + 1
+				sides[m.exit] += 1
+				if m.nodes[m.start].p.distance_to(m.post) < 900:
+					print(who, "врата слишком близко к деревне: ", roundi(m.nodes[m.start].p.distance_to(m.post)))
+					bad += 1
+			var at: Vector2 = m.door[2] if v else m.nodes[m.start].p
+			var gate: int = range(m.nodes.size()).filter(func(i): return m.nodes[i].kind == "gates")[0]
+			if g.path(m.nodes[gate].p + Vector2(0, -60 if v else 46), m.door[2]).size() > 1 and not v and m.exit == 0 and g.path(m.nodes[gate].p + Vector2(0, 46), m.door[2])[-1].distance_to(m.door[2]) < 12:
+				print(who, "врата пропускают без боя")
+				bad += 1
+			g.unlock(m)
+			if not v:
+				var wet := 0
+				var where := Vector2.ZERO
+				for e in m.edges:
+					for q in e.pts:
+						if int(12 - m.land(q)) > wet:
+							wet = int(12 - m.land(q))
+							where = q
+				if wet > 0:
+					print(who, "дорога заходит в море на ", wet, " ", where, " берега ", m.coast.side(where.y, 0), " ", m.coast.side(where.y, 1))
+					bad += 1
+			var secrets := 0
+			for i in m.nodes.size():
+				var q: Dictionary = m.nodes[i]
+				if q.kind == "olymp":
+					continue
+				var w := g.path(at, q.p)
+				if w.size() < 2 and i != m.start or w.size() and w[-1].distance_to(q.p) > 45:
+					print(who, "не дойти: ", q.kind, " ", q.name, " ", q.p)
+					bad += 1
+				if m.land(q.p) < 30 and q.kind != "gates":
+					print(who, "место за краем карты: ", q.kind, " ", q.p)
+					bad += 1
+				if q.has("secret"):
+					secrets += 1
+					if m.near_road(q.p).p.distance_to(q.p) < 110:
+						print(who, "потайное место у дороги: ", q.name)
+						bad += 1
+			if g.path(at, m.door[2]).size() < 2 and not v:
+				print(who, "во врата не пройти")
+				bad += 1
+			n_ += 1
+			few += int(secrets < 6)
+			if secrets < 4:
+				print(who, "потайных мест всего ", secrets)
+				bad += 1
+			if dir:
+				await map_picture(sd + 1, v, dir)
+	print("перекрёстков на карте Севера: новая ", cross_[1] / maxi(1, to - from), ", прежняя ", cross_[0] / maxi(1, to - from), "; узлов ", cross_[2] / maxi(1, to - from))
+	print("карт ", n_, ", ошибок ", bad, ", фигуры ", kinds, ", врата вверху/справа/внизу/слева ", sides, ", меньше шести потайных мест на ", few, "; мс: Север ", ms[0] / maxi(1, to - from), ", долина ", ms[1] / maxi(1, to - from))
+## карта целиком одной картинкой, вдвое меньше
+func map_picture(sd: int, v: bool, dir: String) -> void:
+	S.fresh("hero_paladin", true, sd)
+	if v:
+		S.travel()
+	main.scr = "map"
+	main.world.build(S.map, main.pixel)
+	main.world.show()
+	for k in 90:
+		await get_tree().process_frame
+	var im := Image.create(S.map.W, S.map.H, false, Image.FORMAT_RGBA8)
+	var y := 0
+	for b in [main.world.bake, main.world.bake2]:
+		var p: Image = b.get_texture().get_image()
+		if p.get_width() > 10:
+			p.convert(Image.FORMAT_RGB8)  # прозрачность тут лишняя
+			p.convert(Image.FORMAT_RGBA8)
+			im.blit_rect(p, Rect2i(0, 0, p.get_width(), p.get_height()), Vector2i(0, y))
+			y += p.get_height()
+	var atlas: Image = D.t_land.get_image()
+	if atlas.is_compressed():
+		atlas.decompress()
+	atlas.convert(Image.FORMAT_RGBA8)
+	var l: Array = S.map.props.map(func(q): return [q[2], q[0], q[1], q[2]])
+	for i in S.map.nodes.size():
+		if S.map.nodes[i].kind != "cross":
+			var q: Dictionary = S.map.nodes[i]
+			l.append([q.p.y + 12, main.world.art(i), q.p.x, q.p.y + 18])
+	for q in S.map.extra:
+		l.append([q[2] + 12, q[0], q[1], q[2] + 18])
+	l.sort_custom(func(a, b): return a[0] < b[0])
+	for q in l:
+		if D.land.has(q[1]):
+			var a: Array = D.land[q[1]]
+			im.blend_rect(atlas, Rect2i(a[0], a[1], a[2], a[3]), Vector2i(int(q[2] - a[4]), int(q[3] - a[5])))
+	for i in S.map.nodes.size():
+		var q: Dictionary = S.map.nodes[i]
+		var c := Color.RED if i == S.map.start else Color.MAGENTA if q.has("secret") else Color.YELLOW if q.kind == "gates" else Color.WHITE
+		if q.kind != "cross":
+			im.fill_rect(Rect2i(int(q.p.x) - 9, int(q.p.y) + 22, 18, 18), c)
+	im.resize(S.map.W / 3, S.map.H / 3, Image.INTERPOLATE_BILINEAR)
+	im.save_png(dir + "map_%s_%02d.png" % ["v" if v else "n", sd])
+
 ## бот проходит поход сам, без показа
 func vale_checks(from: int, to: int) -> void:
 	Snd.mute = true
 	pass
 	var bad := 0
 	for sd in range(from, to):
-		var m = MapGen.new(sd + 1, false, true)
-		var g1 := S.Ground.new(m, false)  # пока страж жив, прохода нет нигде
-		var top_ := 0
-		for x in range(0, MapGen.W, 10):
-			top_ += int(g1.open(Vector2(x + 5, 5)))
-		if top_:
-			print("ВРАТА МОЖНО ОБОЙТИ ", sd + 1)
-			bad += 1
-		g1.unlock(m)
-		if g1.path(m.nodes[m.start].p, m.door[2]).size() < 2 or g1.path(m.nodes[m.start].p, m.door[2])[-1].y > 12:
-			print("ЧЕРЕЗ ВРАТА НЕ ПРОЙТИ ", sd + 1)
-			bad += 1
-		var mv = MapGen.new(sd + 1, true, true)
-		var g2 := S.Ground.new(mv)
-		for x in range(0, MapGen.W, 10):
-			for y in [mv.H - 120, mv.H - 65, mv.H - 25]:
-				if absf(x + 5 - 750) > 30 and g2.open(Vector2(x + 5, y)):
-					print("ДЫРА В СТЕНЕ ДОЛИНЫ ", sd + 1, " ", x, " ", y)
-					bad += 1
-		var peak_: Vector2 = mv.nodes[S.Vale.names().find("olymp")].p
-		if g2.path(mv.door[2], peak_).size() > 1 and g2.path(mv.door[2], peak_)[-1].distance_to(peak_) < 40:
-			print("К ОЛИМПУ МОЖНО МИМО ВОЖАКА ", sd + 1)
-			bad += 1
-		g2.unlock(mv)
-		var up_ := g2.path(mv.door[2], peak_)
-		if up_.size() < 2 or up_[-1].distance_to(peak_) > 40:
-			print("ЗА ТРОН НЕ ПРОЙТИ ", sd + 1)
-			bad += 1
-		if g2.path(mv.door[2], mv.nodes[S.Vale.names().find("j1")].p).size() < 2:
-			print("ИЗ ВРАТ НЕ ВЫЙТИ ", sd + 1)
-			bad += 1
-		if not m.nodes.any(func(n): return n.kind == "gates"):
-			print("НЕТ ВРАТ ", sd + 1)
-			bad += 1
+		for form in [0, 1]:
+			var m = MapGen.new(sd + 1, false, true, form)
+			var g1 := S.Ground.new(m, false)  # пока страж жив, прохода нет нигде
+			var top_ := 0
+			for x in range(0, 0 if m.exit else m.W, 10):
+				top_ += int(g1.open(Vector2(x + 5, 5)))
+			if top_:
+				print("ВРАТА МОЖНО ОБОЙТИ ", sd + 1)
+				bad += 1
+			g1.unlock(m)
+			if g1.path(m.nodes[m.start].p, m.door[2]).size() < 2 or g1.path(m.nodes[m.start].p, m.door[2])[-1].distance_to(m.door[2]) > 12:
+				print("ЧЕРЕЗ ВРАТА НЕ ПРОЙТИ ", sd + 1)
+				bad += 1
+			var mv = MapGen.new(sd + 1, true, true, form)
+			var g2 := S.Ground.new(mv)
+			for x in range(0, mv.W, 10):
+				for y in [mv.H - 120, mv.H - 65, mv.H - 25]:
+					if absf(x + 5 - mv.W / 2.0) > 30 and g2.open(Vector2(x + 5, y)):
+						print("ДЫРА В СТЕНЕ ДОЛИНЫ ", sd + 1, " ", x, " ", y)
+						bad += 1
+			var peak_: Vector2 = mv.nodes[S.Vale.names().find("olymp")].p
+			if g2.path(mv.door[2], peak_).size() > 1 and g2.path(mv.door[2], peak_)[-1].distance_to(peak_) < 40:
+				print("К ОЛИМПУ МОЖНО МИМО ВОЖАКА ", sd + 1)
+				bad += 1
+			g2.unlock(mv)
+			var up_ := g2.path(mv.door[2], peak_)
+			if up_.size() < 2 or up_[-1].distance_to(peak_) > 40:
+				print("ЗА ТРОН НЕ ПРОЙТИ ", sd + 1)
+				bad += 1
+			if g2.path(mv.door[2], mv.nodes[S.Vale.names().find("j1")].p).size() < 2:
+				print("ИЗ ВРАТ НЕ ВЫЙТИ ", sd + 1)
+				bad += 1
+			if not m.nodes.any(func(n): return n.kind == "gates"):
+				print("НЕТ ВРАТ ", sd + 1)
+				bad += 1
 	S.fresh("hero_paladin", from % 2 == 0, from + 1)
 	S.g.places[S.map.start].owner = 1
 	var gate: int = S.gates()
@@ -1724,9 +1905,9 @@ func vale_checks(from: int, to: int) -> void:
 				bad += 1
 				break
 	var t_ := Time.get_ticks_msec()
-	MapGen.new(from + 1, true, true)
+	MapGen.new(from + 1, true, true, 1)
 	var t1_ := Time.get_ticks_msec()
-	MapGen.new(from + 1, false, true)
+	MapGen.new(from + 1, false, true, 1)
 	print("карта долины %d мс, Севера %d мс" % [t1_ - t_, Time.get_ticks_msec() - t1_])
 	print("страж ", S.g.places[gate].guard, " сила ", S.power(S.g.places[gate].guard))
 	S.clear_boss(gate)
@@ -1785,7 +1966,7 @@ func door_trip(what: String) -> void:
 	else:
 		var sd := int(what) if what.is_valid_int() else 7
 		seed(sd)
-		S.fresh(main.HERO.values()[sd % 4][1], false, sd + 1)
+		S.fresh(main.HERO.values()[sd % 4][1], false, sd + 1, 0 if what == "old" else 1)
 		if what == "old":  # поход из версии до 1.9.19: врат на карте не было
 			S.g.places.resize(MapGen.new(S.g.seed, false, false).nodes.size())
 			S.g.erase("valley")
@@ -1844,13 +2025,101 @@ func door_trip(what: String) -> void:
 		S.save()
 		if not S.load_game() or not S.vale():
 			bad.append("СОХРАНЕНИЕ В ДОЛИНЕ НЕ ОТКРЫЛОСЬ")
+		if bad.is_empty() and what != "old":  # и обратно
+			main.open_map()
+			main.start_walk(S.gates())
+			await door_walk()
+			main.enter(S.gates())
+			main.go("map")
+			main.through()
+			await door_walk()
+			if S.vale():
+				bad.append("ИЗ ДОЛИНЫ НЕ ВЫЙТИ")
+			elif S.hero_pos().distance_to(S.map.nodes[S.gates()].p) > 160:
+				bad.append("ВЫШЕЛ НЕ У ВРАТ %s" % S.hero_pos())
 	print("вход в долину ", what, ": в долине ", S.vale(), ", креатив ", S.g.creative, ", ошибок ", bad.size(), " ", bad)
+## потайные места от края лаза до награды: --nooks 3
+func nook_trip(sd: int) -> void:
+	Snd.mute = true
+	main.quick = true
+	var bad := []
+	S.fresh("hero_paladin", false, sd + 1)
+	var bag_ := func() -> int: return S.g.bag.values().reduce(func(a, b): return a + b, 0)
+	for v in [false, true]:
+		if v:
+			S.clear_boss(S.gates())
+			S.stand(S.gates())
+			S.travel()
+		main.open_map()
+		while S.g.squad.size() < 9:
+			S.g.squad.append(S.man(["stalnoy_titan", "nesokrushimy", "zhelezny_krushitel", "kostolom"].pick_random()))
+		for i in S.map.nodes.size():
+			var n: Dictionary = S.map.nodes[i]
+			if not n.has("secret"):
+				continue
+			var pl: Dictionary = S.g.places[i]
+			if S.known(i) and not v:
+				bad.append(n.name + ": уже известно")
+			S.stand(n.by)
+			for t in 5:  # по дороге могли остановить
+				main.go("map")
+				main.set_out(n.mouth, -1)
+				await door_walk()
+				if S.hero_pos().distance_to(n.mouth) < 20:
+					break
+				if main.scr == "place":
+					S.g.places[main.place].guard = []
+			if not pl.get("hint", false) and not S.known(i):
+				bad.append("%s: лаз не замечен, до него %d, экран %s %s" % [n.name, n.mouth.distance_to(S.hero_pos()), main.scr, S.map.nodes[main.place].name])
+			main.go("map")
+			main.set_out(n.p + Vector2(0, 14), -1)
+			await door_walk()
+			if not S.known(i):
+				bad.append("%s: не найдено, герой %s место %s" % [n.name, S.hero_pos(), n.p])
+			for f in S.g.squad:
+				f.hp = f.max
+			main.enter(i)
+			var gold: int = S.g.gold
+			var xp: int = S.g.squad[0].xp
+			var bag: int = bag_.call()
+			if n.kind in ["den", "cairn"]:
+				if not S.hostile(i):
+					bad.append(n.name + ": охраны нет")
+				var who: Array = pl.guard.duplicate()
+				for t in 6:
+					if S.took(i):
+						break
+					for f in S.g.squad:
+						f.hp = f.max
+					main.fight_place(i)
+					main.modal.btns[0][1].call()
+					main.modal = {}
+				print("  ", n.name, ": охрана ", who, ", золото +", S.g.gold - gold, ", вещей +", bag_.call() - bag)
+				if not S.took(i) or bag_.call() <= bag:
+					bad.append(n.name + ": награды нет")
+			elif n.kind == "nook":
+				S.goods(i)
+				if pl.goods.size() != 5:
+					bad.append("в лавке вещей %d" % pl.goods.size())
+				print("  ", n.name, ": ", pl.goods.map(func(z): return [S.Items.ITEMS[z].n, main.cost(z)]))
+			else:
+				main.call({hollow = "find_", hermit = "lesson", ring = "circle"}[n.kind], i)
+				print("  ", n.name, ": золото +", S.g.gold - gold, ", вещей +", bag_.call() - bag, ", опыт +", S.g.squad[0].xp - xp, ", сила ", S.g.squad[0].might)
+				main.modal = {}
+			main.go("map")
+		S.save()
+		if not S.load_game():
+			bad.append("СОХРАНЕНИЕ НЕ ОТКРЫЛОСЬ")
+	print("потайные места ", sd, ": ошибок ", bad.size(), " ", bad)
 ## дойти до конца пути; встречных обходим
 func door_walk() -> void:
 	var n := 0
 	while (S.trail.size() or main.modal) and n < 4000 and main.scr == "map":
 		n += 1
 		if main.modal:
+			if main.modal.has("at") and S.map.nodes[int(main.modal.at)].has("secret"):
+				main.modal = {}
+				return
 			if main.modal.has("at") and int(main.modal.at) != S.gates():
 				S.g.places[main.modal.at].guard = []
 			elif main.modal.has("at") and S.hostile(S.gates()):
@@ -3438,7 +3707,7 @@ func lord_checks(n: int) -> void:
 	var ices := 0
 	var long := 0.0
 	for sd in range(1, n + 1):
-		var m = MapGen.new(sd)
+		var m = MapGen.new(sd, false, true, 1)
 		ices += int(m.ice())
 		var l: Array = m.nodes.filter(func(q): return q.kind == "hydra")
 		if l.size() != 1:

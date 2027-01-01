@@ -66,7 +66,7 @@ const TROOPS := {
 	village = ["giant", "elder", "giant"], tavern = ["giant", "elder"], mine = ["giant", "thrower", "giant"],
 	camp = ["giant", "elder", "mammoth", "giant"], tower = ["thrower", "giant", "elder"],
 	castle = ["giant", "giant", "elder", "thrower", "mammoth"], graves = ["bones", "spirit", "bones", "bones"],
-	dungeon = ["bones", "spirit", "bones", "spirit"], lair = ["giant", "beast", "thrower", "beast"]}
+	dungeon = ["bones", "spirit", "bones", "spirit"], den = ["giant", "thrower", "elder", "giant"], cairn = ["spirit", "bones", "elder", "bones"], lair = ["giant", "beast", "thrower", "beast"]}
 const BANDS := [["giant", "giant"], ["giant", "thrower"], ["giant", "elder"], ["mammoth", "giant"], ["mammoth", "thrower"], ["elder", "giant", "thrower"], ["beast", "giant", "beast"], ["bones", "bones", "spirit"], ["mammoth", "elder"], ["elder", "beast", "beast"]]
 const MOST := 3  # сколько шаек бродит по долине
 const POWER := [1500.0, 1300.0, 1100.0, 950.0, 800.0, 640.0, 520.0]  # сила охраны по рядам карты, от снегов к вратам

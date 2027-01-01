@@ -77,7 +77,7 @@ func _ready() -> void:
 			bare.draw_texture(bake2.get_texture(), Vector2(0, TILE)))
 	bare.visible = false
 	ground.add_child(bare)
-	for q in [[bake, pen, Vector2i(MapGen.W, MapGen.NORTH)], [bake2, pen2, Vector2i(2, 2)], [veil, puff, Vector2i(192, 384)]]:
+	for q in [[bake, pen, Vector2i(MapGen.OLD_W, MapGen.NORTH)], [bake2, pen2, Vector2i(2, 2)], [veil, puff, Vector2i(192, 384)]]:
 		q[0].size = q[2]
 		q[0].disable_3d = true
 		q[0].gui_disable_input = true
@@ -92,7 +92,7 @@ func _ready() -> void:
 	yon_pic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	yon_pic.draw.connect(func(): if yon: yon_pic.draw_texture(yon_bake.get_texture(), _yon_rect().position))
 	yon_bed.add_child(yon_pic)
-	yon_bake.size = Vector2i(MapGen.W, S.EDGE)
+	yon_bake.size = Vector2i(MapGen.OLD_W, S.EDGE)
 	yon_bake.disable_3d = true
 	yon_bake.gui_disable_input = true
 	yon_bake.render_target_update_mode = SubViewport.UPDATE_DISABLED
@@ -125,7 +125,7 @@ func _ready() -> void:
 	fm = ShaderMaterial.new()
 	fm.shader = load("res://shaders/fog.gdshader")
 	fm.set_shader_parameter("noise", load("res://art/noise.png"))
-	fm.set_shader_parameter("world", Vector2(MapGen.W, MapGen.NORTH))
+	fm.set_shader_parameter("world", Vector2(MapGen.OLD_W, MapGen.NORTH))
 	puff.material = fm
 	puff.draw.connect(func(): puff.draw_rect(Rect2(veil_at, Vector2(veil.size) * 3), Color.WHITE))
 	mist.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -135,10 +135,10 @@ func _ready() -> void:
 	add_child(veil)
 	RenderingServer.frame_post_draw.connect(_drawn)
 	for i in 9:
-		birds.append([randf() * MapGen.W, randf() * MapGen.NORTH, randf_range(26, 44), randf() * 9])
+		birds.append([randf() * map.WIDE, randf() * MapGen.TALL, randf_range(26, 44), randf() * 9])
 
 func _fill(n: Node2D) -> void:
-	n.draw_rect(Rect2(-700, -700, MapGen.W + 1400, (map.H if map else MapGen.NORTH) + 1400), Color.WHITE)
+	n.draw_rect(Rect2(-700, -700, (map.W if map else MapGen.OLD_W) + 1400, (map.H if map else MapGen.NORTH) + 1400), Color.WHITE)
 
 ## что сейчас на экране, в точках карты
 func _seen(more := 0.0) -> Rect2:
@@ -149,7 +149,7 @@ func _ground() -> void:
 	if not ready_:
 		_fill(ground)
 		return
-	for r in [Rect2(-700, -700, MapGen.W + 1400, 700), Rect2(-700, map.H, MapGen.W + 1400, 700), Rect2(-700, 0, 700, map.H), Rect2(MapGen.W, 0, 700, map.H)]:
+	for r in [Rect2(-700, -700, map.W + 1400, 700), Rect2(-700, map.H, map.W + 1400, 700), Rect2(-700, 0, 700, map.H), Rect2(map.W, 0, 700, map.H)]:
 		ground.draw_rect(r, Color.WHITE)
 func _pen(pen_: Node2D) -> void:
 	if bands.size():
@@ -167,7 +167,7 @@ func _bake() -> void:
 	ground.queue_redraw()
 	bands.clear()
 	for i in map.H / 285:
-		bands.append(Rect2(0, 285 * i, MapGen.W, 285))
+		bands.append(Rect2(0, 285 * i, map.W, 285))
 	pen.queue_redraw()
 	pen2.queue_redraw()
 ## попросить нарисовать землю ещё раз: в долине картинок две
@@ -177,7 +177,7 @@ func _wake(on: bool) -> void:
 	bake2.render_target_update_mode = m if map and map.H > TILE else SubViewport.UPDATE_DISABLED
 ## полоса соседней карты, которая видна отсюда, в её точках
 func _yon_rect() -> Rect2:
-	return Rect2(0, 0 if map.vale else yon.H - S.EDGE, MapGen.W, S.EDGE)
+	return Rect2(0, 0 if map.vale else yon.H - S.EDGE, map.W, S.EDGE)
 func _yon_build(mat: Material) -> void:
 	yon_bed.visible = yon != null
 	yon_top.visible = yon != null
@@ -188,8 +188,9 @@ func _yon_build(mat: Material) -> void:
 	yon_o = Vector2(0, map.H if map.vale else -yon.H)
 	yon_bed.position = yon_o
 	yon_top.position = yon_o
-	for q in [["mask", yon.mask], ["trail", yon.trail], ["world", Vector2(MapGen.W, yon.H)], ["vale", 1.0 if yon.vale else 0.0], ["snow_y", yon.snow_line], ["shift", _shift(yon)]]:
+	for q in [["mask", yon.mask], ["trail", yon.trail], ["world", Vector2(map.W, yon.H)], ["vale", 1.0 if yon.vale else 0.0], ["snow_y", yon.snow_line], ["shift", _shift(yon)]]:
 		ym.set_shader_parameter(q[0], q[1])
+	yon_bake.size = Vector2i(map.W, S.EDGE)
 	yon_pen.position = -_yon_rect().position
 	yon_pen.queue_redraw()
 	yon_bake.render_target_update_mode = SubViewport.UPDATE_ONCE
@@ -264,13 +265,13 @@ func _wet() -> void:
 			if on and from < 0:
 				from = i
 			elif not on and from >= 0:
-				pools.append(Rect2(from * 4, j * 4, (i - from) * 4, 32).intersection(Rect2(0, 0, MapGen.W, map.H)))
+				pools.append(Rect2(from * 4, j * 4, (i - from) * 4, 32).intersection(Rect2(0, 0, map.W, map.H)))
 				from = -1
 
 func build(m: MapGen, mat: Material) -> void:
 	map = m
-	bake.size = Vector2i(MapGen.W, mini(m.H, TILE))
-	bake2.size = Vector2i(MapGen.W, m.H - TILE) if m.H > TILE else Vector2i(2, 2)
+	bake.size = Vector2i(m.W, mini(m.H, TILE))
+	bake2.size = Vector2i(m.W, m.H - TILE) if m.H > TILE else Vector2i(2, 2)
 	Field.soft()
 	_wet()
 	hover = -1
@@ -280,7 +281,7 @@ func build(m: MapGen, mat: Material) -> void:
 	strips.clear()
 	gm.set_shader_parameter("mask", m.mask)
 	gm.set_shader_parameter("trail", m.trail)
-	gm.set_shader_parameter("world", Vector2(MapGen.W, m.H))
+	gm.set_shader_parameter("world", Vector2(m.W, m.H))
 	gm.set_shader_parameter("vale", 1.0 if m.vale else 0.0)
 	gm.set_shader_parameter("snow_y", m.snow_line)
 	been.clear()
@@ -290,7 +291,7 @@ func build(m: MapGen, mat: Material) -> void:
 		q.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	gm.set_shader_parameter("shift", _shift(m))
 	_bake()
-	yon = S.other_map() if S.twin_ready() else null
+	yon = S.other_map() if S.twin_ready() and not S.tunnel() else null
 	mat_ = mat
 	_edge()
 	decks.clear()
@@ -334,7 +335,7 @@ var mat_: Material
 ## туман и земля соседней карты у края этой. Пока соседняя готовится, за краем просто туман
 func _edge() -> void:
 	var more: int = S.EDGE if yon else 0
-	fm.set_shader_parameter("world", Vector2(MapGen.W, map.H + more))
+	fm.set_shader_parameter("world", Vector2(map.W, map.H + more))
 	fm.set_shader_parameter("base", Vector2(0, 0 if map.vale else -more))
 	fm.set_shader_parameter("shift", Vector2(0, -map.H if map.vale else 0))
 	fog_tex = ImageTexture.create_from_image(_sheet(S.fog, S.twin_fog))
@@ -636,6 +637,8 @@ func art(i: int) -> String:
 		return "v_throne_"
 	return map.look(i, 1 if map.ROOM.has(map.nodes[i].kind) else S.g.places[i].owner)
 func _strip(s: Node2D, l: Array, dim: bool = map.vale) -> void:
+	if map != S.map and yon != S.map and S.map.nodes.size() != map.nodes.size():  # карту вот-вот перестроят
+		return
 	for q in l:
 		if q is int:
 			var p: Vector2 = map.nodes[q].p
@@ -718,14 +721,14 @@ func _drake_fly(t: float) -> void:
 func _process(dt: float) -> void:
 	if not visible or map == null:
 		return
-	if yon == null and S.map == map and S.twin_ready():  # соседняя карта готова: врата и край долины появляются
+	if yon == null and S.map == map and S.twin_ready() and not S.tunnel():  # соседняя карта готова: врата и край долины появляются
 		yon = S.other_map()
 		_edge()
 		_yon_build(mat_)
 		if not map.vale and pick == S.gates() and cam.y < get_viewport_rect().size.y / 2 / zoom + 5:  # герой смотрит на врата: теперь они видны целиком
 			cam.y = map.nodes[pick].p.y + 90
 	var v = get_viewport_rect().size
-	cam.x = clampf(cam.x, minf(v.x / 2 / zoom, MapGen.W / 2.0), maxf(MapGen.W - v.x / 2 / zoom, MapGen.W / 2.0))
+	cam.x = clampf(cam.x, minf(v.x / 2 / zoom, map.W / 2.0), maxf(map.W - v.x / 2 / zoom, map.W / 2.0))
 	var past := 420.0 if yon else 0.0  # за врата камера заглядывает к соседям
 	var cy := clampf(cam.y, v.y / 2 / zoom - 60 / zoom - (0.0 if map.vale else past), map.H - v.y / 2 / zoom + 120 / zoom + (past if map.vale else 0.0))
 	loose = maxf(0, loose - dt)
@@ -735,7 +738,7 @@ func _process(dt: float) -> void:
 	for b in birds:
 		b[0] += b[2] * dt
 		b[1] += sin(b[3] + b[0] * 0.01) * 9 * dt
-		if b[0] > MapGen.W + 60:
+		if b[0] > map.W + 60:
 			b[0] = -60.0
 			b[1] = randf() * map.H
 	_tread(S.hero_pos())
@@ -1000,6 +1003,8 @@ func _mire(i: int, t: float) -> void:
 			var q := o + Vector2(-120 + u * 240, -46 + (j * 29) % 56 + sin(t * 0.5 + j) * 4)
 			top.draw_texture_rect(Field.spot, Rect2(q - Vector2(52, 15), Vector2(104, 30)), false, Color(0.62, 0.80, 0.52, 0.34 * sin(u * PI)))
 func _top() -> void:
+	if map != S.map:
+		return
 	var t = Time.get_ticks_msec() / 1000.0
 	var hp = S.hero_pos()
 	var see := _seen(190)

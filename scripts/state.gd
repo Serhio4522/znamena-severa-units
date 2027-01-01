@@ -22,7 +22,8 @@ const Mind := preload("res://scripts/mind.gd")
 const Vale := preload("res://scripts/vale.gd")  # Долина великанов
 const TRICK := {castle = 0.8, gate = 0.7, town = 0.6, camp = 0.6, tower = 0.45, village = 0.4, church = 0.3, dungeon = 0.4}  # как часто охрана места умеет приём вдвоём (scripts/mind.gd)
 static var TRICK_ON := true  # проверки выключают
-const GOODS := {town = [1, 5], castle = [2, 5], tavern = [1, 4], church = [1, 3]}  # сколько вещей лежит в лавке: у каждого места своё число от и до, mix()
+const Nooks := preload("res://scripts/nooks.gd")
+const GOODS := {nook = [5, 5], town = [1, 5], castle = [2, 5], tavern = [1, 4], church = [1, 3]}  # сколько вещей лежит в лавке: у каждого места своё число от и до, mix()
 const ROW := 4  # мест в ряду отряда
 # ---- золото: все числа в одном месте. Содержание каждого бойца лежит в units.json (wage). Проверка: bash tools/run.sh --gold
 const HOME := 10  # родная деревня даёт герою каждый день
@@ -49,7 +50,9 @@ var log_: Array = []
 
 # туман войны: открытая земля клетками по 30 точек карты
 const FC := 30
-const FW := MapGen.W / FC
+var FW: int:  # новые карты шире прежних
+	get:
+		return (map.W if map else MapGen.OLD_W) / FC
 var FH: int:  # долина длиннее Севера
 	get:
 		return (map.H if map else MapGen.NORTH) / FC
@@ -125,11 +128,22 @@ func sees(p: Vector2) -> bool:
 		if g.places[i].owner == 1 and map.nodes[i].p.distance_to(p) < 190:
 			return true
 	return false
+## потайное место: что уже взято, лежит в places[i].took
+func took(i: int) -> bool:
+	return g.places[i].get("took", false)
+## мимо лаза: герой замечает просвет между деревьями, один раз
+func _hint(h: Vector2) -> void:
+	for i in map.nodes.size():
+		var n: Dictionary = map.nodes[i]
+		if n.has("secret") and not i in g.chart and not g.places[i].get("hint", false) and n.mouth.distance_to(h) < 62:
+			g.places[i].hint = true
+			say("Между деревьями виден узкий лаз")
 ## герой осматривается: вызывается на каждом шагу
 func look_around() -> void:
 	var h = hero_pos()
 	var r = sight()
 	gaze()
+	_hint(h)
 	reveal(h, 70)
 	for i in map.nodes.size():
 		if map.nodes[i].p.distance_to(h) < r * 1.25 and ground.gaze(h, map.nodes[i].p, r - 60, on_top()) < INF:
@@ -269,7 +283,7 @@ func load_game() -> bool:
 		var l: Dictionary = g if vale() else g.get("other", {})
 		if l.size():
 			l.merge({packs = [], at = [], fog = "", node = 0, seen = [], eyed = []}, true)
-	map = MapGen.new(g.seed, vale(), gated())
+	map = MapGen.new(g.seed, vale(), gated(), form())
 	if not vale() and g.places.size() > map.nodes.size():  # врат на карте больше нет
 		g.places.resize(map.nodes.size())
 		if int(g.node) >= map.nodes.size():
@@ -341,6 +355,12 @@ func _unfog() -> void:
 
 # ---------------------------------------------------------------- Долина великанов: вторая карта того же похода
 ## всё, что у каждой карты своё. Пока герой на одной, другая лежит в g.other и ждёт
+## какой формы карты этого похода: 0 — прежние прямоугольные
+func form() -> int:
+	return int(g.get("form", 0))
+## врата стоят не на верхнем краю, а в горе: соседней карты за ними не видно, герой выходит по ту сторону прохода
+func tunnel() -> bool:
+	return map.exit != 0
 const LAND := ["places", "foes", "packs", "node", "at", "eyed", "chart", "seen", "drake", "hydra", "fog", "clear"]
 ## врата и долина есть в каждом походе
 func gated() -> bool:
@@ -376,7 +396,7 @@ var twin_job := -1
 var twin_box := {}
 var twin_key := []
 func twin_start() -> void:
-	var key := [g.seed, not vale()]
+	var key := [g.seed, not vale(), form()]
 	if twin_job >= 0:
 		if twin_key == key:
 			return
@@ -385,7 +405,7 @@ func twin_start() -> void:
 	twin_box = box
 	twin_key = key
 	twin_job = WorkerThreadPool.add_task(func():
-		var m := MapGen.new(key[0], key[1], true)
+		var m := MapGen.new(key[0], key[1], true, key[2])
 		box.ground = Ground.new(m)
 		box.map = m)
 func twin_ready() -> bool:
@@ -430,7 +450,7 @@ func edge_fog(own: PackedByteArray, far := PackedByteArray()) -> PackedByteArray
 func travel(at := Vector2.INF) -> void:
 	halt()
 	other_map()
-	var peek := edge_fog(fog, twin_fog)
+	var peek := PackedByteArray() if tunnel() else edge_fog(fog, twin_fog)
 	var was := {map = map, ground = ground}
 	track.clear()
 	g.fog = Marshalls.raw_to_base64(fog)
@@ -491,16 +511,16 @@ func _from_old() -> void:
 		if p.owner != 1 and p.guard.is_empty() and not p.done and i != g.node and held(i):
 			p.guard = guard(map.nodes[i].kind, i)
 
-func fresh(hero: String, creative := false, seed := 0) -> void:
+func fresh(hero: String, creative := false, seed := 0, shape := 1) -> void:
 	seed = seed if seed else randi() % 1000000 + 1
-	map = MapGen.new(seed, false, true)
+	map = MapGen.new(seed, false, true, shape)
 	ground = Ground.new(map, false)
 	twin = {}
 	twin_fog = PackedByteArray()
 	halt()
 	track.clear()
 	chase = Chase.new()
-	g = {seed = seed, creative = creative, day = 1, tod = 0.05, gold = 150, squad = [], items = {heal = 1, might = 0, rise = 0}, bag = {}, node = map.start, at = [], eyed = [], packs = [], valley = 2, calm = 0.0, unpaid = 0, names = true, places = [], foes = [], won = false, hero = hero, wins = 0, chart = [], seen = []}
+	g = {form = shape, seed = seed, creative = creative, day = 1, tod = 0.05, gold = 150, squad = [], items = {heal = 1, might = 0, rise = 0}, bag = {}, node = map.start, at = [], eyed = [], packs = [], valley = 2, calm = 0.0, unpaid = 0, names = true, places = [], foes = [], won = false, hero = hero, wins = 0, chart = [], seen = []}
 	fog_reset()
 	g.squad.append(man(hero, true))
 	g.squad.append(man("kr_krestyanin"))
@@ -714,6 +734,11 @@ func goods(i: int) -> Array:
 		while p.goods.size() < n:
 			var other: bool = more.size() > 0 and (p.goods.size() > 0 or randf() < 0.5)
 			var id := Items.roll(false, "", [more.pop_back()]) if other else Items.roll(false, slots[p.goods.size() % 3], ["man"])
+			if map.nodes[i].kind == "nook":  # потайная лавка: из трёх вещей берётся самая редкая
+				for t in 2:
+					var z := Items.roll(false, slots[p.goods.size() % 3], ["man"])
+					if Items.rank(z) > Items.rank(id):
+						id = z
 			if not id in p.goods:
 				p.goods.append(id)
 	return p.get("goods", [])
@@ -861,7 +886,7 @@ func tierless(b: String, t: int) -> String:
 ## хижина и святилище, изредка церковь, таверна, лагерь или башня
 func held(i: int) -> bool:
 	match map.nodes[i].kind:
-		"cross", "hut", "shrine":
+		"cross", "hut", "shrine", "nook", "hollow", "hermit", "ring":
 			return false
 		"tavern", "olymp" when map.vale:
 			return false
@@ -873,7 +898,7 @@ func held(i: int) -> bool:
 			return map.hops(i) > 1 and absi(hash([g.get("seed", 0), i, "held"])) % 3 > 0
 	return i != map.start
 
-const STRONG := {castle = 1.25, dungeon = 1.2, gate = 1.3, graves = 0.8, mine = 0.85, mill = 0.55, town = 1.1, village = 0.8, church = 0.85, tavern = 0.8, tower = 0.75, field = 0.6}
+const STRONG := {castle = 1.25, dungeon = 1.2, gate = 1.3, graves = 0.8, mine = 0.85, den = 0.95, cairn = 1.1, mill = 0.55, town = 1.1, village = 0.8, church = 0.85, tavern = 0.8, tower = 0.75, field = 0.6}
 ## охрана места: чем севернее, тем сильнее
 func guard(kind: String, i: int) -> Array:
 	if map.vale and not kind in ["gates", "throne"]:
@@ -1136,6 +1161,10 @@ func _guard(kind: String, i: int) -> Array:
 			return [tierless("peasant", t.call(1)), tierless("peasant", 1), tierless("shepherd", 1), "kr_krestyanin"].slice(0, 3 + mini(1, h / 3))
 		"dungeon":
 			return [tierless("skeleton", t.call(2)), tierless("skeleton", 1), "skelet", "skelet", "skelet_luchnik"] + (["ogonyok"] if h > 3 else [])
+		"den":
+			return [tierless("assassin", t.call(2)), tierless("assassin", 1), tierless("archer", 1), "ub_nayomnik"]
+		"cairn":
+			return [tierless("skeleton", t.call(2)), tierless("spirit", 1), tierless("skeleton", 1), "ogonyok"]
 		"graves":
 			return ["skelet", "skelet", "skelet"] + (["skelet_voin"] if h > 1 else [])
 		"lair":
