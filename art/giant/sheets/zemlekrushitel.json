@@ -134,26 +134,7 @@
  },
  "far_hit": 5,
  "far_dummy": true,
- "second": {
-  "kostolom": {
-   "cast": {
-    "ways": [
-     "side",
-     "up",
-     "down",
-     "upl",
-     "downl"
-    ],
-    "land": 5,
-    "go": 5,
-    "blow": true,
-    "shot": null,
-    "beam": null
-   },
-   "frames": 10,
-   "far_hit": 5
-  }
- },
+ "second": {},
  "box64": [
   48,
   47

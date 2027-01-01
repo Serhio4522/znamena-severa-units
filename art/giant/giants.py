@@ -800,12 +800,12 @@ class SynGor(Boulder):
         [a.E('linen', X + (i - 3) * (8 + f * 3), 62 - i % 2 * 3, 4.6 - f * 1.2, 3.6 - f, vol=0, ink=False) for i in range(7)]
 
 
-ALL = [Velikan, ZheleznyVelikan, ZheleznyKrushitel, Kostolom, Zemlekrushitel, ZheleznyTitan, StalnoyTitan, Nesokrushimy, OgromnyVelikan, ShipastyGromila, GrudaMyshts, Goliaf, Zadira, Buyan, VozhakVelikanov,
+EVERY = [Velikan, ZheleznyVelikan, ZheleznyKrushitel, Kostolom, Zemlekrushitel, ZheleznyTitan, StalnoyTitan, Nesokrushimy, OgromnyVelikan, ShipastyGromila, GrudaMyshts, Goliaf, Zadira, Buyan, VozhakVelikanov,
        VelikanMetatel, Bouler, Kamnekat, Lavina, MetatelValunov, Skalolom, SynGor]
-PARENT = dict(zhelezny_velikan='velikan', zhelezny_krushitel='zhelezny_velikan', kostolom='zhelezny_krushitel', zemlekrushitel='kostolom', zhelezny_titan='zhelezny_velikan', stalnoy_titan='zhelezny_titan', nesokrushimy='stalnoy_titan',
-              ogromny_velikan='velikan', shipasty_gromila='ogromny_velikan', gruda_myshts='shipasty_gromila', goliaf='gruda_myshts', zadira='ogromny_velikan', buyan='zadira', vozhak_velikanov='buyan',
-              velikan_metatel='velikan', bouler='velikan_metatel', kamnekat='bouler', lavina='kamnekat', metatel_valunov='velikan_metatel', skalolom='metatel_valunov', syn_gor='skalolom')
+KEEP = 'velikan kostolom zemlekrushitel nesokrushimy gruda_myshts goliaf vozhak_velikanov skalolom syn_gor lavina'.split()      # 01.01.2027: ветка начинается с тира 2, остальные облики только чтобы занять у них позы
+ALL = [U for U in EVERY if U.id in KEEP]
+for _u in ALL: _u.tier = dict(velikan=2).get(_u.id, _u.tier)
+PARENT = dict(kostolom='velikan', zemlekrushitel='kostolom', nesokrushimy='kostolom', gruda_myshts='velikan', goliaf='gruda_myshts', vozhak_velikanov='gruda_myshts', skalolom='velikan', syn_gor='skalolom', lavina='skalolom')
 TITLE = 'Ветка Великана'
-LINES = [('Дубина', 'velikan zhelezny_velikan zhelezny_krushitel kostolom zemlekrushitel'), ('Железный кулак', 'velikan zhelezny_velikan zhelezny_titan stalnoy_titan nesokrushimy'), ('Туша', 'velikan ogromny_velikan shipasty_gromila gruda_myshts goliaf'),
-         ('Задиры', 'velikan ogromny_velikan zadira buyan vozhak_velikanov'), ('Катящийся камень', 'velikan velikan_metatel bouler kamnekat lavina'), ('Валуны', 'velikan velikan_metatel metatel_valunov skalolom syn_gor')]
+LINES = [('Железо', 'velikan kostolom zemlekrushitel'), ('Кулаки', 'kostolom nesokrushimy'), ('Туша', 'velikan gruda_myshts goliaf'), ('Вожак', 'gruda_myshts vozhak_velikanov'), ('Скала', 'velikan skalolom syn_gor'), ('Лавина', 'skalolom lavina')]
 START = 'goliaf'

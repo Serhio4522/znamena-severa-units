@@ -119,13 +119,22 @@ class B:
 
 
 def frontskull(b, x, y, k, horns=0, z=0):
-    """череп великана лицом к зрителю"""
-    if horns: [b.rod([(x + q * 9 * k, y - 6 * k), (x + q * 19 * k, y - 9 * k), (x + q * 24 * k, y - 20 * k), (x + q * 19 * k, y - 29 * k)], 4.4 * k, .8, z - 4) for q in (-1, 1)]
-    b.egg(x, y - 3 * k, 12 * k, 11 * k, 11 * k, z); b.egg(x, y + 7 * k, 7.6 * k, 6 * k, 9 * k, z)
-    for q in (-1, 1): b.egg(x + q * 7.4 * k, y + 3 * k, 4 * k, 3.4 * k, 9 * k, z); b.rod([(x + q * 1.6 * k, y - 3.4 * k), (x + q * 9 * k, y - 4.6 * k)], 2 * k, 1.8 * k, z + 8 * k)
-    for q in (-3.6, -1.2, 1.2, 3.6): b.rod([(x + q * k, y + 11 * k), (x + q * k, y + 14.6 * k)], 1.2 * k, .9 * k, z + 6 * k, -.05)
-    for q in (-1, 1): b.hole(x + q * 4.7 * k, y + .6 * k, 3 * k, 2.8 * k, q * .2)
-    b.hole(x, y + 5.4 * k, 1.5 * k, 2 * k); b.crack(x + 4 * k, y - 11 * k, 1.8, int(7 * k))
+    """череп великана лицом к зрителю. Левая и правая половины — точное отражение, зубы нарезаны по целым пикселям"""
+    x = round(x); q2 = (-1, 1)
+    if horns: [b.rod([(x + q * 9 * k, y - 6 * k), (x + q * 19 * k, y - 9 * k), (x + q * 24 * k, y - 20 * k), (x + q * 19 * k, y - 29 * k)], 4.4 * k, .8, z - 4) for q in q2]
+    b.egg(x, y - 3 * k, 12 * k, 11 * k, 11 * k, z); b.egg(x, y + 7 * k, 6.8 * k, 5.4 * k, 9 * k, z)
+    for q in q2: b.egg(x + q * 7.6 * k, y + 3.4 * k, 3.8 * k, 2.9 * k, 9 * k, z + .4); b.rod([(x + q * 1.6 * k, y - 3. * k), (x + q * 5.4 * k, y - 4.8 * k), (x + q * 9.4 * k, y - 3.6 * k)], 1.9 * k, 1.5 * k, z + 8 * k)
+    w = max(1, round(2.05 * k)); h = max(2, round(4.2 * k)); t = round(y + 10.6 * k); a = (4 * w + 3) / 2; X, Y = b.X - x, b.Y; one = np.ones_like(X)      # четыре одинаковых зуба, между ними тёмный зазор
+    gum = (np.abs(X) < a) & (Y >= t - 1) & (Y < t + h - 1); b.put(z + 13 * k * one, 0 * X, .5 * one, .8 * one, gum); b.dark[gum & (b.z == z + 13 * k)] = .93
+    for i in range(4):
+        u = X - (-a + .5 + i * (w + 1)) - (w - 1) / 2; m = (np.abs(u) < w / 2) & (Y >= t - 1) & (Y < t + h); m &= ~((np.abs(u) > w / 2 - 1) & (Y > t + h - 1.5)) | (w < 3); v = np.clip(u / (w * .5 + .6), -1, 1); b.dark[m] = 0; b.put(z + 14 * k * one, v * .8, (Y - t) / h * .5 - .2, np.sqrt(1 - .64 * v * v), m, -.06)
+    for q in q2: b.hole(x + q * 4.8 * k, y + .4 * k, 3.1 * k, 2.7 * k, q * .28); b.hole(x + q * 11.2 * k, y - .4 * k, 1.6 * k, 3 * k, 0, .30)
+    if k >= .9: [b.hole(x + q * 1.1 * k, y + 5.3 * k, .8 * k, 1.9 * k, q * -.34) for q in q2]; b.crack(x + 5 * k, y - 12 * k, 1.8, int(6 * k))
+    else: b.hole(x, y + 5.2 * k, 1.3 * k, 1.7 * k)
+def longbone(b, x0, y0, x1, y1, r=1.8, z=0):
+    """кость с двумя головками на каждом конце, посередине тоньше"""
+    L = math.hypot(x1 - x0, y1 - y0); nx, ny = -(y1 - y0) / L, (x1 - x0) / L; mx, my = (x0 + x1) / 2, (y0 + y1) / 2; b.rod([(x0, y0), (mx, my)], r * 1.05, r * .74, z); b.rod([(mx, my), (x1, y1)], r * .74, r * 1.05, z)
+    for x, y, d in ((x0, y0, -1), (x1, y1, 1)): [b.egg(x + q * nx * r * .95 + d * (x1 - x0) / L * r * .4, y + q * ny * r * .95 + d * (y1 - y0) / L * r * .4, r * 1.2, r * 1.15, None, z + .5) for q in (-1, 1)]
 
 
 # ================================================================ места. Каждое отдаёт (картинка, точка опоры x, y, огни)
@@ -139,7 +148,7 @@ def gates(open_=0):
     if not open_:
         s.flat((np.abs(X - 125) < 1.2) & (Y < g + 2) & (Y > g - 62), INK); [s.flat((np.hypot(X - 125 - k * 15, (Y - g + 26 + j * 17)) < 5.4) & (np.hypot(X - 125 - k * 15, (Y - g + 26 + j * 17)) > 3.6), (110, 226, 236)) for k in (-1, 1) for j in (0, 1)]; s.glow.append((125, g - 32, 52, -.8))
     for k in (-1, 1): s.tower(125 + k * 58, g + 6, 20, 104, 'basalt', 8 + k, 'flat', win=((-.5 * k, 26, 6, 12), (.35 * k, 56, 6, 12)), snow=1, brick=(8, 13)); s.banner(125 + k * 58 - 8, g - 58, 16, 34, 'red', k)
-    s.body(lambda b: frontskull(b, 125, g - 78, 2., 1), soot=.2); s.glow += [(116, g - 77, 13, 1), (134, g - 77, 13, 1)]; [s.flat(np.hypot(X - x, Y - g + 76) < 2.3, (255, 150, 60)) for x in (116, 135)]
+    s.body(lambda b: frontskull(b, 125, g - 78, 2., 1), soot=.2); s.glow += [(115, g - 77, 13, 1), (135, g - 77, 13, 1)]; [s.flat(np.hypot(X - x, Y - g + 77) < 2.3, (255, 150, 60)) for x in (115, 135)]
     if open_:
         u = np.abs(X - 125); arch = (u < 29) & (Y <= g + 3) & (Y >= g + 3 - 66 + (u / 30) ** 2.4 * 25); teeth = s.a * 0; hole = arch & (Y > g - 47 + (u > 13) * -9) & (u < 29); inn = hole & (u < 20)
         for k in (-1, 1):      # створы ушли внутрь
@@ -147,6 +156,32 @@ def gates(open_=0):
         s.a[inn] = 0; m = hole & (u < 18) & (Y < g - 38); s.flat(m, (16, 14, 24)); s.flat(hole & (u < 18) & (Y >= g - 38) & (Y < g - 31) & ((X.astype(int) + Y.astype(int)) % 2 == 0), (16, 14, 24)); s.glow.append((125, g - 24, 34, .6))
     for k in (-1, 1): s.brazier(125 + k * 40, g + 15, 18, 1.2); s.body(lambda b: b.rod([(125 + k * 92, g + 14), (125 + k * 104, g - 12), (125 + k * 98, g - 38), (125 + k * 84, g - 52)], 5.6, 1.4), soot=.3)
     return s, 125, g + 8
+def gates_side(k=1, open_=0, part='all'):
+    """Те же врата вполоборота: дорога идёт сквозь них вбок. k=1 — лицом влево, k=-1 — лицом вправо.
+    part: back — дальняя башня и створы (за героем), front — ближняя башня со сводом (перед героем)"""
+    s = B(330, 340); cx, g = 165, 238; F = (cx - k * 68, g - 46); N = (cx + k * 68, g + 46); pu = (N[0] - F[0], N[1] - F[1]); H = 88; X, Y = s.X, s.Y; lit = .60 if k > 0 else .44
+    back, front = part != 'front', part != 'back'; on = lambda u: (F[0] + pu[0] * u, F[1] + pu[1] * u); hole = lambda u, v, g_=0: (np.abs(u - .5) < .235 + g_) & (v * H < 66 + g_ * 90 - (np.abs(u - .5) / .235) ** 2.4 * 22)
+    if back:
+        s.plate(cx, g, 104, 52, 1); q = on(-.38); s.face(q, (F[0] - q[0], F[1] - q[1]), (0, -62), 'basalt', lit, 'brick', 8, sz=(15, 9)); s.tower(q[0], q[1], 16, 92, 'basalt', 5, 'cone', 'slate', 40, win=((-.3, 30, 5, 10), (.5, 54, 5, 10)), snow=1)
+        s.face(F, pu, (0, -H), 'basalt', lit, 'brick', 3, lambda u, v: (u < .5) & ~hole(u, v), (15, 9)); a = on(.265)      # дальняя половина стены и косяк
+        if open_:
+            s.face((a[0], a[1]), (k * 34, -3), (0, -58), 'stone', lit - .22, 'brick', 4, sz=(10, 8)); s.face((a[0] + k * 5, a[1] + 4), (k * 30, 2), (0, -52), 'iron', .52, 'plank', 5, sz=(8, 9))
+            for j in (.25, .7): s.flat((np.abs(Y - (a[1] + 4 - 52 * j + (X - a[0] - k * 5) * k * .07)) < 1.5) & ((X - a[0]) * k > 5) & ((X - a[0]) * k < 34), P['iron'][5])
+            s.glow.append((cx + k * 8, g - 26, 34, .6))
+        else:
+            u, v, m = s.face(F, pu, (0, -H), 'iron', .46, 'plank', 6, lambda u, v: hole(u, v), (9, 9)); s.flat(m & (np.abs(u - .5) < .012), INK)
+            for w in (.37, .63):
+                for h in (.24, .48): r = np.hypot((u - w) * math.hypot(*pu) * .92, (v - h) * H); s.flat(m & (r < 5.4) & (r > 3.5), (110, 226, 236))
+            s.glow.append((cx, g - 32, 52, -.8))
+        for i in range(5): q = on(.03 + i * .105); s.block(q[0], q[1] - H + 3, 11, 11, 'basalt', lit + .06, 1)
+        s.tower(F[0], F[1], 20, 106, 'basalt', 9, 'flat', win=((-.5 * k, 28, 6, 12), (.3 * k, 58, 6, 12)), snow=1, brick=(8, 13)); s.banner(F[0] - 8, F[1] - 60, 16, 34, 'red', 1); q = on(.2); s.brazier(q[0] - k * 26, q[1] + 14, 17, 1.2)
+    if front:
+        s.face(F, pu, (0, -H), 'basalt', lit, 'brick', 3, lambda u, v: ((u >= .5) | (v * H > 40)) & (u > .2) & ~hole(u, v), (15, 9)); u, v, m = s.face(F, pu, (0, -H), 'stone', lit + .08, 'stone', 3, lambda u, v: hole(u, v, .045) & ~hole(u, v) & ((u > .5) | (v * H > 38)))
+        for i in range(4, 10): q = on(.03 + i * .105); s.block(q[0], q[1] - H + 3, 11, 11, 'basalt', lit + .06, 1)
+        s.body(lambda z: frontskull(z, cx, g - 100, 1.5, 1), soot=.2); [s.flat(np.hypot(X - cx - q * 7, Y - g + 99) < 1.9, (255, 150, 60)) for q in (-1, 1)]; s.glow += [(cx - 8, g - 96, 12, 1), (cx + 8, g - 96, 12, 1)]
+        q = on(1.36); s.face(N, (q[0] - N[0], q[1] - N[1]), (0, -62), 'basalt', lit, 'brick', 8, sz=(15, 9)); s.tower(q[0], q[1] - 2, 16, 88, 'basalt', 3, 'cone', 'slate', 38, win=((-.5, 30, 5, 10), (.3, 52, 5, 10)), snow=1)
+        s.tower(N[0], N[1], 21, 110, 'basalt', 7, 'flat', win=((-.5 * k, 28, 6, 12), (.35 * k, 62, 6, 12)), snow=1, brick=(8, 13)); s.banner(N[0] - 8, N[1] - 62, 16, 36, 'red', -1); q = on(.79); s.brazier(q[0] - k * 28, q[1] + 12, 17, 1.2)
+    return s, cx, g + (50 if part == "front" else 8)
 def castle(kind=0):
     """крепость: 0 — чёрный замок с красными крышами, 1 — ледяная"""
     C, R, rc = (('basalt', 'red', 1), ('ice', 'slate', 1), ('stone', 'purple', 1))[kind]; hue = kind; kind = int(kind == 1); s = B(250, 290); g = 246; s.plate(125, g, 112, 32, kind)
@@ -155,7 +190,7 @@ def castle(kind=0):
     s.face((70, g - 4), (110, 0), (0, -58), C, .56, 'brick', 3, sz=(14, 8)); [s.block(76 + i * 15, g - 60, 9, 9, C, .62, 1) for i in range(8)]
     s.face((44, g - 24), (40, 22), (0, -50), C, .62, 'brick', 4, sz=(14, 8)); s.face((166, g - 2), (42, -22), (0, -50), C, .36, 'brick', 5, sz=(14, 8)); [s.block(49 + i * 12, g - 72 + i * 6.6, 8, 8, C, .66, 1) for i in range(4)]; [s.block(172 + i * 11, g - 54 - i * 5.6, 8, 8, C, .44, 1) for i in range(4)]
     for k, h in ((-1, 82), (1, 76)): s.tower(125 + k * 84, g - 16, 19, h, C, 12 + k, 'cone' if k < 0 else 'flat', R, 44, win=((-.4, 24, 6, 11), (.5, 24, 6, 11)), snow=1)
-    s.house(98, g + 8, 54, 26, 40, 24, C, R, seed=6, over=5); s.door(125, g + 9, 30, 40, bars=True, frame='stone'); s.body(lambda b: frontskull(b, 125, g - 42, .95, 1), soot=.15)
+    s.face((98, g + 8), (54, 0), (0, -58), C, .60, 'brick', 6, sz=(13, 8)); [s.block(102 + i * 11.5, g - 47, 8, 8, C, .66, 1) for i in range(5)]; s.door(125, g + 9, 30, 40, bars=True, frame='stone'); s.body(lambda b: frontskull(b, 125, g - 41, .95, 1), soot=.15)
     for k in (-1, 1): s.tower(125 + k * 44, g + 6, 14, 58, C, 15 + k, 'flat', win=((-.4, 20, 5, 10), (.6, 20, 5, 10)), snow=1); s.brazier(125 + k * 24, g + 18, 15); s.banner(125 + k * 44 - 6, g - 26, 12, 24, ('red', 'slate', 'purple')[hue], k)
     if kind: s.body(lambda b: [b.rod([(x, g + 18), (x + d, g + 18 - h)], r, .8) for x, d, h, r in ((26, -6, 40, 6), (36, 4, 26, 5), (220, 8, 44, 6), (208, -3, 28, 5), (232, 5, 22, 4))], 'ice', .1)
     return s, 125, g + 14
@@ -191,8 +226,8 @@ def olymp():
         for j, (dx, by, h, r) in enumerate(((46, g - 62, 74, 6), (64, g + 4, 96, 9))):
             x = cx + k * dx; s.tower(x, by, r, h, 'marble', 5 + j, None, brick=(99, 3)); s.face((x - r - 3, by - h + 2), (2 * r + 6, 0), (0, -6), 'marble', .72, 'x', 1); s.face((x - r - 4, by + 5), (2 * r + 8, 0), (0, -6), 'marble', .60, 'x', 1)
             s.stamp((((X - x) / (r + 2)) ** 2 + ((Y - by + h + 7) / 4) ** 2 <= 1), np.full(X.shape, .6), 'gold'); s.fire(x, by - h - 7, r * 1.9, r * 2.6)
-    for i, (x, y, r) in enumerate(((58, 78, 17), (84, 66, 20), (115, 60, 23), (147, 66, 20), (173, 80, 17), (38, 90, 12), (194, 92, 12), (100, 84, 14), (134, 84, 13), (70, 94, 12), (160, 96, 12))):      # облака закрывают верх лестницы
-        d = np.hypot(X - x, (Y - y) * 1.35) + (h_(np.floor(X / 3), np.floor(Y / 3), i) - .5) * 3; m = d < r; s.stamp(m, .92 - np.clip((Y - y + r * .3) / r, 0, 1) * .34 - (X - x) / r * .08, 'snow', .86)
+    C2 = ((115, 60, 24), (84, 66, 20), (146, 66, 20), (58, 78, 17), (172, 78, 17), (38, 90, 12), (192, 90, 12), (115, 80, 17), (76, 88, 13), (154, 88, 13), (97, 90, 12), (133, 90, 12))      # облака закрывают верх лестницы
+    s.body(lambda b: [b.egg(x, y, r * 1.12, r * .86, r, i * .9 - r * .2) for i, (x, y, r) in enumerate(C2)], pal('6a7e98 8ca2b8 a8bcce bfd0de d2e0ea e2ecf2 eef6f8 fafefe'), .22)
     s.glow += [(cx, 58, 46, 1)]; return s, cx, g + 14
 def forge():
     """Кузня титанов: каменный горн с трубой, под навесом наковальня в рост человека, молот, готовые мечи и щит"""
@@ -202,8 +237,8 @@ def forge():
     s.stamp(np.hypot(X - 182, Y - g + 36) < 12, .62 - (X - 182 + Y - g + 36) * .018, 'red'); s.flat((np.hypot(X - 182, Y - g + 36) < 12) & (np.hypot(X - 182, Y - g + 36) > 9.6), P['iron'][4]); s.flat(np.hypot(X - 181, Y - g + 35) < 3.4, P['iron'][5])
     roof()
     # горн: широкое основание, сужается к трубе
-    s.face((22, g + 1), (68, 0), (0, -62), 'basalt', .60, 'brick', 4, sz=(14, 9)); s.face((90, g + 1), (18, -10), (0, -62), 'basalt', .32, 'brick', 5, sz=(12, 9)); s.face((18, g - 60), (76, 0), (0, -7), 'stone', .74, 'brick', 6, sz=(16, 7)); s.face((94, g - 60), (20, -11), (0, -7), 'stone', .40, 'x', 6)
-    s.face((24, g - 67), (66, 0), (0, -30), 'basalt', .56, 'brick', 7, clip=lambda u, v: np.abs(u - .5) < .5 - v * .20, sz=(13, 8)); s.face((36, g - 95), (40, 0), (0, -54), 'basalt', .58, 'brick', 8, sz=(12, 8)); s.face((76, g - 95), (12, -7), (0, -54), 'basalt', .30, 'brick', 9, sz=(10, 8)); s.face((32, g - 147), (48, 0), (0, -8), 'stone', .72, 'brick', 3, sz=(12, 8)); s.face((80, g - 147), (14, -8), (0, -8), 'stone', .40, 'x', 3); s.flat((np.abs(X - 60) < 20) & (np.abs(Y - g + 158) < 2.6), (22, 12, 16)); s.fire(58, g - 154, 26, 20)
+    s.face((22, g + 1), (68, 0), (0, -62), 'basalt', .60, 'brick', 4, sz=(14, 9)); s.face((90, g + 1), (18, -10), (0, -62), 'basalt', .32, 'brick', 5, sz=(12, 9)); s.face((18, g - 60), (76, 0), (0, -7), 'stone', .74, 'brick', 6, sz=(16, 7)); s.face((94, g - 60), (20, -11), (0, -7), 'stone', .40, 'x', 6); s.face((18, g - 67), (76, 0), (20, -11), 'stone', .84, 'x', 7)
+    s.face((24, g - 67), (66, 0), (0, -30), 'basalt', .56, 'brick', 7, clip=lambda u, v: np.abs(u - .5) < .5 - v * .20, sz=(13, 8)); s.face((36, g - 95), (40, 0), (0, -54), 'basalt', .58, 'brick', 8, sz=(12, 8)); s.face((76, g - 95), (12, -7), (0, -54), 'basalt', .30, 'brick', 9, sz=(10, 8)); s.face((32, g - 147), (48, 0), (0, -8), 'stone', .72, 'brick', 3, sz=(12, 8)); s.face((80, g - 147), (14, -8), (0, -8), 'stone', .40, 'x', 3); s.face((32, g - 155), (48, 0), (14, -8), 'stone', .86, 'x', 4); s.face((41, g - 156.5), (36, 0), (8, -5), 'black', .12, 'x', 4); s.fire(62, g - 157, 26, 22)
     s.door(56, g + 2, 44, 46, lit=True); s.fire(56, g + 1, 30, 30); s.body(lambda b: frontskull(b, 56, g - 62, .72, 1), 'iron', .1)
     # наковальня на пне, на ней раскалённый клинок, рядом молот
     s.tower(136, g + 14, 13, 13, 'wood', 6, None, brick=(99, 4)); s.stamp(((X - 136) / 13) ** 2 + ((Y - g - 1) / 4.6) ** 2 <= 1, .78 - np.hypot(X - 136, (Y - g - 1) * 2.6) % 4 * .07, 'wood')
@@ -219,19 +254,25 @@ def longhouse(big=1, seed=1, roof='fur', wall='wood'):
     return s, s.w // 2, g + 6
 def tower_(kind=0):
     """0 — сторожевая башня: наверху сигнальный огонь под крышей на столбах; 1 — башня звездочёта: купол с прорезью и медная труба"""
-    s = B(130, 216); g = 184; s.plate(62, g, 54, 18, kind); C = ('stone', 'basalt')[kind]; X, Y = s.X, s.Y; t = g - 108
+    s = B(138, 236); g = 204; s.plate(62, g, 54, 18, kind); C = ('stone', 'basalt')[kind]; X, Y = s.X, s.Y; t = g - 108
     s.tower(62, g - 2, 21, 104, C, 6, 'flat', None, 0, .86, win=((-.4, 24, 6, 13), (.4, 52, 6, 13)), snow=1, brick=(8, 12)); s.door(62, g + 6, 20, 26, frame='stone')
     if not kind: [s.beam(62 + k * 15, t - 4, 62 + k * 15, t - 34, 4, .6) for k in (-1, 1)]; s.fire(62, t - 2, 26, 32); [s.beam(62 + k * 22, t + 6, 62 + k * 20, t - 32, 4.6, .7) for k in (-1, 1)]; s.cone(62, t - 30, 32, 28, 'red', 4, 1); s.banner(54, g - 72, 16, 34); s.crate(88, g + 8, 13, 10); s.barrel(30, g + 8, 7, 14)
     else:
-        u = (X - 62) / 25; q = np.sqrt(np.clip(1 - u * u, 0, 1)); m = (np.abs(u) <= 1) & (Y <= t + 3 + q * 7) & (Y >= t - q * 32); an = np.arcsin(np.clip(u, -1, 1)); s.stamp(m, .18 + .6 * np.clip(np.cos(an + .7), 0, 1) + (t - Y) / 160 - (np.abs((an * 3.2) % 1) < .08) * .16, 'purple'); s.flat(m & (np.abs(u - .10) < .16) & (Y < t - 2), (20, 16, 34)); s.flat(m & (np.abs(Y - t - 4 - q * 7) < 1.8), P['gold'][4])
-        s.pole(64, t - 12, 96, t - 44, 5, 'gold'); s.pole(92, t - 40, 104, t - 52, 6.6, 'gold'); s.flat(np.hypot(X - 106, Y - t + 54) < 4, (150, 214, 240)); [s.flat((np.abs(X - x) < .9) & (np.abs(Y - y) < 3.2) | (np.abs(Y - y) < .9) & (np.abs(X - x) < 3.2), (240, 214, 130)) for x, y in ((44, t - 14), (80, t - 6), (52, t - 26))]
+        u = (X - 62) / 27; q = np.sqrt(np.clip(1 - u * u, 0, 1)); m = (np.abs(u) <= 1) & (Y <= t + 3 + q * 7) & (Y >= t - q * 35); an = np.arcsin(np.clip(u, -1, 1)); s.stamp(m, .18 + .6 * np.clip(np.cos(an + .7), 0, 1) + (t - Y) / 160 - (np.abs((an * 3.2) % 1) < .08) * .16, 'purple'); s.flat(m & (np.abs(Y - t - 4 - q * 7) < 1.8), P['gold'][4])
+        slit = lambda w: (np.abs(X - 66 - (t - 2 - Y) * .10) < w) & (Y < t - 3) & (Y > t - 33); s.stamp(m & slit(11.5), .72 - (X - 66) * .02, 'gold', .5); s.flat(m & slit(9), (17, 13, 28))      # створки купола раздвинуты
+        [s.flat((np.abs(X - x) < .9) & (np.abs(Y - y) < 3.2) | (np.abs(Y - y) < .9) & (np.abs(X - x) < 3.2), (240, 214, 130)) for x, y in ((46, t - 14), (84, t - 5), (52, t - 25))]
+        c = math.sqrt(.5); al = (X - 64) * c - (Y - t + 12) * c; ac = (X - 64) * c + (Y - t + 12) * c      # вдоль трубы и поперёк
+        def tube(a0, a1, r0, C='gold', r1=None): rr = r0 + ((r1 or r0) - r0) * np.clip((al - a0) / (a1 - a0), 0, 1); v = ac / rr; s.stamp((al >= a0) & (al <= a1) & (np.abs(v) <= 1), .16 + .66 * np.clip(np.cos(np.arcsin(np.clip(v, -1, 1)) + .6), 0, 1), C)
+        tube(-3, 24, 5.4); tube(22, 26, 7, 'iron'); tube(26, 46, 6.6); tube(44, 48, 8.2, 'iron'); tube(48, 58, 7.6, 'gold', 9.4); tube(57, 60, 10.2)
+        e = (ac / 8.6) ** 2 + ((al - 60) / 3.4) ** 2; s.stamp((ac / 10.2) ** 2 + ((al - 60) / 4.4) ** 2 <= 1, .78 - ac * .03, 'gold'); s.flat(e <= 1, (36, 70, 118)); s.flat((e <= 1) & (ac < 1), (78, 140, 190)); s.flat(((ac + 3.4) / 2.6) ** 2 + ((al - 60) / 1.5) ** 2 <= 1, (214, 242, 250))
+        s.beam(70, t + 2, 78, t - 22, 3, .6)
         s.house(74, g + 2, 28, 18, 22, 16, C, 'purple', seed=3, over=4); s.window(88, g - 6, 7, 10)
     s.brazier(36 + kind * 0, g + 11, 14); return s, 62, g + 8
 def kettle():
     """Великий котёл: харчевня великанов. Позади дом с кружкой на вывеске, впереди пузатый котёл на камнях, черпак, столы"""
     s = B(214, 186); g = 150; s.plate(106, g - 2, 98, 28); X, Y = s.X, s.Y
     s.house(26, g - 20, 64, 74, 38, 40, 'wood', 'fur', 'fur', 4, 'plank', 9); s.face((26, g - 20), (64, 0), (0, -8), 'stone', .60, 'brick', 3); s.face((90, g - 20), (55, -31), (0, -8), 'stone', .36, 'brick', 2); s.door(46, g - 19, 22, 32, lit=True, frame='wood'); [s.window(x, g - 38 - (x - 100) * .42, 8, 13) for x in (106, 128)]; s.window(74, g - 34, 9, 12)
-    s.body(lambda b: [b.rod([(58, g - 96), (58 + q * 13, g - 110), (58 + q * 13, g - 128)], 3.6, .8) for q in (-1, 1)], soot=.1); s.face((108, g - 84), (16, -9), (0, -30), 'stone', .5, 'brick', 4, sz=(8, 6)); s.face((124, g - 93), (6, 3), (0, -26), 'stone', .3, 'brick', 4, sz=(8, 6)); s.smoke(117, g - 126, 4, .8)
+    s.body(lambda b: [b.rod([(58, g - 96), (58 + q * 13, g - 110), (58 + q * 13, g - 128)], 3.6, .8) for q in (-1, 1)], soot=.1); s.face((108, g - 82), (13, 0), (0, -34), 'stone', .62, 'brick', 4, sz=(8, 6)); s.face((121, g - 82), (7, -4), (0, -34), 'stone', .36, 'brick', 4, sz=(8, 6)); s.face((106, g - 115), (17, 0), (0, -4), 'stone', .76, 'x', 4); s.face((123, g - 115), (8, -5), (0, -4), 'stone', .42, 'x', 4); s.face((106, g - 119), (17, 0), (8, -5), 'black', .3, 'x', 4); s.smoke(118, g - 126, 4, .8)
     s.beam(16, g + 6, 16, g - 58, 5, .66); s.beam(14, g - 55, 40, g - 55, 4, .7); s.face((20, g - 33), (20, 0), (0, -18), 'wood', .5, 'plank', 2); s.flat((np.abs(X - 28.5) < 4.5) & (np.abs(Y - g + 41) < 5.5), P['gold'][4]); s.flat((np.abs(X - 28.5) < 4.5) & (np.abs(Y - g + 46) < 2), (240, 232, 206)); s.flat((np.hypot(X - 34, Y - g + 41) < 4) & (np.hypot(X - 34, Y - g + 41) > 2.2) & (X > 33), P['gold'][4])      # вывеска: кружка
     # котёл
     cx, cy = 142, g - 24; [s.fire(cx + x, g + 9, 20, h) for x, h in ((-18, 24), (0, 30), (18, 24))]
@@ -273,7 +314,7 @@ def circle():
     s.glow.append((98, g - 14, 60, -1)); st(44, g + 20, 17, 42, 5, -2); st(150, g + 18, 17, 46, 6, 2); s.body(lambda b: [frontskull(b, x, g + 25, .5) for x in (80, 118)], soot=.1); return s, 100, g + 28
 def fallen():
     """Поле павших: хребет дракона, его череп и воткнутые мечи"""
-    s = B(230, 130); g = 100; s.plate(115, g, 104, 24); r = np.asarray(Image.fromarray(ribs()[0].clip(0, 255).astype('uint8')).resize((132, 101), Image.NEAREST)); s.over(r, 84, g - 86); s.over(dragonskull()[0], -8, g - 78)
+    s = B(230, 130); g = 100; s.plate(115, g, 104, 24); s.over(ribs(1.7)[0], 84, g - 86); s.over(dragonskull()[0], -8, g - 78)
     for x, h, q in ((120, 40, -7), (168, 48, 6), (206, 36, -5), (150, 30, 9)): s.pole(x, g + 14, x + q, g + 14 - h, 2.1, 'iron'); s.pole(x + q * .7 - 6, g + 14 - h * .74, x + q * .7 + 6, g + 14 - h * .74 - 1, 1.6, 'gold')
     s.body(lambda b: [frontskull(b, x, y, .5) for x, y in ((140, g + 12), (188, g + 8))], soot=.2); s.banner(204, g - 44, 14, 26, 'red', 1); return s, 115, g + 14
 def pen():
@@ -299,8 +340,8 @@ def cave():
     s = B(216, 170); g = 136; s.plate(108, g - 2, 98, 24); X, Y = s.X, s.Y; s.rock(108, g + 2, 166, 92, 27, .80, .4, ((-.34, .04, .50), (-.10, -.05, 1.), (.12, .0, .80), (.33, .04, .46)))
     n = mount.smooth(*X.shape, 7, 4) * .10; e = lambda k: np.sqrt(((X - 104) / (34 * k)) ** 2 + ((Y - g - 2) / (50 * k)) ** 2) + n < 1; low = Y <= g + 4
     s.stamp(e(1.16) & low, .44 - (X - 104) / 90 + n, mount.ROCK[1:]); [s.flat(e(k) & low, c) for k, c in ((1., (12, 9, 16)), (.80, (34, 16, 22)), (.62, (78, 32, 26)), (.42, (140, 62, 32)))]; s.fire(104, g + 2, 24, 26)
-    s.body(lambda b: [b.rod([(104 + x, g - 48 + abs(x) ** 1.6 * .10), (104 + x * .97, g - 48 + abs(x) ** 1.6 * .10 + h)], 4, .7) for x, h in ((-25, 17), (-14, 14), (-3, 18), (8, 13), (20, 18))] + [b.rod([(104 + x, g + 7), (104 + x * .94, g + 7 - h)], 4.4, .7, 2) for x, h in ((-29, 22), (29, 20))], soot=.1)
-    s.body(lambda b: (frontskull(b, 48, g + 8, .8), frontskull(b, 62, g + 13, .5), frontskull(b, 160, g + 9, .6, 1), b.rod([(134, g + 15), (150, g + 12)], 2, 2), b.rod([(74, g + 16), (90, g + 14)], 2, 2)), soot=.2); s.beam(176, g + 10, 176, g - 28, 4, .6); s.body(lambda b: frontskull(b, 176, g - 32, .7), soot=.1); return s, 108, g + 12
+    s.body(lambda b: [b.rod([(104 + x, g - 48 + abs(x) ** 1.6 * .10), (104 + x * .97, g - 48 + abs(x) ** 1.6 * .10 + h)], 4, .7) for x, h in ((-24, 17), (-12, 15), (0, 19), (12, 15), (24, 17))] + [b.rod([(104 + x, g + 7), (104 + x * .94, g + 7 - h)], 4.4, .7, 2) for x, h in ((-30, 21), (30, 21))], soot=.1)
+    s.body(lambda b: (frontskull(b, 48, g + 8, .8), frontskull(b, 62, g + 13, .5), frontskull(b, 160, g + 9, .6, 1), longbone(b, 134, g + 15, 150, g + 12, 2), longbone(b, 74, g + 16, 90, g + 14, 2)), soot=.2); s.beam(176, g + 10, 176, g - 28, 4, .6); s.body(lambda b: frontskull(b, 176, g - 32, .7), soot=.1); return s, 108, g + 12
 def barrow():
     """Курганы предков: три холма под травой, каменные входы, над главным рогатый череп, стоят поминальные камни"""
     s = B(230, 156); g = 124; s.plate(115, g - 2, 106, 24); X, Y = s.X, s.Y; G = pal('141c14 1e2a1a 2c3a20 3d4c28 525f32 6a733e 868a4e'); h, w0 = X.shape; B4 = np.tile(mount.BAYER, (h // 4 + 1, w0 // 4 + 1))[:h, :w0]
@@ -336,7 +377,7 @@ def nest():
     s.body(lambda b: [b.egg(80 + x, t - 5 + abs(x) * .16, 8.5, 11.5, 8, x * .08) for x in (-14, 14, 0)], pal('4a4a52 6e6c6c 8e8a80 b0aa98 cac4ae e0dac6 f4f0e2'), .1); [s.flat(np.hypot(X - 80 - a, Y - t - b) < 1.2, (120, 104, 84)) for a, b in ((-3, -8), (4, -3), (-1, 1), (-16, -4), (12, -6), (17, 0))]
     s.body(lambda b: [b.rod([(x - 15 * math.sin(a * 3 + 1), y - 3 * math.cos(a * 5)), (x + 15 * math.sin(a * 3 + 1), y + 3 * math.cos(a * 5) - 3)], 2.1, 1.1, math.sin(a) * 9, .05 + (i % 4) * .05) for i, (x, y, a) in enumerate(L) if math.sin(a) > -.15] , 'wood', .2)
     for x, y, a in ((112, t + 2, -.9), (50, t + 4, -2.1), (118, g + 4, -.4)): q = (X - x) * math.cos(a) + (Y - y) * math.sin(a); w = -(X - x) * math.sin(a) + (Y - y) * math.cos(a); m = (q > 0) & (q < 20) & (np.abs(w) < 3.4 * np.sin(np.clip(q / 20, 0, 1) * 3.1) ** .6); s.stamp(m, .62 - w * .08 - (np.abs(w) < .7) * .3 - (q > 14) * .3, 'slate')
-    s.body(lambda b: (frontskull(b, 42, g + 7, .55), b.rod([(52, g + 12), (66, g + 9)], 1.8, 1.8)), soot=.2); return s, 80, g + 8
+    s.body(lambda b: (frontskull(b, 42, g + 7, .55), longbone(b, 52, g + 12, 66, g + 9, 1.8)), soot=.2); return s, 80, g + 8
 def lodge():
     """Дом рыбака: сруб под мхом, сушилка с рыбой, лодка из шкур"""
     h, x, y = longhouse(0, 5, 'moss'); s = B(170, 130); g = 100; s.plate(84, g, 76, 22); a = np.array(h.image()); a[..., 3][h.Y > 1e9] = 0; s.over(a, 24, g + 6 - y); s.glow += [(p + 24, q + g + 6 - y, r, c) for p, q, r, c in h.glow]; X, Y = s.X, s.Y
@@ -350,7 +391,9 @@ def bridge(L=96, W=40):
         s.face((cx + q * W / 2 - 4, t + L), (8, 0), (0, -L), 'stone', .74 if q < 0 else .5, 'brick', 5, sz=(9, 9))
         for y in (t + 6, t + L + 8): s.tower(cx + q * (W / 2 + 6), y, 9, 34, 'stone', int(y), 'flat', snow=0); s.fire(cx + q * (W / 2 + 6), y - 34, 12, 16)
     return s, int(cx), t + L // 2
-PLACES = dict(gates=gates, gates_=lambda: gates(1), castle=lambda: castle(0), icecastle=lambda: castle(1), throne=throne, throne_=lambda: throne(1), olymp=olymp, forge=forge, house=lambda: longhouse(1, 1), house2=lambda: longhouse(0, 2), house3=lambda: longhouse(0, 7, 'red'), watch=lambda: tower_(0), stars=lambda: tower_(1), kettle=kettle, quarry=quarry, circle=circle, fallen=fallen, pen=pen, cave=cave, barrow=barrow, arena=arena, market=market, nest=nest, lodge=lodge, bridge=bridge, castle2=lambda: castle(2))
+PLACES = dict(gates=gates, gates_=lambda: gates(1),
+              wgates=lambda: gates_side(1, 0, 'back'), wgates_=lambda: gates_side(1, 1, 'back'), wfront=lambda: gates_side(1, 1, 'front'),
+              egates=lambda: gates_side(-1, 0, 'back'), egates_=lambda: gates_side(-1, 1, 'back'), efront=lambda: gates_side(-1, 1, 'front'), castle=lambda: castle(0), icecastle=lambda: castle(1), throne=throne, throne_=lambda: throne(1), olymp=olymp, forge=forge, house=lambda: longhouse(1, 1), house2=lambda: longhouse(0, 2), house3=lambda: longhouse(0, 7, 'red'), watch=lambda: tower_(0), stars=lambda: tower_(1), kettle=kettle, quarry=quarry, circle=circle, fallen=fallen, pen=pen, cave=cave, barrow=barrow, arena=arena, market=market, nest=nest, lodge=lodge, bridge=bridge, castle2=lambda: castle(2))
 if __name__ == '__main__':
     S = Image.new('RGB', (1120, 1400), (54, 60, 56)); x = y = h = 0
     for n, f in PLACES.items():

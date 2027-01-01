@@ -1,10 +1,10 @@
 {
  "id": "bronenosny_mamont",
  "name": "Броненосный мамонт",
- "tier": 2,
+ "tier": 3,
  "skill": "Толстая шкура",
  "look": "Поверх шерсти уложены железные пластины, каждая с хороший щит. Мечи о него тупятся.",
- "parent": "kosmaty_mamont",
+ "parent": "mamont",
  "frame": 160,
  "anchor": [
   76,

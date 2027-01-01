@@ -4,7 +4,7 @@
  "tier": 4,
  "skill": "Обвал",
  "look": "Сошёл с заснеженного пика вместе с половиной склона. Борода из снега, на плечах сугробы, камни катятся сразу по трём путям.",
- "parent": "kamnekat",
+ "parent": "skalolom",
  "frame": 160,
  "anchor": [
   76,
@@ -175,29 +175,7 @@
  },
  "far_hit": 7,
  "far_dummy": true,
- "second": {
-  "kamnekat": {
-   "cast": {
-    "ways": [
-     "side",
-     "up",
-     "down",
-     "upl",
-     "downl"
-    ],
-    "land": 7,
-    "go": 5,
-    "blow": false,
-    "shot": [
-     21,
-     21
-    ],
-    "beam": null
-   },
-   "frames": 10,
-   "far_hit": 7
-  }
- },
+ "second": {},
  "kick0": [
   41,
   -38

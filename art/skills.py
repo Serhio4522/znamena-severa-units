@@ -36,12 +36,12 @@ u('poltergeyst', 'place', 3, 'fist', toss=10, foe='push'); u('buynyy_dukh', 'aro
 u('gnevnyy_dukh', 'around', 1, 'debris'); u('dukh_buri', 'around', 2, 'tornado')
 u('dukh_khranitel', 'touch', 1, 'shield', [('shield', 0)], ally=1); u('predok', 'around', 2, 'shield', [('shield', 0)], ally=1); u('dukh_roda', 'touch', 1, 'heart', ally=1, foe='raise'); u('velikiy_predok', 'touch', 1, 'heart', ally=1, foe='raise')
 # Великан. arc: сколько клеток дугой перед бойцом задевает удар; warn — клетки сперва краснеют; area — задевает и соседей цели; tip — первый на пути падает; fan — три камня тремя дорожками
-u('zhelezny_velikan', 'blow', 1, 'club', arc=3, warn=1); u('zhelezny_krushitel', 'blow', 1, 'club', arc=3); u('kostolom', 'blow', 1, 'crack', [('crack', 2)], arc=3); u('zemlekrushitel', 'blow', 1, 'quake', arc=5)
+u('zhelezny_velikan', 'blow', 1, 'club', arc=3, warn=1); u('zhelezny_krushitel', 'blow', 1, 'club', arc=3); u('kostolom', 'blow', 1, 'club', [('crack', 2)], arc=3); u('zemlekrushitel', 'blow', 1, 'quake', [('crack', 2)], arc=5)
 u('zhelezny_titan', 'blow', 1, 'stun', [('stun', 1)]); u('stalnoy_titan', 'blow', 1, 'stun', [('stun', 1)], foe='push'); u('nesokrushimy', 'self', icon='shield', st=[('shield', 0)])
 u('ogromny_velikan', 'around', 1, 'belly', hit=4); u('shipasty_gromila', 'self', icon='spikes', st=[('spikes', 0)]); u('gruda_myshts', 'around', 1, 'belly', [('slow', 2)], hit=4); u('goliaf', 'self', icon='spikes', st=[('spikes', 0)])
 u('zadira', 'around', 2, 'taunt', [('taunt', 1)]); u('buyan', 'around', 2, 'belly', [('taunt', 1)], hit=4); u('vozhak_velikanov', 'around', 2, 'belly', [('taunt', 1)], hit=4)
 u('bouler', 'shot', 4, 'rolling', line=9); u('kamnekat', 'shot', 5, 'knock', line=9, tip=1); u('lavina', 'shot', 5, 'rockfall', fan=5)
-u('metatel_valunov', 'shot', 3, 'stone', toss=44, area=1); u('skalolom', 'shot', 3, 'rocks', toss=44, area=1); u('syn_gor', 'shot', 5, 'peak', toss=52, area=1, first=[['stun', 1]])
+u('metatel_valunov', 'shot', 3, 'stone', toss=44, area=1); u('skalolom', 'shot', 4, 'rocks', toss=44, area=1); u('syn_gor', 'shot', 5, 'peak', toss=52, area=1, first=[['stun', 1]])
 # Колдун. burn — сколько ходов горят клетки; wall — три льдины в ряд перед врагом; drain — жизнь врага перетекает к бойцу; summon — кто встаёт рядом
 u('charodey', 'shot', 3, 'fire', [('fire', 1)]); u('ogneduv', 'shot', 3, 'fire', [('fire', 2)], area=1, burn=2); u('piromant', 'around', 2, 'firering', [('fire', 1)], burn=1); u('povelitel_plameni', 'place', 5, 'firerain', [('fire', 2)], area=2, burn=2)
 u('stuzhnik', 'shot', 3, 'frost', [('frost', 2)]); u('vladyka_stuzhi', 'place', 3, 'icewall', wall=2)
@@ -81,9 +81,9 @@ SECOND = dict(
     snayper='tyazhely_arbaletchik', osadnyy_strelok='arbaletchik', ballistariy='osadnyy_strelok', master_ballisty='ballistariy', tyazhely_arbaletchik='arbaletchik', yadovity_strelok='volny_strelok', chumnoy_strelok='kostyanoy_strelok', kostyanoy_koloss='kostyanoy_golem', kostyanoy_strazh='kostyanoy_latnik',
     kostyanoy_titan='kostyanoy_golem', myortvy_strelok='kostyanoy_strelok', povelitel_uzhasa='kostyanoy_latnik', prizrachny_strelok='kostyanoy_strelok', rytsar_smerti='kostyanoy_latnik', vechny_strazh='kostyanoy_strazh',
     vestnik_chumy='kostyanoy_strelok', banshi='prizrak', dukh_buri='buynyy_dukh', dukh_roda='predok', dukh_zimy='moroznyy_prizrak', gnevnyy_dukh='buynyy_dukh', ledyanoy_prizrak='moroznyy_prizrak', neupokoennyy='buynyy_dukh',
-    oderzhimyy_dukh='buynyy_dukh', plakalshchitsa='prizrak', velikiy_predok='predok', vestnitsa_smerti='prizrak', goliaf='gruda_myshts', gruda_myshts='shipasty_gromila', kamnekat='bouler', kostolom='zhelezny_krushitel',
-    lavina='kamnekat', nesokrushimy='zhelezny_velikan stalnoy_titan', shipasty_gromila='ogromny_velikan', skalolom='metatel_valunov', stalnoy_titan='zhelezny_velikan', syn_gor='skalolom', zadira='ogromny_velikan',
-    zemlekrushitel='kostolom', zhelezny_titan='zhelezny_velikan', chernoknizhnik='vedun', cherny_koldun='proklinatel', lich='povelitel_mertvykh', piromant='ogneduv', povelitel_plameni='piromant', proklinatel='chernoknizhnik',
+    oderzhimyy_dukh='buynyy_dukh', plakalshchitsa='prizrak', velikiy_predok='predok', vestnitsa_smerti='prizrak', goliaf='gruda_myshts', kamnekat='bouler',
+    nesokrushimy='kostolom', shipasty_gromila='ogromny_velikan', stalnoy_titan='zhelezny_velikan', zadira='ogromny_velikan',
+    zhelezny_titan='zhelezny_velikan', chernoknizhnik='vedun', cherny_koldun='proklinatel', lich='povelitel_mertvykh', piromant='ogneduv', povelitel_plameni='piromant', proklinatel='chernoknizhnik',
     shaman='vedun', vladyka_stuzhi='stuzhnik', zaklinatel_dukhov='vedun',
     s_shut_skomorokh='s_shut_nasmeshnik', s_shut_korolevsky_shut='s_shut_provokator', s_shut_zadira='s_shut_nasmeshnik', s_shut_zuboskal='s_shut_nasmeshnik', s_shut_peresmeshnik='s_shut_nasmeshnik', s_shut_chrevoveshchatel='s_shut_nasmeshnik s_shut_peresmeshnik',
     s_shut_kukolnik='s_shut_nasmeshnik s_shut_peresmeshnik', s_shut_illyuzionist='s_shut_fokusnik', s_shut_fantom='s_shut_fokusnik', s_shut_master_mirazhey='s_shut_fokusnik', s_shut_naperstochnik='s_shut_illyuzionist', s_shut_zhonglyor='s_shut_fokusnik',

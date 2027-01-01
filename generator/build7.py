@@ -41,7 +41,7 @@ SCHEMES.update({
  'G2': ('Прыжок пузом', {(3,1):'A',(3,0):'E',(4,1):'E',(3,2):'E',(2,1):'F',(6,1):'E'}, [],
         'Бьёт всех врагов на соседних клетках, своих не задевает. Враги с Лвк ниже 6 получают больше. У Груды мышц прыжок ещё и замедляет.'),
  'G3': ('Провокация и Злой прыжок', {(3,1):'A',(1,1):'E',(5,1):'E',(4,0):'E',(2,2):'F'},
-        [((1,1),(3,1),'бьёт его',-26),((5,1),(3,1),'бьёт его',26)], 'Враги в радиусе 2 тратят ход на удар по великану. У Буяна после их ударов он сразу прыгает на всех вокруг, не тратя хода.'),
+        [((1,1),(3,1),'бьёт его',-26),((5,1),(3,1),'бьёт его',26)], 'Враги в радиусе 2 тратят ход на удар по великану. У Вожака великанов после их ударов он сразу прыгает на всех вокруг, не тратя хода.'),
  'G4': ('Катящийся камень', {(0,1):'A',(2,1):'E',(4,1):'E',(5,1):'E'},
         [((0,1),(5,1),'100% → 80% → 60%',-26)], 'Камень катится по прямой и бьёт каждого на пути. Каждая следующая цель получает на 20% меньше предыдущей. Своих тоже задевает.'),
  'G5': ('Валун', {(0,1):'A',(4,1):'G',(4,0):'E',(5,1):'E',(3,1):'E',(4,2):'F',(6,1):'E'},
@@ -52,7 +52,7 @@ SCHEMES.update({
  'V3': ('Снежная буря', {(0,1):'A',(4,1):'W',(3,1):'W',(5,1):'E',(4,0):'W',(5,0):'W',(4,2):'E',(5,2):'W'}, [((0,1),(4,1),'до 4 клеток',-26)],
         'Снежная буря стоит 2 хода. Враги внутри теряют здоровье в начале хода и проходят на 2 клетки меньше. Своих не трогает.'),
  'V4': ('Разбег мамонта', {(0,1):'A',(2,1):'E',(3,1):'E',(4,1):'X',(2,0):'D',(3,2):'D'}, [((0,1),(4,1),'насквозь',-26)],
-        'Бежит по прямой и бьёт каждого на пути. Врагов раскидывает на соседние клетки. Мамонт-таран останавливается у первого врага.'),
+        'Бежит по прямой и бьёт каждого на пути. Врагов раскидывает на соседние клетки. Простой Мамонт останавливается у первого врага.'),
  'V5': ('Бросок через себя', {(1,1):'D',(3,1):'A',(4,1):'E!',(1,0):'E'}, [((4,1),(1,1),'через спину',-34)],
         'Мамонт поддевает соседа бивнями и кидает за спину. Упавший пропускает ход. У Грозы ущелья достаётся и тем, кто стоял рядом с местом падения.'),
  'V6': ('Живая стена', {(3,1):'A',(2,1):'F',(2,0):'F',(2,2):'F',(6,1):'E'}, [((6,1),(3,1),'стрела не проходит',-26)],
@@ -152,7 +152,7 @@ def resolve(chain):
                 ERR.append(f'{n["name"]}: upgrade of missing skill {sid}'); order.append(sid)
             sk[sid] = dict(name=name, text=text, src=n['name'], status=('new' if op == '+' else 'up') if last else 'old')
     res = [sk[k] for k in order]
-    if len([k for k in order if k != 'selfpay']) > 3: ERR.append(f'{chain[-1]["name"]}: {len(res)} skills')
+    if len([k for k in order if k != 'selfpay']) > (4 if chain[-1]['over'].get('boss') else 3): ERR.append(f'{chain[-1]["name"]}: {len(res)} skills')
     return res
 
 NEED = V.NEED
@@ -169,7 +169,7 @@ def node_html(n, skills, col, up=None, grows=False):
     else: h += (f'<div style="font-size:10px;color:#744210;text-align:center;margin:0 0 3px">'
           + (f'Найм <b>{hire}</b>' if hire is not None else how.capitalize()) + ' · Содержание '
           + (f'<b>0</b>, в лагере <b>{V.camp(upkeep)}</b>/день<br>Приносит <b>{V.PURSE[max(0, n["tier"])]}</b> золота в день</div>' if n['over'].get('free_upkeep') else f'{f"{up} → " if up else ""}<b>{upkeep}</b>/день</div>'))
-    if grows: h += f'<div style="font-size:10px;color:#2C5282;text-align:center;margin:0 0 3px">Опыт до тира {n["tier"] + 1}: <b>{(n["over"].get("bal") or [0] * 5)[4] or NEED[n["tier"]]}</b></div>'
+    if grows: h += f'<div style="font-size:10px;color:#2C5282;text-align:center;margin:0 0 3px">Опыт до тира {n["tier"] + 1}: <b>{n["over"].get("xp") or (n["over"].get("bal") or [0] * 5)[4] or NEED[n["tier"]]}</b></div>'
     pw = n['over'].get('pw', 0)
     if pw:
         h += (f'<div style="font-size:9.5px;color:#9B2C2C;text-align:center;margin:0 0 3px">Цена силы {"●" * pw}{"○" * (3 - pw)}: '
@@ -717,6 +717,11 @@ NO_OVERLAP = BETAS = True
 tree_page('25. Великан-шаман', 'v10_shaman', 'Ветка Великана-шамана', 'Долина великанов: каменный оберег и лечение, боевой бубен или вьюга.', V.SHAMAN, '#F0F4FF', '#434190', vale_extra(V.VALE_NOTE, V.GATE_NOTE), pics=branch_pics('elder'), nodew=423)
 tree_page('26. Мамонт', 'v10_mammoth', 'Ветка Мамонта', 'Долина великанов: таран, бросок через себя или живая стена.', V.MAMMOTH, '#F7F3EE', '#744210', vale_extra(V.VALE_NOTE), pics=branch_pics('mammoth'), nodew=423)
 tree_page('27. Боссы', 'v11_bosses', 'Боссы долины', 'Страж врат закрывает вход в Долину великанов, Скованный Вожак закрывает дорогу из неё на Олимп.', V.BOSSES, '#FFF5F5', '#9B2C2C', vale_extra(V.BOSS_NOTE, V.BOSS_IDEAS), pics=branch_pics('boss'), nodew=423)
+def gods_pics(b):
+    d = os.path.join(HERE, '..', 'art', 'gods'); return {n: (open(os.path.join(d, 'pics', i + '.png'), 'rb').read(), round(w * 2 * k), round(h * 2 * k)) for n, (i, w, h, k) in json.load(open(os.path.join(d, 'pics.json'), encoding='utf8'))[b].items()}
+for n_, t_, g_, l_, b_, s_, c_ in ((28, 'Небесный страж', 'Небесного стража', V.GUARD, 'gguard', 'Чертоги богов: не пропускает врага, бьёт громом или судит раненых.', ('#FFFFF0', '#B7791F')), (29, 'Провидица', 'Провидицы', V.SEER, 'gseer', 'Чертоги богов: переплетает судьбы, назначает час или режет нить.', ('#F5F0FF', '#553C9A')), (30, 'Грифон', 'Грифона', V.GRIFFIN, 'griffin', 'Чертоги богов: падает с неба, закрывает своих крыльями или сметает врагов.', ('#F7F3EE', '#975A16')),
+        (31, 'Кузнец богов', 'Кузнеца богов', V.SMITH, 'gforge', 'Чертоги богов: бьёт молотом, заряжает чужие мечи или одевает своих в золото.', ('#FFF5F0', '#9C4221')), (32, 'Горгона', 'Горгоны', V.GORGON, 'gorgon', 'Чертоги богов: стреляет из лука и превращает врагов в камень.', ('#F0FFF4', '#276749'))):
+    tree_page(f'{n_}. {t_}', 'v12_' + b_, 'Ветка ' + g_, s_, l_, *c_, vale_extra(V.GODS_NOTE), pics=gods_pics(b_), nodew=423)
 BETAS = False
 
 # order pages by their number
@@ -736,7 +741,7 @@ mine_ = {d.get('id'): d for d in ET.parse(mine_).getroot().findall('diagram')} i
 for k_, (ident_, nm_, page_, pid_) in enumerate(BLANKS):
     root.append(mine_[pid_] if pid_ in mine_ else make_blank_page(Path(HERE).parent / 'art' / 'hero', ident_, nm_, page_, pid_)); names.append(page_); order[pid_] = 19 + k_
 items_page('24. Предметы'); names.append('24. Предметы'); order['v9_items'] = len(names) - 1
-for pid_, nm_ in (('v10_shaman', '25. Великан-шаман'), ('v10_mammoth', '26. Мамонт'), ('v11_bosses', '27. Боссы')): order[pid_] = len(names); names.append(nm_)      # Долина великанов, предложение от 30.12
+for pid_, nm_ in (('v10_shaman', '25. Великан-шаман'), ('v10_mammoth', '26. Мамонт'), ('v11_bosses', '27. Боссы'), ('v12_gguard', '28. Небесный страж'), ('v12_gseer', '29. Провидица'), ('v12_griffin', '30. Грифон'), ('v12_gforge', '31. Кузнец богов'), ('v12_gorgon', '32. Горгона')): order[pid_] = len(names); names.append(nm_)      # Долина великанов, предложение от 30.12
 # страницы, которые автор завёл сам («Копия 19. Герои»), остаются как есть, в конце
 for pid_, d_ in mine_.items():
     if pid_ not in order: order[pid_] = len(names); names.append(d_.get('name')); root.append(d_)

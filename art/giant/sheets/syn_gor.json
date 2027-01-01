@@ -175,29 +175,7 @@
  },
  "far_hit": 7,
  "far_dummy": true,
- "second": {
-  "skalolom": {
-   "cast": {
-    "ways": [
-     "side",
-     "up",
-     "down",
-     "upl",
-     "downl"
-    ],
-    "land": 7,
-    "go": 5,
-    "blow": false,
-    "shot": [
-     24,
-     23
-    ],
-    "beam": null
-   },
-   "frames": 10,
-   "far_hit": 7
-  }
- },
+ "second": {},
  "kick0": [
   32,
   -76

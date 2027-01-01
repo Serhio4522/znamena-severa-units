@@ -353,7 +353,10 @@ class Krepost(Bronya):
     fx = Wall.fx
 
 
-ALL = [Mamont, Taran, Biven, Sokrushitel, Pogibel, Krivoy, Groza, Kosmatyy, Bronya, Krepost]
-PARENT = dict(mamont_taran='mamont', zhelezny_biven='mamont_taran', sokrushitel_sten='zhelezny_biven', pogibel_voysk='sokrushitel_sten', krivoy_biven='mamont_taran', groza_ushchelya='krivoy_biven', kosmaty_mamont='mamont', bronenosny_mamont='kosmaty_mamont', khodyachaya_krepost='bronenosny_mamont')
+EVERY = [Mamont, Taran, Biven, Sokrushitel, Pogibel, Krivoy, Groza, Kosmatyy, Bronya, Krepost]
+KEEP = 'mamont sokrushitel_sten pogibel_voysk krivoy_biven groza_ushchelya bronenosny_mamont khodyachaya_krepost'.split()      # 01.01.2027: ветка начинается с тира 2, остальные облики только чтобы занять у них позы
+ALL = [U for U in EVERY if U.id in KEEP]
+for _u in ALL: _u.tier = dict(mamont=2, krivoy_biven=3, groza_ushchelya=4, bronenosny_mamont=3, khodyachaya_krepost=4).get(_u.id, _u.tier)
+PARENT = dict(sokrushitel_sten='mamont', pogibel_voysk='sokrushitel_sten', krivoy_biven='mamont', groza_ushchelya='krivoy_biven', bronenosny_mamont='mamont', khodyachaya_krepost='bronenosny_mamont')
 TITLE, START = 'Ветка Мамонта', 'pogibel_voysk'
-LINES = [('Таран', 'mamont mamont_taran zhelezny_biven sokrushitel_sten pogibel_voysk'), ('Бросок', 'mamont mamont_taran krivoy_biven groza_ushchelya'), ('Стена', 'mamont kosmaty_mamont bronenosny_mamont khodyachaya_krepost')]
+LINES = [('Таран', 'mamont sokrushitel_sten pogibel_voysk'), ('Бросок', 'mamont krivoy_biven groza_ushchelya'), ('Стена', 'mamont bronenosny_mamont khodyachaya_krepost')]

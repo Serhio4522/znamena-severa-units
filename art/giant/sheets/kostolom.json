@@ -4,7 +4,7 @@
  "tier": 3,
  "skill": "Раскол брони",
  "look": "Глухой шлем с решёткой, пояс из черепов. Молотом колет латы, как орехи: на бойке застряли чужие шлемы.",
- "parent": "zhelezny_krushitel",
+ "parent": "velikan",
  "frame": 160,
  "anchor": [
   76,
@@ -134,26 +134,7 @@
  },
  "far_hit": 5,
  "far_dummy": true,
- "second": {
-  "zhelezny_krushitel": {
-   "cast": {
-    "ways": [
-     "side",
-     "up",
-     "down",
-     "upl",
-     "downl"
-    ],
-    "land": 5,
-    "go": 5,
-    "blow": true,
-    "shot": null,
-    "beam": null
-   },
-   "frames": 10,
-   "far_hit": 5
-  }
- },
+ "second": {},
  "box64": [
   49,
   43

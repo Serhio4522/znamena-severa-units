@@ -113,6 +113,27 @@
    "loop": false,
    "hit": 4,
    "step": 7
+  },
+  "slam": {
+   "row": 13,
+   "frames": 10,
+   "fps": 12,
+   "loop": false,
+   "hit": 5
+  },
+  "call": {
+   "row": 14,
+   "frames": 10,
+   "fps": 12,
+   "loop": false,
+   "hit": 4
+  },
+  "wake": {
+   "row": 15,
+   "frames": 10,
+   "fps": 12,
+   "loop": false,
+   "hit": 5
   }
  },
  "arrow": {},

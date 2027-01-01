@@ -171,6 +171,7 @@ def _poses(u, a):
     if a == 'crit': ks = crits()[u.id][0](u); [u.wind(k) for k in ks if hasattr(u, 'wind')]; return ks
     if a.startswith('crit_'): import crit_moves; ks = crit_moves.aimed(u, a[5:], crits()); [u.wind(k) for k in ks]; return ks
     if a == 'kick': return kicks()[u.id][0](u)
+    if a in getattr(u, 'acts', ()): return u.acts[a][0](u)      # движение способности: своя строка листа у боссов и богов
     if a == 'bare': return bare(u)
     if a == 'rush': return u.rush()                       # всадник скачет сквозь строй: hero/riders.py
     if a in ('hay', 'rake'): import hay; return hay.ACTS[u.id][a][0](u)      # крестьянин и стог сена: folk/hay.py

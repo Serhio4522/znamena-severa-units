@@ -4,7 +4,7 @@
  "tier": 3,
  "skill": "Тяжёлый прыжок",
  "look": "Весь жир ушёл в плечи. Борцовский пояс чемпиона, хвост на макушке, шея шире головы.",
- "parent": "shipasty_gromila",
+ "parent": "velikan",
  "frame": 160,
  "anchor": [
   76,
@@ -116,17 +116,7 @@
   }
  },
  "arrow": {},
- "second": {
-  "shipasty_gromila": {
-   "cast": {
-    "ways": [
-     "side"
-    ]
-   },
-   "frames": 10,
-   "far_hit": null
-  }
- },
+ "second": {},
  "box64": [
   46,
   42

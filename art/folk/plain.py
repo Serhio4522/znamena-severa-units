@@ -32,7 +32,7 @@ def hue(q):
     return 'steel'
 def kinds():
     out = {}
-    for m in ('looks', 'folk', 'assassins', 'sorcerers', 'skeletons', 'spirits', 'trappers', 'archers', 'beasts', 'units', 'giants', 'bosses', 'elders', 'mammoths'):
+    for m in ('looks', 'folk', 'assassins', 'sorcerers', 'skeletons', 'spirits', 'trappers', 'archers', 'beasts', 'units', 'giants', 'bosses', 'elders', 'mammoths', 'gods'):
         for U in importlib.import_module(m).ALL: u = U(); out.setdefault(U.id, (u.kind, u.tier, m, getattr(getattr(u, 'wpn', None), 'how', ''), getattr(u, 'smear', 'steel')))
     return out
 SMEAR = dict(volt='ice', aqua='aqua', viol='viol', lime='green', ecto='soul', soul='soul', ice='ice', glow='gold', dawnc='gold', sand='gold', amber='gold', ruby='red', flame='fire')

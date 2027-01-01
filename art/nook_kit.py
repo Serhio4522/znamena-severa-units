@@ -3,7 +3,7 @@
 import math, sys
 import numpy as np
 from PIL import Image
-from vale_kit import B, P, pal, h_, frontskull, mount, INK, BONE
+from vale_kit import B, P, pal, h_, frontskull, longbone, mount, INK, BONE
 
 GREEN = pal('0e1a14 16281a 223a20 325026 48682e 64803a 86984c')
 def chest(s, x, y, w=20, h=10, open_=1):
@@ -61,7 +61,7 @@ def cairn():
     sword(s, 67, g - 36, 46, 2, 1.25); s.glow.append((68, g - 58, 20, -.7))
     st(54, g + 9, 12, 13, 7); st(82, g + 9, 13, 12, 8); u, v = X - 68, Y - g - 1; m = (np.abs(u) <= 10) & (v > -11) & (v < 9 - np.abs(u) ** 1.7 * .22); s.stamp(m, .58 - u * .026, 'slate'); s.flat(m & ((np.abs(u) < 1.3) | (np.abs(v + 3) < 1.3)), P['gold'][4])
     for x, h in ((24, 7), (30, 4), (110, 6), (116, 8)): s.stamp((np.abs(X - x) <= 1.6) & (Y <= g + 9) & (Y >= g + 9 - h), .9 - (X - x) * .1, BONE); s.fire(x, g + 9 - h, 4, 6)
-    s.body(lambda b: (frontskull(b, 20, g + 2, .42), b.rod([(112, g + 15), (124, g + 12)], 1.7, 1.7)), soot=.2); return s, 68, g + 12
+    s.body(lambda b: (frontskull(b, 20, g + 2, .42), longbone(b, 112, g + 15, 124, g + 12, 1.7)), soot=.2); return s, 68, g + 12
 def hollow():
     """Дуб с дуплом: старый дуб в три обхвата, в дупле блестит, на ветке сорока"""
     s = B(170, 176); g = 148; s.plate(84, g, 58, 18); X, Y = s.X, s.Y; C = pal('15100f 261b17 3a2a20 553e2c 74583c 957550 b6986c')
@@ -76,7 +76,7 @@ def hermit():
     """Келья отшельника: сруб под мхом, крест, колокол на столбе, свеча в окне, поленница и грядка"""
     s = B(146, 136); g = 108; s.plate(74, g, 64, 20); X, Y = s.X, s.Y; ap = s.house(34, g, 44, 42, 25, 30, 'wood', 'moss', 'fur', 4, 'plank', 6)
     s.face((34, g), (44, 0), (0, -6), 'stone', .6, 'brick', 3); s.door(50, g + 1, 15, 22, frame='wood'); s.window(68, g - 9, 7, 9); s.glow.append((68, g - 13, 16, 1)); s.beam(ap[0], ap[1] + 4, ap[0], ap[1] - 19, 3, .74); s.beam(ap[0] - 7, ap[1] - 11, ap[0] + 7, ap[1] - 11, 3, .8)
-    s.face((94, g - 47), (9, -5), (0, -18), 'stone', .5, 'brick', 4, sz=(5, 4)); s.face((91, g - 46), (6, 0), (0, -18), 'stone', .66, 'brick', 4, sz=(5, 4)); s.smoke(97, g - 68, 4, .7)
+    s.face((90, g - 45), (9, 0), (0, -22), 'stone', .64, 'brick', 4, sz=(5, 4)); s.face((99, g - 45), (5, -3), (0, -22), 'stone', .36, 'brick', 4, sz=(5, 4)); s.face((90, g - 67), (9, 0), (5, -3), 'black', .3, 'x', 4); s.smoke(97, g - 72, 4, .7)
     s.beam(18, g + 8, 18, g - 36, 4, .66); s.beam(6, g - 33, 30, g - 33, 3.6, .74); u, v = X - 11, Y - g + 19; s.stamp((np.abs(u) < 3.4 + np.clip(v + 8, 0, 99) * .22) & (v > -9) & (v < 4), .68 - u * .06, 'gold'); s.flat(np.hypot(u, v - 5) < 1.6, P['iron'][3])
     for r in range(3): [s.stamp(np.hypot(X - 112 - i * 7 - r * 3.5, Y - g - 1 + r * 6) < 3.6, .74 - (np.hypot(X - 112 - i * 7 - r * 3.5, Y - g - 1 + r * 6) % 2 < .8) * .2, 'fur') for i in range(4 - r)]
     s.stamp((((X - 88) / 19) ** 2 + ((Y - g - 12) / 5) ** 2 <= 1), .34 + (np.floor(Y / 2) % 2) * .12, 'fur'); [crown(s, [(76 + i * 8, g + 9 + (i % 2) * 3, 4)], seed=i) for i in range(4)]; s.crate(40, g + 13, 20, 4); return s, 74, g + 14
@@ -111,23 +111,27 @@ def gden():
     s.body(lambda b: [b.rod([(x + q * 54, g + 4), (x + q * 34, g - 50), (x - q * 2, g - 92), (x - q * 15, g - 110)], 4.4, 1.4) for q in (-1, 1)], soot=.15); s.body(lambda b: frontskull(b, x, g - 66, 1., 1), soot=.15)
     s.beam(138, g + 2, 138, g - 46, 5, .6); s.beam(184, g - 2, 184, g - 46, 5, .5); s.beam(132, g - 42, 190, g - 44, 4.6, .74)
     for i, x2 in enumerate((149, 164, 177)): s.pole(x2, g + 2, x2 + 1, g - 56, 2.3); m = (np.abs(Y - g + 46) < 3 + (X - x2) * .8) & (X > x2) & (X < x2 + 11); s.stamp(m, .5 + (X - x2) * .04, 'iron'); s.flat(m & (X > x2 + 9), P['iron'][6])
-    chest(s, 132, g + 16, 38, 20); s.brazier(28, g + 14, 20, 1.3); s.body(lambda b: (frontskull(b, 186, g + 9, .7, 1), b.rod([(110, g + 17), (126, g + 20)], 2.4, 2.4)), soot=.2); return s, 105, g + 18
+    chest(s, 132, g + 16, 38, 20); s.brazier(28, g + 14, 20, 1.3); s.body(lambda b: (frontskull(b, 186, g + 9, .7, 1), longbone(b, 110, g + 17, 126, g + 20, 2.4)), soot=.2); return s, 105, g + 18
 def gcairn():
     """Гробница первого вождя: плита с дом на четырёх камнях, под ней холодный свет, в плиту вбит топор"""
     s = B(206, 184); g = 150; s.plate(103, g, 92, 25); X, Y = s.X, s.Y; C = mount.ROCK[1:]; n = mount.smooth(*X.shape, 7, 5)
     def st(x, y, w, h, i): q = mount.smooth(*X.shape, 6, i); t = np.clip((y - Y) / h, 0, 1); e = w * .5 * (1.08 - .2 * t + q * .14); s.stamp((np.abs(X - x) <= e) & (Y <= y + 2) & (Y >= y - h), .56 - (X - x) / w * .5 + q * .16 - np.clip(.14 - t, 0, 1), C)
     st(64, g - 16, 20, 44, 1); st(142, g - 16, 20, 44, 2); s.flat((np.abs(X - 103) < 52) & (Y < g - 8) & (Y > g - 50), (12, 12, 20)); q = np.hypot((X - 103) / 1.7, Y - g + 14); s.flat((q < 24) & (Y < g - 8), (20, 62, 78)); s.flat((q < 15) & (Y < g - 8), (44, 132, 146)); s.flat((q < 7) & (Y < g - 8), (150, 240, 232)); s.glow.append((103, g - 20, 54, -1))
     st(38, g + 4, 25, 56, 3); st(168, g + 4, 25, 56, 4)
-    s.face((16, g - 48), (166, 0), (0, -17), C, .58, 'x', 3, clip=lambda u, v: (v > .12 * np.sin(u * 23) + .04) & (v < 1)); s.face((16, g - 65), (166, 0), (16, -15), C, .84, 'x', 4, edge=.6); s.stamp((X > 20) & (X < 110) & (np.abs(Y - g + 74 + n * 4) < 3 + n * 5), .8, 'snow', .8)
+    s.face((16, g - 48), (166, 0), (0, -17), C, .58, 'x', 3, clip=lambda u, v: (v > .12 * np.sin(u * 23) + .04) & (v < 1)); s.face((16, g - 65), (166, 0), (16, -15), C, .82, 'brick', 4, sz=(43, 30), edge=.6); s.stamp((X > 20) & (X < 110) & (np.abs(Y - g + 74 + n * 4) < 3 + n * 5), .8, 'snow', .8)
     for i in range(7): x = 36 + i * 21; s.flat(((np.abs(X - x) < 1) & (np.abs(Y - g + 56) < 5)) | ((np.abs(np.abs(X - x) - (Y - g + 59) * (1 if i % 2 else -1) - 3) < 1) & (np.abs(X - x) < 5) & (np.abs(Y - g + 57) < 5)), (116, 226, 222))
-    s.pole(112, g - 72, 128, g - 122, 3, 'wood'); a = (X - 126) * .94 + (Y - g + 110) * .30; b = -(X - 126) * .30 + (Y - g + 110) * .94; m = (np.abs(b) < 5 + np.abs(a) * .5) & (np.abs(a) < 19) & (np.abs(a) > 2); s.stamp(m, .5 + np.abs(a) * .018 - (a > 0) * .1, 'iron'); s.flat(m & (np.abs(a) > 16.5), P['iron'][6])
+    s.pole(112, g - 70, 129, g - 126, 3.2, 'wood'); a = (X - 125) * .957 + (Y - g + 112) * .29; b = -(X - 125) * .29 + (Y - g + 112) * .957; w = np.abs(a); m = (w > 2.4) & (np.abs(b) < 4.2 + (np.clip(w - 5, 0, 99) / 13) ** 1.7 * 14) & (w < 18.5 - (b / 17) ** 2 * 5); s.stamp(m, .60 - w * .012 - (a > 0) * .10 - b * .008, 'iron'); s.flat(m & (w > 16 - (b / 17) ** 2 * 5), P['iron'][6]); s.stamp((w < 3.6) & (np.abs(b) < 6), .62 - a * .05, 'gold')
     for x in (76, 130): s.brazier(x, g + 15, 17, 1.1)
-    s.body(lambda b: (frontskull(b, 103, g + 10, .9, 1), frontskull(b, 24, g + 15, .5), b.rod([(150, g + 18), (170, g + 15)], 2.2, 2.2)), soot=.2); return s, 103, g + 18
+    s.body(lambda b: (frontskull(b, 103, g + 10, .9, 1), frontskull(b, 24, g + 15, .5), longbone(b, 150, g + 18, 170, g + 15, 2.2)), soot=.2); return s, 103, g + 18
 def ghollow():
     """Кости исполина: сидит у скалы, череп свесился на рёбра, на боку раскрытая сумка с золотом"""
     s = B(200, 186); g = 154; s.plate(100, g, 90, 24); X, Y = s.X, s.Y; s.rock(84, g - 4, 138, 104, 23, .5, .36, ((-.30, .03, .6), (-.04, -.05, 1.), (.24, .02, .74)))
-    s.body(lambda b: [b.rod([(84, g - 6), (82, g - 34), (84, g - 64)], 6, 5, -6)] + [b.rod([(84 + q * 3, g - 58 + i * 11), (84 + q * (26 - i * 2), g - 55 + i * 11), (84 + q * (24 - i * 2), g - 41 + i * 10), (84 + q * 9, g - 38 + i * 10)], 3.4, 1.8, i) for i in range(4) for q in (-1, 1)], soot=.25)
-    s.body(lambda b: [b.rod([(84 + q * 12, g - 4), (84 + q * 40, g - 20), (84 + q * 52, g + 10)], 6, 4.6, 6) for q in (-1, 1)] + [b.egg(84 + q * 40, g - 20, 7, 6.4, 7, 7) for q in (-1, 1)] + [b.rod([(84 + q * 54, g + 11), (84 + q * 66, g + 14)], 4.4, 3, 7) for q in (-1, 1)] + [b.rod([(84 + q * 27, g - 62), (84 + q * 44, g - 36), (84 + q * 30, g - 6)], 4.6, 3.6, 5) for q in (-1, 1)], soot=.25)
+    Q = (-1, 1)
+    s.body(lambda b: [b.egg(84, g - 8 - i * 6.4, 5.6, 3.9, 5, -6, 0, .05) for i in range(9)] + [b.rod([(84 + q * 3, g - 60 + i * 9), (84 + q * (25 - i * 1.6), g - 58 + i * 9), (84 + q * (27 - i * 2.2), g - 48 + i * 8.4), (84 + q * 8, g - 42 + i * 8)], 2.7, 1.9, i) for i in range(5) for q in Q] + [b.rod([(84, g - 52), (84, g - 20)], 3.6, 2.4, 8)] + [b.rod([(84 + q * 3, g - 56), (84 + q * 16, g - 62), (84 + q * 29, g - 60)], 2.6, 3, 7) for q in Q], soot=.25)
+    def limb(b, L, r, z):      # кость от сустава к суставу, посередине тоньше
+        for (x0, y0), (x1, y1) in zip(L, L[1:]): mx, my = (x0 + x1) / 2, (y0 + y1) / 2; b.rod([(x0, y0), (mx, my)], r, r * .66, z); b.rod([(mx, my), (x1, y1)], r * .66, r, z)
+        [b.egg(x, y, r * 1.45, r * 1.35, None, z + 1) for x, y in L]
+    s.body(lambda b: [b.egg(84 + q * 9, g - 7, 10, 7, 6, 2, q * -.5) for q in Q] + [b.hole(84 + q * 9, g - 6, 3.4, 2.4, q * -.5, .8) for q in Q] + [limb(b, [(84 + q * 13, g - 5), (84 + q * 41, g - 24), (84 + q * 54, g + 8)], 4, 6) for q in Q] + [b.rod([(84 + q * (53 + i * 3), g + 9 + i % 2), (84 + q * (64 + i * 2), g + 9 + i * 2.6)], 2.2, 1.5, 8) for q in Q for i in range(3)] + [limb(b, [(84 + q * 29, g - 60), (84 + q * 45, g - 36), (84 + q * 31, g - 9)], 3.3, 9) for q in Q] + [b.rod([(84 + q * (31 - i * 2), g - 8), (84 + q * (29 - i * 4), g + 1)], 1.7, 1.1, 10) for q in Q for i in range(4)], soot=.25)
     s.body(lambda b: frontskull(b, 88, g - 76, 1.75, 1, 12), soot=.2); s.stamp((((X - 88) / 15) ** 2 + ((Y - g + 98) / 5) ** 2 <= 1) & (Y < g - 95), .8, 'snow', .8)
     x, y = 152, g + 8; u, v = (X - x) / 22, (Y - y + 12) / 16; s.stamp(u * u + v * v <= 1, .60 - u * .26 - v * .18 + (h_(np.floor(X / 3), np.floor(Y / 4)) - .5) * .14, 'fur'); s.flat(((X - x) / 15) ** 2 + ((Y - y + 21) / 5.4) ** 2 <= 1, (24, 15, 16)); s.stamp((((X - x) / 13) ** 2 + ((Y - y + 21) / 4.4) ** 2 <= 1) | ((((X - x - 20) / 15) ** 2 + ((Y - y - 1) / 4.6) ** 2) <= 1), .56 + h_(np.floor(X / 2), np.floor(Y / 2)) * .44, 'gold', .7); s.glow.append((x + 4, y - 14, 28, 1)); s.pole(x - 16, y - 20, 112, g - 56, 2, 'fur'); s.flat(np.hypot(X - x - 24, Y - y) < 2, (240, 90, 80)); s.flat(np.hypot(X - x + 3, Y - y + 22) < 2, (110, 220, 226))
     return s, 100, g + 16

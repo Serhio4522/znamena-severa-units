@@ -4,7 +4,7 @@
  "tier": 4,
  "skill": "Железная кожа",
  "look": "Крепость, которая научилась ходить: на плечах башни с огнями в бойницах, в груди опущенная решётка ворот. Его не сдвинуть.",
- "parent": "stalnoy_titan",
+ "parent": "kostolom",
  "frame": 160,
  "anchor": [
   76,
@@ -117,25 +117,7 @@
  },
  "arrow": {},
  "second": {
-  "zhelezny_velikan": {
-   "cast": {
-    "ways": [
-     "side",
-     "up",
-     "down",
-     "upl",
-     "downl"
-    ],
-    "land": 5,
-    "go": 5,
-    "blow": true,
-    "shot": null,
-    "beam": null
-   },
-   "frames": 10,
-   "far_hit": 5
-  },
-  "stalnoy_titan": {
+  "kostolom": {
    "cast": {
     "ways": [
      "side",

@@ -1,5 +1,5 @@
-"""Боссы: Страж врат держит вход в Долину великанов, Скованный Вожак — выход из неё к Олимпу (просьба автора 31.12). Способностей пока нет:
-стойка, ходьба, два обычных удара, крит и смерть. Оружие огромное и всегда в обеих руках, как у великанов с молотами."""
+"""Боссы: Страж врат держит вход в Долину великанов, Скованный Вожак — выход из неё к Олимпу (просьба автора 31.12). Кроме стойки, ходьбы, двух ударов,
+крита и смерти у каждого свои движения способностей: словарь acts, строки листа с теми же именами. Правила способностей — scripts/bosses.gd игры. Оружие огромное и всегда в обеих руках, как у великанов с молотами."""
 import sys
 from pathlib import Path
 _A = Path(__file__).resolve().parent.parent
@@ -16,10 +16,41 @@ def glyph(a, p, *pts, w=1.5):
     a.l(K, 0, w + 2, *pts); a.l('rune', 2, w + .5, *pts); a.l('rune', 3 if p.t % 1 < .5 else 4, max(1, w - .4), *pts)
 
 
+# ---------------- движения способностей: имя строки -> (позы, кадр удара)
+def H(x, y, q, **k): return dict(hand=(x, y), wa=q, **k)
+def slam(u):
+    """поднял оружие над головой, подпрыгнул и всем весом вбил его в землю перед собой"""
+    from crits_giant import _two
+    return _two(u, H(45, 45, 50, lean=6, bob=6), H(45, 30, 0, lean=-3, bob=2, away=True), H(44, 21, -34, lean=-8, dy=-5, away=True, mouth=1), H(44, 19, -42, lean=-10, dy=-12, dx=3, away=True, mouth=1), H(46, 21, 0, lean=3, dy=-8, dx=7, away=True, mouth=1, smear=(-42, 0)),
+                H(51, 48, 124, lean=18, dx=11, bob=10, stride=1, mouth=1, smear=(-20, 122)), H(51, 49, 126, lean=18, dx=11, bob=11, stride=1, mouth=1), H(51, 48, 122, lean=16, dx=11, bob=9, stride=1), H(48, 43, 84, lean=8, dx=6, bob=4, stride=.5), {})
+def call(u):
+    """поднял ключ стоймя к небу и держит: скалы наверху отвечают"""
+    from crits_giant import _two
+    return _two(u, H(45, 42, 30, lean=3, bob=4), H(44, 33, 8, lean=-2, bob=1, away=True), H(43, 24, 0, lean=-5, bob=-1, away=True, mouth=1), H(43, 20, -3, lean=-7, bob=-2, away=True, mouth=1), H(44, 21, 2, lean=-6, bob=-2, away=True, mouth=1),
+                H(43, 20, -3, lean=-8, bob=-3, away=True, mouth=1), H(44, 21, 2, lean=-7, bob=-2, away=True, mouth=1), H(43, 21, -2, lean=-6, bob=-2, away=True, mouth=1), H(45, 32, 20, lean=0, bob=0, away=True), {})
+def wake(u):
+    """согнулся от боли, упёрся оружием и рывком выпрямился с рёвом"""
+    from crits_giant import _two
+    return _two(u, H(47, 45, 60, lean=6, bob=4), H(48, 48, 84, lean=14, bob=9), H(48, 50, 92, lean=18, bob=12), H(48, 50, 94, lean=18, bob=12), H(47, 47, 78, lean=12, bob=7, mouth=1),
+                H(45, 34, 26, lean=-8, bob=-2, stride=.5, mouth=1), H(45, 32, 22, lean=-11, bob=-3, stride=.6, mouth=1), H(45, 33, 26, lean=-10, bob=-3, stride=.6, mouth=1), H(46, 37, 36, lean=-5, bob=-1, stride=.4, mouth=1), {})
+def yank(u):
+    """подался вперёд, бросил цепь и всем телом рванул её на себя"""
+    from crits_giant import _two
+    return _two(u, H(44, 40, 30, lean=-5, dx=-3, bob=2), H(42, 38, 10, lean=-10, dx=-6, bob=3, stride=-.4), H(49, 41, 60, lean=10, dx=8, bob=3, stride=.8, mouth=1), H(50, 42, 66, lean=14, dx=12, bob=5, stride=1, mouth=1), H(50, 42, 64, lean=13, dx=12, bob=5, stride=1),
+                H(46, 40, 36, lean=-4, dx=4, bob=4, stride=.6, mouth=1), H(43, 39, 16, lean=-15, dx=-5, bob=6, stride=.7, mouth=1), H(43, 39, 12, lean=-17, dx=-7, bob=7, stride=.7, mouth=1), H(45, 41, 30, lean=-7, dx=-3, bob=3, stride=.3), {})
+def lash(u):
+    """крутится на месте, обрывки цепей летят по кругу"""
+    from crits_giant import _two
+    return _two(u, H(44, 43, 34, lean=-4, bob=5), H(42, 40, 6, lean=-9, bob=8, stride=-.4), H(46, 38, 40, lean=6, bob=5, stride=.5, mouth=1), H(46, 38, 40, lean=6, bob=5, stride=-.5, mouth=1, mir=1), H(46, 37, 36, lean=6, bob=3, stride=.5, mouth=1),
+                H(46, 37, 36, lean=6, bob=3, stride=-.5, mouth=1, mir=1), H(46, 38, 40, lean=6, bob=4, stride=.5, mouth=1), H(46, 39, 44, lean=4, bob=5, stride=-.5, mir=1), H(46, 41, 50, lean=8, bob=6, stride=.5), {})
+
+
 class StrazhVrat(Mauler):
     id, name, tier, skill = 'strazh_vrat', 'Страж врат', 4, ''
     scale = 1.62; size = .92; tall = 9; long = 6; aw = 14.6; fs = 1.36; skin = glove = sleeve = 'granite'; smear = 'ice'; hand = (48, 41); off = (33, 52); sh = (47, 32); so = (14, 32); wlen = 30; swidth = 14; haft = 17
     look = 'Первые великаны высекли его из той же скалы, что и врата, и вложили в руки ключ. С тех пор он не спал ни одной ночи.'
+
+    acts = dict(slam=(slam, 5), call=(call, 4), wake=(wake, 5))
 
     def legs(self, a, p):
         glegs(a, p, 'granite', 'granite', plate='granite', w=14, wide=9.6)
@@ -58,6 +89,8 @@ class SkovannyVozhak(Mauler):
     id, name, tier, skill = 'skovanny_vozhak', 'Скованный Вожак', 4, ''
     scale = 1.78; size = .9; tall = 11; long = 8; aw = 13.6; fs = 1.42; skin = sleeve = glove = 'ashen'; cuff = 'gold'; smear = 'gold'; hand = (48, 41); off = (33, 52); sh = (46, 32); so = (15, 32); wlen = 31; swidth = 17; haft = 17
     look = 'Он первым повёл великанов на Олимп и вырвал колонну из храма богов. За это боги приковали его к собственному трону: через него на гору больше никто не пройдёт.'
+
+    acts = dict(slam=(slam, 5), yank=(yank, 4), lash=(lash, 4), wake=(wake, 5))
 
     def legs(self, a, p):
         glegs(a, p, 'ashen', 'ashen', w=12.6, wide=9.4)

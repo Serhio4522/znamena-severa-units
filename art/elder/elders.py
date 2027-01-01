@@ -373,8 +373,10 @@ class Starets(Frost):
     def aura(self, a, p): pass
 
 
-ALL = [Shaman0, Kamni, Kamenny, Khranitel, Kostoprav, Lekar, Otets, Bubenshchik, Barabanshchik, Yarost, Golos, Veter, Snezhny, Vladyka, Starets]
-PARENT = dict(govoryashchiy_s_kamnyami='velikan_shaman', kamenny_shaman='govoryashchiy_s_kamnyami', khranitel_gor='kamenny_shaman', kostoprav='govoryashchiy_s_kamnyami', lekar_plemeni='kostoprav', otets_plemeni='lekar_plemeni', bubenshchik='velikan_shaman', barabanshchik_voyny='bubenshchik',
-              budyashchiy_yarost='barabanshchik_voyny', golos_voyny='budyashchiy_yarost', zovushchiy_veter='velikan_shaman', snezhny_shaman='zovushchiy_veter', vladyka_meteli='snezhny_shaman', zimniy_starets='vladyka_meteli')
+EVERY = [Shaman0, Kamni, Kamenny, Khranitel, Kostoprav, Lekar, Otets, Bubenshchik, Barabanshchik, Yarost, Golos, Veter, Snezhny, Vladyka, Starets]
+KEEP = 'velikan_shaman lekar_plemeni otets_plemeni khranitel_gor budyashchiy_yarost golos_voyny vladyka_meteli zimniy_starets'.split()      # 01.01.2027: ветка начинается с тира 2, остальные облики только чтобы занять у них позы
+ALL = [U for U in EVERY if U.id in KEEP]
+for _u in ALL: _u.tier = dict(velikan_shaman=2, khranitel_gor=4).get(_u.id, _u.tier)
+PARENT = dict(lekar_plemeni='velikan_shaman', otets_plemeni='lekar_plemeni', khranitel_gor='lekar_plemeni', budyashchiy_yarost='velikan_shaman', golos_voyny='budyashchiy_yarost', vladyka_meteli='velikan_shaman', zimniy_starets='vladyka_meteli')
 TITLE, START = 'Ветка Великана-шамана', 'zimniy_starets'
-LINES = [('Камень', 'velikan_shaman govoryashchiy_s_kamnyami kamenny_shaman khranitel_gor'), ('Лекарь', 'govoryashchiy_s_kamnyami kostoprav lekar_plemeni otets_plemeni'), ('Бубен', 'velikan_shaman bubenshchik barabanshchik_voyny budyashchiy_yarost golos_voyny'), ('Вьюга', 'velikan_shaman zovushchiy_veter snezhny_shaman vladyka_meteli zimniy_starets')]
+LINES = [('Лекарь', 'velikan_shaman lekar_plemeni otets_plemeni'), ('Камень', 'lekar_plemeni khranitel_gor'), ('Бубен', 'velikan_shaman budyashchiy_yarost golos_voyny'), ('Вьюга', 'velikan_shaman vladyka_meteli zimniy_starets')]

@@ -5,10 +5,10 @@ from pathlib import Path
 from concurrent.futures import ProcessPoolExecutor
 from PIL import Image, ImageChops, ImageOps
 ART = Path(__file__).resolve().parent
-sys.path[:0] = [str(ART), str(ART / 'skeleton'), str(ART / 'spirit'), str(ART / 'sorcerer'), str(ART / 'giant'), str(ART / 'boss'), str(ART / 'elder'), str(ART / 'mammoth'), str(ART / 'beast'), str(ART / 'assassin'), str(ART / 'trapper'), str(ART / 'hero'), str(ART / 'folk'), str(ART / 'jester2')]
+sys.path[:0] = [str(ART), str(ART / 'skeleton'), str(ART / 'spirit'), str(ART / 'sorcerer'), str(ART / 'giant'), str(ART / 'boss'), str(ART / 'elder'), str(ART / 'mammoth'), str(ART / 'gods'), str(ART / 'beast'), str(ART / 'assassin'), str(ART / 'trapper'), str(ART / 'hero'), str(ART / 'folk'), str(ART / 'jester2')]
 import engine, bows, rig, skills
 from kit import Art, N, OX, OY
-MOD = dict(merchant='units', archer='archers', skeleton='skeletons', spirit='spirits', sorcerer='sorcerers', giant='giants', boss='bosses', elder='elders', mammoth='mammoths', beast='beasts', assassin='assassins', trapper='trappers', hero='looks', folk='folk', jester2='jesters2')      # папка ветки -> файл бойцов
+MOD = dict(merchant='units', archer='archers', skeleton='skeletons', spirit='spirits', sorcerer='sorcerers', giant='giants', boss='bosses', elder='elders', mammoth='mammoths', gods='gods', beast='beasts', assassin='assassins', trapper='trappers', hero='looks', folk='folk', jester2='jesters2')      # папка ветки -> файл бойцов
 FRAME = dict(merchant=rig.frame, archer=bows.frame)                                         # остальные рисует engine
 GROUPS = dict(body=('hfire', 'wback', 'back', 'legs', 'body', 'head'), off_arm=('armL', 'off'), arm=('armR', 'arm'), weapon=('weapon',), hand=('hand',))
 A = 64                                                         # клетка картинки снаряда
@@ -63,7 +63,7 @@ def second(U, D):
 
 def seconds(br, U, mod, frame, HERE):
     """картинки старых умений лежат в cast и boom под именем боец-предок"""
-    out = {}; cut = 0; by = {x.id: x for x in mod.ALL}
+    out = {}; cut = 0; by = {x.id: x for x in getattr(mod, 'EVERY', mod.ALL)}
     for i in skills.SECOND.get(U.id, '').split():
         u = second(U, by[i])(); far = getattr(u, 'far', ()); ps = poses(br, u, 'skill')
         if far: m, k = cast(br, u, frame, HERE); cut += k
@@ -78,7 +78,7 @@ def seconds(br, U, mod, frame, HERE):
 def make(job):
     br, i = job; mod = importlib.import_module(MOD[br]); HERE = ART / br; u = mod.ALL[i](); frame = FRAME.get(br, engine.frame); far = getattr(u, 'far', ())
     rows = [r for r in engine.ROWS if r[0] != 'turn' or not hasattr(u, 'motion')]      # звери поворачиваются без отдельных кадров
-    own = engine.crits().get(u.id); boot = engine.kicks().get(u.id); boot2 = engine.kicks().get(u.id + '+') if own else None; jab = engine.kicks().get(u.id + '=') if own else None; pace = getattr(u, 'pace', 12); tail = ([('crit', 12, False)] if own else []) + ([('kick', 12, False)] if boot else []) + ([('kick2', 12, False)] if boot2 else []) + ([('stab', 12, False)] if jab else []) + ([('bare', 7, True)] if getattr(u, 'lob', 0) or getattr(u, 'roll', 0) else []) + ([('rush', 12, False)] if hasattr(u, 'rush') else []) + ([(a, f, False) for a, f in importlib.import_module('hay').acts(u.id)] if br == 'folk' else []) + ([('crit_' + w, 12, False) for w in importlib.import_module('crit_moves').ways(u, engine.crits())] if own and br == 'hero' else [])      # свой критический удар, строка crit
+    own = engine.crits().get(u.id); boot = engine.kicks().get(u.id); boot2 = engine.kicks().get(u.id + '+') if own else None; jab = engine.kicks().get(u.id + '=') if own else None; pace = getattr(u, 'pace', 12); tail = ([('crit', 12, False)] if own else []) + ([('kick', 12, False)] if boot else []) + ([('kick2', 12, False)] if boot2 else []) + ([('stab', 12, False)] if jab else []) + ([('bare', 7, True)] if getattr(u, 'lob', 0) or getattr(u, 'roll', 0) else []) + ([('rush', 12, False)] if hasattr(u, 'rush') else []) + ([(a, f, False) for a, f in importlib.import_module('hay').acts(u.id)] if br == 'folk' else []) + [(q, 12, False) for q in getattr(u, 'acts', ())] + ([('crit_' + w, 12, False) for w in importlib.import_module('crit_moves').ways(u, engine.crits())] if own and br == 'hero' else [])      # свой критический удар, строка crit
     sheet = Image.new('RGBA', (N * max(10, len(poses(br, u, 'skill'))), N * (len(rows) + len(tail) + len(engine.more(u))))); cut = 0; shoots = u.kind in ('bow', 'xbow', 'throw', 'magic'); aims = engine.DIRS + engine.more(u)
     meta = dict(id=u.id, name=u.name, tier=u.tier, skill=u.skill, look=u.look, parent=mod.PARENT.get(u.id), frame=N, anchor=[OX + 30, OY + 60], attack=u.kind, skill_kind=getattr(u, 'sk', 'cast'), far=list(far), scale=getattr(u, 'scale', 1), bulk=getattr(u, 'bulk', getattr(u, 'scale', 1)), roll=getattr(u, 'roll', False), lob=getattr(u, 'lob', False), anims={}, arrow={}, **(dict(round=u.round) if getattr(u, 'round', None) else {}), **(dict(fly=u.fly()) if getattr(u, 'fly', None) and u.fly() else {}))
     for r, (a, fps, loop) in enumerate(rows + [('attack_' + w, 12, False) for w in aims[5:]] + tail):
@@ -86,7 +86,7 @@ def make(job):
         ps = poses(br, u, a); wide = a == 'skill' and far; fps += a.startswith('attack') and br == 'merchant'; fps = pace if a.startswith('attack') else fps; shut = [c for c, p in enumerate(ps) if p.get('blink')] if a == 'idle' else []
         if shut and len(ps) > 9: ps = [dict(p, blink=False) for p in ps]; shut = []      # в листе 10 столбцов: на моргание места уже нет
         ps += [dict(ps[c]) for c in shut]; [ps[c].update(blink=False) for c in shut]          # моргает отдельным кадром в конце строки: игра вставляет его раз в несколько секунд
-        meta['anims'][a] = dict(row=r, frames=len(ps) - len(shut), fps=fps, loop=loop, **(dict(blink=dict(at=shut[0], col=len(ps) - 1)) if shut else {}), **(dict(hit=own[1]) if a[:4] == 'crit' else dict(hit=boot[1]) if a == 'kick' else dict(hit=boot2[1]) if a == 'kick2' else dict(hit=jab[1], step=9) if a == 'stab' else dict(hit=3) if a == 'rush' else dict(hit=importlib.import_module('hay').HIT) if a == 'hay' else dict(hit=getattr(u, 'hit', engine.HIT)) if a.startswith('attack') else dict(hit=u.act_hit) if a == 'skill' and getattr(u, 'act_hit', None) else {}))
+        meta['anims'][a] = dict(row=r, frames=len(ps) - len(shut), fps=fps, loop=loop, **(dict(blink=dict(at=shut[0], col=len(ps) - 1)) if shut else {}), **(dict(hit=u.acts[a][1]) if a in getattr(u, 'acts', ()) else dict(hit=own[1]) if a[:4] == 'crit' else dict(hit=boot[1]) if a == 'kick' else dict(hit=boot2[1]) if a == 'kick2' else dict(hit=jab[1], step=9) if a == 'stab' else dict(hit=3) if a == 'rush' else dict(hit=importlib.import_module('hay').HIT) if a == 'hay' else dict(hit=getattr(u, 'hit', engine.HIT)) if a.startswith('attack') else dict(hit=u.act_hit) if a == 'skill' and getattr(u, 'act_hit', None) else {}))
         for c, p in enumerate(ps):
             fr = frame(u, p); im = fr.compose(); b = im.getbbox()
             if a == 'turn' and c > 1: im = ImageChops.offset(ImageOps.mirror(im), 2 * (OX + 30) - N, 0)      # вторая половина разворота смотрит уже влево

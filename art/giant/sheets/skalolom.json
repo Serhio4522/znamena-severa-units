@@ -4,7 +4,7 @@
  "tier": 3,
  "skill": "Завал",
  "look": "Рудокоп-одиночка: каска с фонарём, за спиной кирка с человека ростом. Где он прошёл, там завал.",
- "parent": "metatel_valunov",
+ "parent": "velikan",
  "frame": 160,
  "anchor": [
   76,
@@ -175,29 +175,7 @@
  },
  "far_hit": 7,
  "far_dummy": true,
- "second": {
-  "metatel_valunov": {
-   "cast": {
-    "ways": [
-     "side",
-     "up",
-     "down",
-     "upl",
-     "downl"
-    ],
-    "land": 7,
-    "go": 5,
-    "blow": false,
-    "shot": [
-     67,
-     38
-    ],
-    "beam": null
-   },
-   "frames": 10,
-   "far_hit": 7
-  }
- },
+ "second": {},
  "kick0": [
   31,
   -77

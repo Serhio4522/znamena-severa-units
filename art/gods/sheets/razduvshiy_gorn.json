@@ -1,0 +1,145 @@
+{
+ "id": "razduvshiy_gorn",
+ "name": "Раздувший горн",
+ "tier": 4,
+ "skill": "Расплавленная земля",
+ "look": "Однажды он решил, что огня мало. С тех пор горн не закрывается.",
+ "parent": "kuznets_bogov",
+ "frame": 160,
+ "anchor": [
+  76,
+  108
+ ],
+ "attack": "swing",
+ "skill_kind": "cast",
+ "far": [],
+ "scale": 1,
+ "bulk": 1,
+ "roll": false,
+ "lob": false,
+ "anims": {
+  "idle": {
+   "row": 0,
+   "frames": 6,
+   "fps": 7,
+   "loop": true,
+   "blink": {
+    "at": 4,
+    "col": 6
+   }
+  },
+  "walk": {
+   "row": 1,
+   "frames": 8,
+   "fps": 11,
+   "loop": true
+  },
+  "attack_side": {
+   "row": 2,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4,
+   "step": 7
+  },
+  "attack_up": {
+   "row": 3,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4,
+   "step": 17
+  },
+  "attack_down": {
+   "row": 4,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4,
+   "step": 10
+  },
+  "skill": {
+   "row": 5,
+   "frames": 10,
+   "fps": 9,
+   "loop": false
+  },
+  "hurt": {
+   "row": 6,
+   "frames": 4,
+   "fps": 12,
+   "loop": false
+  },
+  "death": {
+   "row": 7,
+   "frames": 8,
+   "fps": 11,
+   "loop": false
+  },
+  "attack_upl": {
+   "row": 8,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4,
+   "step": 11
+  },
+  "attack_downl": {
+   "row": 9,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4,
+   "step": 18
+  },
+  "turn": {
+   "row": 10,
+   "frames": 4,
+   "fps": 18,
+   "loop": false
+  },
+  "crit": {
+   "row": 11,
+   "frames": 9,
+   "fps": 12,
+   "loop": false,
+   "hit": 4,
+   "step": 7
+  },
+  "kick": {
+   "row": 12,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 4,
+   "step": 7
+  },
+  "smash": {
+   "row": 13,
+   "frames": 9,
+   "fps": 12,
+   "loop": false,
+   "hit": 4
+  },
+  "temper": {
+   "row": 14,
+   "frames": 9,
+   "fps": 12,
+   "loop": false,
+   "hit": 6
+  },
+  "melt": {
+   "row": 15,
+   "frames": 9,
+   "fps": 12,
+   "loop": false,
+   "hit": 4
+  }
+ },
+ "arrow": {},
+ "second": {},
+ "box64": [
+  49,
+  48
+ ]
+}
