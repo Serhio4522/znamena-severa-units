@@ -6,6 +6,7 @@ uniform sampler2D trail : filter_linear;     // r близость к серед
 uniform vec2 world = vec2(1500.0, 2200.0);
 uniform vec2 shift = vec2(0.0);
 uniform float snow_y = 420.0;                // выше этой строки снег
+uniform vec2 cold = vec2(-9999.0, 0.0);        // боковые врата: точка на границе карт, вокруг неё снег
 uniform float vale = 0.0;                    // Долина великанов: камень вместо травы, пропасть вместо реки, m.a — лава
 uniform float dark = 0.0;                    // подземелье
 uniform float clock = 0.0;                   // время воды: World меняет его 10 раз в секунду
@@ -45,6 +46,38 @@ vec3 path(vec3 col, vec2 p, vec2 tr, vec4 mid, float grain, float s) {
 	if (pick_ > 0.90 && q.x >= 0.0 && q.x < 2.0 + step(0.96, pick_) && q.y >= 0.0 && q.y < 2.0) c = q.y < 1.0 ? vec3(0.60, 0.57, 0.52) : vec3(0.22, 0.20, 0.20);
 	return c;
 }
+vec2 spot(vec2 c, float no) { vec4 h = texture(noise, (mod(c, 256.0) + 0.5) / 256.0 + no); return 0.12 + 0.76 * fract(vec2(h.b * 61.7 + h.r * 13.1, h.g * 47.3 + h.b * 29.9)); }
+// Замёрзшая вода: льдины, между ними трещины, кое-где торосы и наметённый снег. Стоит неподвижно. w < 0 — здесь уже открытая вода
+vec4 floe(vec2 p, float d, float cool, float grain, vec4 mid, vec4 big) {
+	p += (mid.rg - 0.5) * 26.0;
+	float a = 9.0;
+	float b = 9.0;
+	vec2 own = vec2(0.0);
+	vec2 q = p / vec2(74.0, 52.0);
+	for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+		vec2 c = floor(q) + vec2(float(i), float(j));
+		float l = distance(c + spot(c, 0.0), q);
+		if (l < a) { b = a; a = l; own = c; }
+		else b = min(b, l);
+	}
+	float edge = (b - a) * 32.0;
+	vec2 h = spot(own, 0.31);
+	float hold = cool + (h.x - 0.5) * 0.5;                                  // крайние льдины откололись
+	float seam = hold > 0.80 ? 0.9 : 0.9 + (0.80 - hold) * 26.0;
+	if (hold < 0.42 || edge < seam && hold < 0.66) return vec4(0.0, 0.0, 0.0, -1.0);
+	float drift = texture(noise, p / 310.0 + 0.45).g * 0.66 + texture(noise, p / vec2(120.0, 47.0) + 0.2).g * 0.34;   // снег лежит полосами
+	float k = clamp(0.30 + h.y * 0.24 + (drift - 0.5) * 0.9 + (grain - 0.5) * 0.10 + (big.r - 0.5) * 0.3, 0.0, 0.99);
+	k = floor(k * 6.0) / 5.0;
+	vec3 c = pick(vec3(0.300, 0.420, 0.520), vec3(0.475, 0.590, 0.665), vec3(0.735, 0.805, 0.845), k);
+	float ridge = step(0.60, spot(own, 0.57).x);                            // торос: край льдины вздыблен
+	if (edge < seam) c = vec3(0.150, 0.255, 0.350);
+	else if (edge < seam + 1.6) c = mix(c, vec3(0.86, 0.91, 0.93), ridge > 0.5 ? 0.9 : 0.35);
+	else if (edge < seam + 4.0 && ridge > 0.5) c *= 0.80;
+	float vein = abs(texture(noise, p / 190.0 + h * 3.0).g - 0.5);           // тонкие трещины внутри льдины
+	if (vein < 0.006 && k < 0.75) c = mix(c, vec3(0.80, 0.87, 0.91), 0.55);
+	if (d < 5.0) c = mix(c, vec3(0.215, 0.300, 0.390), d < 2.0 ? 0.75 : 0.35); // у берега лёд просел
+	return vec4(c, 1.0);
+}
 void fragment() {
 	vec2 p = floor(wp) + shift;
 	vec4 big = texture(noise, p / 900.0);
@@ -63,6 +96,9 @@ void fragment() {
 	} else col = mix(col, fall, m.a * 0.75);
 	float s = smoothstep(-90.0, 90.0, snow_y - wp.y + (big.a - 0.5) * 340.0 + (mid.g - 0.5) * 90.0);
 	float sill = vale > 0.5 ? smoothstep(-70.0, 60.0, wp.y - world.y + 170.0 + (big.a - 0.5) * 200.0 + (mid.g - 0.5) * 70.0) : 0.0;   // у врат снова снег: за ними Север
+	if (cold.x > -9000.0) {                                                   // боковые врата: снег по обе стороны границы
+		sill = 1.0 - smoothstep(330.0, 520.0, distance(floor(wp), cold) + (big.a - 0.5) * 260.0 + (mid.g - 0.5) * 80.0);
+	}
 	s = max(s, sill);
 	vec3 ice = pick(vec3(0.35, 0.45, 0.54), vec3(0.55, 0.64, 0.69), vec3(0.76, 0.82, 0.85), clamp(t * 1.15 + (grain - 0.5) * 0.12, 0.0, 1.0));
 	if (vale > 0.5) ice *= mix(vec3(0.80, 0.84, 0.92), vec3(1.0), sill);
@@ -77,6 +113,13 @@ void fragment() {
 		vec2 river = texture(trail, uv).ba;
 		vec3 land = col;
 		col = water_land(noise, col, p, (m.r - 0.5) * 64.0, (texture(mask, uv - vec2(0.0, 6.0) / world).r - 0.5) * 64.0, vec2(step(0.5, river.x), (river.y - 0.5) * 128.0), s, clock, 1.0);
+		float cool = clamp((snow_y - wp.y + (big.a - 0.5) * 300.0) / 420.0 + 0.62, 0.0, 1.5);
+		if (vale < 0.5 && river.x < 0.5 && cool > 0.15) {
+			float d = (m.r - 0.5) * 64.0 + (mid.g - 0.5) * 12.0 + (texture(noise, p / 58.0 + 0.17).g - 0.5) * 9.0;
+			vec4 f = d > 0.0 ? floe(p, d, cool, grain, mid, big) : vec4(0.0, 0.0, 0.0, -1.0);
+			if (f.w > 0.0) col = f.rgb;
+			else if (d > -14.0 && d <= 0.0 && cool > 0.7) col = mix(land, vec3(0.80, 0.86, 0.89), d > -3.0 ? 0.55 : 0.0);
+		}
 		if (vale > 0.5 && river.x > 0.5) {                                    // пропасть: край, отвесная стена и ледяная река на дне
 			float rag = (mid.g - 0.5) * 16.0 + (texture(noise, p / 37.0).g - 0.5) * 8.0;
 			float d = (m.r - 0.5) * 64.0 + rag;

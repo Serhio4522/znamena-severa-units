@@ -7,7 +7,7 @@ const INK := Color("120e1c")
 
 # ================================================================ кто насколько умён
 ## как часто боец замечает опасность. Звери, скелеты и великаны глупее людей, с тиром умнеют
-const WIT := {beast = 0.2, skeleton = 0.15, giant = 0.3, elder = 0.55, mammoth = 0.2, spirit = 0.45, peasant = 0.55, machine = 0.0}
+const WIT := {beast = 0.2, skeleton = 0.15, giant = 0.3, elder = 0.55, mammoth = 0.2, gods = 0.75, spirit = 0.45, peasant = 0.55, machine = 0.0}
 static var deaf: Array = []  # для проверок: чья сторона не думает, true — свои, false — враги
 static var plain := false  # для проверок: отряд тот же, но приём не разыгрывают
 static func wit(e) -> float:
@@ -15,7 +15,7 @@ static func wit(e) -> float:
 		return 0.0
 	if e.man.get("hero", false):
 		return 1.0
-	return clampf(WIT.get(e.u.branch, 0.7) + 0.08 * maxi(0, int(e.u.tier)), 0.0, 0.95)
+	return clampf(WIT.get(e.u.branch, 0.7) + 0.08 * maxi(0, int(e.u.tier)) + (0.0 if e.ally else S.hard().wit), 0.0, 0.95)
 
 ## перед решением: что бойцу грозит на каждой клетке. Замечает он это или нет, решается один раз за ход
 static func look(b, e) -> void:
@@ -36,6 +36,7 @@ static func threat(b, e) -> Dictionary:
 	for q in b.men:
 		if q == e or q.dead or q.ill or b.stun(q):
 			continue
+		b.Bosses.peril(b, q, e, hit)
 		if q.windup:
 			var A: Dictionary = q.windup.A
 			if not b.foe(q, e) and not A.R.has("all"):
@@ -119,14 +120,15 @@ static func flee(b, e, w: Dictionary, best: Dictionary) -> Dictionary:
 ## id, k — во сколько раз отряд слабее обычной охраны (приём и быстрые бойцы сами по себе опасны), кто нужен (варианты состава), кем дополнить, в каких местах, что кричат. wet — на поле нужна вода
 const PLAYS := [
 	{id = "water", k = 0.72, wet = 1, core = [["poltergeyst"], ["pa_arkanshchik"], ["pa_konnyy_zagonshchik"]], fill = ["op_opolchenets", "luchnik", "op_shchitnik", "pa_kochevnik", "op_kopeyshchik", "op_latnik", "pa_shestovik"], at = ["castle", "town", "gate", "camp", "tower"]},
-	{id = "snare", k = 0.75, core = [["lov_zverolov", "poltergeyst"], ["lov_zverolov", "pa_arkanshchik"], ["lov_kapkanshchik", "pa_arkanshchik"], ["lov_brakoner", "pa_konnyy_zagonshchik"]], fill = ["op_opolchenets", "luchnik", "pa_prashchnik", "op_kopeyshchik", "okhotnik", "lovchiy"], at = ["castle", "town", "camp", "tower", "gate"]},
+	{id = "snare", k = 0.75, core = [["lov_zverolov", "poltergeyst"], ["lov_zverolov", "pa_arkanshchik"], ["lov_kapkanshchik", "pa_arkanshchik"], ["lov_zhelezny", "pa_arkanshchik"], ["lov_brakoner", "pa_konnyy_zagonshchik"], ["lov_setochnik", "pa_konnyy_zagonshchik"]], fill = ["op_opolchenets", "luchnik", "pa_prashchnik", "op_kopeyshchik", "okhotnik", "lovchiy"], at = ["castle", "town", "camp", "tower", "gate"]},
 	{id = "gas", k = 0.75, core = [["ub_alkhimik", "poltergeyst"], ["ub_alkhimik", "pa_arkanshchik"], ["ub_alkhimik", "kr_vyshibala"], ["ub_master_yadov", "kr_vyshibala"]], fill = ["ub_nayomnik", "ub_ten", "op_opolchenets", "op_shchitnik", "ub_otravitel"], at = ["castle", "town", "camp", "village", "dungeon"]},
 	{id = "back", k = 0.7, core = [["kr_molotoboets", "ub_ten"], ["kr_molotoboets", "ub_nindzya"], ["kr_shchitolom", "ub_nochnoy"]], fill = ["ub_nayomnik", "op_opolchenets", "luchnik", "ub_ten", "op_shchitnik", "kr_rubaka"], at = ["castle", "town", "camp", "village", "gate"]},
 	{id = "cage", k = 0.7, core = [["op_tyuremshchik", "ogneduv"], ["op_palach", "piromant"]], fill = ["op_opolchenets", "op_strazhnik", "luchnik", "op_kopeyshchik", "charodey", "op_latnik"], at = ["castle", "town", "gate", "tower"]},
 	{id = "cover", k = 0.95, core = [["op_strazhnik", "luchnik"], ["op_gvardeets", "arbaletchik"], ["op_gvardeets", "tyazhely_arbaletchik"], ["op_griden", "snayper"]], fill = ["luchnik", "op_opolchenets", "op_shchitnik", "arbaletchik", "op_latnik"], at = ["castle", "town", "gate", "tower"]},
 	{id = "bell", k = 1.0, core = [["ce_zvonar", "op_opolchenets", "op_opolchenets"], ["ce_nabatchik", "op_kopeyshchik", "op_shchitnik"]], fill = ["op_opolchenets", "kr_krestyanin", "op_kopeyshchik", "op_shchitnik", "luchnik"], at = ["castle", "town", "village", "church", "gate"]},
-	{id = "hammer", k = 0.85, core = [["zhelezny_velikan", "op_tyuremshchik"], ["zhelezny_velikan", "lov_kapkanshchik"]], fill = ["op_opolchenets", "luchnik", "op_shchitnik", "op_latnik"], at = ["gate", "castle"]}]
-const DRAGS := ["water", "snare", "gas"]
+	{id = "pyre", k = 0.75, core = [["ogneduv", "pa_arkanshchik"], ["ogneduv", "poltergeyst"], ["piromant", "buynyy_dukh"]], fill = ["charodey", "op_opolchenets", "op_shchitnik", "prizrak", "luchnik", "ogonyok"], at = ["tower", "dungeon", "cairn", "den"]}]
+const DRAGS := ["water", "snare", "gas", "pyre"]
+const HOME := {camp = ["snare", "gas"]}  # что в этом месте любят больше всего: в лагере живут ловцы
 const TRIES := 2  # больше двух раз за бой приём не разыгрывают
 
 static func by_id(id: String) -> Dictionary:
@@ -164,6 +166,9 @@ static func squad(kind: String, ref: Array, top: int, hall := false) -> Array:
 				l.append([P, core])
 	if l.is_empty():
 		return []
+	var love: Array = l.filter(func(q): return q[0].id == HOME.get(kind, [""])[0])
+	if love.size() and randf() < 0.75:
+		l = love
 	var id: String = l.pick_random()[0].id  # сначала приём, потом состав: у кого составов больше, тот не чаще
 	l = l.filter(func(q): return q[0].id == id)
 	l.sort_custom(func(x, y): return might(x[1], a, d) < might(y[1], a, d))
@@ -319,7 +324,7 @@ static func shove_to(b, q, from: Vector2i) -> Vector2i:
 ## откуда бросать аркан или толкать, чтобы цель угодила в воду, капкан или облако: {c — откуда, v — чего это стоит}
 static func drag(b, e, A: Dictionary, q, w: Dictionary, c0: Vector2i) -> Dictionary:
 	var r := {c = c0, v = 0.0}
-	if not (e.wise if e.ally else can(b, e) and b.play_.id in DRAGS) or not b.foe(e, q) or q.ill or held(b, q) or b.has(q, "solid") or q.u.move == 0:
+	if not (e.wise and (e.ally or b.play_.get("n", 0) < TRIES) or can(b, e) and b.play_.id in DRAGS) or not b.foe(e, q) or q.ill or held(b, q) or b.has(q, "solid") or q.u.move == 0:
 		return r
 	var pull: bool = A.size() > 0 and A.R.has("pull")
 	var far: int = int(A.r) if A.size() else b.reach_r(e)
@@ -370,11 +375,6 @@ static func lure(b, e, A: Dictionary, q, c: Vector2i, s: float) -> float:
 					v += 0.6
 				elif binds(A) and not held(b, q) and mate(b, e, q, func(a): return a.u.ab.any(func(z): return z.has("burn"))):
 					v += 0.3
-			"hammer":
-				if A.size() and A.R.has("windup") and held(b, q):
-					v += 1.0
-				elif binds(A) and not held(b, q) and mate(b, e, q, func(a): return a.u.ab.any(func(z): return z.R.has("windup"))):
-					v += 0.5
 			"bell":
 				if b.play_.get("focus") == q and b.play_.get("until", 0) >= b.round_:
 					v += 0.3
@@ -395,10 +395,50 @@ static func post(b, e, w: Dictionary) -> Dictionary:
 			return {t = "move", c = c}
 	return {}
 
+## капкан без напарника: на дороге у того, кто ближе всех, между ним и самым слабым из своих
+static func ambush(b, e, l: Array) -> Vector2i:
+	var foes: Array = b.men.filter(func(q): return b.foe(q, e) and not q.ill and not b.ghost(q) and not held(b, q))
+	var pals: Array = b.men.filter(func(a): return not b.foe(a, e) and not a.ill)
+	if foes.is_empty() or pals.is_empty():
+		return l[0]
+	var best: Vector2i = l[0]
+	var bs := 1e9
+	for c in l:
+		var s := 1e9
+		for q in foes:
+			for a in pals:
+				var d: int = b.dist(q.c, c)
+				var off: int = d + b.dist(c, a.c) - b.dist(q.c, a.c)  # 0: клетка лежит прямо на пути
+				s = minf(s, off * 0.8 + absf(d - 1.5) * 0.5 + float(a.hp) / a.mx * 0.6 + b.dist(q.c, a.c) * 0.15)
+		if s < bs:
+			bs = s
+			best = c
+	return best
+## чего стоит помощь своему: броню тому, кого вот-вот ударят, силу тому, кто бьёт больнее всех
+static func aid(b, e, A: Dictionary, q) -> float:
+	var R: Dictionary = A.R
+	var near: int = b.min_foe(q.c, q)
+	if near > 4 or q.st.any(func(z): return R.has("st") and z.i == R.st[0][0]):
+		return 0.02
+	var s := 0.28 if near <= 3 else 0.12
+	if not e.wise or not R.has("st"):
+		return s
+	var v: Dictionary = R.st[0][2]
+	if v.has("def") or v.has("inn") or v.has("dodge"):
+		s += 0.12 * (1.0 - float(q.hp) / q.mx) + 0.06 * mini(3, b.men.filter(func(z): return b.foe(z, q) and b.dist(z.c, q.c) <= 2).size())
+	elif v.has("next") or v.has("out"):
+		var top := 1.0
+		for a in b.men:
+			if not b.foe(a, e):
+				top = maxf(top, b.attack(a))
+		s += 0.3 * b.attack(q) / top - 0.15
+		if q.fought:  # уже ударил: сила на один удар ему пригодится не скоро
+			s -= 0.08
+	return s
 ## куда поставить капкан: в двух шагах от врага, чтобы было откуда затащить
 static func trap_cell(b, e, l: Array) -> Vector2i:
 	if not can(b, e, "snare"):
-		return l[0]
+		return ambush(b, e, l)
 	var p: Array = b.men.filter(func(a): return not b.foe(a, e) and a.u.ab.any(func(A): return A.R.has("pull")))
 	if p.is_empty():
 		return l[0]
@@ -439,9 +479,6 @@ static func struck(b, a, t) -> void:
 static func shielded(b, g, t) -> void:
 	if can(b, g, "cover") and t.u.range > 1:
 		cheer(b, g, "cover")
-static func raised(b, e, q) -> void:
-	if q and can(b, e, "hammer") and held(b, q):
-		cheer(b, e, "hammer")
 static func poured(b, e, l: Array) -> void:
 	if can(b, e, "cage") and l.any(func(q): return b.foe(q, e) and held(b, q)):
 		cheer(b, e, "cage")

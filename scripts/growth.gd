@@ -189,6 +189,8 @@ static func _paths(m, u: Dictionary, ks: Array, top: float, end: float) -> void:
 		var no: String = S.allowed(k)
 		var col := Color.WHITE if on or free_ else Color(0.8, 0.8, 0.86)
 		_behind(m, k, cx, minf(cw, 150), y, on)
+		m.mark("ups", Rect2(fx, y - stack, full, stack))
+		m.mark("cards", Rect2(fx, y, full, ch + 6 + g * 2 + (ah + 3 if ah > 0 else 0.0) + nh))
 		m.hit(Rect2(fx, y - stack, full, stack + ch), func(): pick(m, k))
 		_box(m, Rect2(x, y, cw, ch), "panel_dark", on)
 		D.slot(m.ui, k, Rect2(cx - pw / 2, y + 8, pw, pw), col if no == "" else Color(0.5, 0.5, 0.6), "slot_4" if on else "slot_0")

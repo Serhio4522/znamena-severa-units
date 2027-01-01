@@ -9,11 +9,11 @@ sys.path[:0] = [str(HERE), str(REPO / 'generator'), str(ART / 'sound'), str(ART 
 import folk, engine, skills, oldrules, crits_pa
 from folk import Kata
 from trees import trees
-MOD = dict(merchant='units', archer='archers', skeleton='skeletons', spirit='spirits', giant='giants', elder='elders', mammoth='mammoths', boss='bosses', sorcerer='sorcerers', beast='beasts', jester2='jesters2', assassin='assassins', trapper='trappers', hero='looks')
+MOD = dict(merchant='units', archer='archers', skeleton='skeletons', spirit='spirits', giant='giants', elder='elders', mammoth='mammoths', gods='gods', boss='bosses', sorcerer='sorcerers', beast='beasts', jester2='jesters2', assassin='assassins', trapper='trappers', hero='looks')
 
 sys.path[:0] = [str(ART / b) for b in MOD]
-TREE = dict(merchant='MERCHANT', archer='ARCHER', skeleton='SKELETON', spirit='SPIRIT', giant='GIANT', elder='SHAMAN', mammoth='MAMMOTH', boss='BOSSES', sorcerer='SORCERER', jester='JESTER_A', beast='BEASTS2', assassin='ASSASSIN')
-TITLE = dict(peasant='Крестьянин', militia='Ополченец', church='Церковь', shepherd='Пастух', merchant='Купец', archer='Лучник', skeleton='Скелет', spirit='Дух', giant='Великан', elder='Великан-шаман', mammoth='Мамонт', boss='Боссы', sorcerer='Колдун', beast='Звери', jester='Шут', assassin='Убийца', trapper='Ловец', hero='Герой')
+TREE = dict(merchant='MERCHANT', archer='ARCHER', skeleton='SKELETON', spirit='SPIRIT', giant='GIANT', elder='SHAMAN', mammoth='MAMMOTH', gods='GODS', boss='BOSSES', sorcerer='SORCERER', jester='JESTER_A', beast='BEASTS2', assassin='ASSASSIN')
+TITLE = dict(peasant='Крестьянин', militia='Ополченец', church='Церковь', shepherd='Пастух', merchant='Купец', archer='Лучник', skeleton='Скелет', spirit='Дух', giant='Великан', elder='Великан-шаман', mammoth='Мамонт', gods='Боги', boss='Боссы', sorcerer='Колдун', beast='Звери', jester='Шут', assassin='Убийца', trapper='Ловец', hero='Герой')
 N = 160; AX, AY = 76, 108
 
 
@@ -193,7 +193,7 @@ def data(sprites):
             if not w and any(z in n['name'].lower() for z in ('кузнец', 'подмаст', 'мастер-ор', 'бронник', 'молот', 'щитолом', 'стенолом', 'вышиб', 'голиаф', 'крестьянин', 'оборван')): kind = 'blunt'
             if s['range'] > 2 and b == 'church': kind = 'magic'
             kind = oldrules.KIND.get(i, kind)
-            out[i] = dict(id=i, name=n['name'].split('|')[0], branch=br, tree=b, tier=n['tier'], parent=own(b, n['parent']) if n['parent'] in by else ('kr_oborvanets' if n['name'] == 'Пастух' else None), hp=s['hp'], atk=s['atk'], **{'def': s['def']}, ini=s['ini'], agi=s['agi'], move=s['move'], range=s['range'], role=n['role'], hire=c[0], pay=c[1], wage=c[1], xp=(n['over'].get('bal') or [0] * 5)[4] or V.NEED.get(n['tier'], 0), tag=n.get('tag') or 0, note=n.get('note') or '', look=(sprites.get(i) or {}).get('look', ''), kind=kind, cav=int(n['role'].startswith('cav')), ab=ab, snd=[w or '', sn.get('body', 'human'), sn.get('skill', [])])
+            out[i] = dict(id=i, name=n['name'].split('|')[0], branch=br, tree=b, tier=n['tier'], parent=own(b, n['parent']) if n['parent'] in by else ('kr_oborvanets' if n['name'] == 'Пастух' else None), hp=s['hp'], atk=s['atk'], **{'def': s['def']}, ini=s['ini'], agi=s['agi'], move=s['move'], range=s['range'], role=n['role'], hire=c[0], pay=c[1], wage=c[1], xp=n['over'].get('xp') or (n['over'].get('bal') or [0] * 5)[4] or V.NEED.get(n['tier'], 0), tag=n.get('tag') or 0, note=n.get('note') or '', look=(sprites.get(i) or {}).get('look', ''), kind=kind, cav=int(n['role'].startswith('cav')), ab=ab, snd=[w or '', sn.get('body', 'human'), sn.get('skill', [])])
     assert not bad, bad
     from balance import XP_IN
     for u in out.values():

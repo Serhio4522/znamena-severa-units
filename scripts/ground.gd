@@ -38,6 +38,8 @@ func _init(m: MapGen, gate := true) -> void:
 				cell[j * w + i] = 0
 			elif m.form and m.vale and (p.x < 560 or p.x > W - 560) and m.land(p) < -6:  # за краем долины горы
 				cell[j * w + i] = 0
+			elif m.form > 1 and not m.vale and m.land(p) < -14:  # за краем Севера глухой лес
+				cell[j * w + i] = 0
 	for q in m.props:
 		_prop(q[0], Vector2(q[1], q[2]), q[3])
 	for i in m.nodes.size():
@@ -50,7 +52,7 @@ func _init(m: MapGen, gate := true) -> void:
 		cell[mini(h - 1, int(p.y / C)) * w + mini(w - 1, int(p.x / C))] = 0
 	for e in m.edges:
 		for p in e.pts:
-			_dot(p, 13)
+			_dot(p, 18 if m.vale and m.form > 2 else 13)
 			_veil(p.x - 12, p.x + 12, p.y - 12, p.y + 12, 1)
 	for l in m.lanes:  # лаз к потайному месту: открыт, но это не тропинка
 		for p in l:
@@ -61,7 +63,7 @@ func _init(m: MapGen, gate := true) -> void:
 	if m.vale:  # стена гор: сквозь неё ведут только врата
 		for j in range(int((H - 140.0) / C), h):
 			for i in w:
-				if absf(mid(i, j).x - m.door[0].x) > 16:
+				if m.cold.x >= 0 or absf(mid(i, j).x - m.door[0].x) > 16:
 					cell[j * w + i] = 0
 		_ridge(m)
 		_tunnel(m)
@@ -90,7 +92,8 @@ func _init(m: MapGen, gate := true) -> void:
 func _pass(m: MapGen) -> void:
 	if m.door.is_empty():
 		return
-	pass_ = m.exit == 0
+	pass_ = m.exit == 0 or m.form > 1
+	lip = m.door[2] if m.cold.x >= 0 else Vector2.INF
 	for k in m.door.size() - 1:
 		for u in 9:
 			_dot(m.door[k].lerp(m.door[k + 1], u / 8.0), 12)
@@ -205,7 +208,10 @@ func road(p: Vector2) -> bool:
 	return at(p) == 2
 ## за краем карты открыта только дорога сквозь врата
 var pass_ := false
+var lip := Vector2.INF  # порог боковых врат
 func _beyond(p: Vector2) -> bool:
+	if lip != Vector2.INF:
+		return pass_ and absf(p.y - lip.y) < 14 and (p.x < 0 if lip.x < W / 2.0 else p.x >= W)
 	return pass_ and absf(p.x - W / 2.0) < 14 and (p.y < 0 or p.y >= H)
 func pace(p: Vector2) -> float:
 	return 1.0 if at(p) == 2 or _beyond(p) else SLOW

@@ -116,12 +116,15 @@ def stones(a, seed, C=TALUS, n=26, snow=False, green=True):
 def put(a, b, x, y):
     h, w = b.shape[:2]; m = b[..., 3] > 0; a[y:y + h, x:x + w][m] = b[m]
 def bones(a, x, y, k=0):
-    """череп и рёбра у входа"""
-    P = {'k': INK, 'b': hx('d8ccb0')[0], 'd': hx('9a8a74')[0], 's': hx('5e5048')[0]}
-    T = ['..kkkkk...\n.kbbbbbkk.\nkbbbbbbbbk\nkbkkbkkbdk\nkbkkbkkbdk\n.kbbkbbdk.\n..kbdbdk..\n..kbkbkk..', '.k.k.k.k..\nkbkbkbkbk.\nkbkbkbkbkk\nkdkdkdkdbk\nkbbbbbbdk.\n.kkkkkkk..', 'kk....kk\nkbkkkkbk\n.kbbbdk.\nkbkkkkbk\nkk....kk'][k]
-    for j, q in enumerate(T.split('\n')):
-        for i, c in enumerate(q):
-            if c in P: a[y + j, x + i] = (*P[c], 255)
+    """череп, рёбра или кость у входа: те же, что в логове на поле боя"""
+    import bones as K
+    if k == 0: b = K.skull(0)[0]
+    else:
+        q = K.Body(26, 18, 5)
+        if k == 1: q.rod([(3, 14), (22, 14)], 1.7, 1.5, 1); [q.rod([(6 + i * 5, 14), (4 + i * 5, 9), (6 + i * 5, 4 + i % 2), (9 + i * 5, 4)], 1.4, .6, 2) for i in range(4)]
+        else: K.bone(q, 12, 9, -.25, 15, 1.5)
+        b = q.draw(soot=.3)
+    b = np.clip(b, 0, 255).astype(a.dtype); ys, xs = np.nonzero(b[..., 3]); b = b[ys.min():ys.max() + 1, xs.min():xs.max() + 1]; h, w = b.shape[:2]; y -= h - 8 if k == 0 else h - 6; x -= (w - 10) // 2 if k == 0 else 0; y, x = max(0, y), max(0, x); h, w = min(h, a.shape[0] - y), min(w, a.shape[1] - x); put(a, b[:h, :w], x, y)
 
 
 SEAT = (4, 2)

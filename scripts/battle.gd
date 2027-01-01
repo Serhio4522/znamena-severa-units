@@ -93,6 +93,7 @@ class F:
 	var windup := {}
 	var leap := {}
 	var xp := 0
+	var calm := 0  # сколько раз применил способность не на врага
 	var kills := 0
 	var uid := 0
 	var tint = Color.WHITE
@@ -145,6 +146,10 @@ var due := 0.0  # когда должно было кончиться после
 var due_at := -1
 var running := false
 var ended := false
+var parting: F = null  # хозяин логова сдался на последнем очке здоровья
+const Parting := preload("res://scripts/parting.gd")
+const Bosses := preload("res://scripts/bosses.gd")
+const Gods := preload("res://scripts/gods.gd")
 var round_ := 1
 var hist: Array = []  # кто уже ходил, по порядку: [боец, какой это его ход]
 var cur: F = null
@@ -383,7 +388,9 @@ func start() -> void:
 		var l = order()
 		if l.is_empty():
 			new_round()
-			if round_ > 60:
+			if round_ > 60:  # никто не победил: живые расходятся, своих это не губит
+				for e in men.filter(func(q): return q.ally and not q.ill and not q.man.is_empty()):
+					leave(e)
 				finish(false)
 			continue
 		await turn(l[0])
@@ -393,6 +400,9 @@ func start() -> void:
 
 func check() -> void:
 	if ended:
+		return
+	if parting:
+		finish(true)
 		return
 	var a := false
 	var b := false
@@ -419,7 +429,9 @@ func finish(win: bool) -> void:
 	for e in men:
 		if e.ally == win:
 			e.xp += 1
-	await wait(900)
+	if parting and not fast:
+		await Parting.play(self, parting)
+	await wait(900 if parting == null else 200)
 	over.emit(win)
 
 # ================================================================ время и картинка
@@ -634,7 +646,7 @@ func aura(e: F, k: String) -> float:
 				m = maxf(m, r.aura[k])
 	return m
 func armor(e: F) -> float:
-	var d: float = e.u.def + e.bon.get("def", 0) + sum(e, "def") + aura(e, "def") + e.h.get("bones", 0) + int(Hero.sea(self, e).get("df", 0))
+	var d: float = e.u.def + e.bon.get("def", 0) + sum(e, "def") + aura(e, "def") + Gods.blood(self, e) + e.h.get("bones", 0) + int(Hero.sea(self, e).get("df", 0))
 	if cover.has(e.c):
 		d += COVER
 	if has(e, "purse"):
@@ -902,6 +914,10 @@ func calc(a: F, t: F, o := {}) -> Array:
 	var shot = k == "arrow" or (a.u.range > 1 and k != "magic")
 	var x: float = o.get("x", 1.0)
 	var strike: bool = o.get("strike", 0)
+	x *= Bosses.hide(t, strike)
+	if o.has("shatter") and Gods.stoned(t):  # каменная стрела раскалывает окаменевшего
+		o = o.merged({flat = o.shatter}, true)
+		x *= 2.0  # камень вдвое крепче, но не для этой стрелы
 	var past: bool = o.get("breach", 0) or o.get("hook", 0) or (strike and has(a, "vs")) or sum(t, "far") > 0 or has(a, "breaker") > 0
 	var def = armor(t) * (1.0 - clampf(maxf(maxf(o.get("pierce", 0), has(a, "breaker")), (has(a, "pierce") if strike else 0.0) + sum(a, "pierce")), 0, 1))
 	var dread := 0.0
@@ -998,18 +1014,21 @@ func calc(a: F, t: F, o := {}) -> Array:
 
 func hurt(t: F, n: float, src: F = null, why := "") -> int:
 	var d = roundi(n)
-	if t.dead:
+	if t.dead or t == parting:
 		return 0
 	if d > 0:
 		d = Hero.soak(self, t, d, src, why)
 		if d <= 0 or t.dead:
 			return 0
+	d = Bosses.cap(self, t, d)
 	t.hp -= d
 	float_(t, ("−%d" % d if d else "0") + (" " + why if why else ""), D.RED if d else Color("cfd8dc"))
 	t.hit = clk
 	if d and not t.dead and t.hp > 0 and t.an in ["idle", "hurt"]:
 		play(t, "hurt")
-	if t.hp <= 0:
+	if t.hp <= 0 and Parting.due(self, t):
+		Parting.yield_(self, t, src)
+	elif t.hp <= 0:
 		die(t, src, why)
 	return d
 func heal(e: F, n: float) -> void:
@@ -1147,6 +1166,21 @@ func add_st(q: F, l: Array, from: F = null) -> void:
 		var i: String = s[0]
 		var v: Dictionary = (s[2] if s.size() > 2 else {}).duplicate()
 		if from and ((v.has("pct") or v.has("flat") or v.has("atk")) and has(q, "undead") or v.has("skip") and brave(q) or (v.has("stun") or v.has("down")) and has(q, "solid")):
+			float_(q, "не действует", Color("cfd8dc"))
+			continue
+		if v.has("keep") and Gods.heavy(self, q):  # великана и босса в камень не обратить: только тяжелеет
+			i = "slow"
+			v = {move = -2}
+		if v.has("soakhp"):
+			q.h.soak = maxi(q.h.get("soak", 0), int(v.soakhp))
+		if v.has("pair") and from:  # второму союзнику рядом с провидицей — то же самое
+			v.erase("pair")
+			var two := men.filter(func(z): return z != q and z != from and not foe(z, from) and not z.ill and not z.dead and dist(z.c, from.c) <= 3 and not sum(z, i))
+			two.sort_custom(func(x, y): return min_foe(x.c, x) < min_foe(y.c, y))
+			if two.size():
+				add_st(two[0], [[i, s[1], v.duplicate()]], from)
+				pop(two[0].c, "h_lantern", D.GOLD)
+		if Bosses.deaf(q, v):
 			float_(q, "не действует", Color("cfd8dc"))
 			continue
 		if v.has("burn") and sum(q, "wet"):
@@ -1314,7 +1348,7 @@ func hit_on(a: F, t: F, o: Dictionary) -> int:
 			float_(t, "блок", Color("cfd8dc"))
 			reply(t, a, has(t, "parry"))
 			return -1
-	if not area and not sum(a, "aim") and randf() < luck(t) + sum(a, "blind"):
+	if not area and not sum(a, "aim") and randf() < luck(t) + sum(a, "blind") + Gods.dazzle(self, a):
 		evaded(t)
 		float_(t, "мимо", Color("cfd8dc"))
 		if has(t, "mock"):
@@ -1340,6 +1374,10 @@ func hit_on(a: F, t: F, o: Dictionary) -> int:
 		t.fury += 1
 		t.atk_up += arr(t, "rage")[0]
 		add_st(t, [["rage", 0, {up = 1}]])
+	if close and n > 0:
+		Gods.struck(self, a, t)
+	if close and n > 0 and Bosses.on(t):
+		Bosses.struck(self, a, t)
 	if close and has(t, "thorns") and n:
 		hurt(a, maxf(1, n * has(t, "thorns")), t, "шипы")
 	if close and o.get("strike", 0) and not t.dead and has(t, "counter") and not a.dead:
@@ -1351,6 +1389,8 @@ func on_hit(a: F, q: F, n: int, dmg: int) -> void:
 	if a.id == "prashchnik" or a.u.name == "Пращник":
 		if q.id == "goliaf" and secret(a, "давид") and randf() < 0.5 and not q.dead:
 			hurt(q, q.hp, a, "Давид!")
+	if dmg > 0:
+		Gods.zap(self, a, q)
 	for r in a.rules:
 		if r.has("holy") and dmg > 0:
 			for e in men:
@@ -1362,7 +1402,7 @@ func on_hit(a: F, q: F, n: int, dmg: int) -> void:
 			add_st(q, r.st, a)
 		if r.has("stun") and r.m != "act" and (randf() < (r.stun[1] if q.u.agi > 10 else r.stun[0]) or Mind.sure(self, a, q)):
 			add_st(q, [["stun", 1, {stun = 1}]], a)
-		if r.has("execute") and q.hp < q.mx * r.execute:
+		if r.has("execute") and q.hp < q.mx * r.execute and not (r.has("spare") and (Hero.boss(q) or Bosses.on(q))):
 			hurt(q, attack(a) if q.man.get("hero", false) or q.tint != Color.WHITE else float(q.hp), a, "казнь")
 		if r.has("unhorse") and q.u.cav:
 			add_st(q, [["down", 1, {stun = 1}]], a)
@@ -1408,7 +1448,7 @@ func power_of(a: F, A: Dictionary, n: int) -> Dictionary:
 	var use = not A.is_empty()
 	var R: Dictionary = A.R if use else PLAIN
 	var o = {x = R.xs[mini(n, R.xs.size() - 1)] if R.has("xs") else maxf(0.2, R.get("x", 1.0) - R.fall * n) if R.has("fall") else R.get("x", 1.0), strike = int(R.m == "hit" or R.has("strike")), area = int(R.has("flat") or (use and not A.has("most") and (A.has("area") or A.aim == "around")))}
-	for k in ["flat", "low", "half", "pierce", "breach", "hook"]:
+	for k in ["flat", "low", "half", "pierce", "breach", "hook", "shatter"]:
 		if R.has(k):
 			o[k] = R[k]
 	if not use:
@@ -1693,6 +1733,10 @@ func route(e: F, free_mv := -1) -> Dictionary:
 				continue
 			w[c] = {n = W.n + step, busy = b != null or iced(c), j = W.j + int(b != null), from = o}
 			q.append(c)
+	if Bosses.on(e):  # Вожак на цепи
+		for c in w.keys():
+			if c != e.c and Bosses.tied(self, e, c):
+				w[c].busy = true
 	return w
 func path(w: Dictionary, c: Vector2i) -> Array:
 	var l: Array = []
@@ -1869,8 +1913,8 @@ func blocked(e: F, A: Dictionary, q: F = null) -> String:
 		return "Раз за бой: уже применил"
 	if sum(e, "mute"):
 		return "Заколдован: не может колдовать"
-	if R.has("pw") and Hero.blocked(self, e, A) != "":
-		return Hero.blocked(self, e, A)
+	if R.has("pw") and Hero.blocked(self, e, A, q) != "":
+		return Hero.blocked(self, e, A, q)
 	if R.has("strike") and e.cd.has("shot"):
 		return "Оружие перезаряжается"
 	if R.has("cost") and gold < R.cost:
@@ -2076,6 +2120,8 @@ func walk(e: F, l: Array, dash := false) -> bool:
 				q.par.append(e.uid)
 				reply(q, e, has(q, "brace"), "стена пик")
 		var halted: bool = await Hero.passed(self, e)
+		if not e.dead and Gods.halt(self, e):
+			halted = true
 		if e.dead:
 			return false
 		if halted:
@@ -2141,7 +2187,7 @@ func perform(e: F, A: Dictionary, q: F, t: Vector2i) -> void:
 				S = a
 	var R: Dictionary = A.R if use else PLAIN
 	var self_only: bool = use and on_self(A) and (A.aim != "around")
-	pay(e, A)
+	pay(e, A, use and (self_only or q != null and not foe(q, e)))
 	if use:
 		stats.skills += 1
 		last[e.ally] = {R = R, A = A, n = A.n}
@@ -2153,7 +2199,6 @@ func perform(e: F, A: Dictionary, q: F, t: Vector2i) -> void:
 	if R.has("windup") and not e.used.has("_go"):  # замах: удар в начале следующего хода
 		await face(e, signi(t.x - e.c.x))
 		e.windup = {A = A, c = t}
-		Mind.raised(self, e, q)
 		await wait(400)
 		return
 	if t != e.c:
@@ -2203,6 +2248,10 @@ func perform(e: F, A: Dictionary, q: F, t: Vector2i) -> void:
 			an = "idle" if sp.get("round", "") and round_ == "" else "c_side" if sp.an.has("c_side") else "skill"  # в skill вспышка нарисована сбоку, а цель может стоять где угодно
 		k = 1000.0 / fps_of(e, an)
 		hit_ms = ((sp.anims.get(an, [9, 0, 4, 0])[2] + 0.3) if not an in ["skill", "c_side", "idle"] else (sp.anims.skill[2] + 0.25) if round_ or magic in ["peal", "purify"] and sp.anims.skill[2] else 4.0) * k
+	if use and sp.an.has(R.get("pose", "")) and key == "":  # у способности своё движение
+		an = R.pose
+		k = 1000.0 / fps_of(e, an)
+		hit_ms = (sp.anims[an][2] + 0.3) * k
 	stand = {}
 	flying = false
 	var hard: bool = q and foe(q, e) and (not use or R.get("strike", 0) or R.m == "hit") and not (use and (A.has("area") or A.aim == "around"))
@@ -2740,10 +2789,13 @@ func weapon(e: F) -> Array:
 		return D.sound.shot[{arrow = "bow", magic = "light", stab = "throwknife"}.get(e.u.kind, "throw")]
 	return D.sound.weapon[{blade = "steel", stab = "pike", blunt = "club", magic = "staff"}.get(e.u.kind, "steel")]
 
-func pay(e: F, A: Dictionary) -> void:
+## calm — способность не на врага: за неё опыт идёт только первые три раза за бой, иначе бойца можно растить, нажимая одну кнопку
+func pay(e: F, A: Dictionary, calm := false) -> void:
 	var plain = A.is_empty()
 	var R: Dictionary = PLAIN if plain else A.R
-	gain(e, 1)
+	e.calm += int(calm)
+	if not calm or e.calm <= 3:
+		gain(e, 1)
 	var skirm: bool = plain and has(e, "skirm") or false
 	if R.has("useMove"):
 		e.mv = 0
@@ -2840,6 +2892,10 @@ func upkeep(e: F) -> bool:
 	for s in e.st.duplicate():
 		if e.dead:
 			break
+		if s.v.has("bell"):
+			e.st.erase(s)
+			await Gods.toll(self, e, s)
+			continue
 		if s.v.has("doom"):
 			e.st.erase(s)
 			if s.by:
@@ -2978,7 +3034,7 @@ func turn(e: F) -> void:
 	if e.ill:
 		finish_turn(e)
 		return
-	var lost: bool = upkeep(e)
+	var lost: bool = await upkeep(e)
 	if e.dead:
 		await wait(500)
 		return
@@ -3044,6 +3100,11 @@ func turn(e: F) -> void:
 			finish_turn(e)
 	if tn and e.done or e.dead:
 		return
+	if Bosses.on(e):
+		await Bosses.before(self, e)
+		if e.dead or ended:
+			check()
+			return
 	var guard := 0
 	while not e.dead and not ended and guard < 6:
 		guard += 1
@@ -3156,8 +3217,9 @@ func turn(e: F) -> void:
 				e.act = 0
 		check()
 	if not e.dead and not ended:
-		if not e.dead:
-			finish_turn(e)
+		if Bosses.on(e):
+			await Bosses.after(self, e)
+		finish_turn(e)
 
 ## может ли боец сделать что-то ещё, кроме пропуска
 func can_do(e: F) -> bool:
@@ -3194,7 +3256,7 @@ func leap_now(e: F) -> void:
 	e.used["_go"] = 1
 	for q in men.duplicate():
 		if foe(q, e) and dist(q.c, e.c) <= L.r and not q.dead:
-			hit_on(e, q, {flat = 50, low = 20, area = 1})
+			hit_on(e, q, {flat = 40, low = 15, area = 1})
 	e.used.erase("_go")
 	shake_t = clk
 	noise("giant")
@@ -3354,7 +3416,7 @@ func decide(e: F) -> Dictionary:
 				elif R.has("swap"):
 					s = 0.01
 				elif A.has("ally"):
-					s = 0.28 if min_foe(q.c, q) <= 3 and not q.st.any(func(z): return R.has("st") and z.i == R.st[0][0]) else 0.02
+					s = Mind.aid(self, e, A, q)
 				else:
 					var g = scope(e, A, c, q, q.c)
 					for x in g.foes:
@@ -3491,6 +3553,7 @@ func _paint() -> void:
 			var g = scope(e, e.windup.A, e.c, who(e.windup.c), e.windup.c)
 			for c in g.cells:
 				hexa.call(c, "hex_fill", Color(1, 0.2, 0.15, 0.2 + 0.18 * pulse))
+	Bosses.under(self)
 	doors(pulse)
 	if cur and not cur.dead and not ended and not cur.gone and not unseen(cur):
 		D.spr(self, "hex_thick", pos_of(cur).x - 31, pos_of(cur).y - 36, 1.0, Color(1, 0.85, 0.35, 0.65 + 0.35 * pulse) if cur.ally else Color(1, 0.4, 0.3, 0.8))
@@ -3530,7 +3593,7 @@ func _paint() -> void:
 		elif g.kind == "breath":
 			for c in g.cells:
 				L.append([xy(c).y - 3, "breath", [g, c]])
-		elif g.kind in ["boom", "pop", "leave", "off", "one", "dunk", "chips", "pillar", "thorns", "angel", "brand", "spores", "gong", "magic", "sign", "clods", "crit", "beast", "bird", "drakelet", "fall", "saw", "snip", "aim", "ghost", "glint", "hover", "holy", "shout", "haunt", "rec", "prop", "fly", "eagle", "sea", "snake", "storm", "grav", "hay"]:
+		elif g.kind in ["god", "boom", "pop", "leave", "off", "one", "dunk", "chips", "pillar", "thorns", "angel", "brand", "spores", "gong", "magic", "sign", "clods", "crit", "beast", "bird", "drakelet", "fall", "saw", "snip", "aim", "ghost", "glint", "hover", "holy", "shout", "haunt", "rec", "prop", "fly", "eagle", "sea", "snake", "storm", "grav", "hay", "boss"]:
 			L.append([xy(g.c).y + g.get("z", 2.0) if g.has("c") else 9999.0, "fx", g])
 			if g.get("fire", false) or g.kind == "pop" and blob(g.icon):  # взрыв позади бойца, лицо видно
 				L.append([xy(g.c).y - 1, "blast", g])
@@ -3596,6 +3659,7 @@ func _paint() -> void:
 	for e in men:
 		under(e)
 	shots = shots.filter(func(s): return clk < s.t + s.ms + s.get("back", 0.0))
+	Bosses.over(self)
 	if rew:
 		rew.over()
 	fx = fx.filter(func(g): return clk < g.t + g.ms)
@@ -3682,6 +3746,8 @@ func man(e: F) -> void:
 		return
 	var p = (pos_of(e) - Vector2(0, rise(e.c) - (Grav.low(self, e.c, pos_of(e)) if sags.size() else 0.0))).round()
 	var k: float = e.u.sp.scale
+	if e == parting and Parting.draw(self, e, p, k, Color.WHITE):
+		return
 	var a := 1.0
 	var i := 0
 	var an = e.an
@@ -3700,7 +3766,7 @@ func man(e: F) -> void:
 		draw_set_transform(p, 0, Vector2(1, 0.42))
 		draw_circle(Vector2(0, 0), 19 * k * small(e), Color(0.03, 0.05, 0.08, 0.38 * e.vis))
 		draw_set_transform(Vector2.ZERO)
-	p.y -= roundf(Hero.high(self, e))
+	p.y -= roundf(Hero.high(self, e) + Bosses.soar(self, e))
 	if e.h.has("away") and clk > e.h.away.x and clk < e.h.away.y:  # его рисует сама способность
 		return
 	var t = clk - e.t0
@@ -3843,7 +3909,7 @@ func corpse(e: F) -> void:
 		D.ab_icon(self, "skull", xy(e.c).x, xy(e.c).y - 44, 1.4)
 
 func under(e: F) -> void:
-	if e.vis < 0.6:
+	if e.vis < 0.6 or e == parting:
 		return
 	var p = pos_of(e).round()
 	if e.ward and not e.ward.dead and beside(e, e.ward) and stand.is_empty() and e.ward.vis > 0.6:  # щиток между защитником и подопечным
@@ -4044,6 +4110,10 @@ func effect(g: Dictionary) -> void:
 	if t < 0:
 		return
 	match g.kind:
+		"boss":
+			Bosses.draw(self, g)
+		"god":
+			Gods.draw(self, g)
 		"crit", "beast", "bird", "drakelet", "fall", "saw", "snip", "aim", "ghost", "glint", "hover":
 			Crit.draw(self, g)
 		"holy":

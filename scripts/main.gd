@@ -6,8 +6,8 @@ const HERO := {
 	church = ["Паладин", "hero_paladin", "Свет и латы: лечит своих, бьёт нечисть, держит строй."],
 	archer = ["Лучница", "hero_luchnik", "Стрелы, яды и засады. Бьёт первой и далеко."],
 	skeleton = ["Скелет", "hero_skelet", "Не боится ни страха, ни яда. Поднимается после смерти."]}
-const BRANCHES := ["peasant", "militia", "archer", "church", "shepherd", "merchant", "jester", "assassin", "sorcerer", "spirit", "skeleton", "giant", "elder", "mammoth", "boss", "beast", "hero"]
-const FACE := {peasant = "kr_kuznets", militia = "op_shchitnik", archer = "luchnik", church = "ce_rytsar_ordena", shepherd = "pa_pastukh", trapper = "lov_zverolov", merchant = "kupets", jester = "s_shut_skomorokh", assassin = "ub_ten", sorcerer = "charodey", spirit = "prizrak", skeleton = "skelet_voin", giant = "velikan", elder = "velikan_shaman", mammoth = "mamont", boss = "strazh_vrat", beast = "volk", hero = "hero_paladin"}
+const BRANCHES := ["peasant", "militia", "archer", "church", "shepherd", "merchant", "jester", "assassin", "sorcerer", "spirit", "skeleton", "giant", "elder", "mammoth", "boss", "gods", "beast"]
+const FACE := {gods = "nebesny_strazh", peasant = "kr_kuznets", militia = "op_shchitnik", archer = "luchnik", church = "ce_rytsar_ordena", shepherd = "pa_pastukh", trapper = "lov_zverolov", merchant = "kupets", jester = "s_shut_skomorokh", assassin = "ub_ten", sorcerer = "charodey", spirit = "prizrak", skeleton = "skelet_voin", giant = "velikan", elder = "velikan_shaman", mammoth = "mamont", boss = "strazh_vrat", beast = "volk", hero = "hero_paladin"}
 var world := World.new()
 var valley: Texture2D
 var flakes: Array = []
@@ -54,13 +54,20 @@ func _ready() -> void:
 		add_child(t)
 		t.run(a)
 
+## игру свернули или закрыли: телефон может выгрузить её в любую минуту
+func _notification(what: int) -> void:
+	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_WM_GO_BACK_REQUEST] and bt == null and scr in ["map", "place", "squad", "goals", "up"] and S.g.size():
+		S.save()
 func _process(d: float) -> void:
 	measure()
 	hold_check()
 	fade = maxf(0, fade - d * 5)
 	world.visible = scr in ["map"]
 	if scr == "map":
-		walk_map(d)
+		if world.leaving():  # дракон улетает или гидра уходит на дно: сначала они, потом всё остальное
+			S.halt()
+		else:
+			walk_map(d)
 		if modal.is_empty() and S.g.get("drake", {}).get("off", false):
 			world.drake_go()
 		elif modal.is_empty() and S.g.get("hydra", {}).get("off", false):
@@ -74,6 +81,9 @@ func _process(d: float) -> void:
 		name_box.visible = false
 	ui.queue_redraw()
 
+const Teach := preload("res://scripts/teach.gd")
+func teach_paint() -> void:
+	Teach.paint(self)
 func paint() -> void:
 	call("s_" + scr)
 	carry_paint()
@@ -83,7 +93,7 @@ func paint() -> void:
 	modal_paint()
 
 func empty_tap(p: Vector2) -> void:
-	if scr == "map":
+	if scr == "map" and not world.leaving():
 		map_tap(p)
 	elif scr == "battle" and bt:
 		field_tap(p)
@@ -91,18 +101,22 @@ func empty_hold(p: Vector2) -> void:
 	if scr == "battle" and bt:
 		battle_hold(p)
 func drag(r: Vector2) -> void:
-	if scr == "map":
+	if scr == "map" and not world.leaving():
 		world.cam -= r / world.zoom
 		follow = false
 	elif scr == "battle" and bt:
 		cam.drag(r)
 func wheel(k: float, p: Vector2) -> void:
 	if scr == "map":
-		world.zoom = clampf(world.zoom * k, 0.36, 1.2)
+		world.zoom = clampf(world.zoom * k, world.far(), 1.2)
 	elif scr == "battle" and bt and modal.is_empty() and info == null:
 		cam.pinch(k, p)
 func go_back() -> void:
-	if modal:
+	if Teach.cur:
+		Teach.done(self, Teach.cur.id)
+	elif world.leaving() or scr == "parting" or bt and bt.parting:  # сцену не пропустить
+		pass
+	elif modal:
 		soft_close()
 	elif scr == "place":
 		leave_place()
@@ -162,8 +176,8 @@ func s_menu() -> void:
 		D.idle(ui, ids[i], Vector2(x, g), 1.45 * D.slim(ids[i]), i > 1, Color.WHITE, i * 1.3)
 	y = g + 32
 	var step := 52.0
-	if S.has_save():
-		sign_(y, 236, "Продолжить", resume, "red", "continue")
+	if range(S.SLOTS).any(func(i): return FileAccess.file_exists(S.slot(i))):
+		sign_(y, 236, "Продолжить", carry_on, "red", "continue")
 		y += step
 	sign_(y, 236, "Новый поход", func(): creative = false; go("hero"), "wood", "new")
 	y += step
@@ -175,15 +189,82 @@ func s_menu() -> void:
 	sign_(y, 119, "Об игре", func(): go("about"), "scroll", "about", 38, 161)
 	T(W - 8, H - BOT - 15, "версия " + D.VERSION, Color(1, 1, 1, 0.6), 1, 2)
 
+## один поход открывается сразу, из нескольких игрок выбирает
+func full() -> Array:
+	return range(S.SLOTS).filter(func(i): return FileAccess.file_exists(S.slot(i)))
+func carry_on() -> void:
+	if full().size() == 1:
+		S.SAVE = S.slot(full()[0])
+		resume()
+	else:
+		to_saves(false)
+var saves: Array = []
+var swap := false  # выбираем, какой поход заменить новым
+func to_saves(s: bool) -> void:
+	saves = S.slots()
+	swap = s
+	go("saves")
+func s_saves() -> void:
+	scenery(0.6)
+	snow_paint()
+	var y := header("Какой заменить?" if swap else "Ваши походы", func(): go("hero" if swap else "menu")) + 10
+	if swap:
+		y = P(20, y, 280, "Все три места заняты. Выберите поход, который сотрётся.", D.GOLD, 1) + 8
+	for i in saves.size():
+		var d: Dictionary = saves[i]
+		panel(Rect2(10, y, 300, 128))
+		if d.is_empty():
+			T(W / 2, y + 36, "Пустое место", D.DIM, 1, 1)
+			btn(Rect2(60, y + 62, 200, 38), "Новый поход", func(): creative = false; go("hero"), "wood", "new", true, true)
+		elif d.has("bad"):
+			T(W / 2, y + 36, "Запись повреждена", D.RED, 1, 1)
+			btn(Rect2(60, y + 62, 200, 38), "Стереть", wipe.bind(i), "stone", "no", true, true)
+		else:
+			D.slot(ui, d.id, Rect2(20, y + 10, 64, 64))
+			T(94, y + 12, d.name, D.GOLD)
+			T(94, y + 28, "День %d, %s" % [d.day, "креатив" if d.rich else S.HARD[clampi(d.hard, 0, 2)].n.to_lower() + " сложность"])
+			T(94, y + 44, "Бойцов: %d" % d.men + ("" if d.rich else ", золото: %d" % d.gold))
+			var t := Time.get_datetime_dict_from_unix_time(int(d.when) + int(Time.get_time_zone_from_system().bias) * 60)
+			T(94, y + 60, "Сохранён %02d.%02d в %02d:%02d" % [t.day, t.month, t.hour, t.minute], D.DIM)
+			if swap:
+				btn(Rect2(60, y + 82, 200, 36), "Заменить", replace.bind(i), "red", "new", true, true)
+			else:
+				btn(Rect2(20, y + 82, 176, 36), "Играть", play_slot.bind(i), "green", "play", true, true)
+				btn(Rect2(202, y + 82, 98, 36), "Стереть", wipe.bind(i), "stone", "no")
+		y += 136
+func play_slot(i: int) -> void:
+	S.SAVE = S.slot(i)
+	resume()
+func about_slot(i: int) -> String:
+	return "%s, день %d." % [saves[i].name, saves[i].day] if saves[i].has("name") else "Повреждённая запись."
+func replace(i: int) -> void:
+	modal = {title = "Заменить поход?", text = about_slot(i) + " Он сотрётся навсегда.", enter = 1, btns = [["Заменить", begin_in.bind(i), "red", "new"], ["Отмена", soft_close, "stone"]]}
+func begin_in(i: int) -> void:
+	S.SAVE = S.slot(i)
+	begin_run()
+func wipe(i: int) -> void:
+	modal = {title = "Стереть поход?", text = about_slot(i) + " Вернуть его будет нельзя.", enter = 1, btns = [["Стереть", erase_slot.bind(i), "red", "no"], ["Отмена", soft_close, "stone"]]}
+func erase_slot(i: int) -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(S.slot(i)))
+	S.g = {}
+	if full().size():
+		to_saves(false)
+	else:
+		go("menu")
+
 func resume() -> void:
 	if S.load_game():
 		open_map()
+		for v in S.g.foes:
+			if v.alive and v.k == int(S.g.get("caught", -1)):
+				v.mode = "hunt"
+				meet(v)
 	else:
 		say("Сохранение не открылось", true)
 ## проба Долины великанов: сильный отряд, бесконечное золото и своё сохранение, чтобы обычный поход не пропал
 var home_save := ""  # куда писал обычный поход, пока открыта проба
 func trial_save() -> String:
-	return S.SAVE.get_basename().trim_suffix("_dolina") + "_dolina.json"
+	return S.slot(0).get_basename() + "_dolina.json"
 func to_trial() -> void:
 	if home_save == "":
 		home_save = S.SAVE
@@ -236,8 +317,9 @@ func s_hero() -> void:
 	D.idle(ui, h[1], Vector2(W / 2, y + 170), 1.7 * D.slim(h[1]))
 	y = P(30, y + 184, 260, h[2], D.CREAM, 1) + 6
 	stats_row(28, y, u)
+	mark("stats", Rect2(20, y - 5, 280, 20))
 	y += 16
-	T(W / 2, y, "Растёт в уровнях. Своя ветка появится позже", D.GOLD, 1, 1)
+	T(W / 2, y, "Растёт в уровнях и выбирает свой путь", D.GOLD, 1, 1)
 	y = TOP + 42 + 10 + 270
 	for i in 4:
 		var r = Rect2(12 + i * 75, y, 71, 71)
@@ -256,16 +338,27 @@ func s_hero() -> void:
 		panel(Rect2(10, y, 300, 58), "panel_wood")
 		D.ico(ui, "map", 34, y + 29)
 		P(58, y + 12, 240, "С героем пойдут Крестьянин и Пастух. Остальные три героя станут злодеями. Цель: победить того, кто держит главный замок.")
+		y += 64
+		for i in 3:
+			btn(Rect2(10 + i * 101, y, 98, 32), S.HARD[i].n, func(): level = i, "green" if i == level else "stone")
+		P(20, y + 37, 280, S.HARD[level].t, D.CREAM, 1)
+		var on: bool = S.opt.get("teach", true)
+		btn(Rect2(60, H - BOT - 98, 200, 30), "Обучение: " + ("вкл" if on else "выкл"), func(): S.opt.teach = not on; Teach.before.clear(); S.save_opt(), "blue" if on else "stone", "about")
 	main_fn = ask_run
 	btn(Rect2(42, H - BOT - 60, 236, 44), "В поход", ask_run, "green", "new", true, true)
+var level := 1  # сложность нового похода
 func ask_run() -> void:
-	if S.has_save():
-		modal = {title = "Новый поход", text = "Прошлый поход сотрётся.", enter = 1, btns = [["Начать заново", begin_run, "red", "new"], ["Отмена", soft_close, "stone"]]}
-	else:
-		begin_run()
+	for i in S.SLOTS:  # свободное место занимаем молча
+		if not i in full():
+			begin_in(i)
+			return
+	to_saves(true)
 func begin_run() -> void:
 	modal = {}
-	S.fresh(HERO.values()[hero_i][1], creative)
+	S.fresh(HERO.values()[hero_i][1], creative, 0, 2, 1 if creative else level)
+	if not creative and S.opt.get("teach", true):
+		Teach.start()
+		S.save()
 	open_map()
 
 ## числа бойца. b — прибавки от вещей: такие числа зелёные или красные
@@ -301,7 +394,7 @@ func s_about() -> void:
 	scenery(0.6)
 	var y = header("Об игре", func(): go("menu")) + 16
 	page.flat(ui, y + 4, minf(366, H - y - BOT - 28))
-	y = P(42, y + 20, 236, "Знамёна Севера, версия %s.\n\nСоберите отряд, ходите по тропинкам и по открытой земле, берите замки и прокачивайте бойцов. Поход заканчивается победой над Чёрным бароном.\n\nВ бою: нажмите на синюю клетку, чтобы пойти, на врага, чтобы ударить. Числа под врагом говорят, сколько снимет удар, череп — что вы его добьёте. Шестиугольник над бойцом применяет способность. Песочные часы пропускают ход. Подержите палец на бойце, чтобы узнать о нём. Поле двигают пальцем, приближают щипком или лупой.\n\nС компьютера: стрелки ходят по карте, правая кнопка мыши сразу ведёт к месту или рассказывает о бойце, колесо приближает, пробел нажимает главную кнопку, а в бою пропускает ход, A включает автобой, цифры применяют способности.\n\nОтряд: потяните бойца пальцем, чтобы поменять место, ряд или отправить в лагерь. Зелья и вещи лежат под бойцом, их тоже можно тянуть." % D.VERSION, D.BROWN, 0, false)
+	y = P(42, y + 20, 236, "Знамёна Севера, версия %s.\n\nСоберите отряд, ходите по тропинкам и по открытой земле, берите замки и прокачивайте бойцов. Чтобы победить, одолейте главного врага: он держит главный замок. За Вратами великанов лежит долина, туда можно идти и до победы, и после.\n\nВ бою: нажмите на синюю клетку, чтобы пойти, на врага, чтобы ударить. Числа под врагом говорят, сколько снимет удар, череп — что вы его добьёте. Шестиугольник над бойцом применяет способность. Песочные часы пропускают ход. Подержите палец на бойце, чтобы узнать о нём. Поле двигают пальцем, приближают щипком или лупой.\n\nС компьютера: стрелки ходят по карте, правая кнопка мыши сразу ведёт к месту или рассказывает о бойце, колесо приближает, пробел нажимает главную кнопку, а в бою пропускает ход, A включает автобой, цифры применяют способности.\n\nОтряд: потяните бойца пальцем, чтобы поменять место, ряд или отправить в лагерь. Зелья и вещи лежат под бойцом, их тоже можно тянуть." % D.VERSION, D.BROWN, 0, false)
 
 # ================================================================ карта
 var follow := true
@@ -402,7 +495,7 @@ func spot(w: Vector2) -> Vector2:
 	return Vector2.INF
 ## идти к любой открытой точке карты
 func walk_to(w: Vector2) -> void:
-	if S.gated() and (w.y < 0 and not S.vale() or w.y > S.map.H and S.vale()):
+	if S.gated() and not S.tunnel() and S.yonder(w):
 		through(w)
 		return
 	var q = spot(w)
@@ -417,16 +510,30 @@ func through(w := Vector2.INF) -> void:
 	if not S.door_open():
 		say("Врата закрыты: сначала одолейте стража", true)
 		return
-	var far: Vector2 = w - Vector2(0, S.map.H if S.vale() else -S.Vale.H) if w != Vector2.INF else Vector2.INF
+	var far: Vector2 = w - S.over() if w != Vector2.INF else Vector2.INF
 	set_out(S.map.door[2], -1)
 	if S.trail.size() and S.tunnel():
 		S.trail.append(Vector2(S.map.door[2].x, S.map.H + 4) if S.vale() else S.map.door[2])
 		beyond = Vector2.ZERO
+	elif S.trail.size() and S.side().x:
+		S.trail.append(S.map.door[2] + S.side() * 9)
+		beyond = far
+		if far == Vector2.INF:
+			beyond = S.map.door[2] - S.over() + S.side() * (110 if S.vale() else 360)
 	elif S.trail.size():
 		S.trail.append(Vector2(S.map.door[2].x, S.map.H + 4 if S.vale() else -4))
 		beyond = far
 		if far == Vector2.INF:
-			beyond = Vector2(S.map.W / 2.0, 66 if S.vale() else S.Vale.H - 420)
+			beyond = Vector2(S.map.W / 2.0, 66 if S.vale() else S.Vale.high(S.form()) - 420)
+## карта целиком или снова герой
+func overlook() -> void:
+	if S.open_() and world.zoom > 0.34:
+		follow = false
+		world.zoom = world.far()
+		world.cam = Vector2(S.map.W, S.map.H) / 2
+		return
+	follow = true
+	world.zoom = 0.62
 ## врата в горе: герой ушёл в проход и вышел с другой стороны
 func under() -> void:
 	S.travel()
@@ -439,7 +546,7 @@ func under() -> void:
 	set_out(S.map.nodes[S.gates()].p + Vector2(0, -230 if S.vale() else 64), -1)
 ## герой перешагнул край карты: другая половина мира становится этой, а он идёт дальше
 func step_over(b: Vector2) -> void:
-	var o := Vector2(0, S.map.H if S.vale() else -S.Vale.H)  # не из картинки: соседняя карта могла ещё не построиться
+	var o := S.over()  # не из картинки: соседняя карта могла ещё не построиться
 	var to := beyond
 	S.travel(b - o)
 	var cam_: Vector2 = world.cam - o
@@ -451,7 +558,7 @@ func step_over(b: Vector2) -> void:
 	map_music()
 	if to != Vector2.INF:
 		var q := spot(to)
-		set_out(q if q != Vector2.INF else S.map.nodes[S.gates()].p - Vector2(0, 250 if S.vale() else 0), -1)
+		set_out(q if q != Vector2.INF else S.map.nodes[S.gates()].p - (S.side() if S.side().x else Vector2(0, 1)) * (250 if S.vale() else 0), -1)
 func set_out(q: Vector2, i: int) -> void:
 	steered = false
 	if S.alive().is_empty():
@@ -484,6 +591,8 @@ func key(k: int, echo: bool, phys: int) -> bool:
 	if k == KEY_F11 and not echo:
 		var full = DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN)
+		return true
+	if scr == "parting" or scr == "map" and modal.is_empty() and world.leaving():
 		return true
 	if modal.is_empty() and not echo:
 		if scr == "map":
@@ -585,7 +694,7 @@ func wound(r: Rect2, h: Array, i: int) -> void:
 		ui.draw_rect(q, D.INK)
 		ui.draw_rect(Rect2(q.position + Vector2(1, 1), Vector2(maxf(1, roundf((q.size.x - 2) * h[i])), 2)), Color("e0604e"))
 func walk_map(d: float) -> void:
-	if S.g.is_empty() or modal:
+	if S.g.is_empty() or modal or Teach.cur:
 		world.walking = false
 		return
 	var g = S.g
@@ -622,7 +731,7 @@ func walk_map(d: float) -> void:
 	if beyond != Vector2.INF and S.tunnel() and S.door_open() and (b.y > S.map.H if S.vale() else b.distance_to(S.map.door[2]) < 6):
 		under()
 		return
-	if S.gated() and S.door_open() and not S.tunnel() and (b.y < 0 or b.y > S.map.H):
+	if S.gated() and S.door_open() and not S.tunnel() and S.yonder(b):
 		step_over(b)
 		return
 	S.tread(b)
@@ -633,7 +742,7 @@ func walk_map(d: float) -> void:
 		stepped = 0
 		var seen: int = g.seen.size()
 		S.look_around()
-		if g.seen.size() > seen and S.trail.size() and not S.flee and g.seen.slice(seen).any(hostile):  # увидели врага: обойти, если есть где
+		if g.seen.size() > seen and S.trail.size() and beyond == Vector2.INF and not S.flee and g.seen.slice(seen).any(hostile):  # увидели врага: обойти, если есть где
 			var l: PackedVector2Array = S.plan(S.trail[-1], S.dest)
 			if l.size() > 1:
 				S.trail = l.slice(1)
@@ -718,6 +827,8 @@ func meet(v: Dictionary) -> void:
 	if trapped(v):  # злодей сильнее и сам догнал: бой начнётся в любом случае
 		modal.btns.pop_back()
 		modal.text = "Враг догнал вас! Уйти уже не выйдет."
+		S.g.caught = v.k  # выход из игры от боя не спасёт
+		S.save()
 ## под стенами замка застали злодея: бой на троих
 func meet_siege(v: Dictionary) -> void:
 	Snd.ui("village_gate", 0.7)
@@ -872,6 +983,8 @@ func s_map() -> void:
 		go("menu")
 		return
 	risen = {}
+	if modal.is_empty() and world.leaving():
+		return
 	var g = S.g
 	var free: bool = pc and modal.is_empty() and find(mouse) == null and mouse.x > -OX
 	world.hover = node_at(mouse) if free else -1
@@ -911,6 +1024,8 @@ func s_map() -> void:
 	ibtn(W - 42, TOP + 3, 36, "settings", map_menu, "stone")
 	if S.rich() and not world.walking:
 		btn(Rect2(W - 122, TOP + 48, 116, 30), "Тройной бой", trio_ask, "red", "battle", true, true)
+	if S.open_() and not world.walking:  # тумана нет: можно взглянуть на карту целиком
+		btn(Rect2(W - 122, TOP + (82 if S.rich() else 48), 116, 30), "К герою" if world.zoom < 0.34 else "Вся карта", overlook, "blue", "eye", true, true)
 	# вкладки-вымпелы
 	var y = H - BOT - 58
 	D.nine(ui, "beam", Rect2(-OX - 4, y + 4, W + 2 * OX + 8, 60 + BOT))
@@ -958,6 +1073,7 @@ func tab_(r: Rect2, q: Array, mark := false, on := true) -> void:
 	D.nine(ui, "tab_" + q[3] + ("" if on else "_off"), r)
 	D.ico(ui, q[1], r.position.x + r.size.x / 2, r.position.y + 21 + int(p), 0.95)
 	B(r.position.x + r.size.x / 2, r.position.y + 34 + int(p), q[0], D.CREAM, 1)
+	mark(q[0], r)
 	if mark:
 		D.ico(ui, "up", r.end.x - 13, r.position.y + 15 + sin(now * 5) * 2, 0.8)
 
@@ -1024,8 +1140,14 @@ func sleep_(k: float) -> void:
 func map_menu() -> void:
 	modal = {title = "Поход", text = "День %d, карта № %d" % [S.g.day, S.g.seed], btns = [["Сохранить и выйти", func(): modal = {}; to_menu(), "red", "back"], ["Звук: " + ("вкл" if S.opt.sound else "выкл"), func(): toggle("sound"); map_menu(), "wood", "sound"], ["Музыка: " + ("вкл" if S.opt.music else "выкл"), func(): toggle("music"); map_menu(), "wood", "music"], ["Дальше", func(): modal = {}, "green", "play"]]}
 	if S.rich():
-		modal.btns.push_front(["Вернуть туман" if S.g.get("clear", false) else "Убрать туман", func(): S.g.clear = not S.g.get("clear", false); modal = {}, "blue", "eye"])
+		modal.btns.push_front(["Вернуть туман" if S.open_() else "Убрать туман", func(): S.g.clear = not S.open_(); modal = {}, "blue", "eye"])
+	elif not S.vale():
+		var on: bool = S.g.has("teach")
+		modal.btns.insert(modal.btns.size() - 1, ["Обучение: " + ("вкл" if on else "выкл"), func(): modal = {}; Teach.stop(self) if on else teach_on(), "blue", "about"])
 	modal.enter = modal.btns.size() - 1
+func teach_on() -> void:
+	S.g.teach = {s6 = 1, s7 = 1} if S.g.bag.is_empty() else {}
+	S.save()
 
 # ================================================================ место
 ## вид места: небо, деревья, земля и сам дом. h — высота картинки
@@ -1151,7 +1273,7 @@ func services(n: Dictionary, pl: Dictionary, y: float) -> float:
 	if n.kind == "gates":
 		l.append(["Выйти на Север" if S.vale() else "Пройти в долину", "move", func(): go("map"); through(), true, "green"])
 	if n.kind == "throne":
-		l.append(["Пройти сквозь гору", "move", func(): go("map"); start_walk(S.Vale.names().find("olymp")), true, "green"])
+		l.append(["Пройти сквозь гору", "move", func(): go("map"); start_walk(S.spot("olymp")), true, "green"])
 	if n.kind == "olymp":
 		l.append(["Подняться на Олимп", "move", func(): say("Олимп ещё строится: здесь будет следующая земля"), true, "blue"])
 	match n.kind:
@@ -1162,6 +1284,8 @@ func services(n: Dictionary, pl: Dictionary, y: float) -> float:
 		"ring":
 			var wait: int = int(pl.day) + S.Nooks.REST - S.g.day if pl.day else 0
 			l.append(["Встать в круг" if wait <= 0 else "Круг погас: ждать дней %d" % wait, "potion_might", func(): circle(place), wait <= 0, "green"])
+	if n.kind in ["den", "cairn"] and pl.done and not S.took(place):  # герой пал в выигранном бою: добыча дождётся его
+		l.append(["Забрать находку", "bag", func(): find_(place), true, "green"])
 	if n.kind == "graves" or n.kind == "den" or n.kind == "cairn" or n.kind == "dungeon" or n.kind == "lair" or n.kind == "dragon" or n.kind == "hydra":
 		T(W / 2, y, "Здесь теперь тихо", D.CREAM, 1, 1)
 		y += 18
@@ -1228,6 +1352,7 @@ func shop(n: Dictionary, y: float) -> float:
 	if not S.GOODS.has(n.kind):
 		return y
 	D.head(ui, W / 2, y - 2, "Лавка")
+	mark("shop", Rect2(6, y + 18, 308, 64))
 	y += 21
 	var l: Array = S.POTIONS.keys().map(func(id): return [id, true]) + S.goods(place).map(func(id): return [id, false])
 	var w = minf(48, floorf((304.0 - (l.size() - 1) * 3) / l.size()))
@@ -1286,6 +1411,7 @@ func hire_card(i: int, id: String, r: Rect2) -> void:
 	var u: Dictionary = D.units[id]
 	var c = S.price(id)
 	var p = hit(r, hire_info.bind(i, id))
+	mark("hires", r)
 	D.nine(ui, "panel_dark", r, Color(1.16, 1.14, 1.1) if over(r) and not p else Color(0.86, 0.84, 0.9) if p else Color.WHITE)
 	var x = r.position.x
 	var y = r.position.y
@@ -1462,6 +1588,8 @@ func man_slot(f: Dictionary, r: Rect2, camp: bool, row: int, i: int, was: Dictio
 	var up: bool = far and c.has("man") and is_same(c.man, f)  # этого бойца держат в руке
 	hit(r, tap_man.bind(f), Callable(), {man = f})
 	if can_rise(f):
+		marks.ready = Rect2(r.end.x - 22, r.position.y - 4, 26, 26)
+	if can_rise(f):
 		hit(Rect2(r.end.x - 20, r.position.y - 3, 22, 24), to_up.bind(f), Callable(), {man = f})
 	var show: Dictionary = f
 	var col = Color.WHITE if f.hp > 0 else Color(0.45, 0.4, 0.5)
@@ -1567,6 +1695,8 @@ func fighter(f: Dictionary, y: float, h: float) -> void:
 	var py = y + 98
 	for i in 3:
 		worn(f, i, Rect2(12 + i * 37, py, 35, 35))
+	mark("worn", Rect2(10, py - 2, 114, 39))
+	mark("bars", Rect2(109, y + 45, 196, 32))
 	note(f, Rect2(126, py, 182, 35))
 	potions(f, py + 40)
 	var gy = py + 82
@@ -1659,6 +1789,7 @@ func potions(f: Dictionary, y: float) -> void:
 	var i := 0
 	for id in S.POTIONS:
 		potion_cell(id, f, Rect2(12 + i * 100, y, 96, 38))
+		mark("potions", Rect2(12 + i * 100, y, 96, 38))
 		i += 1
 func potion_cell(id: String, f: Dictionary, r: Rect2) -> void:
 	var n: int = S.g.items[id]
@@ -1702,6 +1833,10 @@ func bag(_f: Dictionary, r: Rect2, rows_: int) -> void:
 			continue
 		var n: int = S.g.bag[id]
 		var p = hit(q, tap_item.bind(id, {}), Callable(), {item = id, of = {}})
+		if i == 0:
+			mark("bag0", q)
+		if bag_pick and bag_pick.id == id and not bag_pick.of:
+			mark("bag_on", q)
 		if carry and carry.far and carry.what.get("item") == id and carry.what.of.is_empty():
 			n -= 1
 		if n > 0:
@@ -1815,7 +1950,7 @@ func s_goals() -> void:
 	D.head(ui, W / 2, y, "Хозяева долины" if S.vale() else "Враги Севера")
 	y += 28
 	for q in [["gates", S.Vale.GATE[0], "Держит вход в долину"], ["throne", S.Vale.THRONE[0], "Держит дорогу на Олимп"]] if S.vale() else [["gates", S.Vale.GATE[0], "Держит вход в долину"]] if S.gated() else []:
-		var pl: Dictionary = S.g.places[S.Vale.names().find(q[0]) if S.vale() else S.gates()]
+		var pl: Dictionary = S.g.places[S.spot(q[0]) if S.vale() else S.gates()]
 		var live: bool = (q[0] == "throne" or not S.vale()) and not pl.done
 		panel(Rect2(8, y, 304, 58))
 		D.nine(ui, "slot_red" if live else "slot_0", Rect2(15, y + 7, 44, 44))
@@ -1834,7 +1969,7 @@ func s_goals() -> void:
 		D.nine(ui, "slot_red" if v.alive else "slot_0", Rect2(15, y + 7, 44, 44))
 		D.pic(ui, v.army[0] if v.alive else F0.army[0], Rect2(19, y + 11, 36, 36), F0.tint if v.alive else Color(0.4, 0.4, 0.5))
 		T(68, y + 10, F0.name + ("" if not v.alive or D.units[v.army[0]].tier == 0 else ": " + D.units[v.army[0]].name), D.GOLD if v.alive else D.DIM)
-		T(68, y + 23, "Держит главный замок. Одолеть его: победа" if v.get("boss") else "Ходит по Северу, захватывает замки", D.CREAM if v.alive else D.DIM)
+		T(68, y + 23, "Держит главный замок. Одолеете — победа" if v.get("boss") else "Ходит по Северу, захватывает замки", D.CREAM if v.alive else D.DIM)
 		var visible: bool = v.alive and S.sees(S.foe_pos(v))
 		T(68, y + 36, "Повержен" if not v.alive else "Не разведан" if not visible else "Отряд: %d, %s" % [v.army.size(), S.threat(v.army, S.hurt(v))[0]], D.GREEN if not v.alive else D.DIM if not visible else S.threat(v.army, S.hurt(v))[1])
 		if not v.alive:
@@ -1859,23 +1994,29 @@ func catalog(title: String, back: String, fn: Callable) -> void:
 	go("cat")
 ## вкладка каталога: ловцы растут из Пастуха и стоят вместе с ним
 func shelf(u: Dictionary) -> String:
+	if u.branch == "hero":  # у каждого героя своё окошко. Заготовки без способностей не показываем
+		return "" if u.tree == "old" else HERO.values().map(func(h): return h[1]).filter(func(h): return u.id.begins_with(h))[0]
 	return "shepherd" if u.branch == "trapper" else u.branch
 func s_cat() -> void:
 	wall_()
 	var top = TOP + 46
 	var bh := 108.0
-	var y = begin("cat", Rect2(0, top + 92, W, H - BOT - top - 92 - bh)) + 6
+	var th := 138.0  # сверху четыре героя, под ними ветки
+	var y = begin("cat", Rect2(0, top + th, W, H - BOT - top - th - bh)) + 6
 	var l: Array = D.units.values().filter(func(u): return shelf(u) == kat.branch)
 	l.sort_custom(func(a, b): return a.tier < b.tier)
 	var t := -9
 	var col := 0
+	if kat.branch.begins_with("hero_"):
+		y = _paths(kat.branch, y)
+		l = []
 	for u in l:
 		if u.tier != t and col:
 			y += 60
 		if u.tier != t:
 			t = u.tier
 			col = 0
-			T(12, y, "Тир " + D.TIERS[t] if t > 0 else "Новобранцы", D.GOLD)
+			T(12, y, "Тир " + D.TIERS[t] if t > 0 else "Новобранцы" if t == 0 else "Самые дешёвые", D.GOLD)
 			y += 13
 		if col == 6:
 			col = 0
@@ -1887,11 +2028,19 @@ func s_cat() -> void:
 			ui.draw_rect(r.grow(1), D.GOLD, false, 2)
 		col += 1
 	end("cat", y + 60)
-	cover(Rect2(-OX, 0, W + 2 * OX, top + 92))
-	panel(Rect2(2, top, 316, 90))
+	cover(Rect2(-OX, 0, W + 2 * OX, top + th))
+	panel(Rect2(2, top, 316, th - 2))
+	for i in 4:
+		var h: Array = HERO.values()[i]
+		var on: bool = kat.branch == h[1]
+		var r := Rect2(7 + i * 76.8, top + 8, 75, 38)
+		hit(r, func(): kat.branch = h[1]; kat.pick = h[1]; scroll.erase("cat"))
+		D.nine(ui, "slot_4" if on else "slot_0", r, Color.WHITE if on else Color(0.75, 0.73, 0.8))
+		D.pic(ui, h[1], Rect2(r.position + Vector2(3, 4), Vector2(28, 28)))
+		T(r.position.x + 33, r.position.y + 14, h[0], D.GOLD if on else D.CREAM)
 	for i in BRANCHES.size():
 		var b: String = BRANCHES[i]
-		var r = Rect2(7 + i % 9 * 34.1, top + 8 + i / 9 * 38, 33, 35)
+		var r = Rect2(8 + i % 9 * 34, top + 52 + i / 9 * 40, 32, 35)
 		hit(r, func(): kat.branch = b; scroll.erase("cat"))
 		D.slot(ui, FACE[b] if D.units.has(FACE[b]) else D.units.values().filter(func(u): return u.branch == b)[0].id, r, Color.WHITE if b == kat.branch else Color(0.6, 0.58, 0.66), "slot_4" if b == kat.branch else "slot_0")
 	y = H - BOT - bh
@@ -1908,6 +2057,44 @@ func s_cat() -> void:
 	else:
 		T(W / 2, y + 40, "Выберите ветку, потом бойца", D.CREAM, 1, 1)
 	header(kat.title, func(): go(kat.back))
+## герой целиком: три пути, в каждом четыре дороги до вершины. Слева направо от первого повышения к последнему
+func _paths(id: String, y: float) -> float:
+	var cell := func(u: String, x: float, yy: float) -> void:
+		var r := Rect2(x + 17, yy, 42, 42)
+		hit(Rect2(x, yy - 2, 76, 66), cat_tap.bind(u))
+		D.slot(ui, u, r)
+		if kat.pick == u:
+			ui.draw_rect(r.grow(1), D.GOLD, false, 2)
+		D.para(ui, x + 1, yy + 45, 74, D.units[u].name, D.GOLD if kat.pick == u else D.CREAM, 1, true, 2)
+	cell.call(id, 5.0, y)
+	T(84, y + 10, "Начало пути", D.GOLD)
+	D.para(ui, 84, y + 24, 228, "Ниже три дороги. Слева направо: от первого повышения к вершине.", D.DIM)
+	y += 76
+	for a in D.kids_of(id):
+		T(W / 2, y, D.units[a].name, D.GOLD, 1, 1)
+		y += 16
+		var at := y
+		cell.call(a, 5.0, y)
+		for b in D.kids_of(a):
+			var by := y
+			var hb: int = maxi(1, D.kids_of(b).size())
+			_twig(63.0, at + 21, 99.0, by + 21)
+			cell.call(b, 82.0, by)
+			for c in D.kids_of(b):
+				_twig(140.0, by + 21, 176.0, y + 21)
+				cell.call(c, 159.0, y)
+				for d in D.kids_of(c):
+					_twig(217.0, y + 21, 253.0, y + 21)
+					cell.call(d, 236.0, y)
+				y += 70
+			if D.kids_of(b).is_empty():
+				y += 70 * hb
+		y += 8
+	return y - 54
+func _twig(x0: float, y0: float, x1: float, y1: float) -> void:
+	var m := roundf((x0 + x1) / 2)
+	for r in [Rect2(x0 + 1, y0 - 1, m - x0, 2), Rect2(m, minf(y0, y1) - 1, 2, absf(y1 - y0) + 2), Rect2(m, y1 - 1, x1 - m - 1, 2)]:
+		ui.draw_rect(r, Color("8a7350"))
 func cat_tap(id: String) -> void:
 	if kat.pick == id:
 		take_()
@@ -2067,7 +2254,30 @@ func fight_place(i: int, road := false) -> void:
 		o.music = "boss_strength_of_the_titans"
 	S.rows()
 	o.wolves = pack_near(o.field, g)
-	battle(S.alive(), g, o, func(w, b): place_end(w, b, i))
+	battle(S.alive(), g, o, func(w, b):
+		if w and not quick and b.parting and b.parting.id == S.Vale.GATE[0]:
+			await gate_scene()
+		place_end(w, b, i))
+## ключ выходит из руки стража и отпирает врата. Пока идёт сцена, на экране нет ни одной кнопки
+const Parting := preload("res://scripts/parting.gd")
+var part_t := 0.0
+func gate_scene() -> void:
+	part_t = now
+	go("parting")
+	Snd.ui("village_gate", 0.01)
+	for q in Parting.LOUD:
+		get_tree().create_timer(q[0]).timeout.connect(func(): Snd.rec(q[1]))
+	get_tree().create_timer(8.3).timeout.connect(func(): Snd.ui("village_gate", 1.0))
+	while now - part_t < Parting.GATE:
+		await get_tree().process_frame
+	go("battle")
+func s_parting() -> void:
+	var t := now - part_t
+	Parting.gate(ui, t, W, H, OX, S.hero().id)
+	var l := "Страж врат пал" if t < 3.0 else "Ключ поднимается к замку" if t < Parting.NEAR[0] else "Ключ поворачивается, засовы отходят" if t < Parting.NEAR[1] else "Врата великанов открыты"
+	T(W / 2, H - 46, l, D.CREAM, 1, 1)
+	if t < 0.5 or t > Parting.GATE - 0.5:
+		ui.draw_rect(Rect2(-OX, 0, W + 2 * OX, H), Color(0.03, 0.03, 0.07, 1 - t / 0.5 if t < 0.5 else 1 - (Parting.GATE - t) / 0.5))
 ## ночью в лесу и на лугу на шум боя изредка сбегаются волки: примерно каждый десятый бой
 func pack_near(field: String, foes: Array) -> int:
 	if not S.night() or not field in ["forest", "autumn", "meadow", "glade"] or S.chase.beast(foes) or randf() >= 0.1:
@@ -2117,14 +2327,17 @@ func after(win: bool, b: Battle, foes: Array, town := false, lord := false) -> A
 	fell = false
 	for e in everyone(b):
 		if e.man.is_empty():
-			if e.tamed and e.ally and not e.dead and win and S.g.squad.size() < 12:
-				S.add(e.id)
-				L.append("В отряде новый зверь: " + e.u.name)
+			if e.tamed and e.ally and not e.dead and win:
+				if S.g.squad.size() < 12:
+					S.add(e.id)
+					L.append("В отряде новый зверь: " + e.u.name)
+				else:
+					L.append("Отряд полон, зверь ушёл в лес: " + e.u.name)
 			continue
 		# бой проигран — погибли все. Отряд ушёл — погиб тот, кто остался на поле
 		var dead: bool = e.dead or not win and not (fled and e.get("left") == true)
 		e.man.hp = 0 if dead else clampi(e.hp, 1, e.man.max)
-		e.man.xp += e.xp
+		e.man.xp += int(e.xp * (0.5 if fled else 1.0) * S.hard().gain)  # ушёл с поля: половина опыта, иначе выгодно драться и убегать
 		e.man.might = 0
 		if dead and e.man.hero:
 			fell = true
@@ -2134,7 +2347,7 @@ func after(win: bool, b: Battle, foes: Array, town := false, lord := false) -> A
 			back += S.strip_all(e.man)
 	if win:
 		S.g.wins += 1
-		var gold = roundi(S.loot(foes) * (1.0 + (0.25 if S.handy("Торг") else 0.0) + S.best({s_shut_korol_vorov = 0.15})))
+		var gold = roundi(S.loot(foes) * S.hard().gain * (1.0 + (0.25 if S.handy("Торг") else 0.0) + S.best({s_shut_korol_vorov = 0.15})))
 		if fell:
 			L.append("Герой пал: без добычи")
 		elif not S.rich():
@@ -2186,7 +2399,7 @@ func lose(b: Battle, L: Array = []) -> void:
 			f.hp = 0
 			S.strip_all(f)
 	if not S.rich():
-		var half: int = S.g.gold - S.g.gold / 2
+		var half: int = S.g.gold / 4 if S.g.day <= 3 else S.g.gold - S.g.gold / 2  # в первые дни прощают больше
 		S.g.gold -= half
 		L.append("Герой очнулся дома: 1 ОЗ, потеряно золота %d" % half)
 	else:
@@ -2199,7 +2412,7 @@ func lose(b: Battle, L: Array = []) -> void:
 		if S.g.places[i].owner == 1 and S.map.nodes[i].kind == "castle":
 			home = i
 	S.stand(home)
-	S.g.calm = S.time() + 0.6
+	S.g.calm = S.time() + 1.5
 	place = -1
 	follow = true
 	world.route = []
@@ -2243,12 +2456,16 @@ func place_end(win: bool, b: Battle, i: int) -> void:
 	if win and S.map.nodes[i].kind == "cross":
 		result(win, b, L, [["На карту", back_to_map, "green", "map"]])
 	elif win:
-		result(win, b, L, [["Войти", func(): back_to_map(); enter(i), "green", "yes"]])
+		if world.leaving():  # сначала показываем, как хозяин уходит, войти можно потом
+			result(win, b, L, [["На карту", back_to_map, "green", "map"]])
+		else:
+			result(win, b, L, [["Войти", func(): back_to_map(); enter(i), "green", "yes"]])
 	else:
 		beaten(S.g.places[i], b, L)
 		lose(b, L)
 		result(win, b, L, [["На карту", func(): back_to_map(); back_off(i) if ran(b) else null, "wood", "map"]])
 func foe_end(win: bool, b: Battle, v: Dictionary) -> void:
+	S.g.erase("caught")
 	var L = after(win, b, v.army, false, v.has("k"))
 	var at := -1
 	if win and v.has("home"):
@@ -2264,7 +2481,7 @@ func foe_end(win: bool, b: Battle, v: Dictionary) -> void:
 		beaten(v, b, L)
 		lose(b, L)
 		if v.has("k"):
-			S.chase.calm(v, 3.0)  # победил и доволен: три дня за героем не гоняется
+			S.chase.calm(v, 8.0)  # победил и доволен: восемь дней не гоняется, иначе одинокого героя бьют снова и снова
 	if win and v.has("k") and v.get("boss") and not S.g.won:
 		S.g.won = true
 		L.append("Север свободен! Поход выигран. Можно гулять дальше")
@@ -2279,7 +2496,7 @@ func result(win: bool, b: Battle, L: Array, btns: Array) -> void:
 	var ph := 12.0 + ceili(l.size() / 4.0) * 60
 	var found: Array = loot
 	loot = []
-	modal = {title = "Победа!" if win else "Отступили" if ran(b) else "Поражение", close = false, ph = ph + (42 if found else 0), paint = func(y): res_paint(l, y, not ran(b)); loot_paint(found, y + ph), text = "\n".join(L), btns = btns}
+	modal = {title = "Победа!" if win else "Отступили" if ran(b) else "Поражение", close = false, ph = ph + (42 if found else 0), paint = func(y): res_paint(l, y, not ran(b), ran(b)); loot_paint(found, y + ph), text = "\n".join(L), btns = btns}
 ## что нашли: значки в ячейках
 func loot_paint(l: Array, y: float) -> void:
 	for i in l.size():
@@ -2287,7 +2504,7 @@ func loot_paint(l: Array, y: float) -> void:
 		niche(Rect2(x - 19, y - 2, 38, 38), l[i].trim_prefix("it_"))
 		D.ico(ui, l[i], x, y + 17)
 ## jump — нажатие на бойца со стрелкой ведёт сразу в прокачку
-func res_paint(l: Array, y: float, jump := false) -> void:
+func res_paint(l: Array, y: float, jump := false, half := false) -> void:
 	for i in l.size():
 		var e: Battle.F = l[i]
 		var r = Rect2(48 + i % 4 * 57, y + 6 + i / 4 * 60, 44, 44)
@@ -2299,7 +2516,7 @@ func res_paint(l: Array, y: float, jump := false) -> void:
 			D.ico(ui, "up", r.end.x - 7, r.position.y + 8 + sin(now * 5) * 1.5, 0.75)
 			if jump:
 				hit(r.grow(3), func(): back_to_map(); to_up(e.man))
-		T(r.position.x + 22, r.end.y + 2, "+%d опыта" % e.xp, D.BROWN, 1, 1, false)
+		T(r.position.x + 22, r.end.y + 2, "+%d опыта" % (int(e.xp * 0.5) if half else e.xp), D.BROWN, 1, 1, false)
 
 func s_battle() -> void:
 	if bt:

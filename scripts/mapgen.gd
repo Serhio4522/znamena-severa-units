@@ -53,12 +53,13 @@ const Coast := preload("res://scripts/coast.gd")
 const Nooks := preload("res://scripts/nooks.gd")
 var W := OLD_W
 var H := NORTH
-var form := 0  # 0 — прежняя прямоугольная карта, 1 — у карты своя фигура и потайные места
+var form := 0  # 0 — прежняя прямоугольная карта, 1 — у карты своя фигура и потайные места, 2 — за краем лес, а врата бывают и сбоку
 var coast: Coast
 var rows: Array = []  # узлы по рядам, только у новой формы
 var lanes: Array = []  # лазы сквозь чащу к потайным местам
 var lane := PackedByteArray()  # 1 — лаз и поляна, 2 — густая чаща вокруг них
 var vale := false
+var plan := {}  # места, дороги и река долины: Vale.plan
 var gated := false  # это карта Долины великанов
 var extra: Array = []  # дома, которые просто стоят: [картинка, x, y]
 var snow_line := 420.0
@@ -93,17 +94,29 @@ func _init(seed: int, vale_ := false, gated_ := false, form_ := 0) -> void:
 	n1.frequency = 0.0042
 	n2.seed = seed + 9
 	n2.frequency = 0.0075
-	H = Vale.H if vale else TALL if form else NORTH
+	if vale:
+		plan = Vale.plan(form, seed)
+	H = Vale.high(form) if vale else TALL if form else NORTH
 	W = WIDE if form else OLD_W
 	flip = form > 0 and absi(hash([seed, "зеркало"])) % 2 == 1
 	if form:
 		coast = Coast.new(seed, W, H)
 		lane.resize(W / Q * (H / Q))
 		exit = side_of(seed)
+		if form > 1:
+			exit = exit_of(seed)
+			if exit:
+				flip = exit == 3  # у врат хутор, а не крепость
+				cold = Vector2((0.0 if exit == 1 else float(W)) if vale else (float(W) if exit == 1 else 0.0), Vale.gate_at(form) if vale else gate_y(seed))
+			coast.woods = not vale
+			coast.gate = cold.y
+			coast.exit = exit
 		if not vale:
 			coast.north(seed, exit)
 			var y := H * (0.20 + absi(hash([seed, "пост"])) % 100 * 0.002)
 			post = [Vector2(W / 2.0, 54), Vector2(coast.side(y, 1) - 215, y), Vector2(W * (0.4 + absi(hash([seed, "пост"])) % 100 * 0.002), H - 285), Vector2(coast.side(y, 0) + 215, y)][exit]
+			if form > 1 and exit:
+				post = Vector2(W - 70 if exit == 1 else 70, cold.y)
 	mw = W / Q
 	mh = H / Q
 	buf.resize(mw * mh * 4)
@@ -125,6 +138,20 @@ var exit := 0
 var post := Vector2.ZERO  # где стоят врата
 static func side_of(seed: int) -> int:
 	return absi(hash([seed, "край"])) / 16 % 4
+## новые карты: врата вверху, справа или слева, и долина лежит прямо за ними
+static func exit_of(seed: int) -> int:
+	return [0, 1, 3][absi(hash([seed, "край"])) / 16 % 3]
+static func gate_y(seed: int) -> float:
+	var k := absi(hash([seed, "пост"])) % 100 * 0.01
+	return roundf((TALL * (0.20 + k * 0.40) if k < 0.5 else TALL * (0.76 + (k - 0.5) * 0.18)) / 30) * 30
+## начало долины в точках Севера
+static func beyond(seed: int, form_: int) -> Vector2:
+	var e := exit_of(seed) if form_ > 1 else 0
+	if e == 0:
+		return Vector2(0, -Vale.high(form_))
+	return Vector2(WIDE if e == 1 else -WIDE, gate_y(seed) - Vale.gate_at(form_))
+## у боковых врат снег по обе стороны: из прохода тянет холодом. Это точка на границе карт
+var cold := Vector2(-9999, 0)
 ## точка из vale.gd на этой карте: новая карта шире, и в половине походов долина отражена
 var flip := false
 func _at(x: float, y: float) -> Vector2:
@@ -150,15 +177,20 @@ func _room() -> Array:
 		keep.call(Vector2(q[1], q[2]), 120.0, 150.0)
 	for e in edges:
 		for i in range(0, e.pts.size(), 4):
-			keep.call(e.pts[i], 80.0, 90.0)
+			if cold.x < 0 or absf(e.pts[i].x - cold.x) > 420:
+				keep.call(e.pts[i], 80.0, 90.0)
 	return [a, b]
 ## Долина великанов: места, река и дороги из vale.gd
 func _valley() -> void:
-	snow_line = Vale.SNOW
+	snow_line = plan.snow
 	var at_ := {}
-	for id in Vale.SPOTS:
-		var q: Array = Vale.SPOTS[id]
+	for id in plan.spots:
+		var q: Array = plan.spots[id]
 		var p := _at(q[0], q[1])
+		if id == "gates" and form > 1 and exit:
+			p = Vector2(Vale.DOOR if exit == 1 else W - Vale.DOOR, plan.side)
+			q = q.duplicate()
+			q[3] = "v_wgates" if exit == 1 else "v_egates"
 		var n := {p = p, kind = q[2], name = "Развилка", c = clampi(int(p.x / W * COLS), 0, COLS - 1), r = clampi(roundi((p.y - 230) / ((H - 420.0) / (ROWS - 1))), 0, ROWS - 1)}
 		if q.size() > 3:
 			n.merge({art = q[3], name = q[4], label = q[5], text = q[6]}, true)
@@ -167,10 +199,10 @@ func _valley() -> void:
 		adj.append([])
 	start = at_[Vale.FROM]
 	boss = at_.throne
-	for q in Vale.EXTRA:
+	for q in plan.extra:
 		var p := _at(q[1], q[2])
 		extra.append([q[0], p.x, p.y])
-	var rift: Array = Vale.RIFT.map(func(q): return _at(q[0], q[1]))
+	var rift: Array = plan.rift.map(func(q): return _at(q[0], q[1]))
 	if flip:
 		rift.reverse()
 	if form:
@@ -191,10 +223,16 @@ func _valley() -> void:
 		var lean = 1.0 / sqrt(1.0 + pow((ry_(x + 12) - ry_(x - 12)) / 24.0, 2))
 		for j in range(maxi(0, int((c - 90) / Q)), mini(mh, int((c + 90) / Q))):
 			shore(i, j, 40.0 + n5.get_noise_1d(x) * 9.0 - absf((j + 0.5) * Q - c + n5.get_noise_1d(x + 5000) * 6.0) * lean)
-	for w in Vale.WAYS:
+	if form > 1 and exit:
+		extra.append(["v_wfront" if exit == 1 else "v_efront", nodes[start].p.x, nodes[start].p.y + 42])
+	for w in plan.ways:
 		var a: int = at_[w[0]]
 		var b: int = at_[w[-1]]
 		var pts := Vale.curve(w.map(func(q): return nodes[at_[q]].p if q is String else _at(q[0], q[1])))
+		if form > 1 and exit and w[0] == "gates":
+			var g0: Vector2 = nodes[a].p
+			var s := 1.0 if exit == 1 else -1.0
+			pts = Vale.curve([g0, g0 + Vector2(s * 130, 0), g0 + Vector2(s * 410, -34), nodes[b].p + Vector2(-s * 220, -70), nodes[b].p])
 		var L := 0.0
 		for i in pts.size() - 1:
 			L += pts[i].distance_to(pts[i + 1])
@@ -202,17 +240,21 @@ func _valley() -> void:
 		adj[b].append([a, edges.size()])
 		edges.append({a = a, b = b, pts = pts, len = L})
 		for p in pts:
-			dab(p.x, p.y, 21, 1)
+			dab(p.x, p.y, 30 if form > 2 else 21, 1)
 	if form:
 		coast.valley(seed_, _room())
-	var x0 := _at(750, 3350)
-	bridges.append([Vector2(x0.x, ry_(x0.x)), Vector2(0, -1), 104.0])
+	for x in plan.bridges:
+		var x0 := _at(x, 0)
+		bridges.append([Vector2(x0.x, ry_(x0.x)), Vector2(0, -1), 104.0])
 	var th: Vector2 = nodes[boss].p
 	door2 = PackedVector2Array([th, th + Vector2(0, -60), th + Vector2(0, Vale.RIDGE.x - 30)])
 	for n in nodes:
 		dab(n.p.x, n.p.y, 34, 1)
 	var g: Vector2 = nodes[start].p
 	door = PackedVector2Array([g, Vector2(g.x, H - 30), Vector2(g.x, H - 3)])
+	if form > 1 and exit:
+		var x := 3.0 if exit == 1 else W - 3.0
+		door = PackedVector2Array([g, Vector2(lerpf(g.x, x, 0.6), g.y), Vector2(x, g.y)])
 	for q in door:
 		dab(q.x, q.y, 26, 1)
 ## земля под домом с наброска вместе с его двором
@@ -234,6 +276,9 @@ func dab(x: float, y: float, r: float, ch: int, top := 255.0) -> void:
 				if buf[k] < v:
 					buf[k] = v
 
+## вода под точкой, а за краем карты вода у самого края: дерево, растущее за рамкой, видно поверх моря
+func wet_(p: Vector2) -> int:
+	return at(Vector2(clampf(p.x, 2, W - 2), clampf(p.y, 2, H - 2)), 0)
 func at(p: Vector2, ch: int) -> int:
 	var i = int(p.x / Q)
 	var j = int(p.y / Q)
@@ -275,6 +320,8 @@ func _nodes_() -> void:
 		_:
 			start = rows[rng.randi_range(4, 7)][0 if exit == 1 else -1]
 			boss = rows[clampi(roundi((post.y - 230) / sy) + rng.randi_range(-1, 1), 0, N - 1)][-1 if exit == 1 else 0]
+			if form > 1:  # по высоте тоже подальше от врат: бывает, что поход начинается в самом углу карты
+				start = rows[rng.randi_range(5, 9) if post.y < H / 2.0 else rng.randi_range(0, 4)][0 if exit == 1 else -1]
 	var a := nodes[start].p as Vector2  # чем дальше от деревни к вратам, тем сильнее враги
 	var way := (post - a).normalized()
 	var far := 1.0
@@ -287,6 +334,9 @@ func _nodes_() -> void:
 	nodes[boss].r = 0
 ## море за берегом
 func _sea() -> void:
+	if form > 1:
+		_gulf()
+		return
 	for j in mh:
 		var y := (j + 0.5) * Q
 		var spans: Array = [[0, int((coast.side(y, 0) + 60) / Q)], [int((coast.side(y, 1) - 60) / Q), mw]]
@@ -302,6 +352,25 @@ func _sea() -> void:
 					buf[(j * mw + i) * 4] = 255
 				else:
 					shore(i, j, -coast.land(Vector2(x, y)) * 0.9)
+## море с одной стороны, дальше берег уходит в лес
+func _gulf() -> void:
+	for j in mh:
+		var y := (j + 0.5) * Q
+		if absf(y - coast.bay.y) > coast.bay_r.y + 120:
+			continue
+		var edge_ := y > H - 240 or exit > 0 and y < 240
+		var a := coast.side(y, 0) + 60
+		var b := coast.side(y, 1) - 60
+		for i in mw:
+			var x := (i + 0.5) * Q
+			if x > a and x < b and not edge_:
+				continue
+			var d := -coast.land(Vector2(x, y)) * 0.9
+			if d < -32:
+				continue
+			d = minf(d, coast.sea(Vector2(x, y)))
+			if d > -32:
+				shore(i, j, d)
 func _links() -> Array:
 	var want: Array = []
 	var add := func(a: int, b: int) -> void:
@@ -321,7 +390,7 @@ func _links() -> Array:
 				add.call(i, close.call(i, rows[r + 1]))
 			for i in rows[r + 1]:
 				add.call(close.call(i, rows[r]), i)
-	if exit:  # сквозь гору с вратами дорог нет
+	if exit and form == 1:  # сквозь гору с вратами дорог нет
 		want = want.filter(func(e): return Geometry2D.get_closest_point_to_segment(post + Vector2(0, -60), nodes[e[0]].p, nodes[e[1]].p).distance_to(post + Vector2(0, -60)) > 185)
 	return want
 func _nodes() -> void:
@@ -360,6 +429,11 @@ func _water() -> void:
 				n.p.y += 70
 		up -= 70
 		dn += 70
+	if form > 1:  # сдвиг рядов мог вынести место за край
+		for q in nodes:
+			for k in 30:
+				if land(q.p) < 70:
+					q.p.x = move_toward(q.p.x, (coast.side(q.p.y, 0) + coast.side(q.p.y, 1)) / 2, 12)
 	y = (up + dn) / 2
 	var room = maxf(12, (dn - up) / 2 - 70)
 	var ph = rng.randf() * TAU
@@ -374,7 +448,7 @@ func _water() -> void:
 		var x = (i + 0.5) * Q
 		var c = ry_(x)
 		var lean = 1.0 / sqrt(1.0 + pow((ry_(x + 12) - ry_(x - 12)) / 24.0, 2))
-		if land(Vector2(x, c)) < -60:
+		if land(Vector2(x, c)) < -60 and (form < 2 or at(Vector2(x, c), 0) > 250):
 			continue
 		var wide = 30.0 + n.get_noise_1d(x) * 15.0
 		var skew = n.get_noise_1d(x + 5000) * 7.0
@@ -655,7 +729,7 @@ func label(i: int) -> String:
 	return nodes[i].get("label", KINDS[nodes[i].kind][0])
 
 func snowy(p: Vector2) -> bool:
-	return p.y < snow_line + n1.get_noise_2d(p.x, p.y) * 170 or vale and p.y > H - 190 + n1.get_noise_2d(p.x, p.y) * 60  # у стены гор снег: за ней уже Север
+	return p.y < snow_line + n1.get_noise_2d(p.x, p.y) * 170 or vale and cold.x < 0 and p.y > H - 190 + n1.get_noise_2d(p.x, p.y) * 60 or cold.x >= 0 and p.distance_squared_to(cold) < 230000 and p.distance_to(cold) < 400 + n1.get_noise_2d(p.x, p.y) * 130  # у стены гор снег: за ней уже Север
 
 func autumn(p: Vector2) -> float:
 	if vale:
@@ -675,11 +749,13 @@ func _trail() -> void:
 	b.resize(mw * mh * 4)
 	for i in mw:
 		var c = ry_((i + 0.5) * Q)
-		if not vale and land(Vector2((i + 0.5) * Q, c)) < -40:
+		if not vale and form < 2 and land(Vector2((i + 0.5) * Q, c)) < -40:
 			continue
 		for j in range(maxi(0, int((c - 64) / Q)), mini(mh, int((c + 64) / Q))):
 			b[(j * mw + i) * 4 + 2] = 255
 			b[(j * mw + i) * 4 + 3] = clampi(int(127.5 + ((j + 0.5) * Q - c) * 2), 0, 255)
+	var R0 := 45 if vale and form > 2 else 30  # великаны ходят широко
+	var thin := 240.0 / R0
 	var spots: Array = nodes.map(func(q): return [q.p, 1.0 if q.kind in ["castle", "town", "village", "tavern"] else 0.65 if q.kind != "cross" else 0.45])
 	for e in edges:
 		var base: float = [0.34, 0.5, 0.64, 0.8][r.randi_range(0, 3)]
@@ -691,11 +767,11 @@ func _trail() -> void:
 			for q in [spots[e.a], spots[e.b]]:
 				t = maxf(t, q[1] * (1.25 - c.distance_to(q[0]) / 120.0))
 			var g = int(clampf(t, 0.0, 1.0) * 255)
-			for y in range(maxi(0, int((c.y - 30) / Q)), mini(mh, int((c.y + 30) / Q) + 2)):
-				for x in range(maxi(0, int((c.x - 30) / Q)), mini(mw, int((c.x + 30) / Q) + 2)):
+			for y in range(maxi(0, int((c.y - R0) / Q)), mini(mh, int((c.y + R0) / Q) + 2)):
+				for x in range(maxi(0, int((c.x - R0) / Q)), mini(mw, int((c.x + R0) / Q) + 2)):
 					var u = Vector2((x + 0.5) * Q, (y + 0.5) * Q) - c
 					var d = absf(u.cross(way)) if absf(u.dot(way)) < 5.0 else u.length()
-					var v = int(255 - d * 8)
+					var v = int(255 - d * thin)
 					var k = (y * mw + x) * 4
 					if v > b[k]:
 						b[k] = v
@@ -712,8 +788,8 @@ func _trail() -> void:
 					b[k + 1] = maxi(b[k + 1], 175)
 	if vale:  # дорога уходит под врата и дальше за край карты
 		paths = b
-		for y in range(int(door[0].y), H + 1, 4):
-			_worn(Vector2(door[0].x, y), 0.5)
+		for k in 61:
+			_worn(door[0].lerp(door[2] + (door[2] - door[1]).normalized() * 4, k / 60.0), 0.5)
 		b = paths
 	trail = ImageTexture.create_from_image(Image.create_from_data(mw, mh, false, Image.FORMAT_RGBA8, b))
 	paths = b
@@ -823,6 +899,7 @@ func _worn(c: Vector2, t: float) -> void:
 func _wall(wild: RandomNumberGenerator, rocks: Array) -> void:
 	var g: Vector2 = nodes[start].p
 	var t: Vector2 = nodes[boss].p
+	var side_ := form > 1 and exit > 0
 	for row in [[t.y - 182, 84.0, 34.0], [t.y - 124, 78.0, 0.0], [t.y - 66, 90.0, 40.0], [H - 128.0, 92.0, 40.0], [H - 72.0, 74.0, 0.0], [H - 40.0, 78.0, 34.0]]:
 		var top_: bool = row[0] < t.y
 		var x: float = -30.0 + row[2]
@@ -832,7 +909,9 @@ func _wall(wild: RandomNumberGenerator, rocks: Array) -> void:
 			var p := Vector2(x + wild.randf_range(-10, 10), row[0] + wild.randf_range(-9, 5))
 			var wide: float = D.land[name][2] * k
 			x += row[1]
-			var gap := absf(p.x - g.x) - wide * 0.42
+			var gap := absf(p.x - (t.x if top_ else g.x)) - wide * 0.42
+			if side_ and not top_:
+				gap = 999.0
 			if gap < (62.0 if top_ else 46.0 if row[0] < H - 100 else 92.0):
 				continue
 			if not top_ and gap < 130 and row[0] > H - 60 or [-wide * 0.4, 0.0, wide * 0.4].any(func(v): return at(p + Vector2(v, 0), 0) > 60):
@@ -840,6 +919,39 @@ func _wall(wild: RandomNumberGenerator, rocks: Array) -> void:
 			rocks.append([p, wide])
 			props.append([name, p.x, p.y, k])
 			cover(name, p, k)
+## врата у бокового края: сами они стоят уже на карте долины, сюда выходит только дорога
+func _side_gate() -> void:
+	var p := post
+	var s := -1.0 if exit == 1 else 1.0
+	var l: Array = []
+	for e in edges:
+		for i in range(2, e.pts.size() - 2, 3):
+			if (e.pts[i].x - p.x) * s > 150:
+				l.append([e.pts[i].distance_to(p + Vector2(s * 150, 0)), e.pts[i]])
+	l.sort_custom(func(a, b): return a[0] < b[0])
+	var way := PackedVector2Array()
+	for k in range(0, mini(l.size(), 500), 4):
+		var q: Vector2 = l[k][1]
+		var w := Vale.curve([p, p + Vector2(s * 90, 0), p.lerp(q, 0.6) + Vector2(0, 16), q])
+		if not (w as Array).any(func(c): return at(c, 0) > 40 or nodes.any(func(n): return n.kind != "cross" and absf(n.p.x - c.x) < 80 and c.y - n.p.y < 36 and c.y - n.p.y > -100)):
+			way = w
+			break
+	if way.is_empty():
+		way = Vale.curve([p, p + Vector2(s * 90, 0), l[0][1]])
+		for c in way:
+			for j in range(maxi(0, int((c.y - 32) / Q)), mini(mh - 1, int((c.y + 32) / Q)) + 1):
+				for i in range(maxi(0, int((c.x - 32) / Q)), mini(mw - 1, int((c.x + 32) / Q)) + 1):
+					_dry(j * mw + i)
+	nodes.append({p = p, kind = "gates", name = "Врата великанов", art = "v_wgates" if exit == 1 else "v_egates", hollow = true, c = mini(COLS - 1, int(p.x / W * COLS)), r = 0})
+	adj.append([])
+	_tread(way)
+	door = PackedVector2Array([p, p - Vector2(s * 30, 0), Vector2(cold.x + s * 4, p.y)])
+	for k in 9:
+		var c := p.lerp(Vector2(cold.x, p.y), k / 8.0)
+		dab(c.x, c.y, 34, 1)
+	for k in 31:
+		_worn(p.lerp(Vector2(cold.x - s * 4, p.y), k / 30.0), 0.5)
+	trail.update(Image.create_from_data(mw, mh, false, Image.FORMAT_RGBA8, paths))
 ## врата в горе: к ним сворачивает тропка от ближайшей дороги и подходит спереди
 func _mount_gate() -> void:
 	var p := post
@@ -904,6 +1016,8 @@ func _cliffs(wild: RandomNumberGenerator, rocks: Array) -> void:
 		while x < W + 40:
 			var p := Vector2(x + wild.randf_range(-12, 12), y + wild.randf_range(-9, 9))
 			x += 82
+			if cold.x >= 0 and absf(p.x - cold.x) < 330 and p.y > cold.y - 64 and p.y < cold.y + 150:  # сами врата и площадка перед ними
+				continue
 			if land(p) > -12:
 				continue
 			var name := ("speak%d" if snowy(p) else "peak%d") % [0, 1, 2, 3, 6, 7][wild.randi_range(0, 5)]
@@ -964,7 +1078,7 @@ func _secrets() -> void:
 	var took: Array = []
 	for far in [560.0, 430.0, 330.0]:
 		for q in found:
-			if kinds.is_empty():
+			if kinds.is_empty() or vale and took.size() >= plan.nooks:
 				return
 			var p: Vector2 = q[1]
 			if took.any(func(z): return z.distance_to(p) < far):
@@ -1088,10 +1202,11 @@ func _plants() -> void:
 				rng.randf_range(0.42, 0.62)
 			_lake(p, R, lakes.size())
 	if vale:
-		var q := _at(Vale.LAKE[0], Vale.LAKE[1])
-		lakes.append([q, float(Vale.LAKE[2])])
-		_lake(q, Vale.LAKE[2], 1)
-		for l in Vale.LAVA:
+		if plan.lake.size():
+			var q := _at(plan.lake[0], plan.lake[1])
+			lakes.append([q, float(plan.lake[2])])
+			_lake(q, plan.lake[2], 1)
+		for l in plan.lava:
 			for w in Vale.curve(l.map(func(z): return _at(z[0], z[1]))):
 				dab(w.x, w.y, 19, 3)
 				for z in [Vector2.ZERO, Vector2(-10, 0), Vector2(10, 0), Vector2(0, 8), Vector2(0, -8)]:
@@ -1100,7 +1215,9 @@ func _plants() -> void:
 						burn[k] = 1
 	else:
 		_mire(lakes)
-		if gated and exit:
+		if gated and exit and form > 1:
+			_side_gate()
+		elif gated and exit:
 			_mount_gate()
 		elif gated:
 			_gates()
@@ -1133,7 +1250,7 @@ func _plants() -> void:
 		if form and lane_(p) == 1:
 			return false
 		for o in [Vector2.ZERO, Vector2(r, 0), Vector2(-r, 0), Vector2(0, r * 0.7), Vector2(0, -r * 0.5)]:
-			if at(p + o, 1) > 60 or at(p + o, 0) > 70 or vale and at(p + o, 3) > 20:
+			if at(p + o, 1) > 60 or wet_(p + o) > 70 or vale and at(p + o, 3) > 20:
 				return false
 		for r_ in halls:
 			if r_.grow_individual(6, 0, 6, 36).has_point(p):
@@ -1156,7 +1273,7 @@ func _plants() -> void:
 			var x = -half
 			while x <= half:
 				var q = Vector2(r.get_center().x + x, y)
-				if at(q, 1) > 25 or at(q, 0) > 60 or vale and at(q, 3) > 20 or form and lane_(q):
+				if at(q, 1) > 25 or wet_(q) > 60 or vale and at(q, 3) > 20 or form and lane_(q):
 					return false
 				x += 9
 			y += 9
@@ -1179,7 +1296,7 @@ func _plants() -> void:
 		cover(q[0], Vector2(q[1], q[2] + 18), 1.0)
 	# горы: хребты из нескольких массивов, на севере стеной
 	var rocks: Array = []
-	if exit and not vale and gated:
+	if exit and not vale and gated and form == 1:
 		_massif(wild, rocks)
 	if vale:
 		_wall(wild, rocks)
@@ -1189,6 +1306,10 @@ func _plants() -> void:
 		var p = Vector2(wild.randf_range(0, W), wild.randf_range(60, H))
 		var v = n2.get_noise_2d(p.x * 1.2 + 300, p.y * 1.2 + 700)
 		var edge = minf(p.x, W - p.x)
+		if form > 1 and not vale and land(p) < -70:  # за краем глушь: гор больше
+			v += 0.16
+			if cold.x >= 0 and absf(p.x - cold.x) < 130 + n1.get_noise_2d(p.y, 40) * 260:  # гряда долины заходит и на эту сторону
+				v += 0.4
 		if wild.randf() > (0.7 if p.y < 150 else 0.0) + (0.9 if v > (0.06 if vale else 0.26) else 0.0) + (0.5 if edge < 90 and v > 0.05 else 0.0) + (0.4 if p.distance_to(hot) < 330 else 0.0) or at(p, 1) > 25 or at(p, 0) > 60:
 			continue
 		var i = wild.randi_range(0, 7)
@@ -1235,9 +1356,12 @@ func _plants() -> void:
 		while x0 < W + 14:
 			var p = Vector2(x0 + wild.randf_range(-7.5, 7.5), y0 + wild.randf_range(-5.5, 5.5))
 			x0 += 22
-			if form and land(p) < (-40.0 if vale else 16.0):
+			var ld := land(p) if form else 99.0
+			if form == 1 and ld < (-40.0 if vale else 16.0) or form > 1 and vale and ld < -40:
 				continue
 			var d = dense(p, n3)
+			if form > 1 and not vale and ld < 6:  # край карты зарос сплошь
+				d = 0.5
 			if form:
 				if lane_(p) == 2:
 					d = 0.5

@@ -22,6 +22,8 @@ func _init(seed: int, w: float, h: float) -> void:
 	rag.fractal_octaves = 3
 ## Север: фигура, на ней бухты и мысы
 var exit := 0  # у какого края врата: 0 вверху, 1 справа, 2 внизу, 3 слева
+var woods := false  # за краем лес, и только одна сторона выходит к морю
+var gate := 0.0  # высота врат, если они сбоку
 func north(seed: int, exit_: int) -> void:
 	exit = exit_
 	var r := RandomNumberGenerator.new()
@@ -89,6 +91,35 @@ func north(seed: int, exit_: int) -> void:
 		left.append(a)
 		right.append(b)
 	_settle(WAIST)
+	if woods:
+		_bay(r)
+## где у карты море: одна сторона или угол, напротив врат его не бывает
+var bay := Vector2.ZERO
+var bay_r := Vector2.ONE
+func _bay(r: RandomNumberGenerator) -> void:
+	var at := []
+	for k in 2:
+		if exit != (3 if k == 0 else 1):
+			for y in [0.16, 0.5, 0.74, 1.0]:
+				at.append(Vector2(W * k, H * y))
+	at.append(Vector2(W * 0.5, H))
+	if exit:
+		at.append(Vector2(W * 0.5, 0))
+	bay = at[r.randi() % at.size()]
+	bay_r = Vector2(1500, r.randf_range(560, 840))
+	if bay.x > 0 and bay.x < W:
+		bay_r = Vector2(r.randf_range(640, 860), 620)
+	elif bay.y >= H:
+		bay_r = Vector2(1250, r.randf_range(700, 1000))
+	if exit == 0 and bay.y < H * 0.3:  # у верхних врат суша
+		bay.y += 260
+## сколько точек до края моря: внутри больше нуля. Море начинается там, где кончается суша, а по бокам его сменяет лес
+func sea(p: Vector2) -> float:
+	if not woods:
+		return 999.0
+	var q := (p - bay) / bay_r
+	var d := (1 - q.length()) * minf(bay_r.x, bay_r.y)
+	return d + rag.get_noise_2d(p.x * 0.5 + 300, p.y * 0.5) * 150 if absf(d) < 260 else d
 ## долина: стены гор то подходят к дорогам, то отступают. near — на сколько можно подойти: [слева, справа] через каждые 10 точек
 func valley(seed: int, near: Array) -> void:
 	vale = true
@@ -98,8 +129,17 @@ func valley(seed: int, near: Array) -> void:
 	n.seed = seed + 77
 	n.frequency = 0.0021
 	for i in int(H / STEP) + 1:
+		if exit:  # у боковых врат гряда толще
+			var k := 1 - smoothstep(300, 620, absf(i * STEP - gate))
+			near[0 if exit == 1 else 1][i] = lerpf(near[0 if exit == 1 else 1][i], minf(400, near[0][i]) if exit == 1 else maxf(W - 400, near[1][i]), k)
 		var u := clampf(0.55 + n.get_noise_2d(i * STEP, 0) * 1.7, 0, 1)
 		var v := clampf(0.55 + n.get_noise_2d(i * STEP, 900) * 1.7, 0, 1)
+		if exit:
+			var k := 1 - smoothstep(300, 620, absf(i * STEP - gate))
+			if exit == 1:
+				u = maxf(u, k)
+			else:
+				v = maxf(v, k)
 		left.append(lerpf(50, near[0][i], u))
 		right.append(W - lerpf(50, W - near[1][i], v))
 	_settle(0)
@@ -111,6 +151,11 @@ func _settle(waist: float) -> void:
 		var a := left[i] + rag.get_noise_2d(50, y * 0.6) * 85
 		var b := right[i] + rag.get_noise_2d(950, y * 0.6) * 85
 		if waist > 0:
+			if woods and exit and absf(y - gate) < 340:  # у врат суша доходит до самого края карты
+				if exit == 1:
+					b = lerpf(W - 40, b, smoothstep(200, 340, absf(y - gate)))
+				else:
+					a = lerpf(40, a, smoothstep(200, 340, absf(y - gate)))
 			if y < 420 and exit == 0:
 				a = minf(a, W / 2 - 380)
 				b = maxf(b, W / 2 + 380)

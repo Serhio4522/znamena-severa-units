@@ -3,19 +3,21 @@ extends RefCounted
 ## Все числа собраны здесь: во сколько раз хозяин крепче обычного и сколько золота лежит в его логове
 
 const LORD := {
-	ognennyy_drakon = {hp = 1.5, atk = 1.15, gold = 160},
-	ledyanoy_drakon = {hp = 1.5, atk = 1.15, gold = 160},
-	yadovitaya_gidra = {hp = 1.4, atk = 1.1, gold = 120},
-	strazh_vrat = {hp = 1.0, atk = 1.0, gold = 300},  # боссы: их сила записана прямо в схеме, страница 27
-	skovanny_vozhak = {hp = 1.0, atk = 1.0, gold = 600}}
-const FIRE := ["ognennyy_drakon", "piromant", "ogneduv", "ogneduv", "charodey", "charodey"]
-const ICE := ["ledyanoy_drakon", "ledyanoy_prizrak", "stuzhnik", "stuzhnik", "moroznyy_prizrak", "moroznyy_prizrak"]
-const MIRE := ["yadovitaya_gidra", "ub_alkhimik", "vedun", "vedun", "prizrak", "prizrak"]
+	ognennyy_drakon = {hp = 2.2, atk = 1.0, fear = 1.9, gold = 160},
+	ledyanoy_drakon = {hp = 1.9, atk = 0.95, fear = 1.9, gold = 160},
+	yadovitaya_gidra = {hp = 2.2, atk = 1.1, fear = 1.7, gold = 120},
+	strazh_vrat = {hp = 1.0, atk = 1.0, fear = 2.0, gold = 300},  # боссы: их сила записана прямо в схеме, страница 27
+	skovanny_vozhak = {hp = 1.0, atk = 1.0, fear = 2.1, gold = 600}}
+const Bosses := preload("res://scripts/bosses.gd")
+## помощников не больше двух: бой идёт с самим боссом (просьба автора 02.01.2027)
+const FIRE := ["ognennyy_drakon", "piromant", "ogneduv"]
+const ICE := ["ledyanoy_drakon", "ledyanoy_prizrak", "stuzhnik"]
+const MIRE := ["yadovitaya_gidra", "ub_alkhimik", "vedun"]
 
 ## охрана места: kind dragon или hydra. few — остатки свиты в дальнем логове
 static func pack(kind: String, ice: bool, few := false) -> Array:
 	var l: Array = MIRE if kind == "hydra" else ICE if ice else FIRE
-	return l.slice(0, 4 if few else l.size())
+	return l.slice(0, 2 if few else l.size())
 ## поле боя хозяина
 static func field(id: String) -> String:
 	return {ledyanoy_drakon = "icelair", yadovitaya_gidra = "mire", strazh_vrat = "vgate", skovanny_vozhak = "vthrone"}.get(id, "lava")
@@ -23,13 +25,16 @@ static func field(id: String) -> String:
 static func crown(bt: Battle, id: String) -> void:
 	for e in bt.men:
 		if e.id == id and not e.ally and LORD.has(id):
-			e.mx = ceili(e.mx * LORD[id].hp)
+			e.mx = ceili(e.mx * LORD[id].hp * S.hard().boss)
 			e.hp = e.mx
+			e.h.lord = 1  # этого не добивают: scripts/parting.gd
 			e.atk_up += LORD[id].atk - 1.0
+			Bosses.make(bt, e)
 			return
+## fear — пламя и яд бьют сразу многих, этого по здоровью и атаке не видно
 ## во сколько раз он опаснее: для подписи «слабее вас» или «сильнее вас»
 static func weight(id: String) -> float:
-	return sqrt(LORD[id].hp * LORD[id].atk) if LORD.has(id) else 1.0
+	return sqrt(LORD[id].hp * LORD[id].atk) * LORD[id].get("fear", 1.0) if LORD.has(id) else 1.0
 ## старое сохранение: топи с гидрой на карте не было, а на горе сидели сразу три зверя
 static func mend(S: Node) -> void:
 	var l: Array = S.g.places

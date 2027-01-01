@@ -3,10 +3,11 @@ extends RefCounted
 ## Способности главных героев: у каждого облика свои, поле pw в правиле говорит, что происходит.
 ## Правила и тексты приходят из ../znamena-severa-units (art/hero/rules.py), вид записан со страницы «Тест способностей» в data/herofx.bin (tools/herofx.py).
 
+const Gods := preload("res://scripts/gods.gd")
 const LINE := ["arrowline", "sunray", "firebird", "spikes", "wave"]
 const VALE := ["flip", "gust", "snow", "encore"]  # способности великанов-шаманов и мамонтов
 const SEE := ["oath", "stand", "rescue", "bond", "timeslow", "timestop", "gift", "stepback", "terror", "halo"]  # у каждого облика свой вид
-const PICK := {blink = "Куда перенестись?", gates = "Где поставить первый портал?", wall = "Где поднять стену?", carry = "Куда поставить врага?", eagle = "Куда его унести?"}
+const PICK := {blink = "Куда перенестись?", gates = "Где поставить первый портал?", wall = "Где поднять стену?", carry = "Куда поставить врага?", eagle = "Куда его унести?", weave = "С кем поменять?", snatch = "Куда его бросить?"}
 
 static func boss(q: Battle.F) -> bool:
 	return q.tint != Color.WHITE or q.man.get("hero", false)
@@ -346,6 +347,8 @@ static func hits(b: Battle, e: Battle.F, A: Dictionary, p: Vector2i, q: Battle.F
 	var o := {pierce = R.prc} if R.has("prc") else {}
 	var x: float = R.get("x", 0.0)
 	var near := func(c: Vector2i, r: int) -> Array: return foes(b, e, c, r)
+	if R.pw in Gods.PW:
+		return Gods.hits(b, e, A, p, q, t)
 	match R.pw:
 		"hay":
 			l.append([q, x, o, 0.0])
@@ -461,6 +464,8 @@ static func cells(b: Battle, e: Battle.F, A: Dictionary, q: Battle.F = null, fir
 	var R: Dictionary = A.R
 	if R.has("cell") and R.cell is String:
 		return mates(b, e, e.c, int(A.r)).filter(func(z): return z != e or not R.has("only")).map(func(z): return z.c)
+	if R.pw in ["weave", "snatch"]:
+		return Gods.cells(b, e, A, q)
 	if R.pw in ["carry", "eagle"]:
 		return b.ring(q.c, 3 if R.pw == "carry" else 4).filter(func(c): return b.vacant(c) and not b.pools.has(c))
 	if R.has("mass"):  # можно прыгнуть и на врагов: их растолкает
@@ -474,9 +479,11 @@ static func cells(b: Battle, e: Battle.F, A: Dictionary, q: Battle.F = null, fir
 static func ask(A: Dictionary) -> String:
 	return PICK.get(A.R.pw, "Кому?") + " Нажмите на жёлтую клетку"
 static func wants(A: Dictionary) -> bool:
-	return A.R.has("cell") or A.R.get("pw", "") in ["carry", "eagle"] and A.has("aim")
+	return A.R.has("cell") or A.R.get("pw", "") in ["carry", "eagle", "weave", "snatch"] and A.has("aim")
 
-static func blocked(b: Battle, e: Battle.F, A: Dictionary) -> String:
+static func blocked(b: Battle, e: Battle.F, A: Dictionary, q: Battle.F = null) -> String:
+	if A.R.pw in Gods.PW:
+		return Gods.blocked(b, e, A, q)
 	match A.R.pw:
 		"soulburst":
 			return "" if e.souls else "Нет собранных душ"
@@ -510,7 +517,7 @@ static func go(b: Battle, e: Battle.F, A: Dictionary, q: Battle.F, t: Vector2i, 
 		var free_ := cells(b, e, A, q)
 		if free_.size():
 			cell = free_[0]
-		elif not pw in ["eagle", "skin", "mend"]:
+		elif not pw in ["eagle", "skin", "mend", "snatch", "weave"]:
 			return
 	var mate: Battle.F = b.who(cell) if R.has("cell") and R.cell is String else null
 	if R.has("cell") and R.cell is String and mate == null:
@@ -532,10 +539,12 @@ static func go(b: Battle, e: Battle.F, A: Dictionary, q: Battle.F, t: Vector2i, 
 		an = "c_" + b.pick_way(e, b.xy(t), ["side", "up", "down"].filter(func(w): return sp.an.has("c_" + w)))
 	elif R.get("pose", "") == "crit":
 		an = crit_way(b, e, aim)
+	elif sp.an.has(R.get("pose", "")):
+		an = R.pose
 	elif e.u.kind == "arrow" and A.aim == "shot":
 		an = "attack_" + b.pick_way(e, b.xy(t), b.AIM.keys().filter(func(w): return sp.an.has("attack_" + w)))
 	var k: float = 1000.0 / b.fps_of(e, an)
-	var hm: float = (sp.anims[an][2] + (1.0 if e.u.kind == "arrow" else 0.3)) * k if not an in ["skill", "c_side", "c_up", "c_down"] else (5.0 if pw in ["flip", "gust"] else 4.0) * k
+	var hm: float = (sp.anims[an][2] + (1.0 if e.u.kind == "arrow" and an.begins_with("attack") else 0.3)) * k if not an in ["skill", "c_side", "c_up", "c_down"] else (5.0 if pw in ["flip", "gust"] else 4.0) * k
 	if an == "rush":
 		hm = 300.0
 		e.h.rush = Vector2(hm, 0)
@@ -559,7 +568,7 @@ static func go(b: Battle, e: Battle.F, A: Dictionary, q: Battle.F, t: Vector2i, 
 		Storm.cast(b, e, R, t, l, T)
 	elif pw == "gravity":
 		Grav.cast(b, e, t, T)
-	elif not pw in ["carry", "eagle", "gates", "charge"] and not pw in VALE:
+	elif not pw in ["carry", "eagle", "gates", "charge"] and not pw in VALE and not pw in Gods.PW:
 		play(b, key, e, b.xy(aim) - b.xy(e.c) if aim.x >= 0 and aim != e.c else Vector2.ZERO, T)
 	var goal := e.c
 	var past := finish(b, e, R, t, l) if pw == "charge" else e.c  # где встанет, пробежав насквозь
@@ -594,9 +603,13 @@ static func go(b: Battle, e: Battle.F, A: Dictionary, q: Battle.F, t: Vector2i, 
 		b.noise("heal+splash*.5+glide*.5")
 	if pw == "deal":
 		b.hurt(e, mini(e.hp - 1, int(R.cost_hp)), null, "сделка")
+	if pw in Gods.PW:
+		await Gods.start(b, e, A, q, t, T)
 	await b.until(T)
 	if e.dead:
 		return
+	if pw in Gods.PW:
+		l.append_array(await Gods.act(b, e, A, q, t, cell))
 	match pw:
 		"carry":
 			lift(b, q, cell, 62.0, 1300.0)
@@ -1459,7 +1472,8 @@ static func after(b: Battle, a: Battle.F, t: Battle.F, n: int, o: Dictionary) ->
 	if not t.dead:
 		var st := t.st.filter(func(s): return s.i == "stone" and s.v.has("inn"))
 		for s in st:  # окаменевшему больно только от первого удара
-			s.v.erase("inn")
+			if not s.v.has("keep"):
+				s.v.erase("inn")
 
 static func heal(b: Battle, e: Battle.F, n: float) -> float:
 	for s in e.st:
@@ -1832,6 +1846,11 @@ static func plan(b: Battle, e: Battle.F, A: Dictionary, w: Dictionary) -> Dictio
 					if R.pw == "snow" and b.zones.any(func(z): return z.kind == "winter" and z.by == e):
 						continue
 					s += 0.18 * foes(b, e, q.c, int(A.get("area", R.get("area", 3)))).size()
+				"glare", "knell", "weave", "snatch", "squall":
+					var z := Gods.worth(b, e, A, q, c)
+					s += z.s
+					if z.has("cell"):
+						o = {cell = z.cell}
 				"duel":
 					s += 0.15
 				"gust":

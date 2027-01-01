@@ -29,8 +29,10 @@ func run(a: Array) -> void:
 					x.free()
 				print("%d побед %d%% кругов %.1f сила %d  %s" % [int(a[2]), 100 * w / 48, r / 48, S.power(Array(l.split(","))) if l != "usual" else 0, l])
 		"boss":  # отряд пробы и отряды попроще против стража и вожака
-			for b in [S.Vale.GATE, S.Vale.THRONE]:
-				for q in [main.TRIAL_MEN, ["hero_paladin_stroy", "op_latnik", "ce_rytsar_ordena", "kr_khuskarl", "luchnik", "charodey", "ce_tselitel", "op_kopeyshchik"]]:
+			for b in [S.Vale.GATE, S.Vale.THRONE, S.Lair.FIRE, S.Lair.ICE, S.Lair.MIRE]:
+				if a.size() > 3 and a[3] != b[0]:
+					continue
+				for q in [main.TRIAL_MEN, ["op_latnik", "kostolom", "eger", "piromant", "ce_svyashchennik", "ub_assasin"], ["hero_paladin_stroy", "op_latnik", "ce_rytsar_ordena", "kr_khuskarl", "luchnik", "charodey", "ce_tselitel", "op_kopeyshchik"]]:
 					var w := 0
 					var r := 0.0
 					for i in int(a[2]):
@@ -50,7 +52,7 @@ func run(a: Array) -> void:
 				var dg := 0
 				for i in 60:
 					seed(i + 1)
-					var x := fight([S.man("zhelezny_velikan")], [["op_latnik", "op_shchitnik", "luchnik"], ["ub_ten", "op_kopeyshchik", "op_opolchenets", "luchnik"], ["skelet", "skelet", "skelet_voin", "skelet_luchnik"]][i % 3], "meadow", i + 1)
+					var x := fight([S.man("zemlekrushitel")], [["op_latnik", "op_shchitnik", "luchnik"], ["ub_ten", "op_kopeyshchik", "op_opolchenets", "luchnik"], ["skelet", "skelet", "skelet_voin", "skelet_luchnik"]][i % 3], "meadow", i + 1)
 					w += int(x.get_meta("win"))
 					dg += x.stats.get("dodged", 0)
 					x.free()
@@ -107,6 +109,8 @@ func fight(a: Array, b: Array, field: String, sd: int, size := []) -> Battle:
 	x.over.connect(func(w): out.append(w))
 	x.ground_plan = Field.plan(field, sd, a.size(), b.size(), false, size)
 	x.setup(a, b, sd)
+	if b.size() and b[0] is String:
+		S.Lair.crown(x, b[0])
 	x.start()
 	if out.is_empty():
 		print("НЕ КОНЧИЛСЯ ", a, b)
@@ -424,7 +428,7 @@ func play_shot(id: String, need := "") -> void:
 		seed(sd)
 		var foes: Array = []
 		for t in 60:
-			foes = Mind.squad("castle", usual(620.0 if id == "hammer" else 300.0, 4 if id == "hammer" else 3), 4 if id == "hammer" else 3)
+			foes = Mind.squad("castle", usual(300.0, 3), 3)
 			if foes.size() and Mind.find(foes).id == id and (need == "" or need in foes):
 				break
 			foes = []
@@ -464,20 +468,6 @@ func play_shot(id: String, need := "") -> void:
 		print("  мимо, зерно ", sd, " ", foes, " кругов ", b.round_, " ", b.play_, " ", b.stats, " кончился ", b.ended)
 		b.ended = true
 	print("не разыграли ", id)
-
-## великан замахнулся: кто отходит
-func shot_windup() -> void:
-	var b = await stage(["zhelezny_velikan"], ["op_latnik", "op_latnik", "luchnik"])
-	var e = b.men.filter(func(x): return x.ally)[0]
-	var q: Array = b.men.filter(func(x): return not x.ally)
-	print("ход ", await turn_of(b, e))
-	put(b, q[0], e.c + Vector2i(2, 0))
-	put(b, q[1], e.c + Vector2i(1, -1))
-	put(b, q[2], e.c + Vector2i(6, 0))
-	var A: Dictionary = e.u.ab.filter(func(x): return x.R.has("windup"))[0]
-	b.chosen.emit({t = "use", A = A, q = q[0], c = e.c})
-	strip(await film(b, e.c, 20, 330, 420, 330), "windup")
-	print(b.stats)
 
 ## обмен местами со своим
 func shot_swap() -> void:

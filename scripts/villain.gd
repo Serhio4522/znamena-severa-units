@@ -65,7 +65,7 @@ static func goal(v: Dictionary) -> float:
 	var own: float = lerpf(WEEK[i], WEEK[i + 1], clampf(w - i, 0, 1))
 	var rank: int = 2 if v.get("boss") else v.k % 2
 	var land: int = S.g.places.filter(func(p): return p.owner == v.k + 2).size()
-	return maxf(own * (1.5 if v.get("boss") else 1.0), float(S.g.get("peak", 0.0)) * (PART[rank] + minf(0.2, land * 0.02)))
+	return maxf(own * (1.5 if v.get("boss") else 1.0), float(S.g.get("peak", 0.0)) * (PART[rank] + minf(0.2, land * 0.02))) * S.hard().foe
 
 ## новый день: герой злодея поднимается вслед за героем игрока, отряд набирает силу понемногу
 static func day(v: Dictionary) -> void:

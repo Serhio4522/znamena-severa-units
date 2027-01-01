@@ -26,6 +26,8 @@ var pixel: ShaderMaterial
 var now := 0.0
 var fade := 0.0
 var clip := Rect2()
+var marks := {}  # где на этом кадре что стоит: по этому обучение находит кнопку
+var tutor := Node2D.new()  # слой подсказок поверх свитка
 var main_fn := Callable()  # что делает Enter на этом экране
 var in_modal := false
 var pc := not OS.has_feature("mobile")
@@ -51,6 +53,9 @@ func build_kit() -> void:
 	page.material = pixel
 	page.lid.material = pixel
 	ui.add_child(page)
+	tutor.material = pixel
+	ui.add_child(tutor)
+	tutor.draw.connect(_tutor)
 	f_text = load("res://art/text.fnt")
 	f_bold = load("res://art/bold.fnt")
 	f_boldp = load("res://art/boldp.fnt")
@@ -68,7 +73,20 @@ func measure() -> void:
 		TOP = s.position.y * v.y / w.y
 		BOT = maxf(0, (w.y - s.end.y) * v.y / w.y)
 
+func mark(n: String, r: Rect2) -> void:
+	r = r.intersection(clip)
+	if r.has_area():
+		marks[n] = marks[n].merge(r) if marks.has(n) else r
+func _tutor() -> void:
+	var u := ui
+	ui = tutor
+	teach_paint()
+	ui = u
+func teach_paint() -> void:
+	pass
+
 func _paint() -> void:
+	marks.clear()
 	hits.clear()
 	lands.clear()
 	main_fn = Callable()
@@ -78,6 +96,7 @@ func _paint() -> void:
 	page.begin()
 	paint()
 	page.finish()
+	tutor.queue_redraw()  # последним: свиток уже разложил свои кнопки
 func paint() -> void:
 	pass
 
@@ -143,6 +162,8 @@ func btn(r: Rect2, s: String, fn: Callable, style := "wood", icon := "", on := t
 		p = hit(r, fn)
 	else:
 		hit(r, func(): Snd.ui("ui_error", 0.5))
+	if r.intersects(clip):
+		marks[s if s else "i:" + icon] = r.intersection(clip)  # такая же кнопка ниже уже закрыта этой
 	var c = Color.WHITE
 	if on and not p and over(r):
 		c = Color(1.16, 1.14, 1.08)
@@ -260,10 +281,12 @@ func soft_close() -> void:
 func toast_at() -> float:
 	return TOP + 56 if scr in ["map", "menu", "battle"] else TOP + 1.0
 func toasting() -> bool:
+	if scr == "parting":  # сцену ничего не закрывает
+		return false
 	return toast != "" and Time.get_ticks_msec() - toast_t < 2400
 func toast_paint() -> void:
 	var t = Time.get_ticks_msec() - toast_t
-	if t > 2400 or toast == "":
+	if t > 2400 or toast == "" or scr == "parting" or self.get("bt") and self.bt.parting:
 		return
 	var l = D.lines(toast, 214)
 	var w := 0.0

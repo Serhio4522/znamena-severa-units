@@ -64,18 +64,18 @@ def dragonskull():
     return s, 70, 92
 
 
-def ribs():
-    """хребет с рёбрами, вросший в пепел: укрытие"""
-    b = Body(78, 58, 7); X = [10, 22, 34, 46, 58]; H = [27, 36, 38, 33, 23]
-    for i, (x, h) in enumerate(zip(X, H)): b.rod([(x + 5, 42), (x + 10, 42 - h * .55), (x + 6, 40 - h * .86)], 2.6, 1, -8, .22)  # дальние
-    b.rod([(4, 45), (24, 43), (48, 43), (72, 47)], 3.6, 2.6, -1, .10)
-    for k in range(9): x = 7 + k * 7.6; y = 44.5 - 2 * math.sin(k / 8 * math.pi); b.egg(x, y, 3.8, 4.6, 4.4, 1); b.rod([(x, y - 3), (x + 1.5, y - 9)], 1.8, .6, 0)
+def ribs(k=1.):
+    """хребет с рёбрами, вросший в пепел: укрытие. k — во сколько раз крупнее, рисуется сразу в размер"""
+    W, H_ = round(78 * k), round(58 * k); b = Body(W, H_, 7); X = [10, 22, 34, 46, 58]; H = [27, 36, 38, 33, 23]; R = lambda p, r0, r1, z, sh=0: b.rod([(x * k, y * k) for x, y in p], r0 * k, r1 * k, z * k, sh)
+    for i, (x, h) in enumerate(zip(X, H)): R([(x + 5, 42), (x + 10, 42 - h * .55), (x + 6, 40 - h * .86)], 2.2, .8, -8, .22)  # дальние
+    R([(4, 46), (24, 44), (48, 44), (72, 47)], 3., 2.4, -1, .10)
+    for q in range(11): x = 5 + q * 6.5; y = 44.6 - 2 * math.sin(q / 10 * math.pi); b.egg(x * k, y * k, 2.9 * k, 4.3 * k, 4 * k, k); R([(x, y - 3), (x + 2, y - 8)], 1.5, .5, 0)  # позвонки с отростками
     for i, (x, h) in enumerate(zip(X, H)):
-        p = [(x + 1, 45), (x - 6, 46 - h * .42), (x - 4, 46 - h * .80), (x + 4, 45 - h), (x + 11, 47 - h)]; p = p[:3] if i == 3 else p; b.rod(p, 2.9, 1.6 if i == 3 else .7, 5)
-    for x, y, n in ((18, 30, 5), (33, 24, 6), (44, 34, 5)): b.crack(x - 6, y, 1.4, n)
-    a = b.draw(soot=.45); s = blank(78, 60); ell(s, 40, 50, 35, 6, (8, 6, 12), 130); al = a[..., 3:] / 255; s[:58, :, :3] = s[:58, :, :3] * (1 - al) + a[..., :3] * al; s[:58, :, 3:] = np.maximum(s[:58, :, 3:], a[..., 3:]); r = np.random.default_rng(5)
-    for _ in range(24): x = 8 + r.random() * 62; y = 49 + r.random() * 4; q = 2 + r.random() * 3.4; ell(s, x, y, q, q * .42, [(26, 20, 26), (38, 30, 34), (50, 40, 42)][int(r.integers(3))])
-    return s, 39, 51
+        p = [(x + 1, 45), (x - 6, 46 - h * .42), (x - 4, 46 - h * .80), (x + 4, 45 - h), (x + 11, 47 - h)]; p = p[:3] if i == 3 else p; R(p, 2.5, 1.4 if i == 3 else .7, 5)
+    for x, y, n in ((18, 30, 5), (33, 24, 6), (44, 34, 5)): b.crack((x - 6) * k, y * k, 1.4, int(n * k))
+    a = b.draw(soot=.45); s = blank(W, round(60 * k)); ell(s, 40 * k, 50 * k, 35 * k, 6 * k, (8, 6, 12), 130); al = a[..., 3:] / 255; s[:H_, :, :3] = s[:H_, :, :3] * (1 - al) + a[..., :3] * al; s[:H_, :, 3:] = np.maximum(s[:H_, :, 3:], a[..., 3:]); r = np.random.default_rng(5)
+    for _ in range(int(24 * k)): x = (8 + r.random() * 62) * k; y = (49 + r.random() * 4) * k; q = 2 + r.random() * 3.4; ell(s, x, y, q, q * .42, [(26, 20, 26), (38, 30, 34), (50, 40, 42)][int(r.integers(3))])
+    return s, round(39 * k), round(51 * k)
 
 
 def bone(b, x, y, a, n, r=1.7, z=0):
@@ -93,11 +93,12 @@ def heap(i):
 
 
 def skull(i):
-    """человеческий череп: прямо или на боку"""
-    b = Body(22, 20, 30 + i); f = 1 if i == 0 else -1; X = lambda x: x if f > 0 else 21 - x
-    b.egg(X(10.5), 8, 6.6, 6, 6); b.egg(X(9.5), 12.4, 4.4, 3.6, 5); b.rod([(X(7), 14.8), (X(12), 14.8)], 1.7, 1.7, 1); b.hole(X(7.6), 9.6, 1.7, 1.7); b.hole(X(12.2), 9.7, 1.5, 1.6); b.hole(X(9.8), 12.2, .8, 1, 0, 1)
-    for x in (7.2, 9.4, 11.6): b.hole(X(x), 15.4, .5, 1, 0, .7)
-    b.crack(X(13), 3, 1.9, 5); return b.draw(soot=.35), 11, 16
+    """человеческий череп лицом к зрителю: 0 целый, 1 с проломом. Половины зеркальны, зубы ровные"""
+    b = Body(23, 21, 30 + i); x = 11
+    b.egg(x, 7.6, 7, 6.4, 6); b.egg(x, 12.2, 4.2, 3.4, 5.4); [b.egg(x + q * 4.3, 10.6, 2.3, 1.8, 5.2) for q in (-1, 1)]; m = (np.abs(b.X - x) < 3.5) & (b.Y >= 14) & (b.Y < 17); o = np.ones_like(b.X); b.put(9 * o, 0 * o, .1 * o, .9 * o, m, -.05)
+    [b.hole(x + q * 3, 8.8, 2, 1.8, q * .3) for q in (-1, 1)]; b.dark[(np.abs(b.X - x) < 1) & (b.Y >= 11) & (b.Y < 13)] = 1; b.dark[m & (np.abs(np.abs(b.X - x) - 1) < .5) & (b.Y > 14)] = .8; b.dark[(np.abs(b.X - x) < 3.5) & (b.Y == 14)] = np.maximum(b.dark[(np.abs(b.X - x) < 3.5) & (b.Y == 14)], .25)
+    if i: b.hole(x + 3.4, 3.6, 1.8, 1.4, .5); b.crack(x + 2, 4.5, 2.2, 4)
+    return b.draw(soot=.35), 11, 17
 
 
 def add(P):

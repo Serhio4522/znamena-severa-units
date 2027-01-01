@@ -185,7 +185,7 @@ func demon() -> void:
 
 func shots(a: Array) -> void:
 	var big: bool = a[1] == "giantshots"  # шаманы и мамонты: у каждой способности последний, кто ею владеет
-	var L := (tall() if big else list()).filter(func(z): return z[1].R.m == "act" and (a.size() < 6 or z[1].get("rk", "").contains(a[5]) or z[0].contains(a[5])))
+	var L := (tall() if big else list()).filter(func(z): return z[1].R.m == "act" and (a.size() < 6 or z[1].get("rk", "").contains(a[5]) or z[0].contains(a[5]) or D.units[z[0]].tree == a[5]))
 	var part := int(a[3])
 	var parts := int(a[4])
 	Engine.max_fps = 60
@@ -238,6 +238,10 @@ func shots(a: Array) -> void:
 				q = f[1]
 				place(b, [[f[0], Vector2i(3, 5) + o], [f[1], Vector2i(8, 6) + o], [m[0], Vector2i(9, 9) + o]])
 				q.hp = q.mx
+		if big and Hero.wants(A) and q:
+			var l: Array = Hero.cells(b, e, A, q)
+			if l.size():
+				e.h.pick = {cell = l[l.size() / 2]}
 		b.speed = 0.6
 		b.perform(e, A, q, q.c if q else e.c)
 		var t0: float = b.clk
@@ -617,7 +621,7 @@ func ride() -> void:
 func giants() -> void:
 	var bad := 0
 	for id in D.units:
-		if not D.units[id].tree in ["elder", "mammoth"]:
+		if not D.units[id].tree in ["elder", "mammoth", "gods"]:
 			continue
 		for A in D.units[id].ab:
 			var Z := board(id)
@@ -629,8 +633,10 @@ func giants() -> void:
 			for z in b.men:
 				z.hp = roundi(z.mx * 0.5)
 				z.st = []
-			if A.R.m == "pass":
+			if A.R.m == "pass" or A.R.m == "hit" and D.units[id].tree == "gods":
 				var t0 := "%s" % A.n
+				if D.units[id].tree == "gods":
+					t0 += " " + await silent(b, e, A, m, f)
 				if A.R.has("cover"):
 					place(b, [[e, Vector2i(6, 6)], [m[0], Vector2i(4, 6)], [m[1], Vector2i(5, 7)], [m[2], Vector2i(5, 5)], [f[2], Vector2i(12, 6)]])
 					var got := []
@@ -656,7 +662,7 @@ func giants() -> void:
 				m[0].st = m[1].st.duplicate()
 			elif A.R.get("pw", "") == "charge":
 				place(b, [[e, Vector2i(2, 6)], [f[1], Vector2i(6, 6)], [f[2], Vector2i(8, 6)], [m[0], Vector2i(3, 9)], [m[1], Vector2i(5, 9)], [f[0], Vector2i(9, 3)], [f[3], Vector2i(3, 3)]])
-			elif A.R.get("pw", "") in ["flip", "gust"]:
+			elif A.R.get("pw", "") in ["flip", "gust"] or D.units[id].tree == "gods" and A.aim == "blow":
 				place(b, [[f[1], Vector2i(8, 6)], [f[0], Vector2i(7, 5)], [f[2], Vector2i(9, 3)], [f[3], Vector2i(3, 5)], [m[0], Vector2i(4, 10)], [m[1], Vector2i(8, 10)]])
 			var why: String = b.blocked(e, A, q)
 			var at_: Variant = null if q == null else b.spot(e, A, q.c, b.route(e))
@@ -678,16 +684,72 @@ func giants() -> void:
 					for z in f:
 						if not z.dead and b.dist(z.c, q.c) <= int(A.area):
 							var h0: int = z.hp
-							var lost: bool = b.upkeep(z)
+							var lost: bool = await b.upkeep(z)
 							print("   ход ", k + 1, " ", z.id, " −", h0 - z.hp, " осталось ходить ", z.mv, " пропуск ", lost)
 							b.finish_turn(z)
 					b.new_round()
 			b.free()
+	await later_gods()
 	print("великаны, ошибок ", bad)
+## то, что работает у богов само: что стало с врагом
+func silent(b, e, A: Dictionary, m: Array, f: Array) -> String:
+	var q = f[1]
+	q.hp = q.mx
+	if A.R.has("halt"):
+		place(b, [[e, Vector2i(6, 6)], [q, Vector2i(8, 6)], [f[0], Vector2i(12, 10)], [f[2], Vector2i(12, 2)], [f[3], Vector2i(13, 7)], [f[4], Vector2i(1, 1)]])
+		return "остановил %s −%d, второй раз %s, волк вдали %s" % [b.Gods.halt(b, q), q.mx - q.hp, b.Gods.halt(b, q), b.Gods.halt(b, f[0])]
+	if A.R.has("goldblood"):
+		var d0: float = b.armor(e)
+		e.hp = int(e.mx * 0.3)
+		place(b, [[q, Vector2i(8, 6)]])
+		b.hit_on(q, e, {strike = 1, x = 1.0})
+		return "броня %s→%s, ударивший −%d" % [d0, b.armor(e), q.mx - q.hp]
+	if A.R.has("dazzle"):
+		place(b, [[q, Vector2i(8, 6)]])
+		var n := 0
+		for i in 400:
+			e.hp = e.mx
+			b.round_ += 1
+			n += int(b.hit_on(q, e, {strike = 1, x = 1.0}) <= 0)
+		return "мимо %d%%" % (n / 4)
+	if A.R.has("execute"):
+		q.hp = int(q.mx * 0.15)
+		b.on_hit(e, q, 0, 5)
+		return "добит %s" % q.dead
+	b.on_hit(e, q, 0, 5)
+	return "яд %s" % [q.st.map(func(s): return [s.i, s.n, s.v])]
+## отложенное у богов: час, молния, латы, раскол камня, щит
+func later_gods() -> void:
+	var Z := board("golos_roka")
+	var b = Z[0]
+	var f: Array = Z[3]
+	var q = f[1]
+	for z in f:
+		z.hp = z.mx
+	b.add_st(q, [["mark", 3, {bell = 85, crowd = 40}]], Z[1])
+	await b.upkeep(q)
+	print("час: ", f.map(func(z): return "%s −%d" % [z.id, z.mx - z.hp]), " метка осталась ", b.sum(q, "bell") > 0)
+	b.free()
+	Z = board("kuyushchiy_molnii")
+	b = Z[0]
+	f = Z[3]
+	b.add_st(Z[2][0], [["up", 2, {zap = 35}]], Z[1])
+	place(b, [[f[0], Vector2i(8, 4)], [f[1], Vector2i(9, 5)], [Z[2][0], Vector2i(7, 3)]])
+	var h: int = f[1].hp
+	b.on_hit(Z[2][0], f[0], 0, 5)
+	print("молния: сосед −", h - f[1].hp)
+	b.add_st(Z[2][1], [["shield", 2, {soak = 1, soakhp = 70}]], Z[1])
+	h = Z[2][1].hp
+	b.hurt(Z[2][1], 50, f[0], "")
+	print("латы: −", h - Z[2][1].hp, " осталось ", Z[2][1].h.get("soak", 0))
+	var c0: Array = b.calc(Z[1], f[1], {x = 1.0, flat = 80, shatter = 120})
+	b.add_st(f[1], [["stone", 1, {stun = 1, inn = -0.5, keep = 1}]], Z[1])
+	print("стрела: ", c0, " по камню ", b.calc(Z[1], f[1], {x = 1.0, flat = 80, shatter = 120}))
+	b.free()
 func tall() -> Array:
 	var l := {}
 	for id in D.units:
-		if D.units[id].tree in ["elder", "mammoth"]:
+		if D.units[id].tree in ["elder", "mammoth", "gods"]:
 			for A in D.units[id].ab:
 				l[A.n] = [id, A]
 	return l.values()

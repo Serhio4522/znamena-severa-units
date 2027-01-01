@@ -4,6 +4,7 @@ extends Kit
 
 const Cam = preload("res://scripts/cam.gd")
 const Forecast = preload("res://scripts/forecast.gd")
+const Boss = preload("res://scripts/bosses.gd")
 var cam := Cam.new()  # крупный вид, едет за тем, кто ходит
 var bt: Battle
 var fld: Field
@@ -79,6 +80,8 @@ func battle(mine: Array, foes: Array, o: Dictionary, end: Callable) -> void:
 	tape_at = -1.0
 	scroll.tape = 0.0
 	tape_o = 0.0
+	boss_form = 1
+	boss_was = 1.0 if bt.men.any(func(q): return Boss.on(q)) else -1.0
 	aim_trap = {}
 	info = null
 	go_ask = null
@@ -484,7 +487,7 @@ func hint_paint() -> void:
 	var h := 22.0 + l.size() * 11
 	var p := scr_of(bt.pos_of(q) - Vector2(0, 62 * D.bulk(q.u.sp)))
 	var x := roundf(clampf(p.x - w / 2, 4 - OX, W + OX - w - 4))
-	var y := roundf(clampf(p.y - h - 2 - maxf(0, 1 - t / 90.0) * -5, TOP + TAPE + 4, H - BOT - 90 - h))
+	var y := roundf(clampf(p.y - h - 2 - maxf(0, 1 - t / 90.0) * -5, TOP + TAPE + (42 if boss_was >= 0 else 4), H - BOT - 90 - h))
 	panel(Rect2(x, y, w, h))
 	T(x + 8, y + 6, q.name, D.BLUE if q.ally else D.RED)
 	for i in l.size():
@@ -567,6 +570,78 @@ func _tape() -> void:
 	for q in l:
 		if q.i == 0:
 			_card(q, tape_x[q.key], m, y, o)
+
+## большая полоса здоровья босса под лентой ходов. У каждой формы своя полоса и свой цвет: первая кончилась — на её месте наливается вторая
+var boss_was := -1.0  # светлый след того, что только что сняли
+var boss_form := 1
+func _boss_bar() -> void:
+	var l: Array = bt.men.filter(func(q): return Boss.on(q) and not q.dead)
+	if l.is_empty() and bt.parting and Boss.on(bt.parting):
+		l = [bt.parting]
+	if l.is_empty():
+		boss_was = -1.0
+		boss_form = 1
+		return
+	var e: Battle.F = l[0]
+	var K: Dictionary = Boss.KIT[e.id]
+	var f: int = e.h.boss.form
+	var B: Array = Boss.bar(e)
+	var col: Color = K.c[f - 1]
+	var full := clampf(float(B[0]) / maxf(1, B[1]), 0, 1)
+	var since: float = bt.clk - e.h.boss.t
+	if f == 2 and since < 900:  # новая полоса наливается
+		full *= smoothstep(0.0, 1.0, since / 900.0)
+		boss_was = full
+	if boss_was < full or f != boss_form:
+		boss_was = full
+	boss_form = f
+	boss_was = move_toward(boss_was, full, get_process_delta_time() * 0.45)
+	var y := TOP + TAPE + 15.0
+	var r := Rect2(12, y, W - 24, 17)
+	hit(Rect2(r.position.x, y - 11, r.size.x, 31), func(): info = e)
+	var now := Time.get_ticks_msec() / 1000.0
+	# тень под полосой, чтобы она читалась на любом поле
+	ui.draw_rect(Rect2(6, y - 12, W - 12, 34), Color(0.03, 0.03, 0.06, 0.45))
+	# оправа
+	ui.draw_rect(r.grow(4), D.INK)
+	ui.draw_rect(r.grow(3), Color("8a5a1e"))
+	ui.draw_rect(Rect2(r.position - Vector2(3, 3), Vector2(r.size.x + 6, 1)), Color("f0c85a"))
+	ui.draw_rect(Rect2(r.position - Vector2(3, 3), Vector2(1, r.size.y + 6)), Color("c8922e"))
+	ui.draw_rect(r.grow(1), D.INK)
+	ui.draw_rect(r, Color("1c1420"))
+	# под первой полосой видна вторая: сразу понятно, что бой одной не кончится
+	if f == 1:
+		ui.draw_rect(Rect2(r.position + Vector2(0, r.size.y - 4), Vector2(r.size.x, 4)), Color(K.c[1].darkened(0.45)))
+	var w := roundf(r.size.x * full)
+	ui.draw_rect(Rect2(r.position, Vector2(roundf(r.size.x * boss_was), r.size.y)), Color("fff0d0") if f == 2 else Color("ffe0a0"))
+	if w > 0:
+		ui.draw_rect(Rect2(r.position, Vector2(w, r.size.y)), col.darkened(0.42))
+		ui.draw_rect(Rect2(r.position, Vector2(w, r.size.y - 4)), col)
+		ui.draw_rect(Rect2(r.position + Vector2(0, 1), Vector2(w, 3)), col.lightened(0.42))
+		for i in int(w / 6.0):  # переливы внутри: камень, золото, пламя, лёд, яд
+			var v := 0.5 + 0.5 * sin(now * 2.2 + i * 1.7) * sin(now * 1.3 + i * 0.6)
+			if v > 0.62:
+				ui.draw_rect(Rect2(r.position + Vector2(i * 6 + 1, 6 + i * 5 % 6), Vector2(4, 2)), Color(col.lightened(0.55), (v - 0.62) * 1.8))
+		ui.draw_rect(Rect2(r.position + Vector2(w - 2, 0), Vector2(2, r.size.y)), col.lightened(0.65))
+	for i in range(1, 10):  # деления
+		ui.draw_rect(Rect2(r.position + Vector2(roundf(r.size.x * i / 10.0), 0), Vector2(1, r.size.y)), Color(0.05, 0.03, 0.08, 0.5))
+	for s in [0, 1]:  # наконечники оправы
+		var x: float = r.position.x - 6 if s == 0 else r.end.x + 6
+		var c := Vector2(x, y + r.size.y / 2)
+		for z in [[10.0, D.INK], [8.0, Color("8a5a1e")], [6.0, Color("f0c85a")], [4.0, D.INK], [3.0, col.lightened(0.2)]]:
+			ui.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -z[0]), c + Vector2(z[0] * 0.8, 0), c + Vector2(0, z[0]), c + Vector2(-z[0] * 0.8, 0)]), z[1])
+	var name_w := T(16, y - 11, e.u.name, D.GOLD, 1)
+	T(16 + name_w + 6, y - 11, K.f[f - 1], col.lightened(0.35), 1)
+	for i in 2:  # сколько форм ещё впереди
+		var c := Vector2(W - 20 - (1 - i) * 13, y - 6)
+		var on: bool = i + 1 >= f
+		ui.draw_circle(c, 5, D.INK)
+		ui.draw_circle(c, 4, (K.c[i] if on else Color("3a3440")))
+		if on:
+			ui.draw_circle(c - Vector2(1, 1), 1.5, K.c[i].lightened(0.5))
+	T(W / 2, y + 4, "%d / %d" % B, Color.WHITE, 1, 1)
+	if f == 2 and since < 700:  # вспышка в миг смены формы
+		ui.draw_rect(r.grow(4), Color(1, 1, 1, 0.8 * (1 - since / 700.0)))
 
 func _card(q: Dictionary, x: float, m: float, y: float, o := 0.0) -> void:
 	x -= o
@@ -865,6 +940,7 @@ func battle_paint() -> void:
 	var y0 := H - BOT - 84 - 42  # скорость: у нижней плашки справа, под большим пальцем
 	D.nine(ui, "beam", Rect2(-OX - 4, -4, W + 2 * OX + 8, TOP + TAPE + 2))
 	_tape()
+	_boss_bar()
 	ibtn(W - 40, y0, 36, "speed" if bt.speed > 1 else "play", func(): bt.speed = 1.0 if bt.speed > 1.5 else 2.0; S.opt.speed = bt.speed; S.save_opt(), "wood")
 	hit(Rect2(W - 37, y0 - 34, 30, 30), cam.toggle)
 	D.nine(ui, "btn_wood", Rect2(W - 37, y0 - 34, 30, 30))
@@ -914,6 +990,8 @@ func battle_paint() -> void:
 				ui.draw_circle(Vector2(ax + 12, y + 50), g[0], g[1])
 		D.spr(ui, "shex_" + ("grey" if not act or why else "gold"), ax - 1, y + 36, 1.0, Color.WHITE if act else Color(0.7, 0.7, 0.8))
 		D.ab_icon(ui, A.icon, ax + 12, y + 50)
+		if act and not why and e.ally:
+			marks.ability = r
 		if act and e.cd.has(A.n):
 			T(ax + 17, y + 53, str(e.cd[A.n]), Color.WHITE)
 		ax += 27

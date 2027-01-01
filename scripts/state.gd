@@ -20,7 +20,7 @@ const Lair := preload("res://scripts/lair.gd")
 const Lord := preload("res://scripts/villain.gd")
 const Mind := preload("res://scripts/mind.gd")
 const Vale := preload("res://scripts/vale.gd")  # Долина великанов
-const TRICK := {castle = 0.8, gate = 0.7, town = 0.6, camp = 0.6, tower = 0.45, village = 0.4, church = 0.3, dungeon = 0.4}  # как часто охрана места умеет приём вдвоём (scripts/mind.gd)
+const TRICK := {castle = 0.9, gate = 0.8, town = 0.7, camp = 1.0, tower = 0.6, village = 0.5, church = 0.5, dungeon = 0.5, cairn = 0.5, den = 0.5}  # как часто охрана места умеет приём вдвоём (scripts/mind.gd)
 static var TRICK_ON := true  # проверки выключают
 const Nooks := preload("res://scripts/nooks.gd")
 const GOODS := {nook = [5, 5], town = [1, 5], castle = [2, 5], tavern = [1, 4], church = [1, 3]}  # сколько вещей лежит в лавке: у каждого места своё число от и до, mix()
@@ -82,7 +82,7 @@ func reveal(p: Vector2, r: float) -> void:
 ## открыта ли эта земля
 func lit(p: Vector2) -> bool:
 	var i = clampi(int(p.y / FC), 0, FH - 1) * FW + clampi(int(p.x / FC), 0, FW - 1)
-	return g.get("clear", false) or fog[i] > 90
+	return open_() or fog[i] > 90
 ## герой осматривает землю вокруг: деревья и горы мешают, вдоль тропинки видно дальше
 func gaze() -> void:
 	var h := hero_pos()
@@ -116,13 +116,13 @@ func sight() -> float:
 		return 680.0
 	return 215.0 if night() else 300.0
 func known(i: int) -> bool:
-	return g.get("clear", false) or i in g.chart
+	return open_() or i in g.chart
 ## охрана места известна, только если его видели вблизи
 func scouted(i: int) -> bool:
-	return g.get("clear", false) or i in g.seen
+	return open_() or i in g.seen
 ## видно ли это место прямо сейчас
 func sees(p: Vector2) -> bool:
-	if g.get("clear", false) or p.distance_to(hero_pos()) < sight() * 1.25 and ground.gaze(hero_pos(), p, sight() * 0.9, on_top()) < INF:
+	if open_() or p.distance_to(hero_pos()) < sight() * 1.25 and ground.gaze(hero_pos(), p, sight() * 0.9, on_top()) < INF:
 		return true
 	for i in g.places.size():
 		if g.places[i].owner == 1 and map.nodes[i].p.distance_to(p) < 190:
@@ -214,17 +214,65 @@ func met(id: String) -> bool:
 	return opt.get("met", {}).has(id)
 func save_opt() -> void:
 	FileAccess.open(SETS, FileAccess.WRITE).store_string(JSON.stringify(opt))
+## до 1.9.22 великаны, шаманы и мамонты росли с нулевого тира. Кто стал кем в старых сохранениях
+const GONE := {velikan = ["zhelezny_velikan", "zhelezny_krushitel", "zhelezny_titan", "ogromny_velikan", "shipasty_gromila", "zadira", "velikan_metatel", "bouler", "metatel_valunov"],
+	kostolom = ["stalnoy_titan"], gruda_myshts = ["buyan"], skalolom = ["kamnekat"], mamont = ["mamont_taran", "zhelezny_biven", "kosmaty_mamont"],
+	velikan_shaman = ["govoryashchiy_s_kamnyami", "kamenny_shaman", "kostoprav", "bubenshchik", "barabanshchik_voyny", "zovushchiy_veter", "snezhny_shaman"]}
 func has_save() -> bool:
 	return FileAccess.file_exists(SAVE)
+## три места под походы. Первое — прежний файл, поэтому старый поход никуда не делся
+const SLOTS := 3
+func slot(i: int) -> String:
+	var b := SAVE.get_basename().trim_suffix("_dolina")
+	for q in ["_2", "_3"]:
+		b = b.trim_suffix(q)
+	return b + ["", "_2", "_3"][i] + ".json"
+## что лежит в каждом месте: пустое место — пустой словарь
+func slots() -> Array:
+	var out := []
+	for i in SLOTS:
+		var d := {}
+		if FileAccess.file_exists(slot(i)):
+			var j := JSON.new()  # битую запись разбираем без крика в журнал
+			var o = j.data if j.parse(FileAccess.get_file_as_string(slot(i))) == OK else null
+			if o is Dictionary and o.get("squad") is Array and o.squad.size():
+				var h: Dictionary = o.squad[0]
+				for f in o.squad:
+					if f.get("hero"):
+						h = f
+				var id: String = str(h.id)
+				if id.right(1).is_valid_int():  # герои до 1.9 росли без ветки
+					id = id.left(id.rfind("_"))
+				d = {id = id if D.units.has(id) else "hero_paladin", name = str(h.get("name", "")), day = int(o.get("day", 1)), men = o.squad.size(), gold = int(o.get("gold", 0)), hard = int(o.get("hard", 1)), rich = bool(o.get("creative", false)), when = FileAccess.get_modified_time(slot(i))}
+			else:
+				d = {bad = true}
+		out.append(d)
+	return out
+## сложность похода: сила врагов, добыча с боёв и то, как часто враг видит ваш замысел
+const HARD := [
+	{n = "Лёгкая", foe = 0.8, boss = 0.85, gain = 1.25, wit = -0.2, t = "Враги слабее и чаще ошибаются. За бой больше опыта и золота."},
+	{n = "Обычная", foe = 1.0, boss = 1.0, gain = 1.0, wit = 0.0, t = "Так задумана игра."},
+	{n = "Тяжёлая", foe = 1.2, boss = 1.15, gain = 0.9, wit = 0.15, t = "Отряды врагов сильнее и почти не ошибаются. Добычи чуть меньше."}]
+func hard() -> Dictionary:
+	return HARD[clampi(int(g.get("hard", 1)), 0, 2)]
 func save() -> void:
 	if not g.is_empty():
 		g.fog = Marshalls.raw_to_base64(fog)
+		var f := FileAccess.open(SAVE + ".tmp", FileAccess.WRITE)  # сперва рядом: если запись оборвётся, прежний поход цел
+		if f and f.store_string(JSON.stringify(g)):
+			f.close()
+			if DirAccess.rename_absolute(SAVE + ".tmp", SAVE) == OK:
+				return
 		FileAccess.open(SAVE, FileAccess.WRITE).store_string(JSON.stringify(g))
 
 func load_game() -> bool:
 	if not has_save():
 		return false
-	var o = JSON.parse_string(FileAccess.get_file_as_string(SAVE).replace("\"kr_goliaf\"", "\"kr_bogatyr\"").replace("\"shut_ulichnyy\"", "\"s_shut_ulichny_shut\"").replace("\"shut_", "\"s_shut_").replace("\"oborvanets\"", "\"kr_oborvanets\""))  # крестьянский Голиаф теперь Богатырь
+	var text := FileAccess.get_file_as_string(SAVE)
+	for k in GONE:  # облики, которых больше нет
+		for id in GONE[k]:
+			text = text.replace("\"%s\"" % id, "\"%s\"" % k)
+	var o = JSON.parse_string(text.replace("\"kr_goliaf\"", "\"kr_bogatyr\"").replace("\"shut_ulichnyy\"", "\"s_shut_ulichny_shut\"").replace("\"shut_", "\"s_shut_").replace("\"oborvanets\"", "\"kr_oborvanets\""))  # крестьянский Голиаф теперь Богатырь
 	if not o is Dictionary or not o.has("seed"):
 		return false
 	g = o
@@ -238,6 +286,10 @@ func load_game() -> bool:
 			f.row = int(f.row)
 		if f.has("col"):
 			f.col = int(f.col)
+	for f in g.squad:  # у великанов другие числа, чем были
+		if D.units[f.id].branch in D.GIANTS and f.max != D.units[f.id].hp:
+			f.hp = clampi(roundi(float(f.hp) / maxf(1, f.max) * D.units[f.id].hp), int(f.hp > 0), D.units[f.id].hp)
+			f.max = D.units[f.id].hp
 	g.bag = g.get("bag", {})
 	for k in g.bag.keys():
 		if Items.ITEMS.has(k):
@@ -283,6 +335,21 @@ func load_game() -> bool:
 		var l: Dictionary = g if vale() else g.get("other", {})
 		if l.size():
 			l.merge({packs = [], at = [], fog = "", node = 0, seen = [], eyed = []}, true)
+	if form() == 2:  # долина стала втрое меньше: герой ждёт у врат на Севере, её места охраняются заново, победа над Вожаком остаётся
+		g.form = 3
+		var l: Dictionary = g if vale() else g.get("other", {})
+		var t := Vale.find(2, "throne")
+		if l.get("places", []).size() > t and l.places[t].done:
+			g.summit = true
+		if vale():
+			for k in LAND:
+				g.erase(k)
+			g.merge(g.get("other", {}), true)
+			g.vale = false
+			_whole()
+			_unfog()
+		g.erase("other")
+		g.away = 0
 	map = MapGen.new(g.seed, vale(), gated(), form())
 	if not vale() and g.places.size() > map.nodes.size():  # врат на карте больше нет
 		g.places.resize(map.nodes.size())
@@ -355,12 +422,27 @@ func _unfog() -> void:
 
 # ---------------------------------------------------------------- Долина великанов: вторая карта того же похода
 ## всё, что у каждой карты своё. Пока герой на одной, другая лежит в g.other и ждёт
+## карта без тумана. В Творчестве она открыта сразу, туман там можно вернуть
+func open_() -> bool:
+	return g.get("clear", g.get("creative", false))
 ## какой формы карты этого похода: 0 — прежние прямоугольные
 func form() -> int:
 	return int(g.get("form", 0))
 ## врата стоят не на верхнем краю, а в горе: соседней карты за ними не видно, герой выходит по ту сторону прохода
 func tunnel() -> bool:
-	return map.exit != 0
+	return map.exit != 0 and map.form == 1
+## куда от этой карты лежит другая: единичный шаг и где там начало в точках этой карты
+func side() -> Vector2:
+	if map.cold.x < 0:
+		return Vector2(0, 1 if vale() else -1)
+	return Vector2(-1 if map.cold.x < map.W / 2.0 else 1, 0)
+func over() -> Vector2:
+	var o := MapGen.beyond(g.seed, form())
+	return -o if vale() else o
+## точка уже за краем, на земле соседей
+func yonder(p: Vector2) -> bool:
+	var s := side()
+	return p.y * s.y > (map.H if s.y > 0 else 0) if s.y else p.x * s.x > (map.W if s.x > 0 else 0)
 const LAND := ["places", "foes", "packs", "node", "at", "eyed", "chart", "seen", "drake", "hydra", "fog", "clear"]
 ## врата и долина есть в каждом походе
 func gated() -> bool:
@@ -368,6 +450,8 @@ func gated() -> bool:
 func vale() -> bool:
 	return g.get("vale", false)
 ## где на этой карте стоят врата
+func spot(id: String) -> int:  # место долины по имени
+	return Vale.find(form(), id)
 func gates() -> int:
 	for i in map.nodes.size():
 		if map.nodes[i].kind == "gates":
@@ -436,11 +520,27 @@ func other_map() -> MapGen:
 ## чем ближе край своей карты, тем дальше виден соседний: туман за краем продолжает здешний
 func edge_fog(own: PackedByteArray, far := PackedByteArray()) -> PackedByteArray:
 	var out := PackedByteArray()
+	if side().x:  # полоса сбоку: её строки короткие
+		out.resize(FH * EH)
+		var right := side().x > 0
+		var gate := map.cold.y / FC
+		var dy := -int(over().y / FC)
+		var fh: int = twin.map.H / FC if twin.size() else 0
+		for j in FH:
+			var near := own[j * FW + (FW - 1 if right else 0)] * clampf(1.9 - absf(j - gate) / 11.0, 0, 1)
+			var jj := j + dy
+			for i in EH:
+				var d := float(i if right else EH - 1 - i) / EH
+				var v := int(near * clampf(1.25 - d * 1.2, 0, 1))
+				if far.size() and jj >= 0 and jj < fh:
+					v = maxi(v, far[jj * FW + (i if right else FW - EH + i)])
+				out[j * EH + i] = v
+		return out
 	out.resize(FW * EH)
 	var row := FH - 1 if vale() else 0
 	for j in EH:
 		var d := float(j if vale() else EH - 1 - j) / EH
-		var from: int = (j if vale() else Vale.H / FC - EH + j) * FW
+		var from: int = (j if vale() else Vale.high(form()) / FC - EH + j) * FW
 		var k := clampf(1.25 - d * 1.2, 0, 1)
 		for i in FW:
 			out[j * FW + i] = maxi(int(own[row * FW + i] * k), far[from + i] if far.size() else 0)
@@ -452,6 +552,9 @@ func travel(at := Vector2.INF) -> void:
 	other_map()
 	var peek := PackedByteArray() if tunnel() else edge_fog(fog, twin_fog)
 	var was := {map = map, ground = ground}
+	var turn := side()
+	var dy := -int(over().y / FC)
+	var rows := FH
 	track.clear()
 	g.fog = Marshalls.raw_to_base64(fog)
 	var away := 0
@@ -477,14 +580,23 @@ func travel(at := Vector2.INF) -> void:
 	if back.is_empty():
 		for i in map.nodes.size():
 			g.places.append({owner = 0, guard = guard(map.nodes[i].kind, i) if held(i) else [], stock = [], day = 0, done = false, bless = 0})
+		if vale() and g.get("summit", false):
+			clear_boss(map.boss)
 	else:
 		g.merge(back, true)
 		_whole()
 		_grow()
 		_unfog()
 	var from := FW * (FH - EH) if vale() else 0  # край, который герой видел с той стороны, уже открыт
-	for i in peek.size():
-		fog[from + i] = maxi(fog[from + i], peek[i])
+	if turn.x and peek.size():
+		for j in rows:
+			if j + dy >= 0 and j + dy < FH:
+				for i in EH:
+					var k := (j + dy) * FW + (i if turn.x > 0 else FW - EH + i)
+					fog[k] = maxi(fog[k], peek[j * EH + i])
+	else:
+		for i in peek.size():
+			fog[from + i] = maxi(fog[from + i], peek[i])
 	_summit()
 	stand(gates())
 	if at != Vector2.INF:
@@ -511,7 +623,7 @@ func _from_old() -> void:
 		if p.owner != 1 and p.guard.is_empty() and not p.done and i != g.node and held(i):
 			p.guard = guard(map.nodes[i].kind, i)
 
-func fresh(hero: String, creative := false, seed := 0, shape := 1) -> void:
+func fresh(hero: String, creative := false, seed := 0, shape := 3, level := 1) -> void:
 	seed = seed if seed else randi() % 1000000 + 1
 	map = MapGen.new(seed, false, true, shape)
 	ground = Ground.new(map, false)
@@ -520,7 +632,7 @@ func fresh(hero: String, creative := false, seed := 0, shape := 1) -> void:
 	halt()
 	track.clear()
 	chase = Chase.new()
-	g = {form = shape, seed = seed, creative = creative, day = 1, tod = 0.05, gold = 150, squad = [], items = {heal = 1, might = 0, rise = 0}, bag = {}, node = map.start, at = [], eyed = [], packs = [], valley = 2, calm = 0.0, unpaid = 0, names = true, places = [], foes = [], won = false, hero = hero, wins = 0, chart = [], seen = []}
+	g = {form = shape, hard = level, seed = seed, creative = creative, day = 1, tod = 0.05, gold = 150, squad = [], items = {heal = 1, might = 0, rise = 0}, bag = {}, node = map.start, at = [], eyed = [], packs = [], valley = 2, calm = 0.0, unpaid = 0, names = true, places = [], foes = [], won = false, hero = hero, wins = 0, chart = [], seen = []}
 	fog_reset()
 	g.squad.append(man(hero, true))
 	g.squad.append(man("kr_krestyanin"))
@@ -912,8 +1024,8 @@ func guard(kind: String, i: int) -> Array:
 			var pair := Mind.squad(kind, army, cap(i), kind == "castle" and absi(hash([g.get("seed", 0), i])) % 5 < 2)
 			pair = vary(pair, maxi(1, cap(i)))
 			if pair.size() and power(pair) < power(army) * 1.3:  # чтобы и надпись «сильнее вас» не врала
-				return pair
-	return army
+				return Vale.few(pair)
+	return Vale.few(army)
 
 func hostile(i: int) -> bool:
 	return g.places[i].guard.size() > 0 and g.places[i].owner != 1
@@ -1001,10 +1113,10 @@ func flight(p: Vector2, r: float) -> PackedVector2Array:
 ## сколько силы у врагов на этом поясе карты: у начала слабые, на севере настоящие армии
 func budget(i: int) -> float:
 	if map.vale:
-		return Vale.POWER[clampi(int(map.nodes[i].r), 0, 6)]
+		return Vale.POWER[clampi(int(map.nodes[i].r), 0, 6)] * hard().foe
 	var h = MapGen.ROWS - 1 - int(map.nodes[i].r)
 	var soft: float = [58.0, 66.0, 86.0, 120.0, 175.0, 290.0][map.hops(i)] if map.hops(i) < 6 else INF
-	return minf(soft, _rows(h))
+	return minf(soft, _rows(h)) * hard().foe
 func _rows(h: int) -> float:
 	return [62.0, 95.0, 170.0, 290.0, 440.0, 620.0, 800.0, 950.0][clampi(h, 0, 7)]
 
@@ -1134,8 +1246,13 @@ func add_bands(first := false) -> void:
 
 ## куда можно дойти, не проходя сквозь чужие заставы (сами заставы на краю входят)
 func reach() -> Array:
-	var seen := {g.node: 1}
-	var q = [g.node]
+	var from: int = g.node
+	if map.adj[from].is_empty():  # потайное место и врата стоят без тропинок: считаем от ближайшего места на дороге
+		for i in map.nodes.size():
+			if map.adj[i].size() and (map.adj[from].is_empty() or map.nodes[i].p.distance_to(map.nodes[g.node].p) < map.nodes[from].p.distance_to(map.nodes[g.node].p)):
+				from = i
+	var seen := {g.node: 1, from: 1}
+	var q = [from]
 	while q.size():
 		var n: int = q.pop_back()
 		for e in map.adj[n]:
@@ -1194,20 +1311,22 @@ func _guard(kind: String, i: int) -> Array:
 ## h — какая доля здоровья осталась у каждого из l (см. hurt)
 func power(l: Array, h: Array = []) -> float:
 	var s := 0.0
+	var n := 0  # павшие силы не прибавляют
 	for i in l.size():
 		var f = l[i]
 		var u: Dictionary = D.units[f.id if f is Dictionary else f]
 		var hp: float = f.hp if f is Dictionary else u.hp * (h[i] if i < h.size() else 1.0)
 		var b: Dictionary = Items.bonus(f.get("items", [])) if f is Dictionary else {hp = 0, atk = 0, def = 0}
+		n += int(hp > 0)
 		s += sqrt(maxf(0, hp + (b.hp if hp > 0 else 0)) * (1 + (u.def + b["def"]) * 0.07) * (u.atk + b.atk) * (1.15 if u.range > 1 else 1.0)) * (Lair.weight(f) if f is String else 1.0)
-	return s * sqrt(maxf(1, l.size()))
+	return s * sqrt(maxf(1, n))
 func threat(l: Array, h: Array = []) -> Array:
 	var k = power(l, h) / maxf(1.0, power(alive()))
 	if k < 0.6:
 		return ["слабее вас", D.GREEN]
-	if k < 1.0:
+	if k < 0.85:  # при 0.7–0.9 выигрывают шесть боёв из десяти, выше уже редко
 		return ["равный", D.GOLD]
-	if k < 1.6:
+	if k < 1.3:
 		return ["опасно", Color("ffb04a")]
 	return ["очень опасно", D.RED]
 
@@ -1311,7 +1430,7 @@ func add(id: String) -> void:
 	rows()
 
 func price(id: String) -> int:
-	if id == "kr_oborvanets" and alive().size() <= 1 and g.gold < 30:
+	if id == "kr_oborvanets" and g.squad.filter(func(f): return f.hp > 0).size() <= 1 and g.gold < 30:  # и те, кто в лагере, тоже считаются
 		return 0
 	return roundi(D.units[id].hire * cheap())
 
@@ -1343,7 +1462,7 @@ func allowed(id: String) -> String:
 func promote(f: Dictionary, id: String) -> void:
 	var n: Dictionary = D.units[id]
 	if not g.creative:
-		f.xp = maxi(0, f.xp - need_to(f.id, id))
+		f.xp = clampi(f.xp - need_to(f.id, id), 0, need(id) / 2)  # лишний опыт переходит, но не больше половины пути до следующего тира
 	if own_row(f.id) != own_row(id) and f.get("row", -1) == own_row(f.id):  # взял лук: теперь ему место сзади
 		f.erase("row")
 		f.erase("col")

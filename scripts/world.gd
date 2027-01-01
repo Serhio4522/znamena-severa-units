@@ -32,6 +32,7 @@ var ember_pic: ImageTexture
 var beat := 0.0
 # за вратами видна соседняя карта: её земля, лес и дома, полоса в S.EDGE точек
 var yon: MapGen
+var ajar := false  # распахнуты ли створы на нарисованной картинке
 var yon_o := Vector2.ZERO  # где её начало в точках этой карты
 var yon_bed := Node2D.new()
 var yon_pic := Node2D.new()
@@ -177,6 +178,9 @@ func _wake(on: bool) -> void:
 	bake2.render_target_update_mode = m if map and map.H > TILE else SubViewport.UPDATE_DISABLED
 ## полоса соседней карты, которая видна отсюда, в её точках
 func _yon_rect() -> Rect2:
+	if S.side().x:
+		var y := maxf(0, yon.cold.y - 1100)
+		return Rect2(0 if S.side().x > 0 else yon.W - S.EDGE, y, S.EDGE, minf(yon.H, yon.cold.y + 1100) - y)
 	return Rect2(0, 0 if map.vale else yon.H - S.EDGE, map.W, S.EDGE)
 func _yon_build(mat: Material) -> void:
 	yon_bed.visible = yon != null
@@ -185,12 +189,13 @@ func _yon_build(mat: Material) -> void:
 	yon_bed.queue_redraw()
 	if yon == null:
 		return
-	yon_o = Vector2(0, map.H if map.vale else -yon.H)
+	ajar = S.door_open()
+	yon_o = S.over()
 	yon_bed.position = yon_o
 	yon_top.position = yon_o
-	for q in [["mask", yon.mask], ["trail", yon.trail], ["world", Vector2(map.W, yon.H)], ["vale", 1.0 if yon.vale else 0.0], ["snow_y", yon.snow_line], ["shift", _shift(yon)]]:
+	for q in [["mask", yon.mask], ["trail", yon.trail], ["world", Vector2(yon.W, yon.H)], ["cold", yon.cold], ["vale", 1.0 if yon.vale else 0.0], ["snow_y", yon.snow_line], ["shift", _shift(yon)]]:
 		ym.set_shader_parameter(q[0], q[1])
-	yon_bake.size = Vector2i(map.W, S.EDGE)
+	yon_bake.size = Vector2i(_yon_rect().size)
 	yon_pen.position = -_yon_rect().position
 	yon_pen.queue_redraw()
 	yon_bake.render_target_update_mode = SubViewport.UPDATE_ONCE
@@ -203,7 +208,7 @@ func _yon_build(mat: Material) -> void:
 	for i in yon.nodes.size():
 		var n: Dictionary = yon.nodes[i]
 		if n.kind != "cross" and not n.has("hollow") and see.has_point(n.p):
-			l.append([n.p.y + 12, {name = _gate_pic() if n.kind == "gates" else yon.look(i, 1 if yon.ROOM.has(n.kind) or pl.size() <= i else int(pl[i].owner)), x = n.p.x, y = n.p.y + 18}])
+			l.append([n.p.y + 12, {name = _gate_pic(yon) if n.kind == "gates" else yon.look(i, 1 if yon.ROOM.has(n.kind) or pl.size() <= i else int(pl[i].owner)), x = n.p.x, y = n.p.y + 18}])
 	for q in yon.extra:
 		if see.has_point(Vector2(q[1], q[2])):
 			l.append([q[2] + 12, {name = q[0], x = q[1], y = q[2] + 18}])
@@ -219,9 +224,12 @@ func _yon_build(mat: Material) -> void:
 	move_child(yon_top, under.get_index() + 1 if yon.vale else top.get_index() - 1)  # долина дальше всех деревьев Севера, Север ближе
 ## рисунок земли по обе стороны врат один: узор не рвётся на границе
 func _shift(m: MapGen) -> Vector2:
-	return Vector2(S.g.seed % 997, S.g.seed % 613 - (m.H if m.vale else 0))
+	return Vector2(S.g.seed % 997, S.g.seed % 613 - (m.H if m.vale else 0)) if m.cold.x < 0 else Vector2(S.g.seed % 997, S.g.seed % 613) + (MapGen.beyond(S.g.seed, m.form) if m.vale else Vector2.ZERO)
 ## врата: пока страж жив, створы закрыты
-func _gate_pic() -> String:
+func _gate_pic(m: MapGen = map) -> String:
+	if m.cold.x >= 0:
+		var n: String = m.nodes[S.gates() if m == map else m.start].art
+		return n + "_" if S.door_open() else n
 	return "v_gates_" if S.door_open() and D.land.has("v_gates_") else "v_gates"
 func _drawn() -> void:
 	if yon and not yon_pic.visible and yon_bake.render_target_update_mode != SubViewport.UPDATE_DISABLED and visible:
@@ -253,6 +261,8 @@ func _wet() -> void:
 	var mh := im.get_height()
 	for j in range(0, mh, 8):
 		var from := -1
+		if not map.vale and j * 4 + 32 < map.snow_line - 330 and absf(j * 4 + 16 - map.ry_(map.W / 2.0)) > 330:  # лёд стоит, перерисовывать нечего
+			continue
 		for i in range(0, mw + 8, 8):
 			var on := false
 			if i < mw:
@@ -284,6 +294,7 @@ func build(m: MapGen, mat: Material) -> void:
 	gm.set_shader_parameter("world", Vector2(m.W, m.H))
 	gm.set_shader_parameter("vale", 1.0 if m.vale else 0.0)
 	gm.set_shader_parameter("snow_y", m.snow_line)
+	gm.set_shader_parameter("cold", m.cold)
 	been.clear()
 	ember_l = []
 	for q in [top, flat]:
@@ -335,9 +346,17 @@ var mat_: Material
 ## туман и земля соседней карты у края этой. Пока соседняя готовится, за краем просто туман
 func _edge() -> void:
 	var more: int = S.EDGE if yon else 0
+	if yon and S.side().x:
+		fm.set_shader_parameter("world", Vector2(map.W + more, map.H))
+		fm.set_shader_parameter("base", Vector2(0 if S.side().x > 0 else -more, 0))
+		fm.set_shader_parameter("shift", -S.over() if map.vale else Vector2.ZERO)
+		_edge_()
+		return
 	fm.set_shader_parameter("world", Vector2(map.W, map.H + more))
 	fm.set_shader_parameter("base", Vector2(0, 0 if map.vale else -more))
 	fm.set_shader_parameter("shift", Vector2(0, -map.H if map.vale else 0))
+	_edge_()
+func _edge_() -> void:
 	fog_tex = ImageTexture.create_from_image(_sheet(S.fog, S.twin_fog))
 	fm.set_shader_parameter("fog", fog_tex)
 	var im = _sheet(S.now)
@@ -348,6 +367,12 @@ func _sheet(own: PackedByteArray, far := PackedByteArray()) -> Image:
 	if yon == null:
 		return Image.create_from_data(S.FW, S.FH, false, Image.FORMAT_L8, own)
 	var e: PackedByteArray = S.edge_fog(own, far)
+	if S.side().x:
+		var im := Image.create(S.FW + S.EH, S.FH, false, Image.FORMAT_L8)
+		var right: bool = S.side().x > 0
+		im.blit_rect(Image.create_from_data(S.FW, S.FH, false, Image.FORMAT_L8, own), Rect2i(0, 0, S.FW, S.FH), Vector2i(0 if right else S.EH, 0))
+		im.blit_rect(Image.create_from_data(S.EH, S.FH, false, Image.FORMAT_L8, e), Rect2i(0, 0, S.EH, S.FH), Vector2i(S.FW if right else 0, 0))
+		return im
 	return Image.create_from_data(S.FW, S.FH + S.EH, false, Image.FORMAT_L8, own + e if map.vale else e + own)
 ## мост точка в точку вдоль тропинки. Старый деревянный или каменный (у городов и в снегах): толщина, опоры в воде, перила, тень на реке
 func deck(c: Vector2, way: Vector2, L: float, snow: bool, stone: bool, no: int) -> Array:
@@ -558,7 +583,8 @@ func _log(put: Callable, p: Vector2, w: int, top: int, col: Array, rope: Array, 
 
 func _decks() -> void:
 	if map.vale:
-		D.land_at(flat, "v_bridge", roundf(map.bridges[0][0].x), roundf(map.bridges[0][0].y + 18))
+		for b in map.bridges:
+			D.land_at(flat, "v_bridge", roundf(b[0].x), roundf(b[0].y + 18))
 	for b in decks:
 		flat.draw_texture(b[0], b[1])
 
@@ -664,6 +690,9 @@ func coat() -> String:
 	return "i" if map.ice() else ""
 ## побеждённый дракон поднимается и улетает. Начинается, когда игрок вернулся на карту
 var fly_at := -1.0
+## на карте идёт сцена ухода: до её конца ни карту, ни вкладки не трогаем
+func leaving() -> bool:
+	return S.g.get("drake", {}).get("off", false) or S.g.get("hydra", {}).get("off", false)
 const FLY := 7.0
 func drake_go() -> void:
 	var t := Time.get_ticks_msec() / 1000.0
@@ -718,6 +747,12 @@ func _drake_fly(t: float) -> void:
 	top.draw_set_transform(Vector2.ZERO)
 	D.land_at(top, n, roundf(p.x + o.x), roundf(p.y + o.y + sin(s * 11 * TAU / 8.0) * 3), 1.0)
 
+## как далеко можно отойти. Без тумана — чтобы карта поместилась целиком
+func far() -> float:
+	if not S.open_():
+		return 0.36
+	var v := get_viewport_rect().size
+	return minf(0.36, minf(v.x / map.W, (v.y - 150) / map.H))
 func _process(dt: float) -> void:
 	if not visible or map == null:
 		return
@@ -726,10 +761,17 @@ func _process(dt: float) -> void:
 		_edge()
 		_yon_build(mat_)
 		if not map.vale and pick == S.gates() and cam.y < get_viewport_rect().size.y / 2 / zoom + 5:  # герой смотрит на врата: теперь они видны целиком
-			cam.y = map.nodes[pick].p.y + 90
+			if not S.side().x:
+				cam.y = map.nodes[pick].p.y + 90
+	if yon and ajar != S.door_open():  # страж пал: створы распахнулись
+		ajar = S.door_open()
+		_yon_build(mat_)
 	var v = get_viewport_rect().size
-	cam.x = clampf(cam.x, minf(v.x / 2 / zoom, map.W / 2.0), maxf(map.W - v.x / 2 / zoom, map.W / 2.0))
-	var past := 420.0 if yon else 0.0  # за врата камера заглядывает к соседям
+	var wing := 0.0
+	if yon and S.side().x:  # у боковых врат камера заходит за край вбок
+		wing = 460.0 * clampf(2.2 - absf(cam.y - map.cold.y) / 300.0, 0, 1) * S.side().x
+	cam.x = clampf(cam.x, minf(v.x / 2 / zoom, map.W / 2.0) + minf(0, wing), maxf(map.W - v.x / 2 / zoom, map.W / 2.0) + maxf(0, wing))
+	var past := 420.0 if yon and not S.side().x else 0.0  # за врата камера заглядывает к соседям
 	var cy := clampf(cam.y, v.y / 2 / zoom - 60 / zoom - (0.0 if map.vale else past), map.H - v.y / 2 / zoom + 120 / zoom + (past if map.vale else 0.0))
 	loose = maxf(0, loose - dt)
 	cam.y = lerpf(cam.y, cy, minf(1, dt * 4)) if loose > 0 else cy
@@ -759,7 +801,7 @@ func _process(dt: float) -> void:
 	dark.visible = a > 0.01
 	nm.set_shader_parameter("power", a)
 	nm.set_shader_parameter("hero", S.hero_pos())
-	mist.visible = not S.g.get("clear", false)
+	mist.visible = not S.open_()
 	if S.fog_new:
 		S.fog_new = false
 		fog_tex.update(_sheet(S.fog, S.twin_fog))

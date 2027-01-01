@@ -43,6 +43,8 @@ const SPOTS := {
 	icecastle2 = [430, 890, "castle", "v_icecastle", "Замок метелей", "Замок великанов", "Башни обросли льдом до самых крыш. Приносит 30 золота в день."],
 	olymp = [750, 330, "olymp", "v_olymp", "Лестница на Олимп", "Конец долины", "Мраморные ступени уходят в облака. Наверху живут боги, и смертных там пока не ждут."]}
 const FROM := "gates"
+const SIDE := 5190.0  # высота врат, когда вход в долину сбоку. Делится на клетку тумана
+const DOOR := 150.0  # сколько от края карты до боковых врат
 ## дороги: места по порядку, между ними изгибы
 const WAYS := [["gates", "j1"], ["j1", [640, 5110], [820, 4900], [860, 4720], "kettle"], ["kettle", [560, 4400], [600, 4180], [860, 4050], [880, 3900], "j2"], ["j2", [690, 3640], [750, 3500], [750, 3350], [750, 3200], "j3"],
 	["j3", [600, 2930], [640, 2800], "watch"], ["watch", [800, 2600], [900, 2420], "j4"], ["j4", [700, 2060], "j5"], ["j5", [460, 1860], [560, 1760], "j6"], ["j6", [540, 1520], "j7"], ["j7", [760, 1290], [700, 1180], "j8"], ["j8", [690, 920], [750, 800], "throne"], ["throne", [750, 560], "olymp"],
@@ -60,6 +62,53 @@ const H := 5700  # высота карты: она в два с половино
 const SNOW := 1950.0  # выше этой строки карты снег
 const RIDGE := Vector2(-230, -40)  # хребет за троном: от и до, считая от самого трона. Сквозь него ведёт только проход Вожака
 
+## новая долина, с 02.01.2027 (форма карты 3): размером с Север, десять мест, широкие дороги и три моста.
+## Точка строки: [x, y, вид] у развилки или [x, y, имена из SPOTS через палку]. Где имён два, место выбирает зерно похода
+const SMALL := {
+	gates = [750, 3330], j1 = [750, 2990, "cross"], market = [370, 2640], house = [1120, 2660], j2 = [750, 2300, "cross"],
+	forge = [310, 2200, ["forge", "quarry"]], pen = [1190, 2230], j3 = [750, 1620, "cross"], arena = [330, 1540, ["arena", "barrow"]],
+	castle = [1170, 1500], circle = [560, 1290], icecastle = [270, 1010], cave = [1240, 1020, ["cave", "nest"]],
+	stars = [980, 1270, ["stars", "fallen"]], j4 = [750, 1050, "cross"], throne = [750, 700], olymp = [750, 330]}
+const SWAYS := [["gates", "j1"], ["j1", [700, 2780], [800, 2520], "j2"], ["j1", [560, 2900], [420, 2790], "market"], ["j1", [930, 2910], [1080, 2810], "house"],
+	["market", [250, 2460], "forge"], ["house", [1270, 2450], "pen"], ["forge", [520, 2250], "j2"], ["pen", [980, 2300], "j2"],
+	["forge", [330, 2070], [330, 2000], [330, 1930], [330, 1860], [330, 1780], "arena"], ["j2", [750, 2130], [750, 2010], [750, 1940], [750, 1870], [750, 1760], "j3"],
+	["pen", [1190, 2090], [1190, 1990], [1190, 1920], [1190, 1850], [1190, 1740], "castle"],
+	["arena", [540, 1650], "j3"], ["j3", [960, 1610], "castle"], ["arena", [220, 1320], "icecastle"], ["icecastle", [500, 1110], "j4"], ["j3", [680, 1440], "circle"],
+	["circle", [620, 1130], "j4"], ["j4", [850, 1180], "stars"], ["castle", [1310, 1280], "cave"], ["cave", [1000, 1090], "j4"], ["j4", [700, 880], "throne"]]
+const SBRIDGES := [330, 750, 1190]  # где мосты через реку
+const SRIFT := [[-60, 1960], [200, 1932], [330, 1930], [460, 1932], [560, 1965], [650, 1942], [750, 1940], [850, 1938], [960, 1895], [1080, 1918], [1190, 1920], [1300, 1922], [1560, 1965]]
+const SEXTRA := [["v_house2", 1290, 2590], ["v_house3", 1310, 2735]]
+const SLAVA := [[[-38, 2101], [103, 2158], [82, 2217], [142, 2293], [212, 2330]], [[-38, 2260], [100, 2276], [145, 2293]]]
+const SH := 3420
+const SSIDE := 2910.0
+const SSNOW := 1215.0
+## всё о долине этой формы: места по порядку, дороги, река, высота
+static func plan(form: int, seed: int) -> Dictionary:
+	if form < 3:
+		return {spots = SPOTS, ways = WAYS, extra = EXTRA, rift = RIFT, bridges = [750], lava = LAVA, lake = LAKE, H = H, side = SIDE, snow = SNOW, nooks = 99}
+	var l := {}
+	for id in SMALL:
+		var q: Array = SMALL[id]
+		if q.size() > 2 and q[2] is String:
+			l[id] = q
+			continue
+		var who: String = q[2][absi(hash([seed, id])) / 16 % q[2].size()] if q.size() > 2 else id
+		var a: Array = SPOTS[who].duplicate()
+		a[0] = q[0]
+		a[1] = q[1]
+		l[id] = a
+	return {spots = l, ways = SWAYS, extra = SEXTRA, rift = SRIFT, bridges = SBRIDGES, lava = SLAVA if l.forge[3] == "v_forge" else [], lake = [], H = SH, side = SSIDE, snow = SSNOW, nooks = 2}
+static func high(form: int) -> int:
+	return SH if form > 2 else H
+static func gate_at(form: int) -> float:
+	return SSIDE if form > 2 else SIDE
+## номер места по имени из SPOTS
+static func find(form: int, id: String) -> int:
+	if form < 3:
+		return SPOTS.keys().find(id)
+	var i := SMALL.keys().find(id)
+	return i if i >= 0 else SMALL.values().find_custom(func(q): return q.size() > 2 and q[2] is Array and id in q[2])
+
 ## кто пойдёт в бой за место. Отряд каждый раз собирается заново: на каждое место в строю свой набор, двух одинаковых бойцов не бывает
 const TROOPS := {
 	town = ["giant", "elder", "giant", "mammoth"], field = ["giant", "thrower"], mill = ["mammoth", "giant", "mammoth"],
@@ -71,8 +120,11 @@ const BANDS := [["giant", "giant"], ["giant", "thrower"], ["giant", "elder"], ["
 const MOST := 3  # сколько шаек бродит по долине
 const POWER := [1500.0, 1300.0, 1100.0, 950.0, 800.0, 640.0, 520.0]  # сила охраны по рядам карты, от снегов к вратам
 ## боссы и кто выходит вместе с ними
-const GATE := ["strazh_vrat", "stalnoy_titan", "zhelezny_krushitel", "kostolom"]
-const THRONE := ["skovanny_vozhak", "nesokrushimy", "stalnoy_titan", "kostolom"]
+const GATE := ["strazh_vrat", "velikan"]  # при боссе не больше двух помощников
+const THRONE := ["skovanny_vozhak"]  # прикован и бьётся один
+## пары, которые работают вместе: игрок видит приём и может повторить
+const PAIRS := [["krivoy_biven", "zemlekrushitel"], ["groza_ushchelya", "kostolom"], ["budyashchiy_yarost", "zemlekrushitel"], ["golos_voyny", "lavina"], ["vladyka_meteli", "syn_gor"], ["zimniy_starets", "skalolom"], ["bronenosny_mamont", "skalolom"], ["khodyachaya_krepost", "syn_gor"], ["lekar_plemeni", "gruda_myshts"], ["otets_plemeni", "goliaf"], ["khranitel_gor", "vozhak_velikanov"], ["velikan_shaman", "gruda_myshts"]]
+const BIG := 5  # больше стольких врагов вместе с великанами не выходит
 const HIRE := {village = ["velikan", "velikan_shaman"], town = ["velikan", "velikan_shaman", "mamont"], tavern = ["velikan", "mamont"], castle = ["velikan", "velikan_shaman", "mamont"], camp = ["velikan", "mamont"], mill = ["mamont"]}
 
 static var pools := {}
@@ -87,6 +139,9 @@ static func pool(k: String) -> Array:
 			if q != "" and not id in ["yadovitaya_gidra"] and not "drakon" in id and not "gidra" in id:
 				pools.get_or_add(q, []).append(id)
 	return pools.get(k, [])
+## великаны, шаманы и мамонты огромны: в чужом отряде с ними не больше пяти бойцов
+static func few(l: Array) -> Array:
+	return l.slice(0, BIG) if l.size() > BIG and l.any(func(id): return D.units[id].branch in D.GIANTS) else l
 ## отряд места или шайка силой около want: из многих случайных берём самый близкий по силе
 static func army(S: Node, kind: String, want: float) -> Array:
 	var best: Array = []
@@ -94,7 +149,9 @@ static func army(S: Node, kind: String, want: float) -> Array:
 	for t in 90:
 		var plan: Array = TROOPS[kind] if TROOPS.has(kind) else BANDS.pick_random()
 		var l: Array = []
-		for k in plan.slice(0, randi_range(2, plan.size())):
+		if t % 2 and plan.any(func(k): return k in D.GIANTS):  # каждая вторая проба начинается со слаженной пары
+			l = PAIRS.pick_random().duplicate()
+		for k in plan.slice(0, randi_range(2, plan.size()) - l.size()):
 			var c: Array = pool(k).filter(func(id): return not id in l)
 			if c.size():
 				l.append(c.pick_random())
@@ -109,8 +166,6 @@ static func army(S: Node, kind: String, want: float) -> Array:
 
 static func spot(x: float, y: float) -> Vector2:
 	return Vector2(x, y)
-static func names() -> Array:
-	return SPOTS.keys()
 static func curve(l: Array) -> PackedVector2Array:
 	var out := PackedVector2Array()
 	for i in l.size() - 1:

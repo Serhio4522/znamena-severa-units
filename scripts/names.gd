@@ -68,7 +68,7 @@ static func kind(id: String) -> String:
 			return SPECIAL[q]
 		q = D.units[q].parent
 	var t: String = D.units[id].tree
-	return "giant" if t == "elder" else t if NAMES.has(t) else "peasant"
+	return "giant" if t == "elder" else "sorcerer" if t == "gods" else t if NAMES.has(t) else "peasant"
 
 ## новое имя. taken — имена, которые в отряде уже есть
 static func roll(id: String, taken := []) -> String:

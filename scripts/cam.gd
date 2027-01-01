@@ -35,7 +35,7 @@ func reset() -> void:
 
 ## окно между лентой ходов и нижней плашкой, в точках экрана
 func room() -> Rect2:
-	var y: float = a.TOP + a.TAPE
+	var y: float = a.TOP + a.TAPE + (38.0 if a.boss_was >= 0 else 0.0)  # под полосой босса никто не прячется
 	return Rect2(0, y, a.W + 2 * a.OX, a.H - a.BOT - 86 - y)
 ## что можно показывать: поле и немного вокруг. Дальше картинки нет
 func land() -> Rect2:

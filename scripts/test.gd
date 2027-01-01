@@ -116,9 +116,276 @@ func run(a: Array) -> void:
 	elif a[0] == "--gold":
 		gold_checks()
 		clean()
+	elif a[0] == "--part":  # сцены ухода: --part gates|dragon|hydra [папка/]
+		await part_checks(a[1], a[2] if a.size() > 2 else "")
+		clean()
+	elif a[0] == "--saves":
+		await slot_checks(a[1] if a.size() > 1 else "")
+		clean()
+	elif a[0] == "--teach":
+		await teach_checks(a[1] if a.size() > 1 else "")
+		clean()
 	elif a[0] == "--shots":
 		await shots(a[1])
 		get_tree().quit()
+
+## три места под походы и сложность
+func slot_checks(to: String) -> void:
+	dir = to
+	S.opt.teach = false
+	main.creative = false
+	for i in 3:  # файлы прошлых проверок с тем же номером
+		if FileAccess.file_exists(S.slot(i)):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(S.slot(i)))
+	for i in 3:
+		main.hero_i = i
+		main.level = i
+		main.go("hero")
+		main.ask_run()
+		ok("поход %d записан в %s" % [i + 1, S.SAVE], FileAccess.file_exists(S.slot(i)) and S.SAVE == S.slot(i) and main.scr == "map")
+		S.g.gold = 100 + i
+		S.g.day = 5 + i * 7
+		main.to_menu()
+	main.carry_on()
+	ok("три похода: открылся выбор", main.scr == "saves" and main.saves.all(func(d): return d.has("id")))
+	if dir:
+		await snap("saves", 0.6)
+	main.play_slot(1)
+	ok("второй поход открылся своим", S.g.gold == 101 and S.g.day == 12 and int(S.g.hard) == 1 and main.scr == "map")
+	main.to_menu()
+	main.hero_i = 3
+	main.go("hero")
+	main.ask_run()
+	ok("мест нет: спрашивает, какой заменить", main.scr == "saves" and main.swap)
+	if dir:
+		await snap("swap", 0.6)
+	main.replace(2)
+	ok("сперва вопрос", main.modal.size() > 0)
+	if dir:
+		await snap("swap_ask", 0.9)
+	main.modal.btns[0][1].call()
+	ok("третий заменён, первые два целы", S.SAVE == S.slot(2) and S.g.day == 1 and S.slots()[0].gold == 100 and S.slots()[1].gold == 101)
+	main.to_menu()
+	main.carry_on()
+	main.wipe(0)
+	main.modal.btns[0][1].call()
+	ok("первый стёрт, остальные на месте", not FileAccess.file_exists(S.slot(0)) and FileAccess.file_exists(S.slot(1)) and FileAccess.file_exists(S.slot(2)))
+	if dir:
+		await snap("saves2", 0.6)
+	FileAccess.open(S.slot(0), FileAccess.WRITE).store_string("{сломано")
+	main.carry_on()
+	ok("битая запись не роняет список", main.saves[0].has("bad"))
+	main.erase_slot(0)
+	var p := [0.0, 0.0, 0.0]
+	for h in 3:
+		for sd in 2:
+			seed(sd)
+			S.fresh("hero_paladin", false, 100 + sd, 2, h)
+			for pl in S.g.places:
+				p[h] += S.power(pl.guard)
+	print("  сила всей охраны по сложности: ", p.map(func(v): return roundi(v / 2)))
+	ok("лёгкая слабее обычной, тяжёлая сильнее", p[0] < p[1] * 0.93 and p[2] > p[1] * 1.06)
+	print("  размер одного сохранения сейчас: ", FileAccess.get_file_as_bytes(S.SAVE).size(), " байт")
+	print("сохранения, ошибок ", bad)
+
+## обучение: идём по подсказкам, как новичок. Нажимаем туда, куда просят, и смотрим, что каждая показалась
+func teach_checks(to: String) -> void:
+	dir = to
+	S.opt.teach = true
+	main.creative = false
+	main.hero_i = 1
+	main.go("hero")
+	var T = main.Teach
+	var was := []
+	var from: String = OS.get_cmdline_user_args()[2] if OS.get_cmdline_user_args().size() > 2 else ""
+	if from:  # с середины: всё прежнее уже видели
+		main.begin_run()
+		for q in T.steps():
+			if q.id == from:
+				break
+			was.append(q.id)
+			S.g.teach[q.id] = 1
+	var idle := 0
+	for n in 6000:
+		await get_tree().process_frame
+		await get_tree().process_frame
+		if T.cur.is_empty():
+			idle += 1
+			if idle < 40:
+				continue
+			idle = 0
+			print("…", was.back(), " ", main.scr, " ", main.modal.get("title", ""))
+			var left: Array = T.steps().filter(func(q): return not was.has(q.id)).map(func(q): return q.id)
+			if left.is_empty() or not await teach_push(left):
+				print("не показаны: ", left)
+				break
+			continue
+		idle = 0
+		var id: String = T.cur.id
+		if not id in was:
+			was.append(id)
+			if dir:
+				await snap("%02d_%s" % [was.size(), id], 0.15)
+		T.since -= 1000
+		if T.cur.get("id") != id:
+			continue
+		var p: Vector2 = T.hole(main, T.cur).get_center() if T.cur.get("act") else main.marks["Понятно"].get_center()
+		var h = main.find(p)
+		if h == null or not h.fn.is_valid():  # рамка вокруг нескольких кнопок: берём первую
+			for q in main.hits:
+				if q.fn.is_valid() and T.cur.get("act") and T.hole(main, T.cur).has_point(q.r.get_center()):
+					h = q
+					break
+		if h == null or not h.fn.is_valid():
+			print("ОШИБКА: «", id, "» некуда нажать ", p)
+			break
+		h.fn.call()
+		await get_tree().process_frame
+		await get_tree().process_frame
+		if T.cur.get("id") == id:
+			print("ОШИБКА: «", id, "» не уходит после нажатия")
+			break
+	print("показано шагов: ", was.size(), " ", was)
+## подсказок на экране нет: делаем то, после чего появится следующая
+func teach_push(left: Array) -> bool:
+	var k: String = left[0]
+	if main.bt and main.scr == "battle":
+		if main.modal:
+			main.modal.btns[0][1].call()
+			return true
+		for e in main.bt.men:
+			if k in ["b6", "b7", "b8"] and e.ally:
+				e.turns = 3
+		if k.begins_with("b"):
+			if main.bt.waiting:
+				main.skip_ask()
+			return true
+		main.bt.auto = true
+		main.bt.speed = 8
+		for e in main.bt.men:
+			if not e.ally:
+				e.hp = 1
+		if main.bt.waiting:
+			main.bt.chosen.emit({t = "auto"})
+		return true
+	if main.modal:
+		main.modal.btns[0][1].call()
+		return true
+	match k:
+		"p3", "p4", "p5", "m7", "p6":
+			main.go("map")
+			if k == "p4":
+				main.place = range(S.map.nodes.size()).filter(func(i): return S.GOODS.has(S.map.nodes[i].kind))[0]
+			elif k == "p5":
+				main.place = range(S.map.nodes.size()).filter(func(i): return S.map.nodes[i].kind == "mill")[0]
+			S.g.places[main.place].guard = []
+			main.go("place")
+			if k in ["m7", "p6"]:
+				main.go("map")
+		"m8", "f1":
+			var i: int = range(S.map.nodes.size()).filter(func(q): return S.g.places[q].guard.size() and S.map.nodes[q].kind in ["mill", "field", "village", "tower", "mine", "graves"])[0]
+			S.g.places[i].guard = ["volk", "volk"]
+			S.stand(i)
+			S.scout(i)
+			S.own_look(i)
+			main.place = i
+			main.go("map" if k == "m8" else "place")
+			main.world.pick = i
+		"f2":
+			main.world.pick = -1
+			main.guard_ask(main.place, "Шайка", "Развилку заняли и дальше не пускают.")
+		"b1":
+			main.modal = {}
+			main.fight_place(main.place)
+		"m9", "m10":
+			main.modal = {}
+			main.world.pick = -1
+			S.g.wins = 1
+			for f in S.g.squad:
+				f.xp = 50
+			S.g.squad[0].xp = 0
+			main.sel = 0
+			main.go("map")
+		"s10", "s11", "u1", "u2", "u3", "u4":
+			main.go("squad" if k[0] == "s" else "up")
+		"g1":
+			main.go("goals")
+		"r2":
+			main.modal = {title = "Поражение", text = "Отряд разбит.", btns = [["Дальше", func(): main.modal = {}, "red"]]}
+		"m11", "m12", "m13", "m14", "m15":
+			main.go("map")
+			main.world.pick = -1
+			if k == "m11":
+				S.g.foes[0].at = [S.hero_pos().x + 60, S.hero_pos().y]
+			elif k == "m12":
+				S.g.squad[0].hp = 3
+			elif k == "m13":
+				S.g.squad[1].hp = 0
+			elif k == "m14":
+				S.g.tod = 0.8
+			else:
+				S.g.squad[2].id = "snayper"
+		"b5", "b6", "b7", "b8":
+			S.g.squad[1] = S.man("piromant")
+			S.g.squad[0].hp = S.g.squad[0].max
+			S.g.places[main.place].guard = ["volk", "volk"]
+			main.fight_place(main.place)
+		_:
+			return false
+	return true
+
+## хозяина не добить: бой кончается на последнем очке, потом сцена, и её не пропустить
+func part_checks(kind: String, to: String) -> void:
+	dir = to
+	S.fresh("hero_paladin", true)
+	for id in ["nesokrushimy", "goliaf", "hero_mag"]:
+		S.g.squad.append(S.man(id))
+	S.rows()
+	var i := -1
+	for n in S.map.nodes.size():
+		if S.map.nodes[n].kind == kind:
+			i = n
+	S.g.at = [S.map.nodes[i].p.x, S.map.nodes[i].p.y + 60]
+	S.reveal(S.map.nodes[i].p, 400)
+	main.open_map()
+	await get_tree().process_frame
+	main.fight_place(i)
+	var b: Battle = main.bt
+	await get_tree().create_timer(1.5).timeout
+	var e = b.men.filter(func(q): return q.h.has("lord"))[0]
+	b.auto = true
+	b.hurt(e, e.hp + 500, b.men.filter(func(q): return q.ally)[0])
+	await get_tree().create_timer(2.5).timeout  # первый облик пал, поднялся второй
+	if b.parting != e:
+		b.hurt(e, e.hp + 500, b.men.filter(func(q): return q.ally)[0])
+	if b.waiting:
+		b.chosen.emit({t = "auto"})
+	print("хозяин ", e.id, " осз ", e.hp, " погиб ", e.dead)
+	if e.hp != 1 or e.dead or b.parting != e:
+		print("ОШИБКА: хозяина добили")
+	var t := Time.get_ticks_msec()
+	var k := 0
+	while main.modal.is_empty() and Time.get_ticks_msec() - t < 40000:
+		if main.scr == "parting" and main.hits.size():
+			print("ОШИБКА: на сцене есть кнопки")
+		main.key(KEY_ESCAPE, false, KEY_Q)
+		if to and (b.ended or main.scr == "parting"):
+			await snap("%s_%02d" % [kind, k], 0.3)
+			k += 1
+		await get_tree().process_frame
+	print("бой кончен, экран ", main.scr, ", окно «", main.modal.get("title", ""), "» через ", (Time.get_ticks_msec() - t) / 1000.0)
+	print(main.modal.get("text", "").left(200), " кнопки ", main.modal.btns.map(func(q): return q[0]))
+	main.modal.btns[0][1].call()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	t = Time.get_ticks_msec()
+	while main.world.leaving() and Time.get_ticks_msec() - t < 15000:
+		main.key(KEY_Q, false, KEY_Q)
+		if main.scr != "map" or main.hits.size():
+			print("ОШИБКА: сцену на карте можно пропустить ", main.scr, " ", main.hits.size())
+			break
+		await get_tree().process_frame
+	print("сцена на карте ", (Time.get_ticks_msec() - t) / 1000.0, " с, экран ", main.scr, ", врата открыты ", S.door_open())
 
 func snap(name: String, sec := 0.35) -> void:
 	await get_tree().create_timer(sec).timeout
@@ -163,45 +430,85 @@ func shot_vale() -> void:
 	pass
 	S.g.clear = true
 	main.follow = false
-	for id in ["gates", "house", "kettle", "pen", "j3", "castle", "cave", "j6", "icecastle", "throne", "olymp"]:
+	for id in ["gates", "house", "pen", "j3", "castle", "stars", "cave", "circle", "arena", "forge", "market", "icecastle", "throne", "olymp"]:
 		if id == "olymp":
 			S.clear_boss(S.map.boss)
 			S.stand(S.map.boss)
 			main.world.refresh()
-		main.world.cam = S.map.nodes[S.Vale.names().find(id)].p - Vector2(0, 60)
+		main.world.cam = S.map.nodes[S.spot(id)].p - Vector2(0, 60)
 		await snap("vale_" + id, 0.7)
 	main.world.zoom = 0.30
 	for i in 3:
-		main.world.cam = Vector2(750, 1000 + 1850 * i)
+		main.world.cam = Vector2(750, 600 + 1100 * i)
 		await snap("vale_all%d" % i, 0.7)
 	done_.emit()
 
-## старт, берег и врата у всех четырёх краёв. --shots папка/ exits
+## врата у каждого края: закрыты, открыты, герой под сводом, вид из долины; лёд и граница моря с лесом. --shots папка/ exits
 func shot_exits() -> void:
-	var was := {}
-	for sd in range(1, 60):
-		var e: int = MapGen.side_of(sd)
-		if was.has(e):
-			continue
-		was[e] = sd
+	for sd in [1, 5, 9]:
 		S.fresh("hero_paladin", false, sd)
 		main.go("map")
 		main.world.build(S.map, main.pixel)
 		main.follow = false
-		main.world.zoom = 0.6
-		main.world.cam = S.hero_pos()
-		await snap("ex%d_start" % e, 1.0)
 		S.g.clear = true
-		main.world.cam = S.map.nodes[S.gates()].p
-		await snap("ex%d_gate" % e, 1.0)
-		if e == 1:
-			main.world.zoom = 1.0
-			main.world.cam = Vector2(S.map.coast.side(1500, 0), 1500)
-			await snap("ex_coast", 1.0)
-			main.world.cam = Vector2(S.map.coast.side(200, 1), 200)
-			await snap("ex_ice", 1.0)
+		var e: int = S.map.exit
+		S.other_map()
+		main.world.zoom = 0.6
+		main.world.cam = S.map.nodes[S.gates()].p + S.side() * 150
+		await snap("ex%d_shut" % e, 1.2)
+		S.clear_boss(S.gates())
+		S.stand(S.gates())
+		main.world.refresh()
+		main.world.cam = S.hero_pos() + S.side() * 200
+		await snap("ex%d_open" % e, 0.6)
+		main.follow = true
+		main.through()
+		for k in 400:
+			main.walk_map(0.05)
+			if S.vale() and S.hero_pos().distance_to(S.map.nodes[S.gates()].p) < 22:
+				break
+		main.world.zoom = 0.9
+		await snap("ex%d_arch" % e, 0.8)
+		for k in 30:
+			main.walk_map(0.05)
+		main.world.zoom = 0.6
+		await snap("ex%d_vale" % e, 0.8)
+	S.fresh("hero_paladin", true, 5)
+	main.go("map")
+	main.world.build(S.map, main.pixel)
+	main.follow = false
+	main.world.zoom = 0.9
+	for q in [["ice", Vector2(1000, 90)], ["ice2", Vector2(560, 130)]]:
+		main.world.cam = q[1]
+		await snap(q[0], 1.0)
+	S.fresh("hero_paladin", true, 1)
+	main.world.build(S.map, main.pixel)
+	main.world.cam = Vector2(1600, 1060)
+	await snap("sea", 1.0)
 	done_.emit()
 
+## Творчество: карта целиком и окошки героев в каталоге. --shots папка/ craft
+func shot_craft() -> void:
+	S.fresh("hero_paladin", true, 5)
+	main.go("map")
+	main.world.build(S.map, main.pixel)
+	S.other_map()
+	await snap("cr_hero", 1.0)
+	main.overlook()
+	await snap("cr_map", 1.0)
+	S.clear_boss(S.gates())
+	S.travel()
+	main.world.build(S.map, main.pixel)
+	await snap("cr_vale", 1.0)
+	main.overlook()
+	main.catalog("Кого взять?", "squad", func(_i): pass)
+	await snap("cr_cat", 0.3)
+	for h in main.HERO.values():
+		main.kat.branch = h[1]
+		main.kat.pick = h[1] if h[1] != "hero_mag" else "hero_mag_vrata"
+		main.scroll.erase("cat")
+		await snap("cr_" + h[1], 0.3)
+	done_.emit()
 ## потайные места: издалека, вблизи и их экраны. --shots папка/ nooks, в долине — nooksv
 func shot_nooksv() -> void:
 	nooks_(true)
@@ -279,7 +586,7 @@ func shot_summit() -> void:
 	main.open_map()
 	main.world.zoom = 0.9
 	await snap("s0", 1.5)
-	main.start_walk(S.Vale.names().find("olymp"))
+	main.start_walk(S.spot("olymp"))
 	for i in 5:
 		await snap("s%d" % (i + 1), 0.35)
 	var n := 0
@@ -334,19 +641,19 @@ func shot_valeui() -> void:
 	main.go("goals")
 	await snap("vu_3goals")
 	var k := 4
-	for id in ["gates", "market", "kettle", "house", "castle", "throne"]:
+	for id in ["gates", "market", "house", "castle", "throne"]:
 		main.go("map")
 		main.modal = {}
-		main.enter(S.Vale.names().find(id))
+		main.enter(S.spot(id))
 		await snap("vu_%d%s" % [k, id], 0.5)
 		k += 1
 	for id in ["castle", "pen"]:  # свои места: кого там нанимают
-		S.clear_boss(S.Vale.names().find(id))
-		S.g.places[S.Vale.names().find(id)].owner = 1
+		S.clear_boss(S.spot(id))
+		S.g.places[S.spot(id)].owner = 1
 		main.go("map")
-		main.enter(S.Vale.names().find(id))
+		main.enter(S.spot(id))
 		await snap("vh_" + id, 0.5)
-	for b in [["elder", "golos_voyny"], ["mammoth", "groza_ushchelya"]]:
+	for b in [["elder", "golos_voyny"], ["mammoth", "groza_ushchelya"], ["gods", "starshaya_pryakha"], ["boss", "skovanny_vozhak"]]:
 		main.catalog("Кого взять?", "setup", func(_i): pass)
 		main.kat.branch = b[0]
 		main.kat.pick = b[1]
@@ -355,13 +662,13 @@ func shot_valeui() -> void:
 		await snap("vh_info_" + b[0], 0.8)
 		main.modal = {}
 	main.go("map")
-	S.clear_boss(S.Vale.names().find("throne"))
-	main.enter(S.Vale.names().find("throne"))
+	S.clear_boss(S.spot("throne"))
+	main.enter(S.spot("throne"))
 	await snap("vu_%dopen" % k, 0.5)
 	main.go("map")
-	S.g.places[S.Vale.names().find("throne")].guard = S.Vale.THRONE.duplicate()
-	S.g.places[S.Vale.names().find("throne")].done = false
-	main.fight_place(S.Vale.names().find("throne"))
+	S.g.places[S.spot("throne")].guard = S.Vale.THRONE.duplicate()
+	S.g.places[S.spot("throne")].done = false
+	main.fight_place(S.spot("throne"))
 	await snap("vu_%dbattle" % (k + 1), 2.5)
 	main.kat.branch = "boss"
 	main.unit_info("skovanny_vozhak")
@@ -565,8 +872,9 @@ func decor_checks(n: int) -> void:
 		return u.x >= 0 and u.y >= 0 and u.x < a[2] and u.y < a[3] and sheet.get_pixel(a[0] + int(u.x), a[1] + int(u.y)).a > 0.8
 	var bad := {}
 	var all := 0
+	var drowned := {}
 	for sd in range(1, n + 1):
-		var m = MapGen.new(sd, false, true, 1)
+		var m = MapGen.new(sd, false, true, 3)
 		var big: Array = []
 		for i in m.nodes.size():
 			if m.nodes[i].kind != "cross":
@@ -574,6 +882,11 @@ func decor_checks(n: int) -> void:
 		for q in m.props:
 			if "peak" in q[0]:
 				big.append(q)
+			var k0: String = q[0].rstrip("0123456789")
+			if not k0 in ["reed", "lily", "shoal"]:
+				var wet: int = m.wet_(Vector2(q[1], q[2]))
+				if wet > 150:
+					drowned[k0] = drowned.get(k0, 0) + 1
 		for q in m.props:
 			var t: String = q[0].rstrip("0123456789")
 			if not t in ["tuft", "stuft", "flower", "rock", "bush", "fbush", "stump", "log", "mush", "sign", "reed", "lily", "shoal"]:
@@ -596,6 +909,7 @@ func decor_checks(n: int) -> void:
 			if hit:
 				bad[t + " " + hit] = bad.get(t + " " + hit, 0) + 1
 	print("карт ", n, ", мелочи ", all, ", не на месте: ", bad if bad else "ничего")
+	print("на воде: ", drowned)
 
 ## вода и мосты карты крупно, по три кадра: --shots папка/ water 77
 func shot_water() -> void:
@@ -781,7 +1095,7 @@ func shot_vfields(part: int) -> void:
 			continue
 		var k: String = ks[i]
 		var sd: int = (int(OS.get_cmdline_user_args()[3]) if OS.get_cmdline_user_args().size() > 3 else 1) * 100 + i
-		main.battle(["hero_paladin", "op_shchitnik", "snayper", "piromant", "ce_tselitel"].map(func(q): return S.man(q)), [["velikan", "ogromny_velikan", "velikan_shaman"], ["mamont", "velikan", "zhelezny_velikan"]][i % 2], {field = k, seed = sd, title = Field.KIND[k].name, house = homes.get(k, ""), gold = 0}, func(_w, _b): pass)
+		main.battle(["hero_paladin", "op_shchitnik", "snayper", "piromant", "ce_tselitel"].map(func(q): return S.man(q)), [["velikan", "gruda_myshts", "velikan_shaman"], ["mamont", "velikan", "zemlekrushitel"]][i % 2], {field = k, seed = sd, title = Field.KIND[k].name, house = homes.get(k, ""), gold = 0}, func(_w, _b): pass)
 		for z in 60:
 			await get_tree().create_timer(0.1).timeout
 			if main.bt.waiting:
@@ -903,14 +1217,16 @@ func old_save(f: String) -> void:
 	main.open_map()
 	await get_tree().create_timer(0.5).timeout
 	var a: Vector2 = S.hero_pos()
-	main.start_walk(S.map.adj[S.g.node][0][0])
+	var near: Array = S.map.adj[S.g.node]
+	print("стоит: ", S.map.nodes[S.g.node].name, " ", S.map.nodes[S.g.node].kind, ", дорог ", near.size())
+	main.start_walk(near[0][0] if near.size() else S.map.start)
 	await get_tree().create_timer(1.5).timeout
 	print("идёт: ", roundi(S.hero_pos().distance_to(a)), ", экран ", main.scr)
 	S.save()
 	print("ещё раз: ", S.load_game())
 
 func clean() -> void:
-	for f in [S.SAVE, S.SETS]:
+	for f in [S.slot(0), S.slot(1), S.slot(2), S.SETS]:
 		if FileAccess.file_exists(f):
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(f))
 	get_tree().quit()
@@ -1351,7 +1667,7 @@ func chase_checks(from: int, n: int) -> void:
 	ends.sort_custom(func(a, b): return S.map.nodes[a].p.distance_to(S.map.nodes[S.map.start].p) > S.map.nodes[b].p.distance_to(S.map.nodes[S.map.start].p))
 	for i in ends:
 		S.g.chart.append(i)
-	for q in [["начальный", ["hero_paladin", "kr_krestyanin", "pa_pastukh"]], ["великаны", ["hero_paladin", "goliaf", "zhelezny_titan", "velikan", "ogromny_velikan", "velikan"]], ["конница", ["hero_luchnik", "pa_konnyy_luchnik", "pa_arkanshchik", "pa_konnyy_zagonshchik", "pa_master_arkana"]], ["разный", ["hero_luchnik", "op_shchitnik", "luchnik", "ce_lekar", "kr_kuznets", "volk"]]]:
+	for q in [["начальный", ["hero_paladin", "kr_krestyanin", "pa_pastukh"]], ["великаны", ["hero_paladin", "goliaf", "kostolom", "velikan", "gruda_myshts", "velikan"]], ["конница", ["hero_luchnik", "pa_konnyy_luchnik", "pa_arkanshchik", "pa_konnyy_zagonshchik", "pa_master_arkana"]], ["разный", ["hero_luchnik", "op_shchitnik", "luchnik", "ce_lekar", "kr_kuznets", "volk"]]]:
 		S.g.squad = q[1].map(func(i): return S.man(i))
 		S.stand(S.map.start)
 		S.g.packs = []
@@ -1439,7 +1755,7 @@ func chase_checks(from: int, n: int) -> void:
 				if not began:
 					print("НЕ УБЕГАЛА ", sd)
 			elif not began:
-				print("НЕ ПОГНАЛСЯ ", sd, " ", how, " ", S.map.nodes[i].p.distance_to(S.map.nodes[S.map.start].p))
+				print("НЕ ПОГНАЛСЯ ", sd, " ", how, " герой вначале ", h0, " теперь ", S.hero_pos(), " злодей ", S.foe_pos(v), " ", v.mode, " силы ", S.power(v.army), " и ", S.power(S.alive()), " шагов ", k, " видно ", S.sees(S.foe_pos(v)))
 			else:
 				r["погонь"] += 1
 				r["догнали" if end == "встреча" else "укрылся" if how == "hide" else "оторвался"] += 1
@@ -1641,7 +1957,7 @@ func held_checks(from: int, n: int) -> void:
 	for sd in range(from, from + n):
 		seed(sd)
 		var t0 = Time.get_ticks_usec()
-		var m = MapGen.new(sd, false, true, 1)
+		var m = MapGen.new(sd, false, true, 2)
 		t_map += Time.get_ticks_usec() - t0
 		t0 = Time.get_ticks_usec()
 		var gr = S.Ground.new(m)
@@ -1750,7 +2066,7 @@ func map_checks(from: int, to: int, dir: String) -> void:
 	for sd in range(from, to):
 		for v in [false, true]:
 			var t := Time.get_ticks_msec()
-			var m = MapGen.new(sd + 1, v, true, 1)
+			var m = MapGen.new(sd + 1, v, true, 2)
 			ms[int(v)] += Time.get_ticks_msec() - t
 			if not v:
 				cross_[1] += m.nodes.filter(func(q): return q.kind == "cross").size()
@@ -1775,8 +2091,8 @@ func map_checks(from: int, to: int, dir: String) -> void:
 				var where := Vector2.ZERO
 				for e in m.edges:
 					for q in e.pts:
-						if int(12 - m.land(q)) > wet:
-							wet = int(12 - m.land(q))
+						if int(-m.land(q)) > wet:  # вода начинается в 32 точках за краем суши
+							wet = int(-m.land(q))
 							where = q
 				if wet > 0:
 					print(who, "дорога заходит в море на ", wet, " ", where, " берега ", m.coast.side(where.y, 0), " ", m.coast.side(where.y, 1))
@@ -1859,7 +2175,7 @@ func vale_checks(from: int, to: int) -> void:
 	pass
 	var bad := 0
 	for sd in range(from, to):
-		for form in [0, 1]:
+		for form in [0, 1, 2]:
 			var m = MapGen.new(sd + 1, false, true, form)
 			var g1 := S.Ground.new(m, false)  # пока страж жив, прохода нет нигде
 			var top_ := 0
@@ -1876,10 +2192,10 @@ func vale_checks(from: int, to: int) -> void:
 			var g2 := S.Ground.new(mv)
 			for x in range(0, mv.W, 10):
 				for y in [mv.H - 120, mv.H - 65, mv.H - 25]:
-					if absf(x + 5 - mv.W / 2.0) > 30 and g2.open(Vector2(x + 5, y)):
+					if (mv.cold.x >= 0 or absf(x + 5 - mv.W / 2.0) > 30) and g2.open(Vector2(x + 5, y)):
 						print("ДЫРА В СТЕНЕ ДОЛИНЫ ", sd + 1, " ", x, " ", y)
 						bad += 1
-			var peak_: Vector2 = mv.nodes[S.Vale.names().find("olymp")].p
+			var peak_: Vector2 = mv.nodes[S.spot("olymp")].p
 			if g2.path(mv.door[2], peak_).size() > 1 and g2.path(mv.door[2], peak_)[-1].distance_to(peak_) < 40:
 				print("К ОЛИМПУ МОЖНО МИМО ВОЖАКА ", sd + 1)
 				bad += 1
@@ -1888,7 +2204,7 @@ func vale_checks(from: int, to: int) -> void:
 			if up_.size() < 2 or up_[-1].distance_to(peak_) > 40:
 				print("ЗА ТРОН НЕ ПРОЙТИ ", sd + 1)
 				bad += 1
-			if g2.path(mv.door[2], mv.nodes[S.Vale.names().find("j1")].p).size() < 2:
+			if g2.path(mv.door[2], mv.nodes[S.spot("j1")].p).size() < 2:
 				print("ИЗ ВРАТ НЕ ВЫЙТИ ", sd + 1)
 				bad += 1
 			if not m.nodes.any(func(n): return n.kind == "gates"):
@@ -1905,9 +2221,9 @@ func vale_checks(from: int, to: int) -> void:
 				bad += 1
 				break
 	var t_ := Time.get_ticks_msec()
-	MapGen.new(from + 1, true, true, 1)
+	MapGen.new(from + 1, true, true, 2)
 	var t1_ := Time.get_ticks_msec()
-	MapGen.new(from + 1, false, true, 1)
+	MapGen.new(from + 1, false, true, 2)
 	print("карта долины %d мс, Севера %d мс" % [t1_ - t_, Time.get_ticks_msec() - t1_])
 	print("страж ", S.g.places[gate].guard, " сила ", S.power(S.g.places[gate].guard))
 	S.clear_boss(gate)
@@ -1966,7 +2282,7 @@ func door_trip(what: String) -> void:
 	else:
 		var sd := int(what) if what.is_valid_int() else 7
 		seed(sd)
-		S.fresh(main.HERO.values()[sd % 4][1], false, sd + 1, 0 if what == "old" else 1)
+		S.fresh(main.HERO.values()[sd % 4][1], false, sd + 1, 0 if what == "old" else 1 if what == "1" else 3)
 		if what == "old":  # поход из версии до 1.9.19: врат на карте не было
 			S.g.places.resize(MapGen.new(S.g.seed, false, false).nodes.size())
 			S.g.erase("valley")
@@ -1982,7 +2298,7 @@ func door_trip(what: String) -> void:
 		main.through()
 		if S.trail.size():
 			bad.append("МИМО СТРАЖА")
-		for id in ["zhelezny_velikan", "nesokrushimy", "stalnoy_titan", "vechny_strazh", "kostolom", "zhelezny_krushitel", "govoryashchiy_s_kamnyami"]:
+		for id in ["zemlekrushitel", "nesokrushimy", "goliaf", "vechny_strazh", "kostolom", "syn_gor", "otets_plemeni"]:
 			if D.units.has(id) and S.g.squad.size() < 9:
 				S.g.squad.append(S.man(id))
 		if not S.known(gate):
@@ -2001,7 +2317,7 @@ func door_trip(what: String) -> void:
 				S.g.places[main.place].guard = []
 			if main.scr == "place" and main.place == gate:
 				while S.alive().size() < 9:
-					S.g.squad.append(S.man(["stalnoy_titan", "nesokrushimy", "zhelezny_krushitel", "kostolom"].pick_random()))
+					S.g.squad.append(S.man(["goliaf", "nesokrushimy", "syn_gor", "kostolom"].pick_random()))
 				main.fight_place(gate)
 				print("бой у врат: ", main.modal.get("title", "?"))
 				main.modal.btns[0][1].call()
@@ -2052,7 +2368,7 @@ func nook_trip(sd: int) -> void:
 			S.travel()
 		main.open_map()
 		while S.g.squad.size() < 9:
-			S.g.squad.append(S.man(["stalnoy_titan", "nesokrushimy", "zhelezny_krushitel", "kostolom"].pick_random()))
+			S.g.squad.append(S.man(["goliaf", "nesokrushimy", "syn_gor", "kostolom"].pick_random()))
 		for i in S.map.nodes.size():
 			var n: Dictionary = S.map.nodes[i]
 			if not n.has("secret"):
@@ -2072,8 +2388,14 @@ func nook_trip(sd: int) -> void:
 			if not pl.get("hint", false) and not S.known(i):
 				bad.append("%s: лаз не замечен, до него %d, экран %s %s" % [n.name, n.mouth.distance_to(S.hero_pos()), main.scr, S.map.nodes[main.place].name])
 			main.go("map")
-			main.set_out(n.p + Vector2(0, 14), -1)
-			await door_walk()
+			for t in 5:  # и внутри тоже
+				main.go("map")
+				main.set_out(n.p + Vector2(0, 14), -1)
+				await door_walk()
+				if S.known(i) or main.scr == "place" and main.place == i:
+					break
+				if main.scr == "place":
+					S.g.places[main.place].guard = []
 			if not S.known(i):
 				bad.append("%s: не найдено, герой %s место %s" % [n.name, S.hero_pos(), n.p])
 			for f in S.g.squad:
@@ -2881,6 +3203,7 @@ func ui_checks() -> void:
 	# 6. поражение: у героя 1 ОЗ, остальные мертвы, половина золота, одно зелье
 	for rise in [0, 2]:
 		party(["op_shchitnik", "luchnik"], 200)
+		S.g.day = 5  # в первые три дня теряют только четверть
 		S.g.items.rise = rise
 		S.g.squad[1].items = ["sword"]
 		S.shift(S.g.squad[2], true, 0, {})
@@ -3263,6 +3586,7 @@ func fled_checks() -> void:
 			b.get("left_list").append(e)
 		var v := {home = 0, army = ["volk"], mode = "", at = [S.hero_pos().x, S.hero_pos().y]}
 		S.g.packs.append(v)
+		S.g.day = 5
 		main.foe_end(false, b, v)
 		print("  ушли, герой ", "остался" if lost_hero else "ушёл", ": ОЗ ", S.g.squad.map(func(f): return f.hp), ", золото ", S.g.gold, ", зелий ", S.g.items.rise, ", «", main.modal.title, "»: ", main.modal.text.replace("\n", "; "))
 		ok("ушедшие живы со своими ОЗ", S.g.squad[2].hp == 9 and S.g.squad[3].hp == 10 and S.g.squad[1].hp == 0 and S.g.bag.get("sword") == 1)
@@ -3272,6 +3596,24 @@ func fled_checks() -> void:
 
 ## поход из 1.9.6: нет вещей, рядов и сумки, в найме великан и второй тир
 func save_checks() -> void:
+	# злодей догнал, а игру закрыли: после загрузки бой всё равно впереди
+	party(["luchnik"], 200)
+	var foe: Dictionary = S.g.foes.filter(func(q): return q.alive)[0]
+	foe.mode = "hunt"
+	main.meet(foe)
+	main.modal = {}
+	main.resume()
+	ok("догнавший злодей не отпускает и после загрузки", main.modal.get("btns", []).size() == 1 and not FileAccess.file_exists(S.SAVE + ".tmp"))
+	main.modal = {}
+	S.g.erase("caught")
+	# герой пал в выигранном бою за тайник: находка ждёт
+	var den: int = S.map.nodes.find_custom(func(n): return n.kind == "den")
+	if den >= 0:
+		S.g.places[den].done = true
+		S.g.places[den].guard = []
+		main.find_(den)
+		ok("находку из тайника забрали потом", S.took(den) and main.modal.size() > 0)
+		main.modal = {}
 	party(["velikan", "luchnik", "ce_lekar", "op_shchitnik", "op_strazhnik", "kupets", "kr_kuznets"], 777)
 	S.g.items = {heal = 5, might = 2, rise = 1}
 	S.g.squad[4].xp = 9
@@ -3707,7 +4049,7 @@ func lord_checks(n: int) -> void:
 	var ices := 0
 	var long := 0.0
 	for sd in range(1, n + 1):
-		var m = MapGen.new(sd, false, true, 1)
+		var m = MapGen.new(sd, false, true, 2)
 		ices += int(m.ice())
 		var l: Array = m.nodes.filter(func(q): return q.kind == "hydra")
 		if l.size() != 1:
@@ -3740,7 +4082,7 @@ func lord_checks(n: int) -> void:
 				x.fast = true
 				var out := []
 				x.over.connect(func(w): out.append(w))
-				var foes: Array = S.Lair.pack("hydra" if id == "yadovitaya_gidra" else "dragon", id == "ledyanoy_drakon")
+				var foes: Array = (S.Vale.GATE.duplicate() if id == "strazh_vrat" else S.Vale.THRONE.duplicate() if id == "skovanny_vozhak" else S.Lair.pack("hydra" if id == "yadovitaya_gidra" else "dragon", id == "ledyanoy_drakon"))
 				x.ground_plan = Field.plan(S.Lair.field(id), k + 1, mine.size(), foes.size())
 				x.setup(mine.filter(func(q): return D.units.has(q)), foes, k + 1)
 				S.Lair.crown(x, id)
@@ -3813,12 +4155,67 @@ func shot_lords() -> void:
 			main.go("map")
 	done_.emit()
 
+## удары боссов по кадрам: --shots папка/ bossfilm [босс]
+func shot_bossfilm() -> void:
+	S.opt.sound = false
+	var only := OS.get_cmdline_user_args()[3] if OS.get_cmdline_user_args().size() > 3 else ""
+	for id in S.Lair.LORD:
+		if only and id != only:
+			continue
+		var L: Array = S.Vale.GATE.duplicate() if id == "strazh_vrat" else S.Vale.THRONE.duplicate() if id == "skovanny_vozhak" else S.Lair.pack("hydra" if id == "yadovitaya_gidra" else "dragon", id == "ledyanoy_drakon")
+		var b: Battle = await arena_(["op_latnik", "vechny_strazh", "kostolom", "ce_svyatoy_voitel", "eger", "piromant", "ce_svyashchennik", "luchnik"], L, {field = S.Lair.field(id), seed = 11, lord = id})
+		b.waiting = false
+		var e: Battle.F = b.men.filter(func(q): return q.h.has("boss"))[0]
+		var B = S.Lair.Bosses
+		var at: Array = b.ring(e.c, 3).filter(func(c): return b.vacant(c) and b.dist(c, e.c) > 1)
+		at.sort_custom(func(x, y): return b.dist(x, e.c + Vector2i(0, 2)) < b.dist(y, e.c + Vector2i(0, 2)))
+		for q in b.men:
+			if q.ally and at.size() > 1:
+				q.c = at.pop_front()
+				at.pop_front()
+				q.at = b.xy(q.c)
+				q.mt = -1
+		for q in b.men:
+			q.hp = q.mx
+		main.cam.zu = main.cam.whole() * 1.3
+		main.cam.go(b.xy(e.c) + Vector2(0, 60))
+		await get_tree().create_timer(0.8).timeout
+		for f in 2:
+			if f:
+				b.hurt(e, e.mx, b.men.filter(func(q): return q.ally)[0])
+				await snap("boss_%s_rise" % id, 0.35)
+				await get_tree().create_timer(1.0).timeout
+			for k in B.KIT[id].marks[f]:
+				if f and k in B.KIT[id].marks[0]:
+					continue
+				var m: Dictionary = B.aim(b, e, k)
+				print(id, " ", k, " ", m.get("cells", []).size())
+				if m.is_empty():
+					continue
+				m.t = b.clk
+				e.h.boss.marks = [m]
+				await snap("boss_%s_%s_0" % [id, k], 0.5)
+				B.strike(b, e, m)
+				e.h.boss.marks = []
+				for i in 5:
+					await snap("boss_%s_%s_%d" % [id, k, i + 1], 0.13 if k != "dive" else 0.11)
+				await get_tree().create_timer(1.3).timeout
+				for q in b.men:
+					q.hp = q.mx if q.ally else q.hp
+			if id == "skovanny_vozhak" and f == 0:
+				e.h.boss.pull = 1
+				B.yank(b, e)
+				for i in 4:
+					await snap("boss_%s_yank_%d" % [id, i], 0.16)
+				await get_tree().create_timer(1.0).timeout
+	done_.emit()
+
 ## бой с каждым хозяином места: снимок в начале и как разойдётся, потом быстро до конца: --shots папка/ lordfight
 func shot_lordfight() -> void:
 	S.opt.sound = false
 	var mine: Array = ["ce_velikiy_inkvizitor", "op_latnik", "lesnoy_strelok", "kr_bogatyr", "stuzhnik", "ce_lekar"].filter(func(q): return D.units.has(q))
 	for id in S.Lair.LORD:
-		var L: Array = S.Lair.pack("hydra" if id == "yadovitaya_gidra" else "dragon", id == "ledyanoy_drakon")
+		var L: Array = (S.Vale.GATE.duplicate() if id == "strazh_vrat" else S.Vale.THRONE.duplicate() if id == "skovanny_vozhak" else S.Lair.pack("hydra" if id == "yadovitaya_gidra" else "dragon", id == "ledyanoy_drakon"))
 		var end := []
 		main.battle(mine.map(func(q): return S.man(q)), L, {field = S.Lair.field(id), seed = 11, title = "Бой", lord = id}, func(w, b): end.append([w, b.hist.size()]))
 		var b: Battle = main.bt
