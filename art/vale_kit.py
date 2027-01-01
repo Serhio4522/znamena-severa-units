@@ -20,7 +20,7 @@ class B:
     def __init__(s, w, h): s.w, s.h = w, h; s.c = np.zeros((h, w, 3)); s.a = np.zeros((h, w)); s.Y, s.X = np.mgrid[0:h, 0:w].astype(float); s.glow = []
     def stamp(s, m, v, C, edge=.42):
         """v 0..1 — светлота по палитре C; край детали темнее, поэтому детали не сливаются"""
-        C = P[C] if isinstance(C, str) else C; n = len(C); col = C[np.clip((v * n).astype(int), 0, n - 1)]
+        C = P[C] if isinstance(C, str) else C; n = len(C); v = np.broadcast_to(v, m.shape); col = C[np.clip((v * n).astype(int), 0, n - 1)]
         i = m.copy(); i[1:] &= m[:-1]; i[:-1] &= m[1:]; i[:, 1:] &= m[:, :-1]; i[:, :-1] &= m[:, 1:]; e = m & ~i
         s.c[m] = col[m]; s.c[e] = s.c[e] * edge + INK * (1 - edge) * .6; s.a[m] = 255
     def flat(s, m, c, al=1.): s.c[m] = s.c[m] * (1 - al) + np.array(c, float) * al; s.a[m] = np.maximum(s.a[m], 255 * al)
